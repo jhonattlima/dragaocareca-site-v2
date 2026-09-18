@@ -1,5 +1,6 @@
 import type { Game } from './types';
 import { searchCatalog } from './catalog';
+import { searchGameBrain, hasGameBrain } from './gamebrain';
 import { searchGiantBomb, hasGiantBomb } from './giantbomb';
 import { searchIgdb, hasIgdb } from './igdb';
 import { gameKey, steamHeader, uniquePlatforms } from './platforms';
@@ -32,6 +33,7 @@ function rawgKey(): string | undefined {
 
 export function activeSources(): string[] {
   const sources = ['catalog', 'steam'];
+  if (hasGameBrain()) sources.push('gamebrain');
   if (hasIgdb()) sources.push('igdb');
   if (hasGiantBomb()) sources.push('giantbomb');
   if (rawgKey()) sources.push('rawg');
@@ -96,6 +98,7 @@ function mergeGames(groups: Game[][]): Game[] {
   const score = (game: Game) => {
     let value = 0;
     if (game.source === 'igdb') value += 34;
+    if (game.source === 'gamebrain') value += 32;
     if (game.source === 'rawg') value += 30;
     if (game.source === 'giantbomb') value += 28;
     if (game.source === 'catalog') value += 20;
@@ -126,6 +129,7 @@ function mergeGames(groups: Game[][]): Game[] {
       rawgId: winner.rawgId ?? other.rawgId,
       igdbId: winner.igdbId ?? other.igdbId,
       giantbombId: winner.giantbombId ?? other.giantbombId,
+      gamebrainId: winner.gamebrainId ?? other.gamebrainId,
       description: winner.description || other.description,
     });
   }
@@ -155,13 +159,14 @@ export async function searchGames(query: string): Promise<Game[]> {
   if (q.length < 2) return searchCatalog('', 8);
 
   const catalog = searchCatalog(q, 10);
-  const [igdb, giantbomb, rawg, steam] = await Promise.all([
+  const [gamebrain, igdb, giantbomb, rawg, steam] = await Promise.all([
+    searchGameBrain(q),
     searchIgdb(q),
     searchGiantBomb(q),
     searchRawg(q),
     searchSteam(q),
   ]);
-  const merged = mergeGames([catalog, igdb, giantbomb, rawg, steam]);
+  const merged = mergeGames([catalog, gamebrain, igdb, giantbomb, rawg, steam]);
 
   const needle = q.toLowerCase();
   const relevance = (name: string) => {
@@ -174,7 +179,10 @@ export async function searchGames(query: string): Promise<Game[]> {
   };
   merged.sort((a, b) => {
     const extra = (game: Game) =>
-      (game.source === 'catalog' ? 4 : 0) + (game.source === 'igdb' ? 8 : 0) + (game.source === 'rawg' ? 6 : 0);
+      (game.source === 'catalog' ? 4 : 0) +
+      (game.source === 'gamebrain' ? 9 : 0) +
+      (game.source === 'igdb' ? 8 : 0) +
+      (game.source === 'rawg' ? 6 : 0);
     return relevance(b.name) + extra(b) - (relevance(a.name) + extra(a)) || a.name.localeCompare(b.name, 'pt-BR');
   });
 

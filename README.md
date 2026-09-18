@@ -19,28 +19,28 @@ A seleção consulta estas fontes ao mesmo tempo:
 
 1. Catálogo local com clássicos (incluindo Nintendo)
 2. [Steam Store Search](https://store.steampowered.com/) — capa e nome, sem chave
-3. [IGDB](https://api-docs.igdb.com/) — o equivalente mais próximo da RAWG (nome, capa, plataformas, ano, gêneros, sinopse)
-4. [Giant Bomb](https://www.giantbomb.com/api/) — alternativa com uma chave só
-5. [RAWG](https://rawg.io/apidocs) — opcional, se o cadastro deles voltar
+3. [GameBrain](https://gamebrain.co/api) — nome, capa, ano e gênero, com uma chave só
+4. [Giant Bomb](https://www.giantbomb.com/api/) — outra chave só, se quiser
+5. IGDB e RAWG — opcionais; o cadastro dos dois anda travado
 
-A RAWG não é necessária. Prefira a IGDB.
+Sem chave nenhuma a taverna ainda busca no catálogo, na Steam e pelo nome digitado na mão.
 
-### IGDB (recomendado)
+### GameBrain (recomendado)
 
-A base é a mesma da indústria; o login é na **Twitch**, não na RAWG:
+Cadastro direto, sem Twitch e sem cartão:
 
-1. Abra [Twitch Developer Console](https://dev.twitch.tv/console/apps) e crie um aplicativo
-2. Redirect URL pode ser `http://localhost`
-3. Copie **Client ID** e **Client Secret** para o `.env`:
+1. Abra [gamebrain.co/api](https://gamebrain.co/api) e crie a conta
+2. Copie a chave para o `.env`:
 
 ```bash
-IGDB_CLIENT_ID=
-IGDB_CLIENT_SECRET=
+GAMEBRAIN_API_KEY=
 ```
 
-### Giant Bomb (mais simples)
+O plano gratuito dá 50 tokens por dia. A taverna usa o endpoint de sugestões (0,1 token por busca), então cabem umas 500 buscas no dia. No site aparece um link para o GameBrain, exigência do plano free.
 
-Se a Twitch também atrapalhar, crie uma chave em [giantbomb.com/api](https://www.giantbomb.com/api/):
+### Giant Bomb
+
+Se preferir outra fonte com uma chave só: [giantbomb.com/api](https://www.giantbomb.com/api/).
 
 ```bash
 GIANTBOMB_API_KEY=
@@ -77,8 +77,7 @@ Use **Compose**, não Stack (Stack não faz `build` da imagem). O volume precisa
 2. Em **Environment**, cole as variáveis (a UI grava um `.env` ao lado do compose):
 
 ```bash
-IGDB_CLIENT_ID=
-IGDB_CLIENT_SECRET=
+GAMEBRAIN_API_KEY=
 GIANTBOMB_API_KEY=
 ADMIN_PASSWORD=
 ```
@@ -94,7 +93,7 @@ Se preferir o tipo **Application**:
 
 - Build: Dockerfile
 - Porta: `4321`
-- Variáveis: `HOST=0.0.0.0`, `PORT=4321`, `DATA_DIR=/app/data`, `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET`, `ADMIN_PASSWORD`
+- Variáveis: `HOST=0.0.0.0`, `PORT=4321`, `DATA_DIR=/app/data`, `GAMEBRAIN_API_KEY`, `ADMIN_PASSWORD`
 - Advanced → Mounts → **Volume Mount**: nome `taverna_data`, caminho `/app/data`
 
 Sem esse volume, cada redeploy zera as listas da guilda.

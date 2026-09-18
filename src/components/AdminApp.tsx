@@ -284,6 +284,7 @@ export default function AdminApp({
 
 function GameIds({ game }: { game: Game }) {
   const bits = [
+    game.gamebrainId ? `GameBrain ${game.gamebrainId}` : null,
     game.igdbId ? `IGDB ${game.igdbId}` : null,
     game.steamId ? `Steam ${game.steamId}` : null,
     game.rawgId ? `RAWG ${game.rawgId}` : null,

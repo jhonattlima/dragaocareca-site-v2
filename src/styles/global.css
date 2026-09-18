@@ -581,6 +581,11 @@ button:disabled {
   font-style: italic;
 }
 
+.site-footer a {
+  color: #f3e6c4;
+  text-decoration: underline;
+}
+
 .modal-back {
   position: fixed;
   inset: 0;

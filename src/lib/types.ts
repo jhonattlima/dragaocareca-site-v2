@@ -12,11 +12,12 @@ export interface Game {
   metacritic?: number | null;
   genres?: string[];
   description?: string;
-  source: 'rawg' | 'steam' | 'catalog' | 'igdb' | 'giantbomb' | 'custom';
+  source: 'rawg' | 'steam' | 'catalog' | 'igdb' | 'giantbomb' | 'gamebrain' | 'custom';
   steamId?: number;
   rawgId?: number;
   igdbId?: number;
   giantbombId?: number;
+  gamebrainId?: number;
 }
 
 export interface MemberEntry {

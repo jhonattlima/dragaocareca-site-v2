@@ -70,6 +70,7 @@ function parseGame(item: unknown): Game | null {
       data.source === 'catalog' ||
       data.source === 'igdb' ||
       data.source === 'giantbomb' ||
+      data.source === 'gamebrain' ||
       data.source === 'custom'
         ? data.source
         : 'catalog',
@@ -77,5 +78,6 @@ function parseGame(item: unknown): Game | null {
     rawgId: typeof data.rawgId === 'number' ? data.rawgId : undefined,
     igdbId: typeof data.igdbId === 'number' ? data.igdbId : undefined,
     giantbombId: typeof data.giantbombId === 'number' ? data.giantbombId : undefined,
+    gamebrainId: typeof data.gamebrainId === 'number' ? data.gamebrainId : undefined,
   };
 }
