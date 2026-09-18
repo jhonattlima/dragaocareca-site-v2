@@ -1,0 +1,17 @@
+---
+import Layout from '../layouts/Layout.astro';
+import GuildApp from '../components/GuildApp';
+import { listEntries } from '../lib/store';
+
+const entries = await listEntries();
+---
+
+<Layout>
+  <main>
+    <GuildApp client:load initialEntries={entries} />
+  </main>
+
+  <footer class="site-footer">
+    A taverna guarda os pergaminhos neste servidor. Traga um retrato, se quiser, e escolha com o coração.
+  </footer>
+</Layout>

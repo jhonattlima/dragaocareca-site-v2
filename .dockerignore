@@ -1,0 +1,15 @@
+.git
+.astro
+.cursor
+.env
+.env.*
+!.env.example
+node_modules
+dist
+data/entries.json
+data/entries.json.tmp
+npm-debug.log*
+*.md
+.DS_Store
+.idea
+.vscode

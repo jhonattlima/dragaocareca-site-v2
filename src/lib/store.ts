@@ -1,0 +1,57 @@
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Game, MemberEntry } from './types';
+import { SEED_ENTRIES } from './seed';
+
+const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data'));
+const DATA_FILE = path.join(DATA_DIR, 'entries.json');
+
+let queue: Promise<unknown> = Promise.resolve();
+
+function enqueue<T>(job: () => Promise<T>): Promise<T> {
+  const run = queue.then(job, job);
+  queue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+async function readAll(): Promise<MemberEntry[]> {
+  try {
+    const raw = await readFile(DATA_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as MemberEntry[];
+    if (!Array.isArray(parsed)) return [...SEED_ENTRIES];
+    return parsed;
+  } catch {
+    await persist(SEED_ENTRIES);
+    return [...SEED_ENTRIES];
+  }
+}
+
+async function persist(entries: MemberEntry[]): Promise<void> {
+  await mkdir(DATA_DIR, { recursive: true });
+  const tmp = `${DATA_FILE}.tmp`;
+  await writeFile(tmp, JSON.stringify(entries, null, 2), 'utf8');
+  await rename(tmp, DATA_FILE);
+}
+
+export function listEntries(): Promise<MemberEntry[]> {
+  return enqueue(async () => [...(await readAll())].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+}
+
+export function addEntry(input: { name: string; photo?: string | null; games: Game[] }): Promise<MemberEntry> {
+  return enqueue(async () => {
+    const entries = await readAll();
+    const entry: MemberEntry = {
+      id: crypto.randomUUID(),
+      name: input.name.trim(),
+      photo: input.photo ?? null,
+      games: input.games,
+      createdAt: new Date().toISOString(),
+    };
+    entries.push(entry);
+    await persist(entries);
+    return entry;
+  });
+}

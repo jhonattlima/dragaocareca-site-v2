@@ -1,0 +1,44 @@
+# Deploy no Dokploy: Compose (não Stack).
+# Persistência: volume nomeado (sobrevive ao git clone e aceita Volume Backups).
+# Alternativa Dokploy: troque o volume por "../files/taverna-data:/app/data"
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "4321"
+      DATA_DIR: /app/data
+      NODE_ENV: production
+      RAWG_API_KEY: ${RAWG_API_KEY:-}
+      IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
+      IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
+      GIANTBOMB_API_KEY: ${GIANTBOMB_API_KEY:-}
+    volumes:
+      - taverna_data:/app/data
+    expose:
+      - "4321"
+    # Só para teste local. No Dokploy o domínio (Traefik) usa a rede interna;
+    # se 4321 já estiver ocupada na VPS, apague este bloco.
+    ports:
+      - "4321:4321"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4321/').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  taverna_data:
