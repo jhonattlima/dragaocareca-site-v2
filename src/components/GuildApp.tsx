@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { MemberEntry } from '../lib/types';
 import { filterEntries } from '../lib/filters';
+import { useGuildMember } from '../lib/guild-member';
 import { rankGames } from '../lib/ranking';
 import { MemberCard } from './MemberCard';
 import { RankingBoard } from './RankingBoard';
@@ -11,15 +12,7 @@ export default function GuildApp({ initialEntries }: { initialEntries: MemberEnt
   const [query, setQuery] = useState('');
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const sync = () => {
-      if (window.location.hash === '#juntar-se') setOpen(true);
-    };
-    sync();
-    window.addEventListener('hashchange', sync);
-    return () => window.removeEventListener('hashchange', sync);
-  }, []);
+  const member = useGuildMember();
 
   const visible = useMemo(
     () => filterEntries(entries, query, 'all', selectedGame),
@@ -41,9 +34,11 @@ export default function GuildApp({ initialEntries }: { initialEntries: MemberEnt
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <button type="button" className="primary-btn" onClick={() => setOpen(true)}>
-          Registrar meu Top 5
-        </button>
+        {member ? (
+          <button type="button" className="primary-btn" onClick={() => setOpen(true)}>
+            Registrar meu Top 5
+          </button>
+        ) : null}
         {selectedGame ? (
           <button type="button" className="filter-chip" onClick={() => setSelectedGame(null)}>
             Limpar jogo do ranking
@@ -69,9 +64,6 @@ export default function GuildApp({ initialEntries }: { initialEntries: MemberEnt
         <SubmitForm
           onClose={() => {
             setOpen(false);
-            if (window.location.hash === '#juntar-se') {
-              history.replaceState(null, '', window.location.pathname);
-            }
           }}
           onCreated={(entry) => {
             window.location.assign(`/t/${entry.id}`);
