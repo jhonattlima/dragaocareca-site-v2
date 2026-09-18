@@ -91,11 +91,20 @@ export default function AdminApp({
     setBusyId(entry.id);
     try {
       const response = await fetch(`/api/admin/entries/${entry.id}`, {
-        method: 'DELETE',
+        method: 'POST',
         credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete' }),
       });
+      let message = 'Não foi possível excluir esta lista.';
+      try {
+        const data = (await response.json()) as { error?: string };
+        if (data.error) message = data.error;
+      } catch {
+        if (response.status === 403) message = 'A taverna bloqueou o pedido. Recarregue e tente de novo.';
+      }
       if (!response.ok) {
-        setError('Não foi possível excluir esta lista.');
+        setError(message);
         return;
       }
       setError('');
