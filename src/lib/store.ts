@@ -51,6 +51,10 @@ export function listEntries(): Promise<MemberEntry[]> {
   return enqueue(async () => [...(await readAll())].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
 }
 
+export function getEntry(id: string): Promise<MemberEntry | null> {
+  return enqueue(async () => (await readAll()).find((entry) => entry.id === id) ?? null);
+}
+
 export function addEntry(input: { name: string; photo?: string | null; games: Game[] }): Promise<MemberEntry> {
   return enqueue(async () => {
     const entries = await readAll();

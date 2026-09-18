@@ -1,0 +1,36 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { SharePoster } from '../../components/SharePoster';
+import { getEntry } from '../../lib/store';
+import { shareText } from '../../lib/share';
+
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const entry = id ? await getEntry(id) : null;
+const cover = entry?.games.find((game) => game.image?.startsWith('https://'))?.image;
+const description = entry ? shareText(entry) : 'Pergaminho não encontrado na taverna.';
+---
+
+{entry ? (
+  <Layout
+    title={`Top 5 de ${entry.name}`}
+    description={description}
+    image={cover}
+    canonical={new URL(`/t/${entry.id}`, Astro.url).href}
+  >
+    <main class="share-page">
+      <SharePoster client:load entry={entry} />
+    </main>
+  </Layout>
+) : (
+  <Layout title="Pergaminho não encontrado" description="Este Top 5 não está na taverna." robots="noindex">
+    <main class="share-page">
+      <div class="share-missing">
+        <h1 class="section-title">Pergaminho sumiu</h1>
+        <p class="section-lead">Esta lista não está mais na taverna.</p>
+        <a class="primary-btn" href="/">Voltar à guilda</a>
+      </div>
+    </main>
+  </Layout>
+)}

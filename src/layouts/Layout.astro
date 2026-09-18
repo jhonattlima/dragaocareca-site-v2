@@ -5,13 +5,19 @@ interface Props {
   title?: string;
   description?: string;
   robots?: string;
+  image?: string;
+  canonical?: string;
 }
 
 const {
   title = 'Top 5 melhores jogos de todos os tempos',
   description = 'Segundo os membros da Guilda do Dragão Careca',
   robots,
+  image,
+  canonical,
 } = Astro.props;
+
+const pageUrl = canonical ?? Astro.url.href;
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -20,6 +26,16 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     {robots ? <meta name="robots" content={robots} /> : null}
+    {canonical ? <link rel="canonical" href={canonical} /> : null}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={pageUrl} />
+    {image ? <meta property="og:image" content={image} /> : null}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {image ? <meta name="twitter:image" content={image} /> : null}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

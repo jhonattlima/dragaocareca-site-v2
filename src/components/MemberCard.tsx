@@ -1,4 +1,5 @@
 import type { MemberEntry } from '../lib/types';
+import { sharePath } from '../lib/share';
 import { CoverWithFallback } from './Cover';
 
 export function MemberCard({
@@ -40,6 +41,11 @@ export function MemberCard({
           );
         })}
       </ol>
+      <div className="member-actions">
+        <a className="ghost-btn" href={sharePath(entry.id)}>
+          Ver card
+        </a>
+      </div>
     </article>
   );
 }

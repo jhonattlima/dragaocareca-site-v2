@@ -74,14 +74,7 @@ export default function GuildApp({ initialEntries }: { initialEntries: MemberEnt
             }
           }}
           onCreated={(entry) => {
-            setEntries((current) => [entry, ...current]);
-            setOpen(false);
-            if (window.location.hash === '#juntar-se') {
-              history.replaceState(null, '', window.location.pathname);
-            }
-            window.setTimeout(() => {
-              document.getElementById(`member-${entry.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 50);
+            window.location.assign(`/t/${entry.id}`);
           }}
         />
       ) : null}

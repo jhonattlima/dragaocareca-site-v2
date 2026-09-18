@@ -205,6 +205,9 @@ export default function AdminApp({
                   <td className="admin-games">{entry.games.map((game) => game.name).join(' · ')}</td>
                   <td className="admin-date">{formatDate(entry.createdAt)}</td>
                   <td className="admin-row-actions">
+                    <a className="ghost-btn" href={`/t/${entry.id}`}>
+                      Card
+                    </a>
                     <button type="button" className="ghost-btn" onClick={() => setDetail(entry)}>
                       Detalhes
                     </button>

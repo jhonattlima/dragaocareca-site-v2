@@ -421,6 +421,29 @@ button:disabled {
   color: #3a2412;
 }
 
+.member-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.member-name a:hover {
+  text-decoration: underline;
+}
+
+.member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+.member-actions .ghost-btn {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.88rem;
+}
+
 .game-list {
   list-style: none;
   margin: 0;
@@ -968,4 +991,227 @@ button:disabled {
   margin: 0.3rem 0 0;
   font-size: 0.92rem;
   color: var(--ink-soft);
+}
+
+.share-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: start center;
+  padding: 2rem 1rem 4rem;
+}
+
+.share-poster {
+  width: min(440px, 100%);
+}
+
+.share-poster-art {
+  background:
+    radial-gradient(circle at 12% 0, #fffaf0, transparent 42%),
+    linear-gradient(180deg, #fbf4e2, var(--paper) 38%, #efe0bf);
+  border: 10px solid #c4a574;
+  outline: 3px solid #6b4423;
+  border-radius: 10px;
+  box-shadow: 0 22px 40px rgba(40, 22, 8, 0.32);
+  padding: 1.15rem 1rem 1.25rem;
+}
+
+.share-crest {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+
+.share-crest-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px solid #c4a574;
+  box-shadow: 0 4px 0 #6b4423;
+  background: #2a1458;
+}
+
+.share-crest-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.share-kicker {
+  margin: 0;
+  text-align: center;
+  font-family: 'Cinzel', serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+}
+
+.share-hero {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin: 0.85rem 0 1rem;
+  text-align: center;
+}
+
+.share-member {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0.75rem 0 0.85rem;
+}
+
+.share-avatar {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #c4a574;
+  box-shadow: 0 4px 0 #6b4423;
+  background: #6b4423;
+  color: #f7edd6;
+  display: grid;
+  place-items: center;
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 1.25rem;
+}
+
+.share-label {
+  margin: 0;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.share-name {
+  margin: 0;
+  min-width: 0;
+  font-family: 'Great Vibes', cursive;
+  font-size: clamp(2.1rem, 7vw, 3rem);
+  font-weight: 400;
+  line-height: 0.95;
+  color: #3a2412;
+  text-align: left;
+}
+
+.share-heading {
+  margin: 0.15rem 0 0;
+  font-family: 'Cinzel', serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.share-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.share-list li {
+  display: grid;
+  grid-template-columns: 2rem 92px 1fr;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.6rem 0.1rem;
+  border-top: 1px solid #ead9b0;
+}
+
+.share-list li.is-first {
+  background: linear-gradient(90deg, rgba(196, 163, 90, 0.16), transparent 70%);
+  margin: 0 -0.35rem;
+  padding-left: 0.45rem;
+  padding-right: 0.45rem;
+  border-radius: 6px;
+}
+
+.share-rank {
+  font-family: 'Cinzel Decorative', serif;
+  color: var(--gold-deep);
+  font-size: 1.35rem;
+  text-align: center;
+}
+
+.share-cover {
+  width: 92px;
+  height: 54px;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 rgba(90, 50, 10, 0.16);
+}
+
+.share-list .cover-fallback {
+  font-size: 1.15rem;
+}
+
+.share-list strong {
+  display: block;
+  line-height: 1.25;
+}
+
+.share-seal {
+  margin: 0.9rem 0 0;
+  text-align: center;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.share-missing {
+  width: min(420px, 100%);
+  text-align: center;
+  padding-top: 3rem;
+}
+
+.share-sheet-back {
+  position: fixed;
+  inset: 0;
+  background: rgba(24, 14, 6, 0.72);
+  z-index: 40;
+  display: grid;
+  place-items: end center;
+  padding: 1rem;
+}
+
+.share-sheet {
+  width: min(420px, 100%);
+  background: var(--paper);
+  border: 8px solid #c4a574;
+  outline: 2px solid #6b4423;
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  padding: 1.1rem 1rem 1.2rem;
+}
+
+.share-sheet h2 {
+  font-family: 'Cinzel', serif;
+  text-align: center;
+  margin: 0 0 0.25rem;
+}
+
+.share-sheet-lead {
+  text-align: center;
+  font-style: italic;
+  color: var(--ink-soft);
+  margin: 0 0 0.9rem;
+}
+
+.share-sheet-grid {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.share-sheet-grid .ghost-btn {
+  width: 100%;
+  text-align: center;
 }
