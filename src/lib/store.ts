@@ -66,3 +66,33 @@ export function addEntry(input: { name: string; photo?: string | null; games: Ga
     return entry;
   });
 }
+
+export function updateEntry(
+  id: string,
+  input: { name: string; photo?: string | null; games: Game[] },
+): Promise<MemberEntry | null> {
+  return enqueue(async () => {
+    const entries = await readAll();
+    const index = entries.findIndex((entry) => entry.id === id);
+    if (index < 0) return null;
+    const updated: MemberEntry = {
+      ...entries[index],
+      name: input.name.trim(),
+      photo: input.photo ?? null,
+      games: input.games,
+    };
+    entries[index] = updated;
+    await persist(entries);
+    return updated;
+  });
+}
+
+export function deleteEntry(id: string): Promise<boolean> {
+  return enqueue(async () => {
+    const entries = await readAll();
+    const next = entries.filter((entry) => entry.id !== id);
+    if (next.length === entries.length) return false;
+    await persist(next);
+    return true;
+  });
+}

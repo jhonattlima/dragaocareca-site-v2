@@ -19,6 +19,7 @@ services:
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
       GIANTBOMB_API_KEY: ${GIANTBOMB_API_KEY:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     volumes:
       - taverna_data:/app/data
     expose:

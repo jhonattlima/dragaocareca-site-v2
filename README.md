@@ -1,6 +1,6 @@
 # A Guilda dos Cinco
 
-Site em Astro para um grupo de amigos registrar o **Top 5 jogos de todos os tempos**. Cada aventureiro escolhe cinco jogos, deixa o nome e, se quiser, um retrato. A taverna mostra os cards, busca por jogo ou membro, filtra por plataforma e monta o ranking dos que mais apareceram.
+Site em Astro para um grupo de amigos registrar o **Top 5 jogos de todos os tempos**. Cada aventureiro escolhe cinco jogos, deixa o nome e, se quiser, um retrato. A taverna mostra os cards, busca por jogo ou membro e monta o ranking dos que mais apareceram.
 
 A estética segue o clima de pergaminho, madeira e banner de guilda.
 
@@ -52,6 +52,16 @@ As chaves ficam só no servidor, nas rotas `/api/games`.
 
 As listas ficam em `data/entries.json` (ou no caminho de `DATA_DIR`). O site começa vazio; cada Top 5 publicado permanece no volume.
 
+## Painel interno
+
+A URL `/admin` não aparece no site público. Lá dá para ver detalhes extras, editar e excluir listas. A “autenticação” é só uma senha compartilhada:
+
+```bash
+ADMIN_PASSWORD=
+```
+
+Mínimo de 4 caracteres. Sem essa variável o painel avisa que não está configurado. Excluir e editar só funcionam com o cookie que o login grava no servidor.
+
 ## Build
 
 ```bash
@@ -70,6 +80,7 @@ Use **Compose**, não Stack (Stack não faz `build` da imagem). O volume precisa
 IGDB_CLIENT_ID=
 IGDB_CLIENT_SECRET=
 GIANTBOMB_API_KEY=
+ADMIN_PASSWORD=
 ```
 
 3. Em **Domains**, aponte o domínio para o serviço `web` na porta `4321`.
@@ -83,7 +94,7 @@ Se preferir o tipo **Application**:
 
 - Build: Dockerfile
 - Porta: `4321`
-- Variáveis: `HOST=0.0.0.0`, `PORT=4321`, `DATA_DIR=/app/data`, `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET`
+- Variáveis: `HOST=0.0.0.0`, `PORT=4321`, `DATA_DIR=/app/data`, `IGDB_CLIENT_ID`, `IGDB_CLIENT_SECRET`, `ADMIN_PASSWORD`
 - Advanced → Mounts → **Volume Mount**: nome `taverna_data`, caminho `/app/data`
 
 Sem esse volume, cada redeploy zera as listas da guilda.

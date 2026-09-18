@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AdminApp from '../components/AdminApp';
+import { adminConfigured, isAdminRequest } from '../lib/admin';
+import { listEntries } from '../lib/store';
+
+export const prerender = false;
+
+const configured = adminConfigured();
+const authed = isAdminRequest(Astro.request);
+const entries = authed ? await listEntries() : [];
+---
+
+<Layout title="Painel da guilda" description="Gerenciar listas da Guilda do Dragão Careca" robots="noindex, nofollow">
+  <main class="admin-page">
+    <AdminApp client:load initialEntries={entries} initialAuthed={authed} initialConfigured={configured} />
+  </main>
+</Layout>

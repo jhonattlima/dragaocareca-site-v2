@@ -20,13 +20,20 @@ async function compressImage(file: File): Promise<string> {
 export function SubmitForm({
   onClose,
   onCreated,
+  onSaved,
+  initial,
 }: {
   onClose: () => void;
-  onCreated: (entry: MemberEntry) => void;
+  onCreated?: (entry: MemberEntry) => void;
+  onSaved?: (entry: MemberEntry) => void;
+  initial?: MemberEntry;
 }) {
-  const [name, setName] = useState('');
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [games, setGames] = useState<Array<Game | null>>([null, null, null, null, null]);
+  const editing = Boolean(initial);
+  const [name, setName] = useState(initial?.name ?? '');
+  const [photo, setPhoto] = useState<string | null>(initial?.photo ?? null);
+  const [games, setGames] = useState<Array<Game | null>>(
+    initial?.games?.length === 5 ? [...initial.games] : [null, null, null, null, null],
+  );
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -74,8 +81,9 @@ export function SubmitForm({
     setSaving(true);
     setError('');
     try {
-      const response = await fetch('/api/entries', {
-        method: 'POST',
+      const response = await fetch(editing ? `/api/admin/entries/${initial!.id}` : '/api/entries', {
+        method: editing ? 'PATCH' : 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, photo, games }),
       });
@@ -84,7 +92,8 @@ export function SubmitForm({
         setError(data.error || 'A taverna recusou o pergaminho.');
         return;
       }
-      onCreated(data.entry);
+      if (editing) onSaved?.(data.entry);
+      else onCreated?.(data.entry);
     } catch {
       setError('Falha ao enviar. Tente de novo.');
     } finally {
@@ -100,8 +109,8 @@ export function SubmitForm({
         onSubmit={submit}
         aria-labelledby="scroll-title"
       >
-        <h2 id="scroll-title">Junte-se à guilda</h2>
-        <p className="scroll-lead">Cinco jogos. Um nome. Uma jornada.</p>
+        <h2 id="scroll-title">{editing ? 'Editar lista' : 'Junte-se à guilda'}</h2>
+        <p className="scroll-lead">{editing ? 'Ajuste o nome, o retrato ou os cinco jogos.' : 'Cinco jogos. Um nome. Uma jornada.'}</p>
 
         <label className="field">
           <span>Nome do aventureiro</span>
@@ -129,6 +138,11 @@ export function SubmitForm({
                 onChange={(event) => void onPhoto(event.target.files?.[0])}
               />
             </label>
+            {photo ? (
+              <button type="button" className="filter-chip" onClick={() => setPhoto(null)}>
+                Remover
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -160,7 +174,7 @@ export function SubmitForm({
             Fechar
           </button>
           <button type="submit" className="primary-btn" disabled={saving}>
-            {saving ? 'Selando o pergaminho...' : 'Publicar Top 5'}
+            {saving ? 'Salvando...' : editing ? 'Salvar alterações' : 'Publicar Top 5'}
           </button>
         </div>
       </form>
