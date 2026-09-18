@@ -9,12 +9,17 @@ export function shareUrl(id: string, origin: string): string {
 }
 
 export function shareText(entry: MemberEntry): string {
-  const lines = entry.games.map((game, index) => `${index + 1}. ${game.name}`);
-  return `Top 5 de ${entry.name} — Guilda do Dragão Careca\n${lines.join('\n')}`;
+  const ranking = entry.games.map((game, index) => `${index + 1}. ${game.name}`).join('\n');
+  return [
+    'Esse é o meu Top 5 jogos de todos os tempos.',
+    'A taverna da Guilda do Dragão Careca já carimbou.',
+    '',
+    ranking,
+  ].join('\n');
 }
 
 export function shareCaption(entry: MemberEntry, origin: string): string {
-  return `${shareText(entry)}\n${shareUrl(entry.id, origin)}`;
+  return `${shareText(entry)}\n\nVem ver o pergaminho: ${shareUrl(entry.id, origin)}`;
 }
 
 export function whatsappShareHref(entry: MemberEntry, origin: string): string {
@@ -32,7 +37,7 @@ export function coverSrc(image?: string | null): string | null {
   return null;
 }
 
-export function pngFilename(name: string): string {
+export function pngFilename(name: string, variant?: string): string {
   const slug = name
     .toLowerCase()
     .normalize('NFD')
@@ -40,5 +45,6 @@ export function pngFilename(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 42);
-  return `top5-${slug || 'guilda'}.png`;
+  const suffix = variant ? `-${variant}` : '';
+  return `top5-${slug || 'guilda'}${suffix}.png`;
 }

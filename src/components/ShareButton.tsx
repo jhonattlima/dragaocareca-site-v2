@@ -1,6 +1,14 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { shareCaption, shareUrl, telegramShareHref, whatsappShareHref } from '../lib/share';
-import { copyPngDataUrl, dataUrlToBlob, dataUrlToFile, downloadDataUrl, fileNameFor, posterToPng } from '../lib/share-png';
+import {
+  copyPngDataUrl,
+  dataUrlToBlob,
+  dataUrlToFile,
+  downloadDataUrl,
+  fileNameFor,
+  posterToInstagramPng,
+  posterToPng,
+} from '../lib/share-png';
 import type { MemberEntry } from '../lib/types';
 
 export function ShareButton({
@@ -81,35 +89,94 @@ export function ShareButton({
     }
   }
 
-  async function shareInstagram() {
+  async function shareImage(
+    dataUrl: string,
+    fileName: string,
+    fallbackHref?: string,
+  ): Promise<'shared' | 'saved'> {
+    const file = dataUrlToFile(dataUrl, fileName);
+    try {
+      await navigator.clipboard.writeText(caption);
+    } catch {
+      /* a imagem ainda segue */
+    }
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: `Top 5 de ${entry.name}`,
+        text: caption,
+      });
+      return 'shared';
+    }
+    downloadDataUrl(dataUrl, fileName);
+    if (fallbackHref) {
+      window.open(fallbackHref, '_blank', 'noopener,noreferrer');
+    }
+    return 'saved';
+  }
+
+  async function shareWhatsApp() {
     setBusy(true);
-    setNote('Preparando a imagem para o Instagram...');
+    setNote('Preparando a imagem para o WhatsApp...');
     try {
       const dataUrl = await makePng();
-      const file = dataUrlToFile(dataUrl, fileNameFor(entry.name));
-      try {
-        await navigator.clipboard.writeText(caption);
-      } catch {
-        /* o app ainda abre */
-      }
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `Top 5 de ${entry.name}`,
-          text: caption,
-        });
-        setNote('Escolha o Instagram na lista. A legenda já está copiada.');
-        return;
-      }
-      downloadDataUrl(dataUrl, fileNameFor(entry.name));
-      window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
-      setNote('Imagem salva e legenda copiada. Publique no Instagram.');
+      const result = await shareImage(dataUrl, fileNameFor(entry.name), origin ? whatsappShareHref(entry, origin) : undefined);
+      setNote(
+        result === 'shared'
+          ? 'Escolha o WhatsApp na lista. A imagem e a legenda vão juntas.'
+          : 'Imagem baixada e legenda copiada. Anexe o PNG no WhatsApp.',
+      );
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         setNote('');
         return;
       }
-      setNote('Não deu para preparar o Instagram. Use o PNG e cole o link.');
+      setNote('Não deu para preparar o WhatsApp. Use Baixar PNG e cole a legenda.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function shareTelegram() {
+    setBusy(true);
+    setNote('Preparando a imagem para o Telegram...');
+    try {
+      const dataUrl = await makePng();
+      const result = await shareImage(dataUrl, fileNameFor(entry.name), origin ? telegramShareHref(entry, origin) : undefined);
+      setNote(
+        result === 'shared'
+          ? 'Escolha o Telegram na lista. A imagem e a legenda vão juntas.'
+          : 'Imagem baixada e legenda copiada. Anexe o PNG no Telegram.',
+      );
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        setNote('');
+        return;
+      }
+      setNote('Não deu para preparar o Telegram. Use Baixar PNG e cole a legenda.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function shareInstagram() {
+    setBusy(true);
+    setNote('Preparando a imagem 4:5 para o Instagram...');
+    try {
+      if (!artRef.current) throw new Error('card');
+      const dataUrl = await posterToInstagramPng(artRef.current);
+      const result = await shareImage(dataUrl, fileNameFor(entry.name, 'instagram'), 'https://www.instagram.com/');
+      setNote(
+        result === 'shared'
+          ? 'Escolha o Instagram na lista. A imagem está em 4:5 e a legenda já está copiada.'
+          : 'Imagem 4:5 salva e legenda copiada. Publique no Instagram.',
+      );
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        setNote('');
+        return;
+      }
+      setNote('Não deu para preparar o Instagram. Use o PNG e cole a legenda.');
     } finally {
       setBusy(false);
     }
@@ -129,7 +196,7 @@ export function ShareButton({
             aria-labelledby="share-sheet-title"
           >
             <h2 id="share-sheet-title">Compartilhar o card</h2>
-            <p className="share-sheet-lead">Mande o pergaminho ou a imagem do Top 5.</p>
+            <p className="share-sheet-lead">Mande a imagem do pergaminho com a legenda do Top 5.</p>
             <div className="share-sheet-grid">
               <button type="button" className="ghost-btn" disabled={busy || !url} onClick={() => void copyLink()}>
                 Copiar link
@@ -140,25 +207,15 @@ export function ShareButton({
               <button type="button" className="ghost-btn" disabled={busy} onClick={() => void downloadPng()}>
                 Baixar PNG
               </button>
-              <a
-                className="ghost-btn"
-                href={origin ? whatsappShareHref(entry, origin) : '#'}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <button type="button" className="ghost-btn" disabled={busy} onClick={() => void shareWhatsApp()}>
                 WhatsApp
-              </a>
+              </button>
               <button type="button" className="ghost-btn" disabled={busy} onClick={() => void shareInstagram()}>
                 Instagram
               </button>
-              <a
-                className="ghost-btn"
-                href={origin ? telegramShareHref(entry, origin) : '#'}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <button type="button" className="ghost-btn" disabled={busy} onClick={() => void shareTelegram()}>
                 Telegram
-              </a>
+              </button>
             </div>
             {note ? <p className="hint">{note}</p> : null}
             <div className="form-actions">

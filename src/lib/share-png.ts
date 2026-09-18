@@ -1,5 +1,7 @@
 import { pngFilename } from './share';
 
+export const INSTAGRAM_FEED = { width: 1080, height: 1350 } as const;
+
 export async function posterToPng(node: HTMLElement): Promise<string> {
   const { toPng } = await import('html-to-image');
   return toPng(node, {
@@ -8,6 +10,41 @@ export async function posterToPng(node: HTMLElement): Promise<string> {
     backgroundColor: '#f7edd6',
     skipFonts: false,
   });
+}
+
+function decodePng(dataUrl: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('png'));
+    image.src = dataUrl;
+  });
+}
+
+export async function padPngToRatio(
+  dataUrl: string,
+  width: number,
+  height: number,
+  fill = '#000000',
+): Promise<string> {
+  const image = await decodePng(dataUrl);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas');
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, 0, width, height);
+  const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+  const drawW = image.naturalWidth * scale;
+  const drawH = image.naturalHeight * scale;
+  ctx.drawImage(image, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+  return canvas.toDataURL('image/png');
+}
+
+export async function posterToInstagramPng(node: HTMLElement): Promise<string> {
+  const png = await posterToPng(node);
+  return padPngToRatio(png, INSTAGRAM_FEED.width, INSTAGRAM_FEED.height);
 }
 
 export function dataUrlToBlob(dataUrl: string): Blob {
@@ -40,6 +77,6 @@ export function downloadDataUrl(dataUrl: string, name: string) {
   link.remove();
 }
 
-export function fileNameFor(name: string) {
-  return pngFilename(name);
+export function fileNameFor(name: string, variant?: string) {
+  return pngFilename(name, variant);
 }
