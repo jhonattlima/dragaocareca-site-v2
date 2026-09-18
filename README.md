@@ -50,7 +50,7 @@ As chaves ficam só no servidor, nas rotas `/api/games`.
 
 ## Persistência
 
-As listas ficam em `data/entries.json` (ou no caminho de `DATA_DIR`). Na primeira execução o arquivo nasce com quatro membros da guilda para o hall já ter vida.
+As listas ficam em `data/entries.json` (ou no caminho de `DATA_DIR`). O site começa vazio; cada Top 5 publicado permanece no volume.
 
 ## Build
 

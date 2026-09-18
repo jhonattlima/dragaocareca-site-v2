@@ -1,7 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Game, MemberEntry } from './types';
-import { SEED_ENTRIES } from './seed';
 
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data'));
 const DATA_FILE = path.join(DATA_DIR, 'entries.json');
@@ -17,15 +16,27 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
   return run;
 }
 
+function isSeed(entry: MemberEntry): boolean {
+  return entry.id.startsWith('seed-');
+}
+
 async function readAll(): Promise<MemberEntry[]> {
   try {
     const raw = await readFile(DATA_FILE, 'utf8');
     const parsed = JSON.parse(raw) as MemberEntry[];
-    if (!Array.isArray(parsed)) return [...SEED_ENTRIES];
+    if (!Array.isArray(parsed)) {
+      await persist([]);
+      return [];
+    }
+    if (parsed.some(isSeed)) {
+      const cleaned = parsed.filter((entry) => !isSeed(entry));
+      await persist(cleaned);
+      return cleaned;
+    }
     return parsed;
   } catch {
-    await persist(SEED_ENTRIES);
-    return [...SEED_ENTRIES];
+    await persist([]);
+    return [];
   }
 }
 

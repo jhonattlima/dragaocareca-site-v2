@@ -51,7 +51,9 @@ export default function GuildApp({ initialEntries }: { initialEntries: MemberEnt
         ) : null}
       </div>
 
-      {visible.length === 0 ? (
+      {entries.length === 0 ? (
+        <p className="empty">Ainda não há listas. Seja o primeiro a registrar seu Top 5.</p>
+      ) : visible.length === 0 ? (
         <p className="empty">Nenhum pergaminho encontrado com esses filtros.</p>
       ) : (
         <div className="cards">
