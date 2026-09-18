@@ -12,7 +12,8 @@ export function shareText(entry: MemberEntry): string {
   const ranking = entry.games.map((game, index) => `${index + 1}. ${game.name}`).join('\n');
   return [
     'Esse é o meu Top 5 jogos de todos os tempos.',
-    'A taverna da Guilda do Dragão Careca já carimbou.',
+    '',
+    'A Guilda do Dragão Careca já carimbou!',
     '',
     ranking,
   ].join('\n');
