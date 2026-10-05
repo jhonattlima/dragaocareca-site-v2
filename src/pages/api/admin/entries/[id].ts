@@ -12,8 +12,8 @@ async function remove(id: string | undefined) {
   return json({ ok: true });
 }
 
-export const PATCH: APIRoute = async ({ params, request }) => {
-  if (!isAdminRequest(request)) return json({ error: 'Não autorizado.' }, 401);
+export const PATCH: APIRoute = async ({ params, request, cookies }) => {
+  if (!await isAdminRequest(request, cookies)) return json({ error: 'Não autorizado.' }, 401);
   const id = params.id;
   if (!id) return json({ error: 'Falta o identificador.' }, 400);
 
@@ -32,8 +32,8 @@ export const PATCH: APIRoute = async ({ params, request }) => {
   return json({ entry });
 };
 
-export const POST: APIRoute = async ({ params, request }) => {
-  if (!isAdminRequest(request)) return json({ error: 'Não autorizado.' }, 401);
+export const POST: APIRoute = async ({ params, request, cookies }) => {
+  if (!await isAdminRequest(request, cookies)) return json({ error: 'Não autorizado.' }, 401);
 
   let body: unknown = {};
   try {
@@ -49,7 +49,7 @@ export const POST: APIRoute = async ({ params, request }) => {
   return remove(params.id);
 };
 
-export const DELETE: APIRoute = async ({ params, request }) => {
-  if (!isAdminRequest(request)) return json({ error: 'Não autorizado.' }, 401);
+export const DELETE: APIRoute = async ({ params, request, cookies }) => {
+  if (!await isAdminRequest(request, cookies)) return json({ error: 'Não autorizado.' }, 401);
   return remove(params.id);
 };
