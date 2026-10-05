@@ -1,0 +1,7 @@
+---
+import Layout from '../portal/Layout.astro';
+import { portalConfig } from '../portal/server';
+import { safeReturnTo } from '../portal/domain';
+const config = portalConfig();
+---
+<Layout title="Entrar na Guilda" privatePage><section class="dc-card dc-login"><img src="/portal/logo-dragao-careca.png" alt="Dragão Careca Podcast"/><p class="dc-eyebrow">Sua próxima aventura começa aqui</p><h1>Entre na Guilda</h1><p>Use sua conta Google para encontrar seu perfil, suas medalhas e as histórias que vivemos juntos.</p>{Astro.url.searchParams.has('erro') && <p class="dc-error" role="alert">Não foi possível concluir o login. Tente novamente.</p>}{config.ready ? <form action="/auth/google" method="post"><input type="hidden" name="next" value={safeReturnTo(Astro.url.searchParams.get('next'))}/><button type="submit" class="dc-button">Entrar com Google</button></form> : <><button class="dc-button" disabled>Login disponível em breve</button><p class="dc-muted">Estamos preparando o acesso dos membros. Você já pode conhecer o portal.</p></>}<p class="dc-muted">Sua senha fica com o Google. Contas novas aguardam aprovação da administração.</p><a href="/guilda">Conhecer a Guilda</a></section></Layout>
