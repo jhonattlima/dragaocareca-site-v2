@@ -8,7 +8,7 @@ import { RankingBoard } from './RankingBoard';
 import { SubmitForm } from './SubmitForm';
 
 export default function GuildApp({ initialEntries }: { initialEntries: MemberEntry[] }) {
-  const [entries, setEntries] = useState(initialEntries);
+  const [entries] = useState(initialEntries);
   const [query, setQuery] = useState('');
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -29,6 +29,7 @@ export default function GuildApp({ initialEntries }: { initialEntries: MemberEnt
           <span aria-hidden="true">🔎</span>
           <input
             type="search"
+            aria-label="Buscar listas por jogo ou nome do membro"
             placeholder="Buscar por jogo ou nome..."
             value={query}
             onChange={(event) => setQuery(event.target.value)}

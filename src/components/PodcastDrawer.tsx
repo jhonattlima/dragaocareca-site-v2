@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useGuildMember } from '../lib/guild-member';
 import { PODCAST_SITE, PODCAST_SPOTIFY } from '../lib/podcast';
 
-const PEEK = 92;
+const PEEK = 72;
 
 function closedOffset() {
   return window.innerHeight * 0.8 - PEEK;
@@ -85,11 +85,11 @@ export function PodcastDrawer() {
       <div
         className={`dc-drawer${open ? ' is-open' : ''}${dragY !== null ? ' is-dragging' : ''}`}
         style={dragY !== null ? { transform: `translateY(${dragY}px)` } : undefined}
-        role="dialog"
+        role={open ? 'dialog' : undefined}
         aria-modal={open}
         aria-labelledby="dc-drawer-title"
       >
-        <div className="dc-drawer-peek" onPointerDown={onPointerDown}>
+        <div className="dc-drawer-peek" onPointerDown={onPointerDown} role="button" tabIndex={0} aria-expanded={open} aria-controls="dc-podcast-content" aria-label={open ? 'Fechar apresentação do podcast' : 'Conhecer o podcast Dragão Careca'} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setOpen(current => !current); } }}>
           <span className="dc-drawer-hint" aria-hidden="true">
             <span className="dc-drawer-chevron" />
             <span className="dc-drawer-chevron" />
@@ -97,11 +97,11 @@ export function PodcastDrawer() {
           <p id="dc-drawer-title" className="dc-drawer-ask">
             Não conhece o Dragão Careca?
           </p>
-          <p className="dc-drawer-tease">tá perdendo tempo.</p>
+          <p className="dc-drawer-tease">Conheça o podcast da nossa Guilda.</p>
         </div>
-        <div className="dc-drawer-card">
-          <img className="dc-drawer-logo" src="/dragao-careca.jpg" alt="Logo do Dragão Careca Podcastest" />
-          <p className="dc-drawer-kicker">Podcastest</p>
+        <div className="dc-drawer-card" id="dc-podcast-content" inert={!open && dragY === null}>
+          <img className="dc-drawer-logo" src="/portal/logo-dragao-careca.png" alt="Logo do Dragão Careca Podcast" />
+          <p className="dc-drawer-kicker">Podcast</p>
           <h2 className="dc-drawer-name">Dragão Careca</h2>
           <p className="dc-drawer-lead">
             Um podcast de humor e cultura pop inspirado em RPG, onde aventureiros desbravam filmes, jogos, séries e
@@ -113,7 +113,7 @@ export function PodcastDrawer() {
           </p>
           <p>Se o Top 5 te trouxe até a guilda, o programa é o acampamento.</p>
         </div>
-        <div className="dc-drawer-actions">
+        <div className="dc-drawer-actions" inert={!open && dragY === null}>
           <a className="dc-drawer-spotify" href={PODCAST_SPOTIFY} target="_blank" rel="noopener noreferrer">
             Abrir no Spotify
           </a>

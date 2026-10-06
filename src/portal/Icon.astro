@@ -1,0 +1,13 @@
+---
+interface Props { name: string }
+const { name } = Astro.props;
+const paths: Record<string, string> = {
+  home: 'M3 11 12 3l9 8M5 10v11h5v-7h4v7h5V10',
+  medal: 'M8 14 6 22l6-3 6 3-2-8M18 9a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z',
+  trophy: 'M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 13v6M8 21h8M9 19h6',
+  film: 'M4 3h16v18H4V3ZM8 3v18M16 3v18M4 8h4M4 16h4M16 8h4M16 16h4',
+  games: 'M7 7h10a4 4 0 0 1 4 3l1 7a2 2 0 0 1-3 2l-4-3H9l-4 3a2 2 0 0 1-3-2l1-7a4 4 0 0 1 4-3ZM6 10v5M3.5 12.5h5M16 11h.01M19 14h.01',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6',
+};
+---
+<svg class="dc-menu-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={paths[name] ?? paths.home}/></svg>

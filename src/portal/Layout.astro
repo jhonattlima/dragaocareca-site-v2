@@ -1,6 +1,6 @@
 ---
 import './portal.css';
-import { roleNames } from './domain';
+import Header from './Header.astro';
 import { portalSession, portalConfig, privateHeaders } from './server';
 interface Props { title?: string; session?: Awaited<ReturnType<typeof portalSession>>; privatePage?: boolean }
 const { title = 'Portal da Guilda', session = await portalSession(Astro.request, Astro.cookies), privatePage = false } = Astro.props;
@@ -10,9 +10,9 @@ const config = portalConfig();
 ---
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>{title} · Dragão Careca</title><meta name="description" content="Uma guilda, muitas histórias. O portal da comunidade do Dragão Careca."/>{privatePage && <meta name="robots" content="noindex,nofollow"/>}<link rel="icon" href="/favicon.svg"/></head><body class="dc-portal">
 <a class="dc-skip" href="#conteudo">Pular para o conteúdo</a>
-<header class="dc-header"><a class="dc-brand" href="/guilda"><img src="/portal/logo-dragao-careca.png" alt="Dragão Careca Podcast" width="100" height="100"/><span>PORTAL<br/><strong>DA GUILDA</strong></span></a><nav aria-label="Principal"><a href="/guilda" aria-current={Astro.url.pathname === '/guilda' ? 'page' : undefined}>Guilda</a><a href="/filmaocareca">Filmão Careca</a><a href="/medalhas">Medalhas</a><a href="/feitos">Feitos</a><a href="/">Top 5</a></nav><div class="dc-account">{profile ? <><a href="/perfil">{profile.display_name}</a><small>{roleNames[profile.role]}</small>{profile.role === 'admin' && profile.status === 'active' && <a href="/admin/portal">Administrar</a>}<form action="/auth/logout" method="post"><button class="dc-text-button">Sair</button></form></> : <a class="dc-button" href="/login">Entrar na Guilda</a>}</div></header>
-<main id="conteudo" class="dc-content">{!config.ready && <aside class="dc-notice">O portal está em preparação. O acesso de membros será liberado em breve.</aside>}{session.error && <p class="dc-error" role="alert">{session.error}</p>}<slot/></main>
-<footer class="dc-footer"><span>DRAGÃO CARECA · Uma guilda, muitas histórias.</span><span>Ilustração provisória do portal.</span></footer>
+<Header profile={profile}/>
+<main id="conteudo" class="dc-content">{!config.ready && <aside class="dc-notice">Você já pode explorar a Guilda. O acesso aos perfis com Google será liberado em breve.</aside>}{session.error && <p class="dc-error" role="alert">{session.error}</p>}<slot/></main>
+<footer class="dc-footer" data-visual-revision="2026-10-05"><span>DRAGÃO CARECA · Uma guilda, muitas histórias.</span><a href="https://drive.google.com/file/d/1sIKf4kZNdyoNBhFtOoM_4x2-sjsFSHwn/view" target="_blank" rel="noopener noreferrer">Fazer parte da Guilda ↗</a></footer>
 <script>
   document.querySelectorAll<HTMLFormElement>('form[data-dc-form]').forEach(form => form.addEventListener('submit', async event => {
     event.preventDefault();

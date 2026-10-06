@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Header from '../portal/Header.astro';
 import GuildApp from '../components/GuildApp';
 import { listEntries } from '../lib/store';
 
@@ -7,13 +8,13 @@ const entries = await listEntries();
 ---
 
 <Layout>
-  <nav aria-label="Portal da Guilda" style="text-align:center;padding:14px"><a href="/guilda">🐉 Conheça o Portal da Guilda do Dragão Careca →</a></nav>
+  <Header/>
   <main>
     <GuildApp client:load initialEntries={entries} />
   </main>
 
   <footer class="site-footer">
-    A taverna guarda os pergaminhos neste servidor. Traga um retrato, se quiser, e escolha com o coração.
+    Os jogos favoritos de quem faz parte da nossa Guilda. Explore as listas e descubra novas aventuras.
     Busca de jogos via <a href="https://gamebrain.co">Video Games API</a>.
   </footer>
 </Layout>
