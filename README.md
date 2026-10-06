@@ -1,5 +1,9 @@
 # A Guilda dos Cinco
 
+## Portal da Guilda
+
+O portal da comunidade está em `/guilda`, com perfis, medalhas, feitos e Filmão Careca. A integração Google/Supabase fica desativada até a configuração do projeto. Veja [ativação](docs/portal/ATIVACAO.md), [organização e reversão](docs/portal/MANUTENCAO.md) e [artes provisórias](docs/portal/ARTES.md). Valide com `npm run verify:portal`.
+
 Site em Astro para um grupo de amigos registrar o **Top 5 jogos de todos os tempos**. Cada aventureiro escolhe cinco jogos, deixa o nome e, se quiser, um retrato. A taverna mostra os cards, busca por jogo ou membro e monta o ranking dos que mais apareceram.
 
 A estética segue o clima de pergaminho, madeira e banner de guilda.

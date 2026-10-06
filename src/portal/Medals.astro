@@ -1,0 +1,8 @@
+---
+import { durationLabel, medalName, medalSteps } from './domain';
+const { months = 0, preview = false } = Astro.props;
+const steps = medalSteps(preview ? 24 : months);
+const next = steps.find(value => value > months) ?? Math.ceil((months + 1) / 6) * 6;
+---
+<div class="dc-medals">{steps.map(value => <div class:list={['dc-medal', { locked: !preview && value > months }]} aria-label={`${medalName(value)}: ${durationLabel(value)}${value > months && !preview ? ', ainda não conquistada' : ''}`}><span aria-hidden="true">{value < 3 ? '🥚' : value < 12 ? '🐉' : '🏅'}</span><strong>{medalName(value)}</strong><small>{durationLabel(value)}</small></div>)}</div>
+{!preview && <p>Próximo marco: <strong>{durationLabel(next)}</strong> · faltam {durationLabel(Math.max(0, next - months))} de apoio.</p>}

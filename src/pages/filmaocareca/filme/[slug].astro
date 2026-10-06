@@ -1,0 +1,16 @@
+---
+import Layout from '../../../portal/Layout.astro';
+import { portalSession } from '../../../portal/server';
+import { safeImage, type Film } from '../../../portal/domain';
+const session = await portalSession(Astro.request, Astro.cookies);
+const result = session.db ? await session.db.from('dc_films').select('*').eq('slug',Astro.params.slug ?? '').maybeSingle() : { data: null, error: null };
+const film = result.data as Film | null;
+if (!film) Astro.response.status = result.error ? 503 : 404;
+const reviews = film && session.db ? await session.db.from('dc_reviews_public').select('*').eq('film_id',film.id).order('updated_at',{ascending:false}) : { data: [] };
+const filmSession = film && session.db ? (await session.db.from('dc_film_sessions').select('*').eq('film_id',film.id).maybeSingle()).data : null;
+const profile = session.profile;
+const canReview = profile?.status === 'active' && ['guilder','admin'].includes(profile.role) && filmSession?.status === 'em_andamento' && filmSession.watch_deadline >= new Date().toISOString().slice(0,10);
+const mine = reviews.data?.find(item=>item.profile_id===profile?.id);
+const average = reviews.data?.length ? reviews.data.reduce((sum,item)=>sum+Number(item.rating),0)/reviews.data.length : null;
+---
+<Layout title={film?.title ?? 'Filme indisponível'} session={session}>{film ? <><a href="/filmaocareca">← Todas as sessões</a><p class="dc-eyebrow">Filmão Careca · {film.year}</p><h1>{film.title}</h1>{safeImage(film.poster_url) && <img class="dc-film-poster" style="max-width:400px;height:280px" src={safeImage(film.poster_url)} alt={`Cartaz de ${film.title}`}/>}<p>{film.synopsis}</p><p class="dc-stat">{average === null ? '—' : average.toFixed(1).replace('.',',')} <small>Carecas</small></p><p>{reviews.data?.length ?? 0} avaliações da Guilda{filmSession ? ` · Prazo: ${filmSession.watch_deadline}` : ''}</p>{canReview ? <form class="dc-card" data-dc-form action="/api/portal/review" method="post"><h2>{mine ? 'Editar sua avaliação' : 'Sua avaliação'}</h2><input type="hidden" name="film_id" value={film.id}/><label>Nota em Carecas<select name="rating" required><option value="">Escolha sua nota</option>{Array.from({length:11},(_,i)=>i/2).map(n=><option value={n} selected={mine && Number(mine.rating)===n}>{n.toFixed(1).replace('.',',')} Carecas</option>)}</select></label><label>Comentário<textarea name="comment" maxlength="2000">{mine?.comment ?? ''}</textarea></label><button type="submit" class="dc-button">Salvar avaliação</button><p role="status" aria-live="polite"></p></form> : <p class="dc-notice">{!profile ? 'Entre com sua conta Google para participar. ' : profile.role === 'teleouvinte' ? 'Como Teleouvinte, você pode acompanhar as sessões e comentários.' : profile.role === 'pending' ? 'Seu cadastro está aguardando aprovação.' : 'As avaliações desta sessão estão fechadas.'}{!profile && <a href="/login">Entrar</a>}</p>}<h2>A conversa da Guilda</h2>{reviews.data?.length ? reviews.data.map(item=><article class="dc-review"><strong>{item.display_name}</strong> · {Number(item.rating).toFixed(1).replace('.',',')} Carecas<p>{item.comment || 'Sem comentário.'}</p></article>) : <p class="dc-muted">Ainda não há avaliações para este filme.</p>}</> : <><h1>Filme indisponível</h1><a href="/filmaocareca">Voltar para o Filmão Careca</a></>}</Layout>

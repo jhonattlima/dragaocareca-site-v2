@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { supportMonths, validRating, medalSteps, safeImage, safeReturnTo, sameOrigin } from '../../src/portal/domain.ts';
+test('apoios interrompidos acumulam os períodos, sem contar a pausa',()=>assert.equal(supportMonths([{start_date:'2025-01-01',end_date:'2025-08-31'},{start_date:'2026-01-01',end_date:'2026-06-30'}],'2026-10-05'),14));
+test('períodos sobrepostos são unidos, nunca contados duas vezes',()=>assert.equal(supportMonths([{start_date:'2026-01-01',end_date:'2026-03-31'},{start_date:'2026-02-01',end_date:'2026-04-30'}],'2026-10-05'),4));
+test('apoio futuro não soma tempo; apoio atual termina hoje',()=>{assert.equal(supportMonths([{start_date:'2027-01-01',end_date:null}],'2026-10-05'),0);assert.equal(supportMonths([{start_date:'2026-01-01',end_date:null}],'2026-07-01'),6);});
+test('aniversários no fim do mês e anos bissextos',()=>{assert.equal(supportMonths([{start_date:'2024-01-31',end_date:'2024-02-28'}],'2026-10-05'),1);assert.equal(supportMonths([{start_date:'2024-02-29',end_date:'2025-02-27'}],'2026-10-05'),12);});
+test('notas aceitam zero e meios; rejeitam valores inválidos',()=>{for(const n of [0,.5,1,4.5,5])assert.equal(validRating(n),true);for(const n of [-1,5.5,4.04,4.25,NaN,Infinity,'5',null])assert.equal(validRating(n),false);});
+test('medalhas anteriores permanecem e um novo marco aparece a cada 6 meses',()=>{assert.deepEqual(medalSteps(24),[1,2,3,6,9,12,18,24,30]);assert.ok(medalSteps(60).includes(66));});
+test('imagens e redirecionamentos rejeitam protocolos e destinos perigosos',()=>{assert.equal(safeImage('javascript:alert(1)'), '');assert.equal(safeImage('//evil.example/a.png'),'');assert.equal(safeImage('https://user:password@example.com/a.png'),'');assert.equal(safeImage('/portal/a.png'),'/portal/a.png');assert.equal(safeReturnTo('//evil.example'),'/guilda');assert.equal(safeReturnTo('/\\evil.example'),'/guilda');assert.equal(safeReturnTo('/perfil'),'/perfil');});
+test('mutações exigem a origem real da aplicação',()=>{assert.equal(sameOrigin(new Request('https://guilda.example/api/portal/profile',{headers:{origin:'https://evil.example'}})),false);assert.equal(sameOrigin(new Request('https://guilda.example/api/portal/profile',{headers:{origin:'https://guilda.example'}})),true);});

@@ -1,4 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { AstroCookies } from 'astro';
+import { portalConfig, portalAdmin } from '../portal/server';
 
 export const ADMIN_COOKIE = 'guilda_admin';
 
@@ -10,6 +12,7 @@ export function adminPassword(): string {
 }
 
 export function adminConfigured(): boolean {
+  if (portalConfig().enabled) return portalConfig().ready;
   return adminPassword().length >= 4;
 }
 
@@ -25,11 +28,13 @@ function safeEqual(left: string, right: string): boolean {
 }
 
 export function passwordMatches(input: string): boolean {
+  if (portalConfig().enabled) return false;
   if (!adminConfigured()) return false;
   return safeEqual(input, adminPassword());
 }
 
-export function isAdminRequest(request: Request): boolean {
+export async function isAdminRequest(request: Request, cookies?: AstroCookies): Promise<boolean> {
+  if (portalConfig().enabled) return portalConfig().ready && await portalAdmin(request, cookies);
   if (!adminConfigured()) return false;
   const header = request.headers.get('cookie') ?? '';
   const match = header.match(/(?:^|;\s*)guilda_admin=([^;]+)/);

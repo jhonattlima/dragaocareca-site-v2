@@ -16,7 +16,7 @@ const description = entry ? shareText(entry) : 'Pergaminho não encontrado na ta
   <Layout
     title={`Top 5 de ${entry.name}`}
     description={description}
-    image={cover}
+    image={cover ?? undefined}
     canonical={new URL(`/t/${entry.id}`, Astro.url).href}
   >
     <main class="share-page">

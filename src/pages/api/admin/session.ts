@@ -3,9 +3,9 @@ import { adminConfigured, isAdminRequest, json } from '../../../lib/admin';
 
 export const prerender = false;
 
-export const GET: APIRoute = async ({ request }) => {
+export const GET: APIRoute = async ({ request, cookies }) => {
   return json({
     configured: adminConfigured(),
-    ok: isAdminRequest(request),
+    ok: await isAdminRequest(request, cookies),
   });
 };

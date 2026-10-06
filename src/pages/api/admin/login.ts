@@ -1,9 +1,11 @@
 import type { APIRoute } from 'astro';
 import { adminConfigured, json, loginCookie, passwordMatches } from '../../../lib/admin';
+import { portalConfig } from '../../../portal/server';
 
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
+  if (portalConfig().enabled) return json({ error: 'Entre com sua conta Google em /login.' }, 403);
   if (!adminConfigured()) {
     return json({ error: 'Defina ADMIN_PASSWORD no servidor.' }, 503);
   }

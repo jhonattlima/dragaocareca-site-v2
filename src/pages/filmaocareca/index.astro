@@ -1,0 +1,12 @@
+---
+import Layout from '../../portal/Layout.astro';
+import { portalSession } from '../../portal/server';
+import { safeImage, type Film } from '../../portal/domain';
+const session = await portalSession(Astro.request, Astro.cookies);
+const result = session.db ? await session.db.from('dc_films').select('*').order('created_at',{ascending:false}).limit(100) : { data: [], error: null };
+const ratings = session.db ? await session.db.from('dc_reviews_public').select('film_id,rating') : { data: [] };
+const sessions = session.db ? await session.db.from('dc_film_sessions').select('film_id,status,watch_deadline') : { data: [] };
+---
+<Layout title="Filmão Careca" session={session}>
+<section class="dc-card" aria-label="Conheça o Filmão Careca"><h2>Um filme por semana. Uma conversa com a Guilda.</h2><p>O Filmão Careca é o nosso cineclube: os Guilders indicam filmes para assistir, conversar e avaliar de 0 a 5 Dragões Carecas.</p><p>Quer fazer parte? <strong>Entre pra Guilda do Dragão Careca</strong></p><a class="dc-button" href="https://drive.google.com/file/d/1sIKf4kZNdyoNBhFtOoM_4x2-sjsFSHwn/view" target="_blank" rel="noopener noreferrer">Inscreva-se na Guilda ↗</a></section>
+<p class="dc-eyebrow">Pegue a pipoca. A discussão vai começar.</p><h1>Filmão Careca</h1><p>As escolhas da Guilda, avaliadas de 0 a 5 Dragões Carecas. O catálogo está em preparação.</p>{result.error ? <p class="dc-error">Não foi possível carregar os filmes.</p> : result.data?.length ? <div class="dc-grid">{(result.data as Film[]).map(film => { const values = ratings.data?.filter(item => item.film_id === film.id).map(item => Number(item.rating)) ?? []; const filmSession = sessions.data?.find(item => item.film_id === film.id); return <a class="dc-card dc-card-link" href={`/filmaocareca/filme/${film.slug}`}>{safeImage(film.poster_url) && <img class="dc-film-poster" src={safeImage(film.poster_url)} alt="" loading="lazy"/>}<span class="dc-tag">{filmSession?.status.replace('_',' ') ?? 'Em breve'}</span><h2>{film.title}</h2><p>{film.year}</p><strong>{values.length ? (values.reduce((sum,n)=>sum+n,0)/values.length).toFixed(1).replace('.',',') : '—'} Carecas</strong><small> · {values.length} avaliações</small></a>; })}</div> : <section class="dc-card"><h2>Qual será a próxima escolha?</h2><p>A primeira sessão aparecerá aqui assim que a administração cadastrar o filme.</p><a href="/login">Entrar na Guilda →</a></section>}</Layout>
