@@ -1,0 +1,56 @@
+const rules = require(__hooks + '/lib/rules.js');
+function isAdmin(auth) { return auth && (auth.isSuperuser() || (auth.getString('role') === 'admin' && auth.getString('status') === 'active')); }
+function request(e) {
+  const record = e.record, name = e.collection.name;
+  const original = record.original();
+  if (name === 'dc_profiles') {
+    if (!record.isNew() && e.auth && !e.auth.isSuperuser()) {
+      if (original.getBool('account_linked') && original.email() !== record.email()) throw new BadRequestError('O e-mail de uma conta associada não pode ser alterado.');
+      if (e.auth.id === record.id && (record.getString('role') !== original.getString('role') || record.getString('status') !== original.getString('status'))) throw new BadRequestError('Outro administrador deve alterar seu acesso.');
+      if (record.getFloat('support_months') !== original.getFloat('support_months') || record.getBool('account_linked') !== original.getBool('account_linked')) throw new BadRequestError('Campos calculados não podem ser alterados.');
+    }
+    record.set('emailVisibility', false);
+    const abilities = rules.validAbilities(record.getString('abilities'));
+    if (abilities === null) throw new BadRequestError('Confira as habilidades: nome até 40 caracteres e a especial precisa de uma limitação.');
+    record.set('abilities', abilities);
+    if (!record.isNew() && original.getBool('sheet_sealed') && !isAdmin(e.auth) && (record.getInt('attribute') !== original.getInt('attribute') || JSON.stringify(rules.validAbilities(original.getString('abilities'))) !== JSON.stringify(abilities))) throw new BadRequestError('A ficha foi selada pelo Mestre: atributo e habilidades só mudam com a equipe.');
+  }
+  const imageFields = { dc_profiles: 'avatar_url', dc_achievements: 'image_url', dc_films: 'poster_url', dc_entries: 'photo_url' };
+  const image = imageFields[name] && record.getString(imageFields[name]);
+  if (image && !(/^https:\/\/[^\s]+$/.test(image) || /^\/[^/\\]/.test(image))) throw new BadRequestError('Use uma URL HTTPS ou imagem local.');
+  const dates = { dc_support_periods: ['start_date', 'end_date'], dc_profile_achievements: ['awarded_at'], dc_film_sessions: ['watch_deadline', 'discussion_date'] }[name];
+  if (dates) for (const field of dates) { const value = record.getString(field); if (value && !rules.validDate(value)) throw new BadRequestError('Data inválida.'); }
+  if (name === 'dc_support_periods' && record.getString('end_date') && record.getString('end_date') < record.getString('start_date')) throw new BadRequestError('O fim deve ser igual ou posterior ao início.');
+  if (name === 'dc_film_reviews') {
+    if (!rules.validRating(record.getFloat('rating'))) throw new BadRequestError('A nota deve estar entre 0 e 5, em passos de 0,5.');
+    const session = e.app.findFirstRecordByFilter('dc_film_sessions', 'film_id = {:film}', { film: record.getString('film_id') });
+    if (session.getString('status') !== 'em_andamento' || session.getString('watch_deadline') < new Date().toISOString().slice(0, 10)) throw new ForbiddenError('As avaliações desta sessão estão fechadas.');
+  }
+  if (name === 'dc_entries') {
+    if (record.getString('name').trim().length < 2) throw new BadRequestError('O nome precisa ter entre 2 e 42 caracteres.');
+    const games = JSON.parse(record.getString('games'));
+    if (!Array.isArray(games) || games.length !== 5) throw new BadRequestError('Escolha exatamente 5 jogos.');
+    const seen = {};
+    for (const game of games) {
+      if (!game || typeof game.id !== 'string' || !game.id.trim() || typeof game.name !== 'string' || !game.name.trim() || game.name.length > 120) throw new BadRequestError('Um dos jogos está incompleto.');
+      const key = game.name.trim().toLowerCase();
+      if (seen[key]) throw new BadRequestError('Não repita o mesmo jogo na lista.');
+      seen[key] = true;
+    }
+    if (!record.isNew() && ['owner', 'legacy_id', 'legacy_created_at'].some(field => record.getString(field) !== original.getString(field)) && e.auth && !e.auth.isSuperuser()) throw new BadRequestError('O autor e os dados de origem da lista não podem ser alterados.');
+  }
+}
+function refreshSupport(app, profileId) {
+  if (!profileId) return;
+  const periods = app.findRecordsByFilter('dc_support_periods', 'profile_id = {:id}', '', 0, 0, { id: profileId }).map(record => ({ start_date: record.getString('start_date'), end_date: record.getString('end_date') || null }));
+  const profile = app.findRecordById('dc_profiles', profileId);
+  const months = rules.supportMonths(periods);
+  if (profile.getFloat('support_months') !== months) { profile.set('support_months', months); app.save(profile); }
+}
+function audit(e, action) {
+  if (!isAdmin(e.auth) || e.auth.isSuperuser()) return;
+  const audit = new Record(e.app.findCollectionByNameOrId('dc_admin_audit_log'));
+  audit.set('admin_user_id', e.auth.id); audit.set('action', action); audit.set('target_type', e.collection.name); audit.set('target_id', e.record.id);
+  audit.set('details', {}); e.app.save(audit);
+}
+module.exports = { request, audit, refreshSupport };

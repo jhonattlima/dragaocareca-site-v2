@@ -1,0 +1,13 @@
+---
+import { safeImage, type Profile } from '../portal/domain';
+import { emblemOf } from '../lib/sheet';
+
+// A member's portrait, or the crest they picked when there is none.
+interface Props { profile: Pick<Profile, 'avatar_url' | 'emblem'>; size?: number }
+const { profile, size = 132 } = Astro.props;
+const image = safeImage(profile.avatar_url);
+const emblem = emblemOf(profile.emblem);
+---
+<span class="salao-portrait" style={`--tint:${emblem.tint}`} aria-hidden="true">
+  {image ? <img src={image} alt="" width={size} height={size} loading="lazy"/> : <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" set:html={emblem.path}/>}
+</span>

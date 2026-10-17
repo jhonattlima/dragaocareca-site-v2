@@ -1,0 +1,35 @@
+---
+import GuildLayout from '../../../guild/GuildLayout.astro';
+import CharacterSheet from '../../../site/CharacterSheet.astro';
+import Glyph from '../../../site/Glyph.astro';
+import { guildSession } from '../../../guild/app';
+import type { Profile } from '../../../portal/domain';
+
+const { session, profile: me, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const result = session.db ? await session.db.one<Profile>('dc_members_public', { slug: Astro.params.slug ?? '' }) : { data: null, error: null };
+const profile = result.data as Profile | null;
+if (!profile) Astro.response.status = result.error ? 503 : 404;
+const awards = profile && session.db ? (await session.db.list('dc_member_achievements_public', { where: { profile_id: profile.id }, sort: '-awarded_at' })).data ?? [] : [];
+const own = profile?.id === me.id;
+const name = profile ? profile.character_name || profile.display_name : 'Ficha indisponível';
+---
+<GuildLayout title={name} profile={me} section={own ? 'ficha' : 'aventureiros'}>
+  <section class="sheet-page dark">
+    <div class="sheet-wrap">
+      <nav class="ga-crumbs" aria-label="Você está em"><a href={`${base}/aventureiros`}>Aventureiros</a><span aria-hidden="true">›</span><span>{name}</span></nav>
+      {profile ? (
+        <>
+          <CharacterSheet profile={profile} awards={awards as never[]}/>
+          {own && <p class="sheet-actions"><a class="btn btn-gold" href={`${base}/ficha/editar`}><Glyph name="quill" size={18}/>Editar minha ficha</a><a class="btn btn-ghost" href={`${base}/ficha`}>Voltar para minha ficha</a></p>}
+        </>
+      ) : (
+        <div class="sheet-empty">
+          <h1>Ficha indisponível</h1>
+          <p>{result.error ? 'Não foi possível abrir a ficha agora. Tente de novo em instantes.' : 'Esta ficha ainda não foi publicada ou não está ativa.'}</p>
+          <a class="btn btn-gold" href={`${base}/aventureiros`}>Ver os aventureiros</a>
+        </div>
+      )}
+    </div>
+  </section>
+</GuildLayout>

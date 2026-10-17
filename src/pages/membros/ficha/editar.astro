@@ -1,0 +1,341 @@
+---
+import GuildLayout from '../../../guild/GuildLayout.astro';
+import CharacterSheet from '../../../site/CharacterSheet.astro';
+import Glyph from '../../../site/Glyph.astro';
+import { guildSession } from '../../../guild/app';
+import { safeImage } from '../../../portal/domain';
+import { ABILITY_KINDS, ALIGNMENTS, ATTRIBUTES, CLASSES, EMBLEMS, SPECIES, abilitiesOf, attributeOf, emblemOf, vitals } from '../../../lib/sheet';
+
+const { profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const attribute = attributeOf(profile);
+const abilities = abilitiesOf(profile);
+const ability = (kind: string) => abilities.find(item => item.kind === kind);
+const sealed = Boolean(profile.sheet_sealed);
+const portrait = safeImage(profile.avatar_url);
+const emblem = emblemOf(profile.emblem).key;
+const art = Object.fromEntries(EMBLEMS.map(item => [item.key, { path: item.path, tint: item.tint }]));
+const alignmentLines = Object.fromEntries(ALIGNMENTS.map(item => [item.key, { name: item.name, line: item.line }]));
+const attributeLabels = Object.fromEntries(ATTRIBUTES.map(item => [item.value, item.label]));
+// One tab per part of the sheet; `preview` is the part of the live sheet each tab scrolls to.
+const STEPS = [
+  { key: 'quem', n: 'I', label: 'Nome', preview: '.sheet-head' },
+  { key: 'origem', n: 'II', label: 'Origem', preview: '.sheet-head' },
+  { key: 'tendencia', n: 'III', label: 'Tendência', preview: '[data-alignment]' },
+  { key: 'atributo', n: 'IV', label: 'Atributo', preview: '.sheet-core' },
+  { key: 'habilidades', n: 'V', label: 'Habilidades', preview: '[data-abilities]' },
+  { key: 'retrato', n: 'VI', label: 'Retrato', preview: '.sheet-head' },
+  { key: 'historia', n: 'VII', label: 'História', preview: '[data-story]' },
+] as const;
+const panel = (key: string) => {
+  const i = STEPS.findIndex(step => step.key === key);
+  return { class: 'forge-panel', role: 'tabpanel' as const, id: `step-${key}`, 'aria-labelledby': `tab-${key}`, 'data-panel': key, 'data-preview': STEPS[i].preview, hidden: i > 0 };
+};
+---
+<GuildLayout title="Forja de personagens" profile={profile} section="ficha">
+  <section class="sheet-page dark">
+    <div class="forge">
+      <div class="forge-head">
+        <p class="eyebrow">Forja de personagens</p>
+        <h1>Monte sua ficha</h1>
+        <p>Vá passando pelas abas: cada escolha aparece na hora na ficha. Nada é publicado até você salvar.</p>
+      </div>
+
+      <aside class="forge-preview" aria-label="Prévia da ficha" data-preview-card>
+        <p class="forge-preview-label">Prévia ao vivo</p>
+        <div class="forge-scroll" data-preview-scroll>
+          <CharacterSheet profile={profile} preview/>
+        </div>
+        <button type="button" class="forge-preview-toggle" aria-expanded="false" data-preview-toggle>Ver ficha completa</button>
+      </aside>
+
+      <form class="forge-form" action="/api/portal/profile" method="post" enctype="multipart/form-data" data-forge data-done={`${base}/ficha`} data-art={JSON.stringify(art)} data-alignments={JSON.stringify(alignmentLines)} data-attributes={JSON.stringify(attributeLabels)}>
+        <div class="forge-book">
+          <div class="forge-tabs" role="tablist" aria-label="Partes da ficha" data-tabs>
+            {STEPS.map((step, i) => <button type="button" role="tab" id={`tab-${step.key}`} aria-controls={`step-${step.key}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tab={step.key}><b>{step.n}</b><span>{step.label}</span></button>)}
+          </div>
+          <div {...panel('quem')}>
+            <fieldset class="forge-step">
+              <legend>Quem é você na taverna</legend>
+              <label class="forge-field"><span>Nome do personagem</span><input name="character_name" value={profile.character_name} maxlength="40" placeholder="Ex.: Grimbaldo, o Pontual" data-input="name" data-fallback={profile.display_name}/></label>
+              <label class="forge-field"><span>Seu nome de jogador</span><input name="display_name" value={profile.display_name} maxlength="80" required/><small>Aparece como "Interpretado por" na ficha.</small></label>
+            </fieldset>
+          </div>
+
+          <div {...panel('origem')}>
+            <fieldset class="forge-step">
+              <legend>Origem</legend>
+              <label class="forge-field"><span>Espécie</span><input name="species" value={profile.species} maxlength="40" list="forge-species" placeholder="Elfo, anão, draconato… ou invente" data-input="species" data-fallback="Espécie a descobrir"/></label>
+              <div class="forge-chips" aria-label="Sugestões de espécie">{SPECIES.slice(0, 9).map(item => <button type="button" data-fill="species" data-value={item}>{item}</button>)}</div>
+              <datalist id="forge-species">{SPECIES.map(item => <option value={item}/>)}</datalist>
+              <label class="forge-field"><span>Classe</span><input name="class_name" value={profile.class_name} maxlength="40" list="forge-classes" placeholder="Bardo, mago, ladino… ou invente" data-input="class_name" data-fallback="Classe a escolher"/></label>
+              <div class="forge-chips" aria-label="Sugestões de classe">{CLASSES.slice(0, 9).map(item => <button type="button" data-fill="class_name" data-value={item}>{item}</button>)}</div>
+              <datalist id="forge-classes">{CLASSES.map(item => <option value={item}/>)}</datalist>
+              <p class="forge-note">Nenhuma espécie ou classe muda os números da ficha. Escolha pelo coração.</p>
+            </fieldset>
+          </div>
+
+          <div {...panel('tendencia')}>
+            <fieldset class="forge-step">
+              <legend>Tendência</legend>
+              <div class="alignments">
+                {ALIGNMENTS.map(item => <label class="alignment"><input type="radio" name="alignment" value={item.key} checked={profile.alignment === item.key}/><span><strong>{item.name}</strong><small>{item.line}</small></span></label>)}
+              </div>
+              <label class="forge-plain"><input type="radio" name="alignment" value="" checked={!profile.alignment}/> Prefiro não declarar</label>
+            </fieldset>
+          </div>
+
+          <div {...panel('atributo')}>
+            <fieldset class="forge-step" disabled={sealed}>
+              <legend>Atributo</legend>
+              <p class="forge-note">O sistema da Guilda tem um atributo só. Mais baixo, mais mente (mana); mais alto, mais físico (vida).</p>
+              {sealed && <p class="forge-lock"><Glyph name="shield" size={18}/>Ficha selada pelo Mestre: para mudar atributo ou habilidades, fale com a equipe.</p>}
+              <div class="attributes">
+                {ATTRIBUTES.map(item => {
+                  const v = vitals(item.value);
+                  return <label class="attribute"><input type="radio" name="attribute" value={item.value} checked={attribute === item.value}/><span><b>{item.value}</b><strong>{item.label}</strong><small><em class="is-life">♥ {v.life}</em><em class="is-mana">✦ {v.mana}</em></small></span></label>;
+                })}
+              </div>
+            </fieldset>
+          </div>
+
+          <div {...panel('habilidades')}>
+            <fieldset class="forge-step" disabled={sealed}>
+              <legend>Habilidades</legend>
+              <p class="forge-note">Até três: uma da espécie, uma da classe e uma especial. O Mestre revisa antes de valerem em jogo.</p>
+              {ABILITY_KINDS.map(({ kind, title, hint }) => {
+                const current = ability(kind);
+                return (
+                  <div class:list={['forge-ability', `is-${kind}`]}>
+                    <p class="forge-ability-title">{title}<small>{hint}</small></p>
+                    <label class="forge-field"><span>Nome</span><input name={`${kind}_name`} value={current?.name} maxlength="40" data-input={`${kind}_name`} data-ability-name={kind}/></label>
+                    <label class="forge-field"><span>O que faz</span><textarea name={`${kind}_effect`} maxlength="240" rows="2" data-input={`${kind}_effect`}>{current?.effect}</textarea></label>
+                    {kind === 'especial' && <label class="forge-field"><span>Preço (limitação)</span><input name="especial_limit" value={current?.limit} maxlength="160" placeholder="Ex.: só funciona depois de um hidromel" data-input="especial_limit"/></label>}
+                    <div class="forge-focus" role="radiogroup" aria-label={`Foco da habilidade ${title.toLowerCase()}`}>
+                      {[['', 'Sem foco'], ['fisico', 'Físico'], ['mental', 'Mental']].map(([value, label]) => <label><input type="radio" name={`${kind}_focus`} value={value} checked={(current?.focus ?? '') === value} data-focus={kind}/><span>{label}</span></label>)}
+                    </div>
+                  </div>
+                );
+              })}
+            </fieldset>
+          </div>
+
+          <div {...panel('retrato')}>
+            <fieldset class="forge-step">
+              <legend>Retrato</legend>
+              <div class="forge-portrait">
+                <label class="forge-upload"><Glyph name="user" size={22}/><span>Enviar imagem</span><input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" data-upload/></label>
+                <label class="forge-plain" hidden={!portrait} data-remove-wrap><input type="checkbox" name="remove_avatar" data-remove/> Remover retrato atual</label>
+              </div>
+              <small class="forge-hint">JPEG, PNG ou WebP até 2 MB. Sem retrato, a ficha usa um brasão:</small>
+              <div class="emblems">
+                {EMBLEMS.map(item => <label class="emblem" style={`--tint:${item.tint}`}><input type="radio" name="emblem" value={item.key} checked={emblem === item.key}/><span><svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={item.path}/><small>{item.name}</small></span></label>)}
+              </div>
+              <input type="hidden" name="avatar_url" value={profile.avatar_url}/>
+            </fieldset>
+          </div>
+
+          <div {...panel('historia')}>
+            <fieldset class="forge-step">
+              <legend>História</legend>
+              <label class="forge-field"><span class="sr-only">História do personagem</span><textarea name="bio" maxlength="600" rows="6" placeholder="De onde veio, o que procura, por que nunca paga a conta…" data-input="bio" data-fallback="Uma história esperando para acontecer.">{profile.bio}</textarea></label>
+              <small class="forge-hint"><span data-count>{profile.bio?.length ?? 0}</span> / 600 · Evite dados pessoais reais: a ficha é pública para a Guilda.</small>
+            </fieldset>
+          </div>
+        </div>
+
+        <div class="forge-save">
+          <button type="button" class="btn btn-ghost forge-prev" aria-label="Aba anterior" data-step-go="-1" hidden>‹</button>
+          <button type="button" class="btn btn-ghost forge-next" data-step-go="1"><span>Próximo<span class="forge-long">: <span data-next-label>{STEPS[1].label}</span></span> ›</span></button>
+          <a class="btn btn-ghost forge-cancel" href={`${base}/ficha`}>Cancelar</a>
+          <button type="submit" class="btn btn-gold"><Glyph name="quill" size={18}/><span>Salvar<span class="forge-long"> ficha</span></span></button>
+          <p role="status" aria-live="polite" data-status></p>
+        </div>
+      </form>
+
+    </div>
+  </section>
+</GuildLayout>
+
+<script>
+  // Live preview for the sheet editor. Delegated on document so it survives ClientRouter navigations.
+  type Art = Record<string, { path: string; tint: string }>;
+  const sheet = () => document.querySelector<HTMLElement>('.forge-preview [data-sheet]');
+  const bind = (key: string, value: string) => sheet()?.querySelectorAll<HTMLElement>(`[data-bind="${key}"]`).forEach(node => { node.textContent = value; });
+  const formOf = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLFormElement>('[data-forge]') : null);
+
+  function refresh(form: HTMLFormElement) {
+    const root = sheet();
+    if (!root) return;
+    const data = new FormData(form);
+    form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-input]').forEach(field => bind(field.dataset.input!, field.value.trim() || field.dataset.fallback || ''));
+    const attribute = Number(data.get('attribute') ?? 3);
+    if (attribute) {
+      const labels = JSON.parse(form.dataset.attributes!);
+      bind('attribute', String(attribute)); bind('attribute_label', labels[attribute]);
+      bind('life', String((attribute - 1) * 5)); bind('mana', String((6 - attribute) * 5));
+      root.querySelectorAll<HTMLElement>('[data-pip]').forEach(pip => pip.classList.toggle('on', Number(pip.dataset.pip) === attribute));
+    }
+    const alignments = JSON.parse(form.dataset.alignments!);
+    const alignment = alignments[String(data.get('alignment') ?? '')];
+    root.querySelector<HTMLElement>('[data-alignment]')!.hidden = !alignment;
+    if (alignment) { bind('alignment', alignment.name); bind('alignment_line', alignment.line); }
+    for (const kind of ['especie', 'classe', 'especial']) {
+      const name = String(data.get(`${kind}_name`) ?? '').trim();
+      const card = root.querySelector<HTMLElement>(`[data-ability="${kind}"]`);
+      if (card) card.hidden = !name;
+      const focus = String(data.get(`${kind}_focus`) ?? '');
+      bind(`${kind}_focus`, focus === 'fisico' ? 'Físico' : focus === 'mental' ? 'Mental' : '');
+    }
+    const count = form.querySelector('[data-count]');
+    if (count) count.textContent = String(String(data.get('bio') ?? '').length);
+    paintPortrait(form);
+    progress(form);
+  }
+
+  let objectUrl = '';
+  function paintPortrait(form: HTMLFormElement) {
+    const frame = sheet()?.querySelector<HTMLElement>('[data-portrait]');
+    if (!frame) return;
+    const art: Art = JSON.parse(form.dataset.art!);
+    const emblem = art[String(new FormData(form).get('emblem') ?? 'arcano')] ?? Object.values(art)[0];
+    const file = form.querySelector<HTMLInputElement>('[data-upload]')?.files?.[0];
+    const removed = form.querySelector<HTMLInputElement>('[data-remove]')?.checked;
+    const current = frame.dataset.current ?? frame.querySelector<HTMLImageElement>('[data-portrait-img]')?.getAttribute('src') ?? '';
+    frame.dataset.current = current;
+    if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = ''; }
+    const src = file ? (objectUrl = URL.createObjectURL(file)) : removed ? '' : current;
+    frame.style.setProperty('--tint', emblem.tint);
+    frame.querySelector('img, svg')?.remove();
+    frame.insertAdjacentHTML('afterbegin', src
+      ? `<img src="${src}" alt="" width="400" height="400">`
+      : `<svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${emblem.path}</svg>`);
+  }
+
+  // Tabs: one part of the sheet at a time. The hash keeps the open tab across reloads.
+  const tabs = () => [...document.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+  const desktop = () => window.matchMedia('(min-width: 1081px)').matches;
+  function activate(key: string, { focus = false, scroll = false } = {}) {
+    const list = tabs();
+    const index = list.findIndex(tab => tab.dataset.tab === key);
+    if (index < 0) return;
+    list.forEach((tab, i) => { tab.setAttribute('aria-selected', String(i === index)); tab.tabIndex = i === index ? 0 : -1; });
+    document.querySelectorAll<HTMLElement>('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== key; });
+    const tab = list[index];
+    if (focus) tab.focus();
+    const strip = tab.parentElement!;
+    strip.scrollTo({ left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+    const prev = document.querySelector<HTMLButtonElement>('[data-step-go="-1"]');
+    const next = document.querySelector<HTMLButtonElement>('[data-step-go="1"]');
+    if (prev) prev.hidden = index === 0;
+    if (next) next.hidden = index === list.length - 1;
+    const label = document.querySelector('[data-next-label]');
+    if (label && list[index + 1]) label.textContent = list[index + 1].querySelector('span')!.textContent;
+    history.replaceState(history.state, '', index ? `#${key}` : location.pathname + location.search);
+    if (scroll) {
+      const book = document.querySelector<HTMLElement>('.forge-book');
+      if (book && book.getBoundingClientRect().top < 90) window.scrollTo({ top: book.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' });
+    }
+    spotlight(document.querySelector<HTMLElement>(`[data-panel="${key}"]`)?.dataset.preview);
+  }
+
+  // Scroll the fixed preview to the part of the sheet the open tab edits.
+  function spotlight(selector?: string) {
+    const box = document.querySelector<HTMLElement>('[data-preview-scroll]');
+    const target = selector ? sheet()?.querySelector<HTMLElement>(selector) : null;
+    if (!box || !desktop()) return;
+    const visible = target && !target.hidden;
+    box.scrollTo({ top: visible && selector !== '.sheet-head' ? target.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 24 : 0, behavior: 'smooth' });
+    if (!visible) return;
+    target.classList.remove('is-lit');
+    void target.offsetWidth;
+    target.classList.add('is-lit');
+  }
+
+  // Mark the tabs that already have something written in them.
+  function progress(form: HTMLFormElement) {
+    // Read the controls directly: a sealed (disabled) fieldset is left out of FormData.
+    const has = (...names: string[]) => names.every(name => ((form.elements.namedItem(name) as HTMLInputElement | RadioNodeList | null)?.value ?? '').trim());
+    const done: Record<string, boolean> = {
+      quem: has('character_name'),
+      origem: has('species', 'class_name'),
+      tendencia: has('alignment'),
+      atributo: Boolean(form.querySelector('[name="attribute"]:checked')),
+      habilidades: ['especie', 'classe', 'especial'].some(kind => has(`${kind}_name`)),
+      retrato: true,
+      historia: has('bio'),
+    };
+    tabs().forEach(tab => tab.classList.toggle('is-done', done[tab.dataset.tab!]));
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    const form = document.querySelector<HTMLFormElement>('[data-forge]');
+    if (!form) return;
+    progress(form);
+    const key = location.hash.slice(1);
+    if (key && tabs().some(tab => tab.dataset.tab === key)) activate(key);
+  });
+  document.addEventListener('keydown', event => {
+    const tab = (event.target as Element).closest?.<HTMLButtonElement>('[data-tab]');
+    if (!tab) return;
+    const list = tabs();
+    const i = list.indexOf(tab);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: list.length - 1 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    activate(list[(to + list.length) % list.length].dataset.tab!, { focus: true });
+  });
+  // A required field in a closed tab: open that tab so the browser can point at it.
+  document.addEventListener('invalid', event => {
+    const panel = (event.target as Element).closest<HTMLElement>('[data-panel]');
+    if (panel?.hidden) activate(panel.dataset.panel!, { scroll: true });
+  }, true);
+
+  document.addEventListener('input', event => { const form = formOf(event.target); if (form) refresh(form); });
+  document.addEventListener('change', event => { const form = formOf(event.target); if (form) refresh(form); });
+  document.addEventListener('click', event => {
+    const target = event.target as Element;
+    const tab = target.closest<HTMLButtonElement>('[data-tab]');
+    if (tab) return activate(tab.dataset.tab!);
+    const go = target.closest<HTMLButtonElement>('[data-step-go]');
+    if (go) {
+      const list = tabs();
+      const i = list.findIndex(item => item.getAttribute('aria-selected') === 'true') + Number(go.dataset.stepGo);
+      if (list[i]) activate(list[i].dataset.tab!, { scroll: true });
+      return;
+    }
+    const toggle = target.closest<HTMLButtonElement>('[data-preview-toggle]');
+    if (toggle) {
+      const open = toggle.closest('[data-preview-card]')!.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? 'Ver só o resumo' : 'Ver ficha completa';
+      return;
+    }
+    const chip = target.closest<HTMLButtonElement>('[data-fill]');
+    const form = formOf(chip);
+    if (!chip || !form) return;
+    const input = form.querySelector<HTMLInputElement>(`[name="${chip.dataset.fill}"]`);
+    if (input) { input.value = chip.dataset.value!; input.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
+  document.addEventListener('submit', async event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches('[data-forge]')) return;
+    event.preventDefault();
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const button = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+    button.disabled = true; status.textContent = 'Gravando na ficha…';
+    try {
+      const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? 'Não foi possível salvar.');
+      status.textContent = 'Ficha salva!';
+      window.location.assign(form.dataset.done!);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Não foi possível salvar.';
+      status.textContent = message;
+      const tab = /habilidade|preço/i.test(message) ? 'habilidades' : /atributo/i.test(message) ? 'atributo' : /imagem|retrato|arquivo/i.test(message) ? 'retrato' : '';
+      if (tab) activate(tab, { scroll: true });
+      button.disabled = false;
+    }
+  });
+</script>

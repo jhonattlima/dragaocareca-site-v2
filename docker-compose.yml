@@ -1,7 +1,26 @@
 # Deploy no Dokploy: Compose (não Stack).
-# Persistência: volume nomeado (sobrevive ao git clone e aceita Volume Backups).
-# Alternativa Dokploy: troque o volume por "../files/taverna-data:/app/data"
+# Persistência de banco e arquivos: volume pocketbase_data.
+# O volume taverna_data antigo fica somente disponível para importação.
 services:
+  pocketbase:
+    build:
+      context: .
+      dockerfile: pocketbase/Dockerfile
+    restart: unless-stopped
+    # Login por celular: preencha pelo menos um canal (WhatsApp ou Telegram).
+    environment:
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_TEMPLATE: ${WHATSAPP_TEMPLATE:-codigo_guilda}
+      WHATSAPP_TEMPLATE_LANG: ${WHATSAPP_TEMPLATE_LANG:-pt_BR}
+      TELEGRAM_GATEWAY_TOKEN: ${TELEGRAM_GATEWAY_TOKEN:-}
+    volumes:
+      - pocketbase_data:/pb/pb_data
+    expose:
+      - "8090"
+    # Painel administrativo acessível apenas no próprio host ou por túnel SSH.
+    ports:
+      - "127.0.0.1:${POCKETBASE_PORT:-8090}:8090"
   web:
     build:
       context: .
@@ -13,19 +32,20 @@ services:
     environment:
       HOST: "0.0.0.0"
       PORT: "4321"
-      DATA_DIR: /app/data
+      LEGACY_DATA_DIR: /app/legacy-data
       NODE_ENV: production
       RAWG_API_KEY: ${RAWG_API_KEY:-}
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
       GIANTBOMB_API_KEY: ${GIANTBOMB_API_KEY:-}
       GAMEBRAIN_API_KEY: ${GAMEBRAIN_API_KEY:-}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
-      PORTAL_ENABLED: ${PORTAL_ENABLED:-false}
-      SUPABASE_URL: ${SUPABASE_URL:-}
-      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      POCKETBASE_URL: http://pocketbase:8090
+      PORTAL_ENABLED: ${PORTAL_ENABLED:-true}
+    depends_on:
+      pocketbase:
+        condition: service_healthy
     volumes:
-      - taverna_data:/app/data
+      - taverna_data:/app/legacy-data:ro
     expose:
       - "4321"
     # Só para teste local. No Dokploy o domínio (Traefik) usa a rede interna;
@@ -46,4 +66,5 @@ services:
       start_period: 20s
 
 volumes:
+  pocketbase_data:
   taverna_data:

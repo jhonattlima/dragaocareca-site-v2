@@ -1,112 +1,74 @@
 # A Guilda dos Cinco
 
-## Portal da Guilda
+Site em Astro e React para registrar o **Top 5 jogos de todos os tempos** e organizar a comunidade do Dragão Careca. Além das listas, tem perfis, medalhas por tempo de apoio, feitos e o Filmão Careca, com catálogo, sessões e avaliações.
 
-O portal da comunidade está em `/guilda`, com perfis, medalhas, feitos e Filmão Careca. A integração Google/Supabase fica desativada até a configuração do projeto. Veja [ativação](docs/portal/ATIVACAO.md), [organização e reversão](docs/portal/MANUTENCAO.md) e [artes provisórias](docs/portal/ARTES.md). Valide com `npm run verify:portal`.
+O backend é **PocketBase**: banco SQLite, contas e armazenamento das imagens. Todas as listas e os dados do portal usam a mesma instância. O login do site usa Google através do PocketBase; os painéis `/admin` e `/admin/portal` exigem um membro administrador ativo.
 
-Site em Astro para um grupo de amigos registrar o **Top 5 jogos de todos os tempos**. Cada aventureiro escolhe cinco jogos, deixa o nome e, se quiser, um retrato. A taverna mostra os cards, busca por jogo ou membro e monta o ranking dos que mais apareceram.
+## Rodar localmente
 
-A estética segue o clima de pergaminho, madeira e banner de guilda.
-
-## Como rodar
+Requer Node 22.12+ e `unzip`. O instalador baixa o PocketBase oficial na versão fixa 0.40.4 e verifica o checksum.
 
 ```bash
-npm install
-npm run dev
+npm ci
+cp .env.example .env
+npm run pb:start
+npm run dev -- --background
 ```
 
-Abra `http://localhost:4321`.
+Site: [localhost:4321](http://localhost:4321). Painel do PocketBase: [127.0.0.1:8090/_/](http://127.0.0.1:8090/_/).
+
+As coleções são criadas automaticamente pelas migrações. Para entrar no site, configure Google e o primeiro administrador conforme o [guia de ativação](docs/portal/ATIVACAO.md). O site público pode ser acessado antes dessa configuração.
+
+Comandos para gerenciar os processos:
+
+```bash
+npm run pb:status
+npm run pb:logs
+npm run pb:stop
+npm run astro -- dev status
+npm run astro -- dev logs
+npm run astro -- dev stop
+```
+
+O banco e os arquivos locais ficam em `pocketbase/pb_data/`, fora do Git. As variáveis do servidor ficam no `.env`; basta `POCKETBASE_URL=http://127.0.0.1:8090` e `PORTAL_ENABLED=true` para ligar o portal ao backend local.
+
+## Acesso e permissões
+
+- Visitantes consultam listas, perfis aprovados, medalhas, feitos e filmes.
+- Uma conta Google nova entra como `pending`, aguardando aprovação.
+- Teleouvintes e Guilders aprovados podem publicar Top 5 e editar a própria ficha.
+- Guilders e administradores avaliam filmes durante uma sessão aberta.
+- Administradores cadastram membros e apoios, concedem feitos e moderam listas e avaliações.
+
+As permissões também são aplicadas na API do PocketBase. E-mails e períodos de apoio individuais ficam privados. Avatares, retratos, imagens de feitos e cartazes aceitam JPEG, PNG e WebP de até 2 MB.
+
+## Listas antigas
+
+Se houver um `data/entries.json` anterior, importe com `npm run pb:import`, fornecendo as credenciais de um superusuário **apenas ao comando**, como explicado no [guia de ativação](docs/portal/ATIVACAO.md#importar-listas-antigas). A importação mantém links `/t/ID`, datas e fotos, pode ser repetida sem duplicar registros e preserva o JSON original. Não há escrita nova nesse arquivo.
 
 ## Busca de jogos
 
-A seleção consulta estas fontes ao mesmo tempo:
+A busca reúne o catálogo local e a Steam sem chave. GameBrain, Giant Bomb, IGDB e RAWG são fontes opcionais; configure suas chaves no `.env`. As chaves são usadas apenas nas rotas do servidor `/api/games`. Também é possível informar manualmente um jogo.
 
-1. Catálogo local com clássicos (incluindo Nintendo)
-2. [Steam Store Search](https://store.steampowered.com/) — capa e nome, sem chave
-3. [GameBrain](https://gamebrain.co/api) — nome, capa, ano e gênero, com uma chave só
-4. [Giant Bomb](https://www.giantbomb.com/api/) — outra chave só, se quiser
-5. IGDB e RAWG — opcionais; o cadastro dos dois anda travado
-
-Sem chave nenhuma a taverna ainda busca no catálogo, na Steam e pelo nome digitado na mão.
-
-### GameBrain (recomendado)
-
-Cadastro direto, sem Twitch e sem cartão:
-
-1. Abra [gamebrain.co/api](https://gamebrain.co/api) e crie a conta
-2. Copie a chave para o `.env`:
+## Validação e build
 
 ```bash
-GAMEBRAIN_API_KEY=
+npm run pb:install
+npm run verify:portal
 ```
 
-O plano gratuito dá 50 tokens por dia. A taverna usa o endpoint de sugestões (0,1 token por busca), então cabem umas 500 buscas no dia. No site aparece um link para o GameBrain, exigência do plano free.
+Esse comando verifica tipos, compila o site e testa regras de apoio, permissões, autenticação Google com um provedor simulado, imagens, importação e persistência usando PocketBase e Astro reais em instâncias temporárias. Os dados de desenvolvimento não são usados pelos testes.
 
-### Giant Bomb
-
-Se preferir outra fonte com uma chave só: [giantbomb.com/api](https://www.giantbomb.com/api/).
+## Docker e Dokploy
 
 ```bash
-GIANTBOMB_API_KEY=
+docker compose up --build -d
 ```
 
-As chaves ficam só no servidor, nas rotas `/api/games`.
+O Compose executa `web` na porta 4321 e `pocketbase` na porta 8090. O site usa a URL interna `http://pocketbase:8090`; imagens públicas são servidas pelo próprio site, sem precisar expor a API do backend. O painel do PocketBase é publicado apenas em `127.0.0.1`.
 
-## Persistência
+No Dokploy, use **Docker Compose**, aponte o domínio HTTPS para `web:4321` e mantenha o volume nomeado `pocketbase_data`, que guarda banco e imagens em `/pb/pb_data`. O volume antigo `taverna_data` fica montado somente para leitura em `/app/legacy-data`, permitindo a importação. Os dados locais em `pocketbase/pb_data` não são copiados para os containers: cada ambiente tem sua própria instância.
 
-As listas ficam em `data/entries.json` (ou no caminho de `DATA_DIR`). O site começa vazio; cada Top 5 publicado permanece no volume.
+Para acessar o painel na VPS, use um túnel SSH: `ssh -L 8090:127.0.0.1:8090 USUARIO@VPS`. Depois abra o painel local. Configure no Google a URL HTTPS de retorno do domínio, conforme o guia.
 
-## Painel interno
-
-A URL `/admin` não aparece no site público. Lá dá para ver detalhes extras, editar e excluir listas. A “autenticação” é só uma senha compartilhada:
-
-```bash
-ADMIN_PASSWORD=
-```
-
-Mínimo de 4 caracteres. Sem essa variável o painel avisa que não está configurado. Excluir e editar só funcionam com o cookie que o login grava no servidor.
-
-## Build
-
-```bash
-npm run build
-npm run preview
-```
-
-## Deploy no Dokploy (VPS)
-
-Use **Compose**, não Stack (Stack não faz `build` da imagem). O volume precisa ser **nomeado** ou `../files/...`: o Dokploy reclona o repositório a cada deploy e apaga bind mounts do tipo `./data`.
-
-1. Crie um serviço **Docker Compose** apontando para este repositório e o arquivo `docker-compose.yml`.
-2. Em **Environment**, cole as variáveis (a UI grava um `.env` ao lado do compose):
-
-```bash
-GAMEBRAIN_API_KEY=
-GIANTBOMB_API_KEY=
-ADMIN_PASSWORD=
-```
-
-3. Em **Domains**, aponte o domínio para o serviço `web` na porta `4321`.
-4. Faça o deploy. As listas ficam no volume `taverna_data` (`/app/data` no container) e sobrevivem a novos deploys.
-
-Backups automáticos (S3) no Dokploy: **Volume Backups** no volume `taverna_data`.
-
-### Aplicação com Dockerfile
-
-Se preferir o tipo **Application**:
-
-- Build: Dockerfile
-- Porta: `4321`
-- Variáveis: `HOST=0.0.0.0`, `PORT=4321`, `DATA_DIR=/app/data`, `GAMEBRAIN_API_KEY`, `ADMIN_PASSWORD`
-- Advanced → Mounts → **Volume Mount**: nome `taverna_data`, caminho `/app/data`
-
-Sem esse volume, cada redeploy zera as listas da guilda.
-
-### Docker local
-
-```bash
-cp .env.example .env
-docker compose up --build
-```
-
-Abra `http://localhost:4321`.
+Backups e atualizações: [manutenção](docs/portal/MANUTENCAO.md). Artes: [guia de artes provisórias](docs/portal/ARTES.md).

@@ -3,33 +3,39 @@ import Layout from '../../layouts/Layout.astro';
 import { SharePoster } from '../../components/SharePoster';
 import { getEntry } from '../../lib/store';
 import { shareText } from '../../lib/share';
+import { portalSession } from '../../portal/server';
 
 export const prerender = false;
 
 const id = Astro.params.id ?? '';
-const entry = id ? await getEntry(id) : null;
+const session = await portalSession(Astro.request, Astro.cookies);
+let unavailable = false;
+const entry = id ? await getEntry(id).catch(() => { unavailable = true; return null; }) : null;
+if (!entry) Astro.response.status = unavailable ? 503 : 404;
+const member = session.profile?.status === 'active' && session.profile.role !== 'pending';
 const cover = entry?.games.find((game) => game.image?.startsWith('https://'))?.image;
 const description = entry ? shareText(entry) : 'Pergaminho não encontrado na taverna.';
 ---
 
 {entry ? (
   <Layout
+    session={session}
     title={`Top 5 de ${entry.name}`}
     description={description}
     image={cover ?? undefined}
     canonical={new URL(`/t/${entry.id}`, Astro.url).href}
   >
     <main class="share-page">
-      <SharePoster client:load entry={entry} />
+      <SharePoster client:load entry={entry} member={member} />
     </main>
   </Layout>
 ) : (
-  <Layout title="Pergaminho não encontrado" description="Este Top 5 não está na taverna." robots="noindex">
+  <Layout session={session} title="Pergaminho não encontrado" description="Este Top 5 não está na taverna." robots="noindex">
     <main class="share-page">
       <div class="share-missing">
         <h1 class="section-title">Pergaminho sumiu</h1>
-        <p class="section-lead">Esta lista não está mais na taverna.</p>
-        <a class="primary-btn" href="/">Voltar à guilda</a>
+        <p class="section-lead">{unavailable ? 'Não foi possível carregar esta lista. Tente novamente em instantes.' : 'Esta lista não está mais na taverna.'}</p>
+        <a class="primary-btn" href="/membros/top5">Voltar às listas</a>
       </div>
     </main>
   </Layout>

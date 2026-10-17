@@ -1,0 +1,38 @@
+---
+import GuildLayout from '../../guild/GuildLayout.astro';
+import { guildSession } from '../../guild/app';
+import { safeImage, type Achievement } from '../../portal/domain';
+
+const { session, profile, redirect } = await guildSession(Astro);
+if (redirect) return redirect;
+const db = session.db;
+const empty = { data: [], error: null };
+const [result, mine] = db ? await Promise.all([
+  db.list<Achievement>('dc_achievements_public', { sort: 'name' }),
+  db.list('dc_member_achievements_public', { where: { profile_id: profile.id } }),
+]) : [empty, empty];
+const owned = new Set((mine.data ?? []).map(item => item.achievement_id as string));
+const feats = ((result.data ?? []) as Achievement[]).sort((a, b) => Number(owned.has(b.id)) - Number(owned.has(a.id)));
+const rarity: Record<string, string> = { Comum: 'comum', Incomum: 'incomum', Raro: 'raro', 'Épico': 'epico', 'Lendário': 'lendario' };
+---
+<GuildLayout title="Feitos" profile={profile} section="feitos">
+  <div class="ga-page">
+    <header class="ga-head">
+      <p class="eyebrow">Histórias que viraram conquistas</p>
+      <h1>Feitos da Guilda</h1>
+      <p>Participações, encontros e momentos lendários. A equipe concede os feitos; os seus aparecem primeiro e brilham na sua ficha.</p>
+    </header>
+    {result.error ? <p class="ga-error">Não foi possível carregar os feitos.</p> : feats.length ? (
+      <div class="ga-grid">
+        {feats.map(item => (
+          <article class:list={['feat-card', `feat-${rarity[item.rarity] ?? 'comum'}`, { 'is-mine': owned.has(item.id) }]}>
+            {safeImage(item.image_url) && <img src={safeImage(item.image_url)} alt="" loading="lazy"/>}
+            <span class="ga-tag">{item.rarity}{owned.has(item.id) ? ' · Seu' : ''}</span>
+            <h3>{item.name}</h3>
+            {item.description && <p>{item.description}</p>}
+          </article>
+        ))}
+      </div>
+    ) : <div class="ga-empty"><h2>O próximo feito pode ser seu</h2><p>Estamos reunindo os primeiros marcos da comunidade. Em breve este mural guarda as aventuras de quem estava lá.</p></div>}
+  </div>
+</GuildLayout>

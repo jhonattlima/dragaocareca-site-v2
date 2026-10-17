@@ -13,17 +13,23 @@
     "astro": "astro",
     "check": "astro check",
     "test:portal": "node --experimental-strip-types --test tests/portal/*.test.mjs",
-    "verify:portal": "npm run test:portal && npm run check && npm run build"
+    "verify:portal": "npm run check && npm run build && npm run test:portal",
+    "pb:install": "node scripts/pocketbase.mjs install",
+    "pb:start": "node --env-file-if-exists=.env scripts/pocketbase.mjs start",
+    "pb:stop": "node scripts/pocketbase.mjs stop",
+    "pb:status": "node scripts/pocketbase.mjs status",
+    "pb:logs": "node scripts/pocketbase.mjs logs",
+    "pb:import": "node scripts/import-top5.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.6",
     "@astrojs/react": "^6.0.6",
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.117.2",
+    "@guilda/rules": "file:pocketbase/pb_hooks/lib",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.3.3",
     "html-to-image": "^1.11.13",
+    "pocketbase": "0.28.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },
@@ -32,7 +38,6 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "@electric-sql/pglite": "^0.5.8",
     "@types/node": "^22.20.5",
     "typescript": "^6.0.3"
   }

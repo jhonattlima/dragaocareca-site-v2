@@ -1,0 +1,112 @@
+---
+import SiteLayout from '../../site/SiteLayout.astro';
+import Glyph from '../../site/Glyph.astro';
+import PlayButton from '../../site/PlayButton.astro';
+import EpisodeCard from '../../site/EpisodeCard.astro';
+import { listEpisodes, getEpisode, searchEpisodes, formatDate, SERIES, type Episode } from '../../lib/episodes';
+import { LANDSCAPE } from '../../lib/art';
+import { PLATFORMS, PODCAST_SPOTIFY } from '../../lib/podcast';
+
+const PER_PAGE = 24;
+let failed = false;
+const episodes: Episode[] = await listEpisodes().catch(() => { failed = true; return []; });
+const query = (Astro.url.searchParams.get('q') ?? '').slice(0, 80);
+const quadro = SERIES.find(series => series.slug === Astro.url.searchParams.get('quadro'))?.slug ?? '';
+const filtering = Boolean(query || quadro);
+const results = searchEpisodes(episodes, query, quadro || undefined);
+const pages = Math.max(1, Math.ceil(results.length / PER_PAGE));
+const page = Math.min(pages, Math.max(1, Number.parseInt(Astro.url.searchParams.get('pagina') ?? '1', 10) || 1));
+const shown = results.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+const latest = !filtering && page === 1 ? episodes[0] ?? null : null;
+const detail = latest ? await getEpisode(latest.id).catch(() => null) : null;
+const grid = latest ? shown.filter(episode => episode.id !== latest.id) : shown;
+const counts = Object.fromEntries(SERIES.map(series => [series.slug, episodes.filter(episode => episode.series?.slug === series.slug).length]));
+const link = (changes: Record<string, string | number | null>) => {
+  const params = new URLSearchParams();
+  const next = { q: query, quadro, pagina: page, ...changes };
+  if (next.q) params.set('q', String(next.q));
+  if (next.quadro) params.set('quadro', String(next.quadro));
+  if (next.pagina && Number(next.pagina) > 1) params.set('pagina', String(next.pagina));
+  const text = params.toString();
+  return `/podcast${text ? `?${text}` : ''}#episodios`;
+};
+const pageNumbers = Array.from({ length: pages }, (_, i) => i + 1).filter(n => n === 1 || n === pages || Math.abs(n - page) <= 1);
+const activeSeries = SERIES.find(series => series.slug === quadro);
+---
+<SiteLayout title="Podcast" description="Todos os episódios do Dragão Careca. Ouça aqui no site, no Spotify ou no seu agregador favorito.">
+  <section class="page-head dark" style={`--head-art:url(${LANDSCAPE})`}>
+    <div class="wrap">
+      <p class="eyebrow">O podcast</p>
+      <h1>Todas as aventuras da guilda</h1>
+      <p>Desde 2019, toda semana, uma party de aventureiros senta à mesa para conversar sobre tudo e nada. Ouça aqui mesmo, com o player da taverna, ou no seu reino favorito.</p>
+      <div class="platform-row">
+        {PLATFORMS.filter(platform => platform.listen).map(platform => <a href={platform.url} target="_blank" rel="noopener noreferrer"><Glyph name={platform.key} size={17}/>{platform.name}</a>)}
+      </div>
+    </div>
+  </section>
+
+  {latest && (
+    <section class="dark band" style="padding-top:30px" aria-labelledby="latest-title">
+      <div class="wrap feature">
+        <div class="feature-art"><img src={`${latest.cover}?w=960`} alt={`Capa do episódio ${latest.title}`} width="960" height="960" style="border-color:#3b2717"/></div>
+        <div>
+          <p class="eyebrow">Episódio mais recente</p>
+          <div class="ep-kicker">{latest.number && <span class="ep-number">DC {latest.number}</span>}{latest.series && <a class="tag" href={link({ quadro: latest.series.slug, pagina: 1, q: '' })}>{latest.series.name}</a>}</div>
+          <h2 id="latest-title" style="color:#fff1d0">{latest.title}</h2>
+          <p class="meta">
+            <span><Glyph name="calendar" size={17}/>{formatDate(latest.date)}</span>
+            {detail?.duration && <span><Glyph name="clock" size={17}/>{detail.duration}</span>}
+            {latest.guests.length > 0 && <span>com {latest.guests.join(', ')}</span>}
+          </p>
+          <p class="lead" style="color:var(--cream-soft)">{latest.excerpt}</p>
+          <div class="actions">
+            <PlayButton episode={latest} label="Ouvir aqui"/>
+            {detail?.spotifyUrl && <a class="btn btn-spotify" href={detail.spotifyUrl} target="_blank" rel="noopener noreferrer"><Glyph name="spotify" size={18}/>Spotify</a>}
+            <a class="btn btn-ghost" href={`/podcast/${latest.id}`}>Detalhes do episódio</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="paper band torn-top" id="episodios" aria-labelledby="list-title">
+    <div class="wrap">
+      <div class="section-head-row">
+        <div>
+          <p class="eyebrow">{activeSeries ? 'Quadro' : 'Arquivo da taverna'}</p>
+          <h2 class="section-title" id="list-title">{activeSeries?.name ?? 'Episódios'}</h2>
+          {activeSeries && <p class="section-lead">{activeSeries.blurb}</p>}
+        </div>
+      </div>
+      <div class="browser-tools">
+        <form class="search" action="/podcast#episodios" method="get" role="search">
+          <Glyph name="search" size={20}/>
+          <input type="search" name="q" value={query} placeholder="Busque por título, convidado ou número" aria-label="Buscar episódios" autocomplete="off"/>
+          {quadro && <input type="hidden" name="quadro" value={quadro}/>}
+          <button class="btn btn-ink btn-sm" type="submit">Buscar</button>
+        </form>
+        <div class="chips" aria-label="Filtrar por quadro">
+          <a class="chip" href={link({ quadro: null, pagina: 1 })} aria-current={!quadro ? 'true' : undefined}>Todos</a>
+          {SERIES.filter(series => counts[series.slug]).map(series => <a class="chip" href={link({ quadro: series.slug, pagina: 1 })} aria-current={quadro === series.slug ? 'true' : undefined}>{series.name} <small>{counts[series.slug]}</small></a>)}
+        </div>
+        {filtering && <p class="results-note" role="status">{results.length} {results.length === 1 ? 'episódio encontrado' : 'episódios encontrados'}{query && <> para “{query}”</>}. <a href="/podcast#episodios">Limpar filtros</a></p>}
+      </div>
+
+      {failed ? (
+        <div class="empty"><h3>A taverna está fechada por um instante</h3><p>Não conseguimos carregar os episódios agora. Enquanto isso, ouça no <a href={PODCAST_SPOTIFY} target="_blank" rel="noopener noreferrer">Spotify</a>.</p></div>
+      ) : grid.length ? (
+        <div class="episodes">{grid.map((episode, index) => <EpisodeCard episode={episode} eager={index < 4}/>)}</div>
+      ) : (
+        <div class="empty"><h3>Nenhum pergaminho encontrado</h3><p>Tente outro termo ou <a href="/podcast#episodios">veja todos os episódios</a>.</p></div>
+      )}
+
+      {pages > 1 && (
+        <nav class="pager" aria-label="Páginas de episódios">
+          {page > 1 && <a href={link({ pagina: page - 1 })} rel="prev">← Anteriores</a>}
+          {pageNumbers.map((n, i) => <>{i > 0 && n - pageNumbers[i - 1] > 1 && <span class="gap">…</span>}{n === page ? <span aria-current="page">{n}</span> : <a href={link({ pagina: n })}>{n}</a>}</>)}
+          {page < pages && <a href={link({ pagina: page + 1 })} rel="next">Próximos →</a>}
+        </nav>
+      )}
+    </div>
+  </section>
+</SiteLayout>

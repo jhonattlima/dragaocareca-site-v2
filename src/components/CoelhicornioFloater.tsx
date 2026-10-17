@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { grantGuildMember, useGuildMember } from '../lib/guild-member';
 
 const PASSWORD = 'VONUBANES';
 const SIZE = 56;
@@ -18,17 +17,8 @@ function useMobile() {
   return mobile;
 }
 
-function goHomeTop() {
-  if (window.location.pathname === '/') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
-  }
-  window.location.assign('/');
-}
-
-export function CoelhicornioFloater() {
+export function CoelhicornioFloater({ member = false }: { member?: boolean }) {
   const mobile = useMobile();
-  const member = useGuildMember();
   const [visible, setVisible] = useState(true);
   const [promptOpen, setPromptOpen] = useState(false);
   const [guess, setGuess] = useState('');
@@ -103,11 +93,10 @@ export function CoelhicornioFloater() {
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (guess.trim().toUpperCase() === PASSWORD) {
-      grantGuildMember();
       setPromptOpen(false);
       setGuess('');
       setVisible(false);
-      goHomeTop();
+      window.location.assign('/login?next=/');
       return;
     }
     setTaunt(true);

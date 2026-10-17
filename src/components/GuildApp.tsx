@@ -1,18 +1,16 @@
 import { useMemo, useState } from 'react';
 import type { MemberEntry } from '../lib/types';
 import { filterEntries } from '../lib/filters';
-import { useGuildMember } from '../lib/guild-member';
 import { rankGames } from '../lib/ranking';
 import { MemberCard } from './MemberCard';
 import { RankingBoard } from './RankingBoard';
 import { SubmitForm } from './SubmitForm';
 
-export default function GuildApp({ initialEntries }: { initialEntries: MemberEntry[] }) {
+export default function GuildApp({ initialEntries, canSubmit = false }: { initialEntries: MemberEntry[]; canSubmit?: boolean }) {
   const [entries] = useState(initialEntries);
   const [query, setQuery] = useState('');
   const [selectedGame, setSelectedGame] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const member = useGuildMember();
 
   const visible = useMemo(
     () => filterEntries(entries, query, 'all', selectedGame),
@@ -35,11 +33,11 @@ export default function GuildApp({ initialEntries }: { initialEntries: MemberEnt
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        {member ? (
+        {canSubmit ? (
           <button type="button" className="primary-btn" onClick={() => setOpen(true)}>
             Registrar meu Top 5
           </button>
-        ) : null}
+        ) : <a className="ghost-btn" href="/login?next=/membros/top5">Entrar para registrar meu Top 5</a>}
         {selectedGame ? (
           <button type="button" className="filter-chip" onClick={() => setSelectedGame(null)}>
             Limpar jogo do ranking

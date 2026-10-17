@@ -2,6 +2,7 @@
 import { CoelhicornioFloater } from '../components/CoelhicornioFloater';
 import { PodcastDrawer } from '../components/PodcastDrawer';
 import '../styles/global.css';
+import { portalSession } from '../portal/server';
 
 interface Props {
   title?: string;
@@ -9,6 +10,7 @@ interface Props {
   robots?: string;
   image?: string;
   canonical?: string;
+  session?: Awaited<ReturnType<typeof portalSession>>;
 }
 
 const {
@@ -19,6 +21,8 @@ const {
   canonical,
 } = Astro.props;
 
+const session = Astro.props.session ?? await portalSession(Astro.request, Astro.cookies);
+const member = session.profile?.status === 'active' && session.profile.role !== 'pending';
 const pageUrl = canonical ?? Astro.url.href;
 const showPodcast = !Astro.url.pathname.startsWith('/admin');
 ---
@@ -50,7 +54,7 @@ const showPodcast = !Astro.url.pathname.startsWith('/admin');
   </head>
   <body>
     <slot />
-    {showPodcast ? <PodcastDrawer client:load /> : null}
-    {showPodcast ? <CoelhicornioFloater client:load /> : null}
+    {showPodcast ? <PodcastDrawer client:load member={member} /> : null}
+    {showPodcast ? <CoelhicornioFloater client:load member={member} /> : null}
   </body>
 </html>

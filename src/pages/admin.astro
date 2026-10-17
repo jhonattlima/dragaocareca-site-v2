@@ -1,23 +1,21 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import AdminApp from '../components/AdminApp';
-import { adminConfigured, isAdminRequest } from '../lib/admin';
+import { adminConfigured } from '../lib/admin';
 import { listEntries } from '../lib/store';
-import { portalConfig, portalSession } from '../portal/server';
+import { portalSession } from '../portal/server';
 
 export const prerender = false;
 
 const configured = adminConfigured();
-const session = portalConfig().enabled ? await portalSession(Astro.request, Astro.cookies) : null;
-if (session && !session.user) return Astro.redirect('/login?next=/admin');
-const authed = session
-  ? session.profile?.role === 'admin' && session.profile.status === 'active'
-  : await isAdminRequest(Astro.request, Astro.cookies);
-if (session && !authed) return new Response('Este painel é reservado aos administradores da Guilda.', { status: 403 });
+const session = await portalSession(Astro.request, Astro.cookies);
+if (!session.user) return Astro.redirect('/login?next=/admin');
+const authed = session.profile?.role === 'admin' && session.profile.status === 'active';
+if (!authed) return new Response('Este painel é reservado aos administradores da Guilda.', { status: 403 });
 const entries = authed ? await listEntries() : [];
 ---
 
-<Layout title="Painel da guilda" description="Gerenciar listas da Guilda do Dragão Careca" robots="noindex, nofollow">
+<Layout title="Painel da guilda" description="Gerenciar listas da Guilda do Dragão Careca" robots="noindex, nofollow" session={session}>
   <main class="admin-page">
     <AdminApp client:load initialEntries={entries} initialAuthed={authed} initialConfigured={configured} />
   </main>

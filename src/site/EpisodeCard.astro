@@ -1,0 +1,19 @@
+---
+import PlayButton from './PlayButton.astro';
+import { formatDate, type Episode } from '../lib/episodes';
+interface Props { episode: Episode; eager?: boolean }
+const { episode, eager = false } = Astro.props;
+---
+<article class="ep">
+  <div class="ep-art">
+    <img src={`${episode.cover}?w=480`} alt="" width="480" height="480" loading={eager ? 'eager' : 'lazy'} decoding="async"/>
+    <PlayButton episode={episode} variant="round"/>
+  </div>
+  <div class="ep-body">
+    <div class="ep-kicker">{episode.number && <span class="ep-number">DC {episode.number}</span>}{episode.series && <a class="tag" href={`/podcast?quadro=${episode.series.slug}`}>{episode.series.name}</a>}</div>
+    <h3><a href={`/podcast/${episode.id}`}>{episode.title}</a></h3>
+    {episode.guests.length > 0 && <p class="ep-guests">com {episode.guests.join(', ')}</p>}
+    <p>{episode.excerpt}</p>
+    <p class="ep-date"><time datetime={episode.date}>{formatDate(episode.date, 'short')}</time></p>
+  </div>
+</article>

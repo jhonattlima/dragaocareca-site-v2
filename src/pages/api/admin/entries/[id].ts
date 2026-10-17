@@ -1,55 +1,38 @@
-import type { APIRoute } from 'astro';
-import { isAdminRequest, json } from '../../../../lib/admin';
+import type { APIRoute, APIContext } from 'astro';
+import { json } from '../../../../lib/admin';
 import { parseEntry } from '../../../../lib/entry-parse';
 import { deleteEntry, updateEntry } from '../../../../lib/store';
+import { contextSession } from '../../../../portal/server';
+import { backendError } from '../../../../lib/pocketbase';
 
-export const prerender = false;
-
-async function remove(id: string | undefined) {
-  if (!id) return json({ error: 'Falta o identificador.' }, 400);
-  const removed = await deleteEntry(id);
-  if (!removed) return json({ error: 'Lista não encontrada.' }, 404);
-  return json({ ok: true });
+async function administrator(context: APIContext) {
+  const session = await contextSession(context);
+  return session.profile?.role === 'admin' && session.profile.status === 'active' ? session.db?.client : null;
 }
-
-export const PATCH: APIRoute = async ({ params, request, cookies }) => {
-  if (!await isAdminRequest(request, cookies)) return json({ error: 'Não autorizado.' }, 401);
-  const id = params.id;
-  if (!id) return json({ error: 'Falta o identificador.' }, 400);
-
+async function remove(context: APIContext) {
+  const client = await administrator(context);
+  if (!client) return json({ error: 'Não autorizado.' }, 401);
+  if (!context.params.id) return json({ error: 'Falta o identificador.' }, 400);
+  try { return await deleteEntry(context.params.id, client) ? json({ ok: true }) : json({ error: 'Lista não encontrada.' }, 404); }
+  catch (error) { const result = backendError(error); return json({ error: result.message }, result.status || 503); }
+}
+export const PATCH: APIRoute = async context => {
+  const client = await administrator(context);
+  if (!client) return json({ error: 'Não autorizado.' }, 401);
+  if (!context.params.id) return json({ error: 'Falta o identificador.' }, 400);
   let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'Pergaminho ilegível.' }, 400);
-  }
-
+  try { body = await context.request.json(); } catch { return json({ error: 'Pergaminho ilegível.' }, 400); }
   const parsed = parseEntry(body);
   if ('error' in parsed) return json({ error: parsed.error }, 400);
-
-  const entry = await updateEntry(id, parsed);
-  if (!entry) return json({ error: 'Lista não encontrada.' }, 404);
-  return json({ entry });
-};
-
-export const POST: APIRoute = async ({ params, request, cookies }) => {
-  if (!await isAdminRequest(request, cookies)) return json({ error: 'Não autorizado.' }, 401);
-
-  let body: unknown = {};
   try {
-    body = await request.json();
-  } catch {
-    return json({ error: 'Pedido de exclusão ilegível.' }, 400);
-  }
-
-  if (!body || typeof body !== 'object' || (body as { action?: unknown }).action !== 'delete') {
-    return json({ error: 'Pedido de exclusão inválido.' }, 400);
-  }
-
-  return remove(params.id);
+    const entry = await updateEntry(context.params.id, parsed, client);
+    return entry ? json({ entry }) : json({ error: 'Lista não encontrada.' }, 404);
+  } catch (error) { const result = backendError(error); return json({ error: result.message }, result.status || 503); }
 };
-
-export const DELETE: APIRoute = async ({ params, request, cookies }) => {
-  if (!await isAdminRequest(request, cookies)) return json({ error: 'Não autorizado.' }, 401);
-  return remove(params.id);
+export const POST: APIRoute = async context => {
+  let body: { action?: string };
+  try { body = await context.request.json(); } catch { return json({ error: 'Pedido de exclusão ilegível.' }, 400); }
+  if (body?.action !== 'delete') return json({ error: 'Pedido de exclusão inválido.' }, 400);
+  return remove(context);
 };
+export const DELETE: APIRoute = remove;

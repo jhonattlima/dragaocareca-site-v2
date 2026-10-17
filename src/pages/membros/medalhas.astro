@@ -1,0 +1,37 @@
+---
+import GuildLayout from '../../guild/GuildLayout.astro';
+import { guildSession } from '../../guild/app';
+import { durationLabel, medalName, medalSteps, supportMonths, type SupportPeriod } from '../../portal/domain';
+
+const { session, profile, redirect } = await guildSession(Astro);
+if (redirect) return redirect;
+const periods = session.db ? (await session.db.list<SupportPeriod>('dc_support_periods', { where: { profile_id: profile.id } })).data ?? [] : [];
+const months = supportMonths(periods as SupportPeriod[]);
+const steps = medalSteps(Math.max(months, 24));
+const next = steps.find(value => value > months) ?? Math.ceil((months + 1) / 6) * 6;
+const icon = (value: number) => (value < 3 ? '🥚' : value < 12 ? '🐉' : value < 24 ? '🏅' : '👑');
+---
+<GuildLayout title="Medalhas" profile={profile} section="medalhas">
+  <div class="ga-page">
+    <header class="ga-head">
+      <p class="eyebrow">A trilha do dragão</p>
+      <h1>Medalhas</h1>
+      <p>Cada mês de apoio vira um marco. O tempo é somado mesmo com pausas, e as medalhas conquistadas ficam na sua ficha para sempre.</p>
+    </header>
+    <div class="ga-stats" style="margin:0 0 30px">
+      <div class="stat-card"><small>Seu tempo de apoio</small><strong>{durationLabel(months)}</strong><span>{months ? 'somando todos os períodos' : 'Nenhum período registrado ainda.'}</span></div>
+      <div class="stat-card"><small>Próximo marco</small><strong>{medalName(next)}</strong><span>faltam {durationLabel(Math.max(0, next - months))}</span></div>
+      <div class="stat-card"><small>Conquistadas</small><strong>{steps.filter(value => value <= months).length}</strong><span>medalhas na sua coleção</span></div>
+    </div>
+    <div class="medal-row">
+      {steps.map(value => (
+        <div class:list={['medal', { 'is-locked': value > months }]} aria-label={`${medalName(value)}, ${durationLabel(value)}${value > months ? ', ainda não conquistada' : ', conquistada'}`}>
+          <b aria-hidden="true">{icon(value)}</b>
+          <strong>{medalName(value)}</strong>
+          <small>{durationLabel(value)}</small>
+        </div>
+      ))}
+    </div>
+    <p class="ga-muted" style="margin-top:24px">Depois do primeiro ano, surge uma nova medalha a cada seis meses. Se algo parecer errado no seu tempo de apoio, fale com a equipe.</p>
+  </div>
+</GuildLayout>

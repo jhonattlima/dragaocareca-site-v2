@@ -1,0 +1,47 @@
+---
+import GuildLayout from '../../../guild/GuildLayout.astro';
+import CharacterSheet from '../../../site/CharacterSheet.astro';
+import Glyph from '../../../site/Glyph.astro';
+import { guildSession } from '../../../guild/app';
+import { durationLabel, medalSteps, supportMonths, type SupportPeriod } from '../../../portal/domain';
+import { abilitiesOf } from '../../../lib/sheet';
+
+const { session, profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const db = session.db;
+const [periods, awards, reviews] = db ? await Promise.all([
+  db.list<SupportPeriod>('dc_support_periods', { where: { profile_id: profile.id }, sort: 'start_date' }),
+  db.list('dc_member_achievements_public', { where: { profile_id: profile.id }, sort: '-awarded_at' }),
+  db.list('dc_film_reviews', { where: { profile_id: profile.id } }),
+]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
+const months = supportMonths((periods.data ?? []) as SupportPeriod[]);
+const next = medalSteps(months).find(value => value > months) ?? Math.ceil((months + 1) / 6) * 6;
+const ratings = reviews.data ?? [];
+const average = ratings.length ? (ratings.reduce((sum, item) => sum + Number(item.rating), 0) / ratings.length).toFixed(1).replace('.', ',') : '—';
+const fresh = !profile.character_name && !profile.species && !profile.class_name && abilitiesOf(profile).length === 0;
+---
+<GuildLayout title="Minha ficha" profile={profile} section="ficha">
+  <section class="sheet-page dark">
+    <div class="sheet-wrap">
+      <div class="sheet-hello">
+        <p class="eyebrow">Minha ficha</p>
+        <h1>{fresh ? 'Hora de criar seu personagem' : `Bem-vindo de volta, ${profile.character_name || profile.display_name}`}</h1>
+        {fresh && <p>Escolha espécie, classe, atributo e habilidades. Leva uns cinco minutos e dá para mudar depois.</p>}
+        <div class="actions">
+          <a class="btn btn-gold" href={`${base}/ficha/editar`}><Glyph name="quill" size={18}/>{fresh ? 'Criar minha ficha' : 'Editar minha ficha'}</a>
+          {profile.role !== 'pending' && <a class="btn btn-ghost" href={`${base}/aventureiros/${profile.slug}`}>Ver como os outros veem</a>}
+        </div>
+      </div>
+      {profile.role === 'pending' && <p class="sheet-notice">Sua conta está aguardando aprovação. Você já pode montar a ficha; ela fica visível para a Guilda quando a equipe confirmar seu cargo.</p>}
+      <CharacterSheet profile={profile} awards={(awards.data ?? []) as never[]} months={months}/>
+      <div class="backstage">
+        <h2>Bastidores <small>só você e a equipe veem</small></h2>
+        <div class="backstage-grid">
+          <div><Glyph name="medal" size={26}/><strong>{durationLabel(months)}</strong><span>de apoio acumulado. Próximo marco em {durationLabel(next)}.</span></div>
+          <div><Glyph name="film" size={26}/><strong>{ratings.length} {ratings.length === 1 ? 'filme' : 'filmes'}</strong><span>avaliados no Filmão · média {average} Carecas</span></div>
+          <div><Glyph name="calendar" size={26}/><strong>Períodos de apoio</strong><span>{periods.data?.length ? periods.data.map(item => `${item.start_date.split('-').reverse().join('/')} → ${item.end_date ? item.end_date.split('-').reverse().join('/') : 'hoje'}`).join(' · ') : 'Nenhum período registrado ainda.'}</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</GuildLayout>

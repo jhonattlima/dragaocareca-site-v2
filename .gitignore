@@ -26,3 +26,8 @@ pnpm-debug.log*
 
 # user submissions
 data/entries.json
+data/entries.json.tmp
+pocketbase/.bin/
+pocketbase/pb_data/
+pocketbase/.runtime.json
+pocketbase/*.log

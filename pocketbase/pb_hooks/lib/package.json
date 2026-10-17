@@ -1,0 +1,8 @@
+{
+  "name": "@guilda/rules",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "main": "rules.js",
+  "types": "rules.d.ts",
+  "files": ["rules.js", "rules.d.ts"]
+}

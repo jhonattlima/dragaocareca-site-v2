@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Game, MemberEntry } from '../lib/types';
 import { Cover } from './Cover';
 import { SubmitForm } from './SubmitForm';
@@ -23,7 +23,6 @@ export default function AdminApp({
   const [ready, setReady] = useState(true);
   const [configured, setConfigured] = useState(initialConfigured);
   const [authed, setAuthed] = useState(initialAuthed);
-  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [entries, setEntries] = useState(initialEntries);
   const [query, setQuery] = useState('');
@@ -58,28 +57,6 @@ export default function AdminApp({
         entry.games.some((game) => game.name.toLowerCase().includes(needle)),
     );
   }, [entries, query]);
-
-  async function login(event: FormEvent) {
-    event.preventDefault();
-    setError('');
-    const response = await fetch('/api/admin/login', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
-    });
-    const data = (await response.json()) as { error?: string };
-    if (!response.ok) {
-      if (response.status === 503) setConfigured(false);
-      setError(data.error || 'Não foi possível entrar.');
-      return;
-    }
-    setPassword('');
-    setAuthed(true);
-    const refresh = await fetch('/api/entries');
-    const payload = (await refresh.json()) as { entries?: MemberEntry[] };
-    if (payload.entries) setEntries(payload.entries);
-  }
 
   async function logout() {
     await fetch('/api/admin/logout', { method: 'POST', credentials: 'include' });
@@ -120,35 +97,7 @@ export default function AdminApp({
   }
 
   if (!authed) {
-    return (
-      <form className="admin-lock" onSubmit={login}>
-        <h1 className="section-title">Sala interna</h1>
-        <p className="section-lead">Digite a senha da guilda para gerenciar as listas.</p>
-        {!configured ? (
-          <p className="error">Defina ADMIN_PASSWORD no servidor antes de usar o painel.</p>
-        ) : (
-          <>
-            <label className="field">
-              <span>Senha</span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-              />
-            </label>
-            {error ? <p className="error">{error}</p> : null}
-            <button type="submit" className="primary-btn">
-              Entrar
-            </button>
-          </>
-        )}
-        <p className="admin-back">
-          <a href="/">Voltar ao site</a>
-        </p>
-      </form>
-    );
+    return <div className="admin-lock"><h1 className="section-title">Sala interna</h1><p className="section-lead">Entre com sua conta de administrador da Guilda.</p>{!configured && <p>O acesso está sendo preparado.</p>}<a className="primary-btn" href="/login?next=/admin">Acessar meu perfil</a><p className="admin-back"><a href="/">Voltar ao site</a></p></div>;
   }
 
   return (

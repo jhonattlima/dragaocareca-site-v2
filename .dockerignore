@@ -8,6 +8,10 @@ node_modules
 dist
 data/entries.json
 data/entries.json.tmp
+pocketbase/.bin
+pocketbase/pb_data
+pocketbase/.runtime.json
+pocketbase/*.log
 npm-debug.log*
 *.md
 .DS_Store

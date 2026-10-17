@@ -40,6 +40,6 @@ O responsável pela hospedagem pode criar um ambiente de teste separado no Dokpl
 - Maquetes: `public/rascunhos/`.
 - Guias e planejamento: `docs/rascunhos/`.
 - Adaptação do portal para celular: `src/portal/portal.css`.
-- Portal existente: `src/pages/`, `src/portal/`, `supabase/` e `tests/portal/`.
+- Portal existente: `src/pages/`, `src/portal/`, `pocketbase/` e `tests/portal/`.
 
 Para retirar só as maquetes, remova `public/rascunhos/` e `docs/rascunhos/`: as páginas do portal não dependem delas. Para retirar também os ajustes de celular, reverta o commit de CSS. O PR segue em rascunho; revisão e merge são etapas posteriores.

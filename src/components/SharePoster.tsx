@@ -1,13 +1,11 @@
 import { useRef } from 'react';
-import { useGuildMember } from '../lib/guild-member';
 import { coverSrc } from '../lib/share';
 import type { MemberEntry } from '../lib/types';
 import { Cover } from './Cover';
 import { ShareButton } from './ShareButton';
 
-export function SharePoster({ entry }: { entry: MemberEntry }) {
+export function SharePoster({ entry, member = false }: { entry: MemberEntry; member?: boolean }) {
   const artRef = useRef<HTMLElement>(null);
-  const member = useGuildMember();
   const photo = coverSrc(entry.photo) ?? entry.photo;
 
   return (
@@ -56,8 +54,8 @@ export function SharePoster({ entry }: { entry: MemberEntry }) {
       </article>
       <div className="share-actions">
         {member ? <ShareButton entry={entry} artRef={artRef} /> : null}
-        <a className="ghost-btn" href="/">
-          Ver a guilda
+        <a className="ghost-btn" href="/membros/top5">
+          Ver todas as listas
         </a>
       </div>
     </div>

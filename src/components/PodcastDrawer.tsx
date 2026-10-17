@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { useGuildMember } from '../lib/guild-member';
 import { PODCAST_SITE, PODCAST_SPOTIFY } from '../lib/podcast';
 
 const PEEK = 72;
@@ -12,8 +11,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-export function PodcastDrawer() {
-  const member = useGuildMember();
+export function PodcastDrawer({ member = false }: { member?: boolean }) {
   const [open, setOpen] = useState(false);
   const [dragY, setDragY] = useState<number | null>(null);
   const startY = useRef(0);

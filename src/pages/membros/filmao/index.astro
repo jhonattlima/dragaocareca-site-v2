@@ -1,0 +1,47 @@
+---
+import GuildLayout from '../../../guild/GuildLayout.astro';
+import Glyph from '../../../site/Glyph.astro';
+import { guildSession } from '../../../guild/app';
+import { safeImage, type Film, type FilmSession, type Review } from '../../../portal/domain';
+
+const { session, profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const db = session.db;
+const empty = { data: [], error: null };
+const [result, ratings, sessions] = db ? await Promise.all([
+  db.list<Film>('dc_films', { sort: '-created', limit: 100 }),
+  db.list<Review>('dc_reviews_public'),
+  db.list<FilmSession>('dc_film_sessions'),
+]) : [empty, empty, empty];
+const films = (result.data ?? []) as Film[];
+const status: Record<string, string> = { em_andamento: 'Sessão aberta', proximo: 'Em breve', encerrado: 'Encerrado' };
+const score = (film: Film) => {
+  const values = ((ratings.data ?? []) as Review[]).filter(item => item.film_id === film.id).map(item => Number(item.rating));
+  return { count: values.length, average: values.length ? (values.reduce((sum, n) => sum + n, 0) / values.length).toFixed(1).replace('.', ',') : '—' };
+};
+---
+<GuildLayout title="Filmão Careca" profile={profile} section="filmao">
+  <div class="ga-page">
+    <header class="ga-head">
+      <p class="eyebrow">O cineclube da taverna</p>
+      <h1>Filmão Careca</h1>
+      <p>Um filme por sessão, muitas opiniões. Os Guilders assistem, dão nota de 0 a 5 Dragões Carecas e a conversa rola solta.</p>
+    </header>
+    {result.error ? <p class="ga-error">Não foi possível carregar os filmes.</p> : films.length ? (
+      <div class="films">
+        {films.map(film => {
+          const { count, average } = score(film);
+          const state = ((sessions.data ?? []) as FilmSession[]).find(item => item.film_id === film.id)?.status ?? 'proximo';
+          return (
+            <a class="film" href={`${base}/filmao/${film.slug}`}>
+              {safeImage(film.poster_url) ? <img src={safeImage(film.poster_url)} alt="" loading="lazy"/> : <span class="film-poster-empty"><Glyph name="film" size={34}/></span>}
+              <span class:list={['ga-tag', { 'is-live': state === 'em_andamento' }]}>{status[state] ?? state}</span>
+              <h3>{film.title}</h3>
+              <p>{film.year} · <strong>{average}</strong> Carecas · {count} {count === 1 ? 'nota' : 'notas'}</p>
+            </a>
+          );
+        })}
+      </div>
+    ) : <div class="ga-empty"><h2>Qual será a primeira escolha?</h2><p>A primeira sessão está sendo preparada. Quando abrir, ela aparece aqui e no Salão.</p></div>}
+  </div>
+</GuildLayout>

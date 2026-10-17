@@ -16,4 +16,6 @@ export default defineConfig({
     mode: 'standalone',
   }),
   devToolbar: { enabled: false },
+  // The Guild's members' area moved to its own app under /membros; old links keep working.
+  vite: { ssr: { external: ['@guilda/rules'] } },
 });

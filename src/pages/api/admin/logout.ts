@@ -1,11 +1,4 @@
 import type { APIRoute } from 'astro';
-import { json, logoutCookie } from '../../../lib/admin';
-import { portalClient } from '../../../portal/server';
-
-export const prerender = false;
-
-export const POST: APIRoute = async ({ request, cookies }) => {
-  const db = portalClient(request, cookies);
-  if (db) await db.auth.signOut({ scope: 'local' });
-  return json({ ok: true }, 200, { 'Set-Cookie': logoutCookie() });
-};
+import { json } from '../../../lib/admin';
+import { clearAuthCookie } from '../../../portal/server';
+export const POST: APIRoute = async ({ cookies }) => { clearAuthCookie(cookies); return json({ ok: true }); };

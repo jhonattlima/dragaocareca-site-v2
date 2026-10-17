@@ -1,0 +1,107 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../site/site.css';
+import './guild.css';
+import Glyph from '../site/Glyph.astro';
+import { GUILD_NAV, GUILD_TABS, guildBase, type GuildSection } from './app';
+import { roleNames, safeImage, type Profile } from '../portal/domain';
+import { privateHeaders } from '../portal/server';
+
+// flush: the page draws its own full-bleed top (the Salão's tavern scene) instead of the usual padding.
+interface Props { title: string; profile: Profile; section?: GuildSection; flush?: boolean }
+const { title, profile, section, flush = false } = Astro.props;
+privateHeaders(Astro.response.headers);
+const base = guildBase(Astro);
+const home = base || '/';
+const site = `${Astro.locals.guild?.siteBase ?? ''}/`;
+const nav = GUILD_NAV.map(item => ({ ...item, href: `${base}${item.path}` || '/' }));
+const avatar = safeImage(profile.avatar_url);
+const name = profile.character_name || profile.display_name;
+const initial = name.trim().charAt(0).toUpperCase() || '?';
+const admin = profile.role === 'admin' && profile.status === 'active';
+const tabs = nav.filter(item => GUILD_TABS.includes(item.key));
+const more = nav.filter(item => !GUILD_TABS.includes(item.key));
+const inMore = more.some(item => item.key === section);
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title} · Salão da Guilda</title>
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#170e08" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;900&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Alegreya:wght@700;800&family=Great+Vibes&display=swap" />
+    <ClientRouter />
+  </head>
+  <body class="guild-app">
+    <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+    <aside class="ga-side" aria-label="Salão da Guilda">
+      <a class="ga-brand" href={home}>
+        <img src="/site/logo.webp" alt="" width="440" height="375" />
+        <span><small>Salão da</small><strong>Guilda</strong></span>
+      </a>
+      <span class="ga-flourish" aria-hidden="true"></span>
+      <nav class="ga-nav" aria-label="Áreas da Guilda">
+        {nav.map(item => <a href={item.href} aria-current={section === item.key ? 'page' : undefined}><Glyph name={item.icon} size={20}/><span>{item.title}</span></a>)}
+        {admin && <a href="/admin/portal"><Glyph name="gear" size={20}/><span>Administrar</span></a>}
+      </nav>
+      <div class="ga-side-art" aria-hidden="true"></div>
+      <div class="ga-me">
+        <a class="ga-me-card" href={`${base}/ficha`}>
+          <span class="ga-avatar">{avatar ? <img src={avatar} alt="" width="42" height="42"/> : initial}</span>
+          <span><strong>{name}</strong><small>{roleNames[profile.role]} · Nível {profile.level ?? 0}</small></span>
+        </a>
+        <div class="ga-me-links">
+          <a href={site} data-astro-reload>Voltar ao site <Glyph name="external" size={14}/></a>
+          <form action="/auth/logout" method="post" data-astro-reload><button type="submit">Sair <Glyph name="logout" size={15}/></button></form>
+        </div>
+      </div>
+    </aside>
+
+    <header class="ga-top">
+      <a class="ga-top-brand" href={home}><img src="/site/logo.webp" alt="" width="440" height="375" /><span>Salão da Guilda</span></a>
+      <a class="ga-avatar" href={`${base}/ficha`} aria-label="Minha ficha">{avatar ? <img src={avatar} alt="" width="42" height="42"/> : initial}</a>
+    </header>
+
+    <main id="conteudo" class:list={['ga-main', { 'is-flush': flush }]}>
+      <slot />
+    </main>
+
+    <nav class="ga-tabs" aria-label="Áreas da Guilda">
+      {tabs.map(item => <a href={item.href} aria-current={section === item.key ? 'page' : undefined}><Glyph name={item.icon} size={22}/><span>{item.label}</span></a>)}
+      <button type="button" aria-haspopup="dialog" aria-controls="ga-more" class:list={{ 'is-on': inMore }} data-ga-more><Glyph name="menu" size={22}/><span>Mais</span></button>
+    </nav>
+
+    <dialog class="ga-more" id="ga-more" aria-label="Mais áreas da Guilda" data-ga-more-dialog>
+      <div class="ga-more-head">
+        <span class="ga-avatar">{avatar ? <img src={avatar} alt="" width="42" height="42"/> : initial}</span>
+        <span><strong>{name}</strong><small>{roleNames[profile.role]} · Nível {profile.level ?? 0}</small></span>
+        <button type="button" class="ga-more-close" aria-label="Fechar" data-ga-close><Glyph name="close" size={22}/></button>
+      </div>
+      <nav aria-label="Mais áreas">
+        {more.map(item => <a href={item.href} aria-current={section === item.key ? 'page' : undefined}><Glyph name={item.icon} size={20}/><span>{item.title}</span></a>)}
+        {admin && <a href="/admin/portal"><Glyph name="gear" size={20}/><span>Administrar</span></a>}
+      </nav>
+      <div class="ga-more-foot">
+        <a href={site} data-astro-reload>Voltar ao site <Glyph name="external" size={14}/></a>
+        <form action="/auth/logout" method="post" data-astro-reload><button type="submit">Sair da conta</button></form>
+      </div>
+    </dialog>
+
+    <script>
+      // "Mais" sheet on phones. Delegated so it keeps working across client-side navigations.
+      document.addEventListener('click', event => {
+        const target = event.target as Element;
+        const dialog = document.querySelector<HTMLDialogElement>('[data-ga-more-dialog]');
+        if (!dialog) return;
+        if (target.closest('[data-ga-more]')) dialog.showModal();
+        else if (target.closest('[data-ga-close]') || target === dialog || (target.closest('a') && dialog.contains(target))) dialog.close();
+      });
+    </script>
+  </body>
+</html>

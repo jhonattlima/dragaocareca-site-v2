@@ -129,7 +129,7 @@ O código atual junta nota e comentário e só libera Guilders em sessões dentr
 
 **Etapa 2 - páginas:** mural cronológico com destaque e Top 5; detalhe do filme; comentários separados e notas do Tiamat; versões móvel, teclado e leitor de tela.
 
-**Etapa 3 - operação:** sugestão do Guilder da vez, aprovação/calendário e moderação; filtros e ranking completo; testes com contas reais após ativar Google/Supabase.
+**Etapa 3 - operação:** sugestão do Guilder da vez, aprovação/calendário e moderação; filtros e ranking completo; testes com contas reais após ativar Google/PocketBase.
 
 **Depois, se fizer sentido:** notificações de abertura, respostas em fio, curtidas e estatísticas pessoais. Notificação por e-mail não é necessária para abrir a discussão.
 

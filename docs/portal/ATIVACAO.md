@@ -1,57 +1,84 @@
-# Ativação do Portal da Guilda
+# Ativação com PocketBase
 
-O código está preparado para Google + Supabase, mantendo a aplicação Astro com servidor Node e a hospedagem Dokploy existente. Não mude para GitHub Pages: a Taverna e o portal usam rotas de servidor.
+O projeto usa uma única instância do PocketBase para Top 5, perfis, apoios, feitos, filmes, avaliações e imagens. A aplicação continua em Astro com servidor Node.
 
-## Antes de ativar
+## Instância local
 
-1. Crie um projeto Supabase da comunidade. Guarde a senha do banco fora do GitHub.
-2. Execute `supabase/migrations/202610050001_portal_guilda.sql` no SQL Editor do projeto novo. Não execute repetidamente: esta é uma migração única. Tabelas existentes da Taverna não são alteradas.
-3. No Google Cloud Console, crie ou selecione um projeto; configure Google Auth Platform (tela de consentimento) e um cliente OAuth do tipo **Web application**. Configure o nome e contato do Dragão Careca; solicite apenas os escopos básicos de identidade (openid, email, profile). Se o app estiver em teste, adicione os e-mails dos testadores.
-4. Copie a **Callback URL** exibida no provedor Google do Supabase e use esse endereço exato em **Authorized redirect URIs** do cliente Google. Normalmente ele é `https://SEU-PROJETO.supabase.co/auth/v1/callback`. Não confunda essa URL com `/auth/callback` do portal.
-5. Ative Google em Supabase > Authentication > Sign In / Providers, preenchendo Client ID e Client Secret. O secret fica exclusivamente no Supabase; nunca no repositório, no JavaScript ou neste documento. Configure somente Google para o portal; não use acesso anônimo.
-6. Em Supabase > Authentication > URL Configuration, defina **Site URL** como a origem final HTTPS e adicione a URL exata de retorno do portal: `https://dragaocareca.com.br/auth/callback`. Se o site usar `www`, configure também a origem efetivamente usada. Para teste local, adicione `http://localhost:4321/auth/callback`. Evite curingas no ambiente público.
-7. Configure as variáveis do servidor/Dokploy:
-
-```dotenv
-PORTAL_ENABLED=false
-SUPABASE_URL=https://SEU-PROJETO.supabase.co
-SUPABASE_PUBLISHABLE_KEY=CHAVE_PUBLICAVEL_DO_PROJETO
+```bash
+npm ci
+cp .env.example .env
+npm run pb:start
+npm run dev -- --background
 ```
 
-Use a **publishable key** (ou legacy anon key), nunca `service_role`, `sb_secret_*` nem credenciais administrativas. O servidor também segue RLS; não há bypass de permissões.
+As migrações em `pocketbase/pb_migrations/` são aplicadas na inicialização. O backend local escuta somente em `127.0.0.1:8090`; o site fica em `http://localhost:4321`.
+
+Abra o [painel do PocketBase](http://127.0.0.1:8090/_/). No primeiro uso, crie seu superusuário. Se o painel pedir um link de instalação, abra a URL `/_/#/pbinstall/...` no arquivo local `pocketbase/pocketbase.log`. Esse link contém um token de configuração; não o publique. O comando `pb:logs` oculta esse token.
+
+O superusuário gerencia a infraestrutura. Os administradores do site são registros separados na coleção de autenticação `dc_profiles`.
+
+## Google
+
+1. No Google Cloud Console, configure a tela de consentimento e um cliente OAuth do tipo **Web application**, com os escopos básicos `openid`, `email` e `profile`. Se o aplicativo estiver em teste, inclua as contas que entrarão no site.
+2. Em **Authorized redirect URIs**, cadastre `http://guilda.localhost:4321/auth/callback` (e `http://localhost:4321/auth/callback`, usado pelos testes). Para produção, cadastre `https://guilda.dragaocareca.com/auth/callback`: o login acontece no endereço da Guilda.
+3. No PocketBase, abra `dc_profiles` > **Options** > **OAuth2**, habilite Google e preencha Client ID e Client Secret. O secret fica no banco do PocketBase; a aplicação não precisa de uma chave administrativa.
+4. Mantenha a autenticação por senha de `dc_profiles` desabilitada. O site usa Google. A autenticação do superusuário do painel é independente.
+
+O código usa a troca manual de código OAuth pelo servidor Astro. Por isso a URI autorizada no Google é `/auth/callback` do **site**. Cookies temporários com estado e PKCE protegem esse retorno; a sessão é gravada em cookie HttpOnly.
+
+No `.env` do desenvolvimento:
+
+```dotenv
+POCKETBASE_URL=http://127.0.0.1:8090
+PORTAL_ENABLED=true
+```
+
+No Compose, `POCKETBASE_URL` já aponta para `http://pocketbase:8090`. O navegador recebe URLs de imagens em `/api/media/…`, no domínio do site.
+
+## Subdomínio da Guilda
+
+O Salão da Guilda (área dos membros) é o mesmo projeto do site, respondendo em outro endereço. No código as páginas ficam em `src/pages/membros`; o middleware faz `guilda.dragaocareca.com/ficha` mostrar `/membros/ficha` e manda para lá quem abrir `dragaocareca.com/membros/...` ou `/login`.
+
+1. **DNS:** crie um registro `guilda` (A ou CNAME) apontando para o mesmo servidor do site.
+2. **Dokploy:** no serviço `web`, adicione o domínio `guilda.dragaocareca.com` (porta 4321, HTTPS), ao lado do domínio do site.
+3. **Variável:** defina `GUILD_URL=https://guilda.dragaocareca.com` no ambiente do serviço e reimplante.
+4. **Google:** cadastre `https://guilda.dragaocareca.com/auth/callback` nas URIs de retorno (seção acima).
+
+Enquanto `GUILD_URL` não estiver definida, tudo continua funcionando em `dragaocareca.com/membros`. A sessão fica só no endereço da Guilda: o site principal não sabe quem está logado e o botão **Entrar** sempre leva ao Salão, que abre direto para quem já tem sessão.
 
 ## Primeiro administrador
 
-Antes de ativar, execute no SQL Editor, substituindo os campos pelos dados reais do responsável:
+Entre pelo Google em `/login` (no endereço da Guilda). Seu registro será criado como `pending`. No painel do PocketBase, abra esse registro em `dc_profiles`, altere `role` para `admin` e confirme `status=active`. Depois entre novamente no site para acessar `/admin` e `/admin/portal`.
 
-```sql
-insert into public.dc_profiles (email, display_name, slug, role)
-values ('EMAIL_GOOGLE_DO_RESPONSAVEL', 'NOME_PUBLICO', 'administrador', 'admin');
+Também é possível pré-cadastrar o responsável no painel: use o e-mail Google real, um `display_name`, um `slug` único com letras minúsculas/números/hífens, `role=admin` e `status=active`. O formulário de criação da coleção exige uma senha; use um valor aleatório, pois o login por senha fica desabilitado. O primeiro login Google com esse e-mail confirmado associa a conta ao pré-cadastro.
+
+Os próximos membros podem ser cadastrados e aprovados pelo próprio `/admin/portal`. Novas contas Google não podem escolher o próprio papel. Um administrador não altera o próprio papel ou bloqueia a própria conta pelos formulários/API comuns.
+
+## Importar listas antigas
+
+O banco começa vazio. Para migrar o JSON anterior, forneça as credenciais do superusuário somente durante a execução do importador. Exemplo no Bash, sem colocar a senha no histórico:
+
+```bash
+read -r -p 'E-mail do superusuário: ' POCKETBASE_ADMIN_EMAIL
+read -r -s -p 'Senha do superusuário: ' POCKETBASE_ADMIN_PASSWORD
+export POCKETBASE_ADMIN_EMAIL POCKETBASE_ADMIN_PASSWORD
+npm run pb:import
+unset POCKETBASE_ADMIN_EMAIL POCKETBASE_ADMIN_PASSWORD
 ```
 
-O e-mail deve ser o endereço Google real, em letras minúsculas. O pré-cadastro será associado automaticamente ao primeiro login Google confirmado. Não crie uma senha administrativa global nova. Use contas pessoais identificáveis para cada administrador.
+É possível fornecer outro arquivo: `npm run pb:import -- /caminho/entries.json`. O caminho padrão é `data/entries.json`, ou a pasta de `LEGACY_DATA_DIR`/`DATA_DIR`. A importação mantém o identificador antigo em `legacy_id`, a data em `legacy_created_at` e transforma fotos base64 em arquivos do PocketBase. O JSON original permanece intacto. Execute novamente se houver interrupção: registros já importados são ignorados.
 
-Caso a conta já tenha entrado antes, ela terá um perfil `pending`; nesse caso promova o registro existente no SQL Editor:
+No Docker, com as duas variáveis exportadas acima, use `docker compose exec -e POCKETBASE_ADMIN_EMAIL -e POCKETBASE_ADMIN_PASSWORD web npm run pb:import`. O volume antigo fica em `/app/legacy-data`. Credenciais de superusuário não são necessárias para executar o site.
 
-```sql
-update public.dc_profiles set role='admin', status='active'
-where lower(email)=lower('EMAIL_GOOGLE_DO_RESPONSAVEL');
-```
+## Validar com contas reais
 
-Depois de configurar o banco, o Google e o administrador, altere `PORTAL_ENABLED=true` e faça o deploy da branch revisada. Com essa flag ativa, o painel Top 5 existente em `/admin` também passa a exigir Google + perfil admin ativo. A senha compartilhada antiga deixa de funcionar, mesmo que ainda exista uma variável `ADMIN_PASSWORD`.
+- Confirme os painéis com o administrador e a associação de um membro pré-cadastrado.
+- Entre com uma conta nova e confirme que aguarda aprovação.
+- Publique um Top 5 com cinco jogos e um retrato; confirme lista pública e edição administrativa.
+- Cadastre períodos de apoio e confira o tempo agregado e as medalhas.
+- Abra uma sessão de filme e avalie com um Guilder; Teleouvinte apenas acompanha. Sessão encerrada ou prazo expirado impedem editar notas.
+- Bloqueie uma conta de teste e confira que seu perfil deixa de ser público e suas edições são recusadas.
 
-## Validação final com contas reais
+Os testes automáticos validam a troca OAuth com um provedor simulado; a configuração do cliente Google real e do domínio precisa dessa conferência.
 
-- Faça login com o administrador pré-cadastrado; confirme `/admin/portal` e `/admin`.
-- Pré-cadastre um Guilder e um Teleouvinte, com e-mails diferentes; faça o primeiro login de cada conta e confirme a associação.
-- Entre com outra conta não pré-cadastrada: ela deve ficar em `pending`, sem permissão de administração ou avaliação.
-- Cadastre períodos de apoio interrompidos. O apoio soma períodos completos, não o tempo desde a criação da conta.
-- Cadastre um filme, abra a sessão com prazo futuro, avalie com o Guilder (0 e 4,5 são válidos), edite a nota e confirme que existe uma avaliação por filme/membro.
-- Confirme que Teleouvinte acompanha as notas e comentários, mas não avalia. Feche a sessão e verifique que o Guilder não edita sua nota.
-- Bloqueie uma conta de teste: nenhuma edição deve continuar permitida; o perfil deixa de ser público. Remova depois os registros de teste pelo painel.
-- Confirme que a página pública não mostra e-mail, auth_user_id, observações privadas ou datas dos períodos de apoio.
-- Teste logout, login novamente e renovação de sessão, usando HTTPS. Configure o proxy para repassar a origem correta do site.
-
-Os testes locais executam a migração e RLS em PostgreSQL embarcado (PGlite), mas não substituem essa validação do OAuth e da infraestrutura real.
-
-Referências: [Google no Supabase](https://supabase.com/docs/guides/auth/social-login/auth-google), [clientes SSR](https://supabase.com/docs/guides/auth/server-side/creating-a-client), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).
+Referências: [autenticação PocketBase](https://pocketbase.io/docs/authentication/), [OAuth Google para aplicações web](https://developers.google.com/identity/protocols/oauth2/web-server).

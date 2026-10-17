@@ -1,0 +1,33 @@
+---
+import GuildLayout from '../../../guild/GuildLayout.astro';
+import Portrait from '../../../guild/Portrait.astro';
+import { guildSession } from '../../../guild/app';
+import { roleNames, type Profile } from '../../../portal/domain';
+import { levelTitle } from '../../../lib/sheet';
+
+const { session, profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const result = session.db ? await session.db.list<Profile>('dc_members_public', { sort: '-level,-support_months,display_name' }) : { data: [], error: null };
+const roster = (result.data ?? []) as Profile[];
+---
+<GuildLayout title="Aventureiros" profile={profile} section="aventureiros">
+  <div class="ga-page">
+    <header class="ga-head">
+      <p class="eyebrow">A party completa</p>
+      <h1>Aventureiros da Guilda</h1>
+      <p>Cada ficha é um personagem da nossa mesa. Abra uma para ver espécie, classe, habilidades e história.</p>
+    </header>
+    {result.error ? <p class="ga-error">Não foi possível carregar os aventureiros agora.</p> : roster.length ? (
+      <div class="roster">
+        {roster.map(person => (
+          <a class="adventurer" href={`${base}/aventureiros/${person.slug}`}>
+            <Portrait profile={person} size={92}/>
+            <strong>{person.character_name || person.display_name}</strong>
+            <span>{[person.species, person.class_name].filter(Boolean).join(' · ') || (person.character_name ? person.display_name : 'Ficha em branco')}</span>
+            <small>{roleNames[person.role]} · {levelTitle(person.level ?? 0)}</small>
+          </a>
+        ))}
+      </div>
+    ) : <div class="ga-empty"><h2>A mesa ainda está vazia</h2><p>As fichas aparecem aqui quando os membros são aprovados.</p></div>}
+  </div>
+</GuildLayout>

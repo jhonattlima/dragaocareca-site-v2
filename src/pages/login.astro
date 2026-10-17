@@ -1,7 +1,172 @@
 ---
-import Layout from '../portal/Layout.astro';
-import { portalConfig } from '../portal/server';
-import { safeReturnTo } from '../portal/domain';
-const config = portalConfig();
+import GateLayout from '../guild/GateLayout.astro';
+import Glyph from '../site/Glyph.astro';
+import { portalSession, portalClient, googleProvider } from '../portal/server';
+import { maskPhone, safeReturnTo } from '../portal/domain';
+import { CHANNEL_NAMES, RESEND_SECONDS, phoneChannels, readPending, type PhoneChannel } from '../portal/phone';
+import { PODCAST_EMAIL } from '../lib/podcast';
+import { hostLinks } from '../guild/host';
+
+const session = await portalSession(Astro.request, Astro.cookies);
+const params = Astro.url.searchParams;
+const next = safeReturnTo(params.get('next'));
+if (session.profile) return Astro.redirect(next);
+
+const [google, channels] = await Promise.all([googleProvider(portalClient(Astro.request)).then(Boolean), phoneChannels()]);
+const pending = readPending(Astro.cookies);
+const step = params.get('etapa') === 'codigo' && pending && channels.length ? 'code' : 'phone';
+const error = params.get('erro');
+const failedChannel = params.get('canal') as PhoneChannel | null;
+const otherChannel = pending ? channels.find(channel => channel !== pending.channel) : undefined;
+const wait = pending ? Math.max(0, RESEND_SECONDS - Math.floor((Date.now() - pending.sentAt) / 1000)) : 0;
+const messages: Record<string, string> = {
+  login: 'Não foi possível concluir o login com o Google. Tente novamente.',
+  telefone: 'Confira o número: DDD e celular, como (11) 91234-5678.',
+  canal: 'Escolha por onde quer receber o código.',
+  entrega: `Não conseguimos entregar o código${failedChannel && CHANNEL_NAMES[failedChannel] ? ` pelo ${CHANNEL_NAMES[failedChannel]}` : ''}. Tente pelo outro canal ou entre com o Google.`,
+  espera: 'Calma, aventureiro! Espere um minutinho antes de pedir outro código.',
+  codigo: 'Código inválido ou expirado. Confira os 6 dígitos e tente de novo.',
+  expirado: 'Sua tentativa expirou. Peça um novo código.',
+  indisponivel: 'O login por celular está indisponível agora. Tente de novo em instantes ou entre com o Google.',
+};
+const message = error ? messages[error] : null;
+const hasLogin = google || channels.length > 0;
+const { siteBase } = hostLinks(Astro);
 ---
-<Layout title="Acessar meu perfil" privatePage><section class="dc-card dc-login"><img src="/portal/logo-dragao-careca.png" alt="Dragão Careca Podcast"/><p class="dc-eyebrow">Sua próxima aventura começa aqui</p><h1>Seu perfil na Guilda</h1><p>Seu personagem, suas medalhas e suas conquistas, reunidos em um só lugar.</p>{Astro.url.searchParams.has('erro') && <p class="dc-error" role="alert">Não foi possível concluir o login. Tente novamente.</p>}{config.ready ? <form action="/auth/google" method="post"><input type="hidden" name="next" value={safeReturnTo(Astro.url.searchParams.get('next'))}/><button type="submit" class="dc-button">Entrar com Google</button></form> : <><button class="dc-button" disabled>Login disponível em breve</button><p class="dc-muted">O acesso com Google ainda está sendo preparado. Enquanto isso, explore o portal ou veja como fazer parte da Guilda.</p></>}{config.ready && <p class="dc-muted">Sua senha fica com o Google. A equipe da Guilda confirma o acesso de novos membros.</p>}<p><a class="dc-button secondary" href="https://drive.google.com/file/d/1sIKf4kZNdyoNBhFtOoM_4x2-sjsFSHwn/view" target="_blank" rel="noopener noreferrer">Quero fazer parte da Guilda ↗</a></p><a href="/guilda">Conhecer a Guilda</a></section></Layout>
+<GateLayout title="Entrar" description="Entre no Salão da Guilda do Dragão Careca com seu celular ou sua conta Google.">
+  <section class="gate" aria-labelledby="gate-title">
+    <div class="gate-bg" aria-hidden="true"></div>
+    <div class="wrap gate-grid">
+      <div class="gate-intro">
+        <p class="eyebrow">Área da Guilda</p>
+        <h1 id="gate-title">A porta da Guilda <em>está aberta</em>.</h1>
+        <p>Entre para abrir sua ficha, ver suas medalhas e feitos e dar sua nota no Filmão Careca.</p>
+        <ul class="perks">
+          <li><Glyph name="shield"/>Sua ficha de personagem</li>
+          <li><Glyph name="medal"/>Medalhas pelo tempo de apoio</li>
+          <li><Glyph name="film"/>Notas e debates no Filmão Careca</li>
+          <li><Glyph name="dice"/>Seu Top 5 de jogos no mural</li>
+        </ul>
+      </div>
+
+      <div class="gate-card">
+        <span class="gate-crest" aria-hidden="true"><img src="/site/tiamat-chibi.webp" alt="" width="480" height="480"/></span>
+        {message && <p class="gate-alert" role="alert">{message}</p>}
+
+        {!hasLogin && (
+          <div class="gate-step">
+            <h2>Login em preparação</h2>
+            <p class="gate-lead">O acesso à área da Guilda está sendo preparado. Enquanto isso, conheça a Guilda e como fazer parte.</p>
+            <a class="btn btn-gold gate-submit" href={`${siteBase}/guilda`}>Conhecer a Guilda</a>
+          </div>
+        )}
+
+        {channels.length > 0 && step === 'phone' && (
+          <div class="gate-step">
+            <h2>Entrar na Guilda</h2>
+            <p class="gate-lead">Use o celular cadastrado na Guilda. A gente manda um código de 6 dígitos, sem senha para decorar.</p>
+            <form action="/auth/phone" method="post" data-astro-reload data-gate-form>
+              <input type="hidden" name="next" value={next}/>
+              <label class="gate-label" for="gate-phone">Seu celular</label>
+              <div class="gate-phone">
+                <span aria-hidden="true">+55</span>
+                <input id="gate-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="24" placeholder="(11) 91234-5678" data-phone-mask/>
+              </div>
+              <small class="gate-hint">Mora fora do Brasil? Digite com + e o código do país.</small>
+              {channels.length > 1 ? (
+                <fieldset class="gate-channels">
+                  <legend class="gate-label">Receber o código pelo</legend>
+                  {channels.map((channel, i) => (
+                    <label class={`gate-channel is-${channel}`}>
+                      <input type="radio" name="channel" value={channel} checked={failedChannel ? channel !== failedChannel : i === 0}/>
+                      <span><Glyph name={channel} size={22}/>{CHANNEL_NAMES[channel]}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              ) : <input type="hidden" name="channel" value={channels[0]}/>}
+              <button type="submit" class="btn btn-gold gate-submit"><Glyph name="key" size={18}/>Receber código{channels.length === 1 && ` no ${CHANNEL_NAMES[channels[0]]}`}</button>
+            </form>
+          </div>
+        )}
+
+        {step === 'code' && pending && (
+          <div class="gate-step">
+            <h2>Digite o código</h2>
+            <p class="gate-lead">Se o número <strong>{maskPhone(pending.phone)}</strong> estiver cadastrado na Guilda, o código chega em instantes pelo {CHANNEL_NAMES[pending.channel]}.</p>
+            <form action="/auth/phone/verify" method="post" data-astro-reload data-gate-form>
+              <label class="gate-label" for="gate-code">Código de acesso</label>
+              <input id="gate-code" class="gate-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="••••••" autofocus data-code-input/>
+              <button type="submit" class="btn btn-gold gate-submit">Entrar na Guilda</button>
+            </form>
+            <div class="gate-again">
+              <form action="/auth/phone" method="post" data-astro-reload>
+                <input type="hidden" name="resend" value="1"/>
+                <button type="submit" class="gate-link" data-resend={wait} disabled={wait > 0}>Reenviar código{wait > 0 && <span> em <b data-resend-left>{wait}</b>s</span>}</button>
+              </form>
+              {otherChannel && (
+                <form action="/auth/phone" method="post" data-astro-reload>
+                  <input type="hidden" name="resend" value="1"/>
+                  <input type="hidden" name="channel" value={otherChannel}/>
+                  <button type="submit" class="gate-link">Receber pelo {CHANNEL_NAMES[otherChannel]}</button>
+                </form>
+              )}
+              <a class="gate-link" href={`/login?etapa=telefone${next !== '/membros' ? `&next=${encodeURIComponent(next)}` : ''}`}>Usar outro número</a>
+            </div>
+          </div>
+        )}
+
+        {google && step === 'phone' && (
+          <>
+            {channels.length > 0 && <p class="gate-or"><span>ou</span></p>}
+            {channels.length === 0 && <><h2>Entrar na Guilda</h2><p class="gate-lead">Use a conta Google do e-mail cadastrado na Guilda.</p></>}
+            <form action="/auth/google" method="post" data-astro-reload>
+              <input type="hidden" name="next" value={next}/>
+              <button type="submit" class="btn gate-google"><Glyph name="google" size={20}/>Entrar com Google</button>
+            </form>
+          </>
+        )}
+
+        <div class="gate-foot">
+          <p>Ainda não é da Guilda? <a href={`${siteBase}/guilda#fazer-parte`}>Veja como fazer parte</a></p>
+          <p>Problemas para entrar? <a href={`mailto:${PODCAST_EMAIL}?subject=${encodeURIComponent('Acesso à Guilda')}`}>Fale com a equipe</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</GateLayout>
+
+<script>
+  // Mask Brazilian numbers, auto-submit complete codes and count down the resend button.
+  const format = (value: string) => {
+    const d = value.replace(/\D/g, '').slice(0, 11);
+    if (d.length < 3) return d;
+    if (d.length < 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    return d.length < 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  };
+  document.addEventListener('input', event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    if (input.matches('[data-phone-mask]') && !input.value.trim().startsWith('+')) input.value = format(input.value);
+    if (input.matches('[data-code-input]')) {
+      input.value = input.value.replace(/\D/g, '').slice(0, 6);
+      if (input.value.length === 6) input.form?.requestSubmit();
+    }
+  });
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (form instanceof HTMLFormElement && form.matches('[data-gate-form]')) form.querySelector<HTMLButtonElement>('[type="submit"]')?.classList.add('is-busy');
+  });
+  let timer: number | undefined;
+  document.addEventListener('astro:page-load', () => {
+    window.clearInterval(timer);
+    const button = document.querySelector<HTMLButtonElement>('[data-resend]');
+    const left = button?.querySelector('[data-resend-left]');
+    if (!button || !left) return;
+    let seconds = Number(button.dataset.resend);
+    timer = window.setInterval(() => {
+      seconds -= 1;
+      left.textContent = String(seconds);
+      if (seconds <= 0) { window.clearInterval(timer); button.disabled = false; button.querySelector('span')?.remove(); }
+    }, 1000);
+  });
+</script>
