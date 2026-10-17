@@ -16,6 +16,9 @@ export default defineConfig({
     mode: 'standalone',
   }),
   devToolbar: { enabled: false },
-  // The Guild's members' area moved to its own app under /membros; old links keep working.
+  // In production HTTPS ends at the proxy (Dokploy's Traefik), so the app itself receives http://.
+  // Trusting the proxy's X-Forwarded-Proto/Host keeps Astro.url on https: form posts pass the origin
+  // check, auth cookies stay secure and OAuth callbacks point at the right address.
+  security: { allowedDomains: [{ protocol: 'https' }] },
   vite: { ssr: { external: ['@guilda/rules'] } },
 });
