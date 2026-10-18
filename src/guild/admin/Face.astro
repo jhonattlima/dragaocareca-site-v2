@@ -1,0 +1,13 @@
+---
+import { safeImage } from '../../portal/domain';
+import { emblemOf } from '../../lib/sheet';
+
+// A member's round portrait, or the crest they picked when there is none.
+interface Props { person?: { avatar_url?: string; emblem?: string } | null; small?: boolean }
+const { person, small = false } = Astro.props;
+const image = safeImage(person?.avatar_url);
+const emblem = emblemOf(person?.emblem);
+---
+<span class:list={['ad-face', { 'is-small': small }]} style={`--tint:${emblem.tint}`} aria-hidden="true">
+  {image ? <img src={image} alt="" width="44" height="44" loading="lazy" /> : <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" set:html={emblem.path} />}
+</span>

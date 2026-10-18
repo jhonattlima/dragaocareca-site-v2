@@ -1,0 +1,96 @@
+---
+import AdminLayout from '../../../guild/admin/AdminLayout.astro';
+import Face from '../../../guild/admin/Face.astro';
+import Glyph from '../../../site/Glyph.astro';
+import { adminGate, auditLine, auditArea, adminItem, dayLabel, filmPoster, showedUp, supportActive, today, whenLabel } from '../../../guild/admin';
+import type { Achievement, Film, FilmSession, Profile, SupportPeriod } from '../../../portal/domain';
+
+// The admin's home: what needs the team now, the numbers at a glance and the latest moves. On phones the
+// areas' menu comes first (see AdminLayout).
+const gate = await adminGate(Astro);
+if (gate.redirect) return gate.redirect;
+const { db, admin } = gate;
+type Session = FilmSession & { pitch?: string };
+type Log = { id: string; admin_user_id: string; action: string; target_type: string; target_id: string; created_at: string };
+const [members, periods, achievements, awards, films, sessions, audit, top5] = db ? await Promise.all([
+  db.list<Profile>('dc_profiles', { sort: 'display_name' }),
+  db.list<SupportPeriod>('dc_support_periods'),
+  db.list<Achievement>('dc_achievements'),
+  db.list('dc_profile_achievements', { fields: 'id' }),
+  db.list<Film>('dc_films', { sort: '-created' }),
+  db.list<Session>('dc_film_sessions', { sort: '-created' }),
+  db.list<Log>('dc_admin_audit_log', { sort: '-created', limit: 6 }),
+  db.client.collection('dc_entries').getList(1, 1, { fields: 'id' }).then(page => page.totalItems).catch(() => null),
+]) : [];
+const failed = [members, periods, achievements, awards, films, sessions, audit].some(result => result?.error);
+const people = (members?.data ?? []) as Profile[];
+const byId = new Map(people.map(person => [person.id, person]));
+const active = people.filter(person => person.status === 'active');
+const pending = active.filter(person => person.role === 'pending');
+const invited = active.filter(person => !showedUp(person));
+const supporting = new Set(((periods?.data ?? []) as SupportPeriod[]).filter(supportActive).map(period => period.profile_id)).size;
+const filmList = (films?.data ?? []) as Film[];
+const sessionOf = new Map(((sessions?.data ?? []) as Session[]).map(session => [session.film_id, session]));
+const showing = filmList.find(film => sessionOf.get(film.id)?.status === 'em_andamento') ?? null;
+const showingSession = showing ? sessionOf.get(showing.id)! : null;
+const upcoming = filmList.filter(film => sessionOf.get(film.id)?.status === 'proximo');
+const noPitch = [showing, ...upcoming].filter((film): film is Film => !!film && !sessionOf.get(film.id)?.pitch);
+const late = showingSession && showingSession.watch_deadline && showingSession.watch_deadline < today();
+const filmHref = (film: Film, tab = '') => `${admin}/filmao/${film.id}${tab ? `?aba=${tab}` : ''}`;
+const alerts = [
+  pending.length && { icon: 'users', title: `${pending.length} ${pending.length === 1 ? 'membro aguardando' : 'membros aguardando'} aprovação`, text: 'Já entraram, mas ainda só olham. Defina o papel de cada um.', href: `${admin}/membros?papel=pending` },
+  late && { icon: 'clock', title: `O prazo de notas de ${showing!.title} acabou`, text: `Terminou em ${dayLabel(showingSession!.watch_deadline)}. Encerre a sessão ou estenda o prazo.`, href: filmHref(showing!, 'sessao') },
+  !showing && filmList.length > 0 && { icon: 'reel', title: 'Nenhum filme em cartaz', text: upcoming.length ? `${upcoming[0].title} está como próxima sessão. Abra quando for a hora.` : 'Escolha a próxima sessão do Filmão.', href: upcoming.length ? filmHref(upcoming[0], 'sessao') : `${admin}/filmao` },
+  ...noPitch.map(film => ({ icon: 'quill', title: `${film.title} sem o “por que indicou”`, text: 'Esse texto aparece no Filmão, com a foto de quem indicou.', href: filmHref(film, 'sessao') })),
+  invited.length && { icon: 'mail', title: `${invited.length} ${invited.length === 1 ? 'pré-cadastro ainda não apareceu' : 'pré-cadastros ainda não apareceram'}`, text: 'Sem login pelo Google e sem nada na ficha. Confira o e-mail e o celular.', href: `${admin}/membros?papel=convite` },
+].filter(Boolean) as { icon: string; title: string; text: string; href: string }[];
+const stats = [
+  { label: 'Membros ativos', value: active.length, text: `${people.length - active.length} bloqueados`, href: `${admin}/membros` },
+  { label: 'Apoiando agora', value: supporting, text: 'Guilders com apoio em dia', href: `${admin}/apoios` },
+  { label: 'Feitos', value: (achievements?.data ?? []).length, text: `${(awards?.data ?? []).length} concedidos`, href: `${admin}/feitos` },
+  { label: 'Filmes', value: filmList.length, text: showing ? `Em cartaz: ${showing.title}` : 'Nenhum em cartaz', href: `${admin}/filmao` },
+  ...(top5 !== null && top5 !== undefined ? [{ label: 'Listas do Top 5', value: top5, text: 'Publicadas pela Guilda', href: `${admin}/top5` }] : []),
+];
+const logs = (audit?.data ?? []) as Log[];
+---
+<AdminLayout profile={gate.profile} admin={admin} active="painel" title="Administração" lead="Membros, apoios, feitos, Filmão e Top 5. Escolha uma área no menu." root denied={gate.denied}>
+  {failed && <p class="ad-error" role="alert">Alguns dados não carregaram. Atualize a página antes de editar.</p>}
+  <div class="ad-stats">
+    {stats.map(stat => <a class="ad-stat" href={stat.href}><small>{stat.label}</small><b>{stat.value}</b><span>{stat.text}</span></a>)}
+  </div>
+  <div class="ad-split">
+    <section class="ad-card" aria-labelledby="ad-attention">
+      <div class="ad-card-head"><h2 id="ad-attention">Precisa de atenção</h2></div>
+      <ul class="ad-alerts">
+        {alerts.length ? alerts.map(alert => (
+          <li><a class="ad-alert" href={alert.href}><Glyph name={alert.icon} size={20}/><span><b>{alert.title}</b><span>{alert.text}</span></span><svg class="ad-chevron" style="display:block" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li>
+        )) : <li class="ad-alert is-calm"><Glyph name="spark" size={20}/><span><b>Tudo em ordem</b><span>Nada esperando a equipe agora.</span></span></li>}
+      </ul>
+    </section>
+    <div class="ad-stack">
+      <section class="ad-card" aria-labelledby="ad-showing">
+        <div class="ad-card-head"><h2 id="ad-showing">Em cartaz no Filmão</h2><a href={`${admin}/filmao`}>Ver filmes</a></div>
+        {showing ? (
+          <a class="ad-showing" href={filmHref(showing, 'sessao')}>
+            <span class="ad-thumb">{filmPoster(showing) ? <img src={filmPoster(showing)} alt="" width="74" height="111" loading="lazy" /> : <Glyph name="reel" size={22}/>}</span>
+            <span><b>{showing.title}</b><span>{[showingSession?.watch_deadline && `Notas até ${dayLabel(showingSession.watch_deadline)}`, showingSession?.selected_by && byId.get(showingSession.selected_by) && `Indicação de ${byId.get(showingSession.selected_by)!.display_name}`].filter(Boolean).join(' · ')}</span></span>
+          </a>
+        ) : <p class="ad-muted">Nenhuma sessão aberta agora.</p>}
+      </section>
+      <section class="ad-card" aria-labelledby="ad-latest">
+        <div class="ad-card-head"><h2 id="ad-latest">Últimas ações</h2><a href={`${admin}/historico`}>Histórico</a></div>
+        {logs.length ? (
+          <ul class="ad-log">
+            {logs.map(log => (
+              <li><a class="ad-log-item" href={`${admin}${adminItem(auditArea(log.target_type)).path}`}>
+                <Face person={byId.get(log.admin_user_id)} small />
+                <p><b>{byId.get(log.admin_user_id)?.display_name ?? 'Alguém da equipe'}</b> {auditLine(log.action, log.target_type)}</p>
+                <time datetime={log.created_at}>{whenLabel(log.created_at)}</time>
+              </a></li>
+            ))}
+          </ul>
+        ) : <p class="ad-muted">Nenhuma ação registrada ainda.</p>}
+      </section>
+    </div>
+  </div>
+</AdminLayout>

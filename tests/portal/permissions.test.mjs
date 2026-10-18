@@ -252,9 +252,24 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     // The door stands on its own, without the site's header and menu.
     const door = await (await request('/login')).text();
     assert.doesNotMatch(door, /class="sh[ "]/); assert.match(door, /class="gate-bar"/);
-    assert.equal((await request('/admin')).status, 302);
-    assert.equal((await request('/admin', listener)).status, 403);
-    assert.equal((await request('/admin', admin)).status, 200);
+    // The admin lives inside the app: the old addresses move there, and only active admins get in.
+    for (const old of ['/admin', '/admin/portal']) {
+      const moved = await request(old);
+      assert.equal(moved.status, 301, old); assert.equal(moved.headers.get('location'), '/membros/admin', old);
+    }
+    assert.equal((await request('/membros/admin')).headers.get('location'), `/login?next=${encodeURIComponent('/membros/admin')}`);
+    const someone = identities[1].id, someFilm = (await admin.collection('dc_films').getFullList())[0]?.id ?? 'novo', someFeat = (await admin.collection('dc_achievements').getFullList())[0]?.id ?? 'novo';
+    for (const route of ['/membros/admin', '/membros/admin/membros', '/membros/admin/membros/novo', `/membros/admin/membros/${someone}`, `/membros/admin/membros/${someone}?aba=apoios`, `/membros/admin/membros/${someone}?aba=feitos`, '/membros/admin/apoios', '/membros/admin/feitos', '/membros/admin/feitos?aba=concedidos', `/membros/admin/feitos/${someFeat}`, '/membros/admin/feitos/novo', '/membros/admin/filmao', '/membros/admin/filmao?aba=avaliacoes', `/membros/admin/filmao/${someFilm}`, `/membros/admin/filmao/${someFilm}?aba=sessao`, '/membros/admin/filmao/novo', '/membros/admin/top5', '/membros/admin/historico']) {
+      const denied = await request(route, listener);
+      assert.equal(denied.status, 403, route);
+      const page = await denied.text();
+      assert.match(page, /Área da equipe/, route); assert.doesNotMatch(page, /data-ad-form|data-ad-item|member\d@example/, route);
+      const open = await request(route, admin);
+      assert.equal(open.status, 200, route); assert.match(open.headers.get('cache-control'), /private, no-store/, route);
+      assert.match(await open.text(), /ad-menu-item/, route);
+    }
+    assert.match(await (await request(`/membros/admin/membros/${someone}`, admin)).text(), /Membro 1|Membro 2/);
+    assert.equal((await request('/membros/admin/membros/aaaaaaaaaaaaaaa', admin)).status, 404);
     const [first, second] = await Promise.all([request('/membros/ficha', a), request('/membros/ficha', b)]);
     assert.match(await first.text(), /Membro 1/); assert.match(await second.text(), /Membro 2/);
   });
@@ -262,6 +277,9 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     const onHost = (host, route) => new Promise((resolve, reject) => httpGet({ host: '127.0.0.1', port: appPort, path: route, headers: { host } }, res => { let body = ''; res.on('data', chunk => body += chunk); res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body })); }).on('error', reject));
     const door = await onHost(`guilda.localhost:${appPort}`, '/login');
     assert.equal(door.status, 200);
+    // On its own host the admin answers at /admin, behind the same door.
+    assert.equal((await onHost(`guilda.localhost:${appPort}`, '/admin')).status, 302);
+    assert.equal((await onHost(`guilda.localhost:${appPort}`, '/admin/portal')).status, 301);
     assert.match(door.body, /rel="manifest" href="\/app\/guilda\.webmanifest"/); assert.match(door.body, /apple-touch-icon/); assert.match(door.body, /class="gate-install"/);
     // Without its own host the Guild is a plain section of the site: nothing to install.
     for (const route of ['/login', '/']) assert.doesNotMatch(await (await request(route)).text(), /rel="manifest"|class="gate-install"/, route);
@@ -286,6 +304,13 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(profile.status, 200);
     const invite = await request('/api/portal/member', admin, { method: 'POST', body: form({ email: 'http-invite@example.test', display_name: 'Convite HTTP', slug: 'convite-http', role: 'teleouvinte', status: 'active' }) });
     assert.equal(invite.status, 200, JSON.stringify(await invite.json()));
+    // Editing a member never needs the login email, which PocketBase hides from admins.
+    const invited = await admin.collection('dc_profiles').getFirstListItem(`slug = 'convite-http'`);
+    const promote = await request('/api/portal/member', admin, { method: 'POST', body: form({ id: invited.id, display_name: 'Convite HTTP', slug: 'convite-http', role: 'guilder', status: 'active', level: '3' }) });
+    assert.equal(promote.status, 200, JSON.stringify(await promote.json()));
+    const promoted = await admin.collection('dc_profiles').getOne(invited.id);
+    assert.deepEqual([promoted.role, promoted.level], ['guilder', 3]);
+    assert.equal((await root.collection('dc_profiles').getOne(invited.id)).email, 'http-invite@example.test');
   });
   await t.test('quadro de quests no Astro: quiz sem gabarito antes da entrega e XP pelo formulário', async () => {
     const board = await (await request('/membros/quests', b)).text();

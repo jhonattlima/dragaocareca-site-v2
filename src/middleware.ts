@@ -3,8 +3,8 @@ import { sameOrigin } from './portal/domain';
 import { privateHeaders } from './portal/server';
 import { GUILD_PREFIX, guildLinks } from './guild/host';
 
-// Shared by both hosts: the door, auth, APIs, admin, share pages and Astro's own endpoints.
-const SHARED = /^\/(login|auth|api|admin|t|_)(\/|$)/;
+// Shared by both hosts: the door, auth, APIs, share pages and Astro's own endpoints.
+const SHARED = /^\/(login|auth|api|t|_)(\/|$)/;
 const SITE_PAGES = /^\/(guilda|podcast)(\/|$)/;
 const inApp = (path: string) => path === GUILD_PREFIX || path.startsWith(`${GUILD_PREFIX}/`);
 // Old addresses of the members' pages, mapped to their place inside the app. Done here rather than in
@@ -16,6 +16,8 @@ const LEGACY: [RegExp, string][] = [
   [/^\/filmaocareca\/?$/, '/filmao'],
   [/^\/filmaocareca\/filme\/([^/]+)\/?$/, '/filmao/$1'],
   [/^\/(top5|medalhas|feitos)\/?$/, '/$1'],
+  // The admin moved into the app; its old portal page was the whole panel.
+  [/^\/admin\/portal\/?$/, '/admin'],
 ];
 const legacy = (path: string) => { const hit = LEGACY.find(([pattern]) => pattern.test(path)); return hit ? path.replace(hit[0], hit[1]) : null; };
 
@@ -42,6 +44,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   const moved = legacy(path);
   if (moved) return context.redirect(`${guild.guildBase}${moved}${url.search}`, 301);
+  // The admin lives in the Guild app now (at /admin on its host).
+  if (/^\/admin(\/|$)/.test(path)) return context.redirect(`${guild.guildBase}${path}${url.search}`, 301);
   if (guild.guildBase.startsWith('http')) {
     // The public site sends anything of the Guild's to its own host.
     if (inApp(path)) return context.redirect(`${guild.guildBase}${path.slice(GUILD_PREFIX.length) || '/'}${url.search}`, 301);

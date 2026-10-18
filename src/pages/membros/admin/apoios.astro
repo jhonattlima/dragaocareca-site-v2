@@ -1,0 +1,65 @@
+---
+import AdminLayout from '../../../guild/admin/AdminLayout.astro';
+import Face from '../../../guild/admin/Face.astro';
+import SupportForm from '../../../guild/admin/SupportForm.astro';
+import { adminGate, dayLabel, supportActive } from '../../../guild/admin';
+import { durationLabel, type Profile, type SupportPeriod } from '../../../portal/domain';
+
+// Every support period, newest first. The months of support on each sheet are recalculated by PocketBase
+// whenever a period changes.
+const gate = await adminGate(Astro);
+if (gate.redirect) return gate.redirect;
+const { db, admin } = gate;
+const [periods, members] = db ? await Promise.all([
+  db.list<SupportPeriod>('dc_support_periods', { sort: '-start_date' }),
+  db.list<Profile>('dc_profiles', { sort: 'display_name' }),
+]) : [];
+const list = (periods?.data ?? []) as SupportPeriod[];
+const people = (members?.data ?? []) as Profile[];
+const byId = new Map(people.map(person => [person.id, person]));
+const running = list.filter(supportActive).length;
+const months = (period: SupportPeriod) => {
+  const end = period.end_date ? new Date(`${period.end_date}T00:00:00Z`) : new Date();
+  const start = new Date(`${period.start_date}T00:00:00Z`);
+  return Math.max(0, (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1);
+};
+---
+<AdminLayout profile={gate.profile} admin={admin} active="apoios" title="Apoios" lead="Os períodos em que cada Guilder apoiou. Os meses de apoio e as medalhas da ficha são recalculados sozinhos." denied={gate.denied}>
+  {(periods?.error || members?.error) && <p class="ad-error" role="alert">Alguns dados não carregaram. Atualize a página antes de editar.</p>}
+  <div class="ad-stack">
+    <details class="ad-new" open={!list.length}>
+      <summary class="btn btn-gold">+ Adicionar período</summary>
+      <div class="ad-card ad-new-body"><SupportForm members={people} /></div>
+    </details>
+    <div data-ad-list>
+      <div class="ad-toolbar">
+        <label class="ad-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr-only">Buscar por membro</span><input type="search" placeholder="Buscar por membro" data-ad-search autocomplete="off" /></label>
+        <div class="ad-chips" role="group" aria-label="Filtrar períodos">
+          <button type="button" class="ad-chip" data-ad-chip="all" aria-pressed="true">Todos<small>{list.length}</small></button>
+          <button type="button" class="ad-chip" data-ad-chip="ativo" aria-pressed="false">Ativos<small>{running}</small></button>
+          <button type="button" class="ad-chip" data-ad-chip="encerrado" aria-pressed="false">Encerrados<small>{list.length - running}</small></button>
+        </div>
+      </div>
+      <ul class="ad-rows">
+        {list.map(period => {
+          const person = byId.get(period.profile_id ?? '');
+          const on = supportActive(period);
+          return (
+            <li data-ad-item data-tags={on ? 'ativo' : 'encerrado'} data-search={[person?.display_name, person?.character_name].filter(Boolean).join(' ')}>
+              <details class="ad-x">
+                <summary class="ad-row">
+                  <Face person={person} />
+                  <span class="ad-row-main"><b>{person?.display_name ?? 'Membro removido'}</b><span>{dayLabel(period.start_date)} → {period.end_date ? dayLabel(period.end_date) : 'hoje'} · {durationLabel(months(period))}</span></span>
+                  <span class="ad-row-end"><span class:list={['ad-tag', on ? 'is-ok' : 'is-done']}>{on ? 'Ativo' : 'Encerrado'}</span><svg class="ad-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                </summary>
+                <div class="ad-x-body"><SupportForm period={period} members={people} /></div>
+              </details>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="ad-empty" data-ad-none hidden><b>Nenhum período encontrado</b>Tente outro nome ou outro filtro.</p>
+      {!list.length && <p class="ad-empty"><b>Nenhum apoio registrado</b>Adicione o primeiro período pelo botão acima.</p>}
+    </div>
+  </div>
+</AdminLayout>

@@ -23,7 +23,9 @@ export const POST: APIRoute = async context => {
   const upload = (name: string): Record<string, File> => { const file = form.get(name); if (!(file instanceof File) || !file.size) return {}; if (file.size > 2 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(file.type)) throw new Error('Use uma imagem JPEG, PNG ou WebP de até 2 MB.'); return { [name]: file }; };
   const date = (name: string, optional = false) => { const value = text(name,10,!optional); if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || new Date(`${value}T00:00:00Z`).toISOString().slice(0,10)!==value)) throw new Error('Data inválida.'); return value || null; };
   const slug = () => { const value = text('slug',80,true); if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(value)) throw new Error('O slug deve conter letras minúsculas, números e hífens.'); return value; };
-  const finish = (error: { message?: string; code?: string } | null, redirect = '/admin/portal') => error ? response({ error: error.code === '23505' ? 'Esse cadastro já existe. Edite o registro existente.' : 'Não foi possível salvar. Confira os dados e suas permissões.' },400) : response({ ok:true, redirect });
+  const finish = (error: { message?: string; code?: string } | null, redirect?: string) => error ? response({ error: error.code === '23505' ? 'Esse cadastro já existe. Edite o registro existente.' : 'Não foi possível salvar. Confira os dados e suas permissões.' },400) : response({ ok:true, redirect });
+  // Saves that the admin follows to the record's own page answer with its id.
+  const saved = (result: { data: { id?: string } | null; error: { message?: string; code?: string } | null }) => result.error ? finish(result.error) : response({ ok: true, id: result.data?.id ?? null });
   try {
     const action = context.params.action;
     if (action === 'profile') {
@@ -59,18 +61,15 @@ export const POST: APIRoute = async context => {
       const id = uuid('id',true), role=text('role',20,true), status=text('status',20,true);
       if (!['pending','teleouvinte','guilder','admin'].includes(role) || !['active','blocked'].includes(status)) throw new Error('Papel ou status inválido.');
       if (id===profile.id && (role!=='admin' || status!=='active')) throw new Error('Outro administrador deve alterar seu acesso.');
-      const email=text('email',254,true).toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('E-mail inválido.');
       const rawPhone=text('phone',24), phone=normalizePhone(rawPhone); if (rawPhone && !phone) throw new Error('Celular inválido. Use DDD e número, como (11) 91234-5678.');
       const level=Number(text('level',2)||'0'); if (!Number.isInteger(level) || level<0 || level>20) throw new Error('O nível vai de 0 a 20.');
-      const values={email,phone,display_name:text('display_name',80,true),slug:slug(),role,status,level,sheet_sealed:form.get('sheet_sealed')==='on'};
-      if (id) {
-        // Changing the login email of an associated account is intentionally not supported.
-        const existing=await db.one('dc_profiles', { id });
-        if (existing.error || (existing.data?.account_linked && email!==existing.data?.email)) throw new Error('O e-mail de uma conta já associada não pode ser alterado.');
-        return finish((await db.save('dc_profiles', values, id)).error);
-      }
+      const values={phone,display_name:text('display_name',80,true),slug:slug(),role,status,level,sheet_sealed:form.get('sheet_sealed')==='on'};
+      // The login email is set once, at pre-registration. PocketBase hides it from admins and only lets its
+      // superuser change it, so updates leave it alone.
+      if (id) return saved(await db.save('dc_profiles', values, id));
+      const email=text('email',254,true).toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('E-mail inválido.');
       const password = randomBytes(32).toString('hex');
-      return finish((await db.save('dc_profiles', { ...values, password, passwordConfirm: password })).error);
+      return saved(await db.save('dc_profiles', { ...values, email, password, passwordConfirm: password }));
     }
     if (action === 'support') {
       const id=uuid('id',true),profileId=uuid('profile_id'),start=date('start_date'),end=date('end_date',true);
@@ -83,7 +82,7 @@ export const POST: APIRoute = async context => {
       const id=uuid('id',true),rarity=text('rarity',20,true);
       if (!['Comum','Incomum','Raro','Épico','Lendário'].includes(rarity)) throw new Error('Raridade inválida.');
       const values={name:text('name',100,true),description:text('description',600),image_url:image('image_url'),rarity,active:form.get('active')==='on', ...upload('image')};
-      return finish((await db.save('dc_achievements', values, id)).error);
+      return saved(await db.save('dc_achievements', values, id));
     }
     if (action === 'award') return finish((await db.save('dc_profile_achievements', {profile_id:uuid('profile_id'),achievement_id:uuid('achievement_id'),awarded_at:date('awarded_at'),awarded_by:profile.id,notes:text('notes',600)})).error);
     if (action === 'award-remove') return finish((await db.remove('dc_profile_achievements', uuid('id')!)).error);
@@ -94,7 +93,7 @@ export const POST: APIRoute = async context => {
       if (!Number.isInteger(runtime) || runtime<0 || runtime>600) throw new Error('Duração inválida: use minutos, de 0 a 600.');
       if (!Number.isInteger(tmdbId) || tmdbId<0) throw new Error('O código do TMDB é um número.');
       const values={title:text('title',150,true),slug:slug(),year,synopsis:text('synopsis',2000),poster_url:image('poster_url'),runtime,tmdb_id:tmdbId, ...upload('poster')};
-      return finish((await db.save('dc_films', values, id)).error);
+      return saved(await db.save('dc_films', values, id));
     }
     if (action === 'film-session') {
       const status=text('status',20,true); if (!['proximo','em_andamento','encerrado'].includes(status)) throw new Error('Status inválido.');

@@ -1,0 +1,64 @@
+---
+import { ROLE_INFO, phoneLabel } from '../admin';
+import type { Profile, Role } from '../../portal/domain';
+
+// Who a member is to the Guild: how they sign in, their role and whether they can come in.
+interface Props { member: Profile | null; me: string; go?: string }
+const { member, me, go } = Astro.props;
+const self = member?.id === me;
+const role = member?.role ?? 'teleouvinte';
+---
+<form class="ad-card ad-form" data-ad-form data-astro-reload action="/api/portal/member" method="post" enctype="multipart/form-data" data-go={go} data-done={member ? 'Alterações salvas.' : 'Membro pré-cadastrado.'}>
+  <input type="hidden" name="id" value={member?.id ?? ''} />
+  <div class="ad-card-head">
+    <h2>Identidade e login</h2>
+    <p>{member ? 'O membro entra com o e-mail Google do pré-cadastro ou, com o celular preenchido, pelo Telegram.' : 'Use o e-mail Google do membro. No primeiro login, a conta é ligada a este cadastro. Com o celular, ele também entra pelo Telegram.'}</p>
+  </div>
+  <div class="ad-grid">
+    <label class="ad-field"><span>Nome público</span><input name="display_name" value={member?.display_name} required maxlength="80" autocomplete="off" /></label>
+    <label class="ad-field"><span>Endereço do perfil</span><input name="slug" value={member?.slug} required pattern="[a-z0-9][a-z0-9\-]{1,79}" placeholder="bron" autocomplete="off" /><small>Letras minúsculas, números e hífens. A ficha fica em /aventureiros/{member?.slug || 'endereco'}.</small></label>
+    {member
+      ? <div class="ad-field"><span>E-mail Google</span><p class="ad-locked">{member.account_linked ? 'Vinculado no primeiro login.' : 'Definido no pré-cadastro.'} Fica escondido por privacidade e não muda por aqui.</p></div>
+      : <label class="ad-field"><span>E-mail Google</span><input name="email" type="email" required maxlength="254" autocomplete="off" placeholder="nome@gmail.com" /></label>}
+    <label class="ad-field"><span>Celular (login pelo Telegram)</span><input name="phone" type="tel" value={phoneLabel(member?.phone)} maxlength="24" placeholder="(11) 91234-5678" autocomplete="off" /></label>
+  </div>
+
+  {self ? (
+    <>
+      <input type="hidden" name="role" value={role} /><input type="hidden" name="status" value="active" />
+      <p class="ad-hint" style="margin:4px 0 16px">Este é você: outro administrador precisa alterar o seu papel ou bloquear o seu acesso.</p>
+    </>
+  ) : (
+    <>
+      <fieldset class="ad-fieldset">
+        <legend class="ad-legend">Papel na Guilda</legend>
+        <div class="ad-choices">
+          {(Object.keys(ROLE_INFO) as Role[]).map(key => (
+            <label class="ad-choice"><input type="radio" name="role" value={key} checked={role === key} /><span><b>{ROLE_INFO[key].label}</b><small>{ROLE_INFO[key].hint}</small></span></label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset class="ad-fieldset">
+        <legend class="ad-legend">Acesso</legend>
+        <div class="ad-pills">
+          <label class="ad-pill" style="--tint:#7fbf7a"><input type="radio" name="status" value="active" checked={member?.status !== 'blocked'} /><span><i></i>Ativo</span></label>
+          <label class="ad-pill is-danger" style="--tint:#e0664a"><input type="radio" name="status" value="blocked" checked={member?.status === 'blocked'} /><span><i></i>Bloqueado</span></label>
+        </div>
+      </fieldset>
+    </>
+  )}
+
+  <div class="ad-card-head" style="margin-top:10px"><h2>Ficha</h2><p>O que o Mestre controla na ficha do personagem.</p></div>
+  <div class="ad-grid">
+    <div class="ad-field">
+      <span id="ad-level">Nível do personagem</span>
+      <div class="ad-stepper"><button type="button" data-ad-step="-1" aria-label="Diminuir nível">−</button><input name="level" type="number" min="0" max="20" step="1" value={member?.level ?? 0} aria-labelledby="ad-level" /><button type="button" data-ad-step="1" aria-label="Aumentar nível">+</button></div>
+    </div>
+    <label class="ad-switch"><input name="sheet_sealed" type="checkbox" checked={!!member?.sheet_sealed} /><i aria-hidden="true"></i><span>Ficha selada pelo Mestre<small>Trava o atributo e as habilidades. O membro ainda edita nome, retrato e história.</small></span></label>
+  </div>
+
+  <div class="ad-form-foot is-sticky">
+    <button type="submit" class="btn btn-gold">{member ? 'Salvar alterações' : 'Pré-cadastrar membro'}</button>
+    <p class="ad-status" data-ad-status role="status"></p>
+  </div>
+</form>

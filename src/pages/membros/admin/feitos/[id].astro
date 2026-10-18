@@ -1,0 +1,88 @@
+---
+import AdminLayout from '../../../../guild/admin/AdminLayout.astro';
+import Face from '../../../../guild/admin/Face.astro';
+import AwardForm from '../../../../guild/admin/AwardForm.astro';
+import { adminGate, RARITIES, dayLabel, rarityTint } from '../../../../guild/admin';
+import type { Achievement, Profile } from '../../../../portal/domain';
+
+// One feat: its medal on the side, the form beside it, and who already has it. "novo" creates one.
+const gate = await adminGate(Astro);
+if (gate.redirect) return gate.redirect;
+const { db, admin } = gate;
+const id = Astro.params.id ?? '';
+const fresh = id === 'novo';
+type Feat = Achievement & { active?: boolean; image?: string };
+type Award = { id: string; profile_id: string; awarded_at: string; notes?: string };
+const [found, awards, members] = db && !fresh && /^[a-z0-9]{15}$/.test(id) ? await Promise.all([
+  db.one<Feat>('dc_achievements', { id }),
+  db.list<Award>('dc_profile_achievements', { where: { achievement_id: id }, sort: '-awarded_at' }),
+  db.list<Profile>('dc_profiles', { sort: 'display_name' }),
+]) : [];
+const item = (found?.data ?? null) as Feat | null;
+if (db && !fresh && !item) Astro.response.status = found?.error ? 503 : 404;
+const given = (awards?.data ?? []) as Award[];
+const people = (members?.data ?? []) as Profile[];
+const person = new Map(people.map(entry => [entry.id, entry]));
+const rarity = item?.rarity ?? 'Comum';
+const star = '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7L12 3Z" fill="currentColor"/>';
+---
+<AdminLayout profile={gate.profile} admin={admin} active="feitos" tab="catalogo" title={fresh ? 'Criar feito' : item?.name ?? 'Feito não encontrado'} crumbs={[{ label: 'Feitos', href: `${admin}/feitos` }]} denied={gate.denied}>
+  {!fresh && !item ? <div class="ad-empty"><b>{found?.error ? 'Não foi possível carregar' : 'Esse feito não existe'}</b><a href={`${admin}/feitos`}>Voltar ao catálogo</a></div> : (
+    <div class="ad-stack">
+      <div class="ad-feat">
+        <div class="ad-feat-preview" style={`--tint:${rarityTint(rarity)}`}>
+          <span class="ad-medal-art is-big" data-ad-art>
+            {item?.image_url ? <img src={item.image_url} alt="" width="132" height="132" data-ad-preview-img="feat" /> : <><img alt="" width="132" height="132" data-ad-preview-img="feat" hidden /><svg viewBox="0 0 24 24" width="48" height="48" aria-hidden="true" set:html={star} /></>}
+          </span>
+          <b>{item?.name ?? 'Novo feito'}</b>
+          <small>{rarity}</small>
+          {item && <span class="ad-muted" style="font-size:15px">{given.length} {given.length === 1 ? 'concedido' : 'concedidos'}</span>}
+        </div>
+        <form class="ad-card ad-form" data-ad-form data-astro-reload action="/api/portal/achievement" method="post" enctype="multipart/form-data" data-go={fresh ? `${admin}/feitos/:id` : undefined} data-done={fresh ? 'Feito criado.' : 'Feito salvo.'}>
+          <input type="hidden" name="id" value={item?.id ?? ''} />
+          <label class="ad-field"><span>Nome</span><input name="name" value={item?.name} required maxlength="100" /></label>
+          <label class="ad-field"><span>Descrição</span><textarea name="description" maxlength="600" rows="3" placeholder="O que a pessoa fez para ganhar?">{item?.description ?? ''}</textarea></label>
+          <fieldset class="ad-fieldset">
+            <legend class="ad-legend">Raridade</legend>
+            <div class="ad-pills">{RARITIES.map(entry => <label class="ad-pill" style={`--tint:${entry.tint}`}><input type="radio" name="rarity" value={entry.key} checked={rarity === entry.key} /><span><i></i>{entry.key}</span></label>)}</div>
+          </fieldset>
+          <div class="ad-field">
+            <span>Imagem</span>
+            <div class="ad-upload" style="margin:0">
+              <label>Enviar imagem<input name="image" type="file" accept="image/jpeg,image/png,image/webp" data-ad-preview="feat" /></label>
+              <small>JPEG, PNG ou WebP de até 2 MB. Ou cole um endereço abaixo.</small>
+            </div>
+          </div>
+          <label class="ad-field"><span>Imagem (endereço)</span><input name="image_url" value={item?.image ? '' : item?.image_url} maxlength="1000" placeholder="https://…" /></label>
+          <label class="ad-switch"><input type="checkbox" name="active" checked={!item || item.active !== false} /><i aria-hidden="true"></i><span>Visível no catálogo<small>Desligado, o feito some da página de Medalhas, mas quem já ganhou continua com ele.</small></span></label>
+          <div class="ad-form-foot is-sticky">
+            <button type="submit" class="btn btn-gold">{fresh ? 'Criar feito' : 'Salvar feito'}</button>
+            <p class="ad-status" data-ad-status role="status"></p>
+          </div>
+        </form>
+      </div>
+      {item && (
+        <section class="ad-card" aria-labelledby="ad-holders">
+          <div class="ad-card-head"><h2 id="ad-holders">Quem tem este feito</h2></div>
+          {given.length ? (
+            <ul class="ad-rows" style="margin-bottom:22px">
+              {given.map(award => {
+                const who = person.get(award.profile_id);
+                return (
+                  <li class="ad-row">
+                    <Face person={who} />
+                    <span class="ad-row-main"><b>{who?.display_name ?? 'Membro removido'}</b><span>Desde {dayLabel(award.awarded_at)}</span>{award.notes && <p>{award.notes}</p>}</span>
+                    <form data-ad-form data-astro-reload action="/api/portal/award-remove" method="post" enctype="multipart/form-data" data-confirm={`Remover “${item.name}” de ${who?.display_name ?? 'este membro'}?`} data-done="Concessão removida.">
+                      <input type="hidden" name="id" value={award.id} /><button type="submit" class="ad-link-danger">Remover</button>
+                    </form>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p class="ad-muted" style="margin-bottom:18px">Ninguém ganhou ainda.</p>}
+          <AwardForm members={people} achievements={[]} achievementId={item.id} />
+        </section>
+      )}
+    </div>
+  )}
+</AdminLayout>

@@ -1,0 +1,19 @@
+---
+import AdminLayout from '../../../guild/admin/AdminLayout.astro';
+import AdminApp from '../../../components/AdminApp';
+import { adminGate } from '../../../guild/admin';
+import { listEntries } from '../../../lib/store';
+import '../../../styles/global.css';
+
+// The Top 5 lists: the same editor the team always used, on the parchment panel the Guild's Top 5 page uses.
+const gate = await adminGate(Astro);
+if (gate.redirect) return gate.redirect;
+const { db, admin } = gate;
+let failed = false;
+const entries = db ? await listEntries().catch(() => { failed = true; return []; }) : [];
+---
+<AdminLayout profile={gate.profile} admin={admin} active="top5" title="Top 5 de jogos" lead="As listas que a Guilda publicou: veja o card, edite ou exclua." denied={gate.denied}>
+  {failed ? <p class="ad-error" role="alert">Não foi possível carregar as listas. Tente de novo em instantes.</p> : (
+    <div class="top5-skin ad-top5"><AdminApp client:load initialEntries={entries} initialAuthed initialConfigured /></div>
+  )}
+</AdminLayout>

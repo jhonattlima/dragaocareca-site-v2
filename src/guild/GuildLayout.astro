@@ -10,7 +10,7 @@ import AppHead from './AppHead.astro';
 import GuildPlayer from './GuildPlayer.astro';
 
 // flush: the page draws its own full-bleed top (the Salão's tavern scene) instead of the usual padding.
-interface Props { title: string; profile: Profile; section?: GuildSection; flush?: boolean }
+interface Props { title: string; profile: Profile; section?: GuildSection | 'admin'; flush?: boolean }
 const { title, profile, section, flush = false } = Astro.props;
 privateHeaders(Astro.response.headers);
 const base = guildBase(Astro);
@@ -23,7 +23,7 @@ const initial = name.trim().charAt(0).toUpperCase() || '?';
 const admin = profile.role === 'admin' && profile.status === 'active';
 const tabs = nav.filter(item => GUILD_TABS.includes(item.key));
 const more = nav.filter(item => !GUILD_TABS.includes(item.key));
-const inMore = more.some(item => item.key === section);
+const inMore = section === 'admin' || more.some(item => item.key === section);
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -51,7 +51,7 @@ const inMore = more.some(item => item.key === section);
       <span class="ga-flourish" aria-hidden="true"></span>
       <nav class="ga-nav" aria-label="Áreas da Guilda">
         {nav.map(item => <a href={item.href} aria-current={section === item.key ? 'page' : undefined}><Glyph name={item.icon} size={20}/><span>{item.title}</span></a>)}
-        {admin && <a href="/admin/portal"><Glyph name="gear" size={20}/><span>Administrar</span></a>}
+        {admin && <a href={`${base}/admin`} aria-current={section === 'admin' ? 'page' : undefined}><Glyph name="gear" size={20}/><span>Administrar</span></a>}
       </nav>
       <div class="ga-side-art" aria-hidden="true"></div>
       <div class="ga-me">
@@ -90,7 +90,7 @@ const inMore = more.some(item => item.key === section);
       </div>
       <nav aria-label="Mais áreas">
         {more.map(item => <a href={item.href} aria-current={section === item.key ? 'page' : undefined}><Glyph name={item.icon} size={20}/><span>{item.title}</span></a>)}
-        {admin && <a href="/admin/portal"><Glyph name="gear" size={20}/><span>Administrar</span></a>}
+        {admin && <a href={`${base}/admin`} aria-current={section === 'admin' ? 'page' : undefined}><Glyph name="gear" size={20}/><span>Administrar</span></a>}
       </nav>
       <div class="ga-more-foot">
         <a href={site} data-astro-reload>Voltar ao site <Glyph name="external" size={14}/></a>

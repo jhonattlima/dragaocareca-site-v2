@@ -1,0 +1,93 @@
+---
+import GuildLayout from '../GuildLayout.astro';
+import Glyph from '../../site/Glyph.astro';
+import { ADMIN_NAV, type AdminKey } from '../admin';
+import type { Profile } from '../../portal/domain';
+import './admin.css';
+
+// The admin's settings-style shell: a vertical menu of areas (with the open area's sub-pages under it), then
+// the page itself with its trail, heading and tabs. On phones the menu is the home page's list, like a
+// phone's settings, and every other page gets a way back.
+type Tab = { label: string; href: string; current: boolean; count?: number };
+interface Props {
+  profile: Profile;
+  admin: string;
+  active: AdminKey;
+  title: string;
+  lead?: string;
+  tab?: string;
+  tabs?: Tab[];
+  crumbs?: { label: string; href: string }[];
+  denied?: boolean;
+  root?: boolean;
+  wide?: boolean;
+  quiet?: boolean;
+}
+const { profile, admin, active, title, lead, tab, tabs = [], crumbs = [], denied = false, root = false, wide = false, quiet = false } = Astro.props;
+const trail = root ? [] : [{ label: 'Administração', href: admin }, ...crumbs];
+const back = trail.at(-1);
+// On an area's own list page, its sub-pages also show as tabs (on phones, where the menu is not beside it).
+const item = ADMIN_NAV.flatMap(group => group.items).find(entry => entry.key === active)!;
+const mirror = !tabs.length && tab && !crumbs.length && item.tabs
+  ? item.tabs.map((sub, i) => ({ label: sub.label, href: `${admin}${item.path}${i ? `?aba=${sub.key}` : ''}`, current: sub.key === tab }))
+  : [];
+---
+<GuildLayout title={root ? 'Administração' : `${title} · Administração`} profile={profile} section="admin">
+  <div class:list={['ad', { 'is-root': root, 'is-wide': wide }]}>
+    <aside class="ad-menu" aria-label="Áreas da administração">
+      <p class="ad-menu-title"><Glyph name="gear" size={18}/>Administração</p>
+      {ADMIN_NAV.map(group => (
+        <div class="ad-menu-group">
+          <p class="ad-menu-label">{group.group}</p>
+          <ul>
+            {group.items.map(item => (
+              <li>
+                <a class="ad-menu-item" href={`${admin}${item.path}`} aria-current={item.key === active ? 'page' : undefined}>
+                  <span class="ad-menu-icon"><Glyph name={item.icon} size={18}/></span>
+                  <span class="ad-menu-text"><b>{item.label}</b><small>{item.hint}</small></span>
+                  <svg class="ad-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+                {item.tabs && item.key === active && (
+                  <ul class="ad-menu-sub">
+                    {item.tabs.map((sub, i) => <li><a href={`${admin}${item.path}${i ? `?aba=${sub.key}` : ''}`} aria-current={(tab ?? item.tabs![0].key) === sub.key ? 'page' : undefined}>{sub.label}</a></li>)}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </aside>
+
+    <section class="ad-body" aria-labelledby="ad-title">
+      {trail.length > 0 && (
+        <nav class="ad-trail" aria-label="Trilha">
+          {back && <a class="ad-back" href={back.href}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>{back.label}</a>}
+          <ol>{trail.map(item => <li><a href={item.href}>{item.label}</a></li>)}<li><span aria-current="page">{title}</span></li></ol>
+        </nav>
+      )}
+      <header class:list={['ad-head', { 'is-quiet': quiet && !denied }]}>
+        <div>
+          <p class="ad-eyebrow">{root ? 'Os bastidores da Guilda' : 'Administração'}</p>
+          <h1 id="ad-title">{title}</h1>
+          {lead && <p class="ad-lead">{lead}</p>}
+        </div>
+        {!denied && Astro.slots.has('actions') && <div class="ad-actions"><slot name="actions"/></div>}
+      </header>
+      {!denied && <slot name="intro"/>}
+      {!denied && (tabs.length > 0 || mirror.length > 0) && (
+        <nav class:list={['ad-tabs', { 'is-mirror': !tabs.length }]} aria-label="Seções">
+          {(tabs.length ? tabs : mirror).map(entry => <a href={entry.href} aria-current={entry.current ? 'page' : undefined}>{entry.label}{'count' in entry && entry.count !== undefined && <small>{entry.count}</small>}</a>)}
+        </nav>
+      )}
+      {denied
+        ? <div class="ad-card ad-denied"><Glyph name="key" size={28}/><h2>Área da equipe</h2><p>Esta parte do Salão é só para a administração da Guilda. Se você deveria ter acesso, fale com a equipe.</p></div>
+        : <slot/>}
+    </section>
+  </div>
+  <p class="ad-toast" role="status" aria-live="polite" data-ad-toast hidden></p>
+  <script>
+    import { mountAdmin } from './admin-client';
+    mountAdmin();
+  </script>
+</GuildLayout>

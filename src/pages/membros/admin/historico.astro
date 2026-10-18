@@ -1,0 +1,62 @@
+---
+import AdminLayout from '../../../guild/admin/AdminLayout.astro';
+import Face from '../../../guild/admin/Face.astro';
+import { adminGate, adminItem, auditArea, auditLine } from '../../../guild/admin';
+import type { Achievement, Film, Profile } from '../../../portal/domain';
+
+// What the team changed, newest first, grouped by day. Records keep only who, what and when: e-mails,
+// notes and support dates stay out of the log.
+const gate = await adminGate(Astro);
+if (gate.redirect) return gate.redirect;
+const { db, admin } = gate;
+type Log = { id: string; admin_user_id: string; action: string; target_type: string; target_id: string; created_at: string };
+const [audit, members, films, achievements] = db ? await Promise.all([
+  db.list<Log>('dc_admin_audit_log', { sort: '-created', limit: 100 }),
+  db.list<Profile>('dc_profiles', { fields: 'id,display_name,character_name,avatar,avatar_url,emblem' }),
+  db.list<Film>('dc_films', { fields: 'id,title' }),
+  db.list<Achievement>('dc_achievements', { fields: 'id,name' }),
+]) : [];
+const logs = (audit?.data ?? []) as Log[];
+const person = new Map(((members?.data ?? []) as Profile[]).map(entry => [entry.id, entry]));
+const film = new Map(((films?.data ?? []) as Film[]).map(entry => [entry.id, entry.title]));
+const feat = new Map(((achievements?.data ?? []) as Achievement[]).map(entry => [entry.id, entry.name]));
+// The record's own name and page, when it still exists.
+const target = (log: Log) => {
+  if (log.target_type === 'dc_profiles' && person.has(log.target_id)) return { name: person.get(log.target_id)!.display_name, href: `${admin}/membros/${log.target_id}` };
+  if (log.target_type === 'dc_films' && film.has(log.target_id)) return { name: film.get(log.target_id)!, href: `${admin}/filmao/${log.target_id}` };
+  if (log.target_type === 'dc_achievements' && feat.has(log.target_id)) return { name: feat.get(log.target_id)!, href: `${admin}/feitos/${log.target_id}` };
+  return { name: '', href: `${admin}${adminItem(auditArea(log.target_type)).path}` };
+};
+const day = (value: string) => new Date(value.replace(' ', 'T')).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: 'numeric', month: 'long' });
+const time = (value: string) => new Date(value.replace(' ', 'T')).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
+const groups = logs.reduce<{ day: string; items: Log[] }[]>((all, log) => {
+  const label = day(log.created_at);
+  if (all.at(-1)?.day === label) all.at(-1)!.items.push(log); else all.push({ day: label, items: [log] });
+  return all;
+}, []);
+---
+<AdminLayout profile={gate.profile} admin={admin} active="historico" title="Histórico" lead="As últimas 100 ações da equipe. E-mails, observações e datas de apoio ficam fora do registro." denied={gate.denied}>
+  {audit?.error && <p class="ad-error" role="alert">Não foi possível carregar o histórico. Atualize a página.</p>}
+  {groups.length ? (
+    <div class="ad-card">
+      {groups.map(group => (
+        <>
+          <h2 class="ad-log-day">{group.day}</h2>
+          <ul class="ad-log">
+            {group.items.map(log => {
+              const who = person.get(log.admin_user_id);
+              const what = target(log);
+              return (
+                <li><a class="ad-log-item" href={what.href}>
+                  <Face person={who} small />
+                  <p><b>{who?.display_name ?? 'Alguém da equipe'}</b> {auditLine(log.action, log.target_type)}{what.name && <>: <b>{what.name}</b></>}</p>
+                  <time datetime={log.created_at}>{time(log.created_at)}</time>
+                </a></li>
+              );
+            })}
+          </ul>
+        </>
+      ))}
+    </div>
+  ) : !audit?.error && <p class="ad-empty"><b>Nenhuma ação registrada</b>O que a equipe mudar aparece aqui.</p>}
+</AdminLayout>

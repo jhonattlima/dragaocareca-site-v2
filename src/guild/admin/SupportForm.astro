@@ -1,0 +1,32 @@
+---
+import type { Profile, SupportPeriod } from '../../portal/domain';
+
+// One support period: who, from when, until when (empty means it is still going).
+interface Props { period?: SupportPeriod | null; members: Pick<Profile, 'id' | 'display_name' | 'character_name'>[]; profileId?: string }
+const { period = null, members, profileId } = Astro.props;
+const who = period?.profile_id ?? profileId ?? '';
+---
+<form class="ad-form" data-ad-form data-astro-reload action="/api/portal/support" method="post" enctype="multipart/form-data" data-done={period ? 'Período salvo.' : 'Período adicionado.'}>
+  <input type="hidden" name="id" value={period?.id ?? ''} />
+  <div class="ad-grid">
+    {profileId && !period ? <input type="hidden" name="profile_id" value={profileId} /> : (
+      <label class="ad-field"><span>Membro</span><select name="profile_id" required>
+        {!who && <option value="" selected disabled>Escolha quem apoia</option>}
+        {members.map(member => <option value={member.id} selected={who === member.id}>{member.display_name}{member.character_name && member.character_name !== member.display_name ? ` · ${member.character_name}` : ''}</option>)}
+      </select></label>
+    )}
+    <label class="ad-field"><span>Início</span><input name="start_date" type="date" value={period?.start_date} required /></label>
+    <label class="ad-field"><span>Fim</span><input name="end_date" type="date" value={period?.end_date ?? ''} /><small>Vazio: o apoio continua.</small></label>
+  </div>
+  <label class="ad-field"><span>Observação privada</span><textarea name="notes" maxlength="600" rows="2" placeholder="Só a equipe e o próprio membro veem.">{period?.notes ?? ''}</textarea></label>
+  <div class="ad-form-foot">
+    <button type="submit" class="btn btn-gold">{period ? 'Salvar período' : 'Adicionar período'}</button>
+    <p class="ad-status" data-ad-status role="status"></p>
+  </div>
+</form>
+{period?.id && (
+  <form data-ad-form data-astro-reload action="/api/portal/support-remove" method="post" enctype="multipart/form-data" data-confirm="Excluir este período de apoio? Os meses de apoio do membro serão recalculados." data-done="Período excluído.">
+    <input type="hidden" name="id" value={period.id} />
+    <button type="submit" class="ad-link-danger">Excluir período</button>
+  </form>
+)}

@@ -1,0 +1,72 @@
+---
+import AdminLayout from '../../../../guild/admin/AdminLayout.astro';
+import Face from '../../../../guild/admin/Face.astro';
+import AwardForm from '../../../../guild/admin/AwardForm.astro';
+import { adminGate, dayLabel, rarityTint } from '../../../../guild/admin';
+import type { Achievement, Profile } from '../../../../portal/domain';
+
+// Feats: the catalog as a wall of medals, and the list of who got what (with the form to hand one out).
+const gate = await adminGate(Astro);
+if (gate.redirect) return gate.redirect;
+const { db, admin } = gate;
+const tab = Astro.url.searchParams.get('aba') === 'concedidos' ? 'concedidos' : 'catalogo';
+type Feat = Achievement & { active?: boolean };
+type Award = { id: string; profile_id: string; achievement_id: string; awarded_at: string; notes?: string };
+const [achievements, awards, members] = db ? await Promise.all([
+  db.list<Feat>('dc_achievements', { sort: 'name' }),
+  db.list<Award>('dc_profile_achievements', { sort: '-awarded_at' }),
+  db.list<Profile>('dc_profiles', { sort: 'display_name' }),
+]) : [];
+const catalog = (achievements?.data ?? []) as Feat[];
+const given = (awards?.data ?? []) as Award[];
+const people = (members?.data ?? []) as Profile[];
+const feat = new Map(catalog.map(item => [item.id, item]));
+const person = new Map(people.map(item => [item.id, item]));
+const holders = (id: string) => given.filter(award => award.achievement_id === id).length;
+---
+<AdminLayout profile={gate.profile} admin={admin} active="feitos" tab={tab} title="Feitos" lead="Os feitos que a Guilda pode conceder e quem já ganhou cada um." denied={gate.denied}>
+  <a slot="actions" class="btn btn-gold" href={`${admin}/feitos/novo`}>+ Criar feito</a>
+  {[achievements, awards, members].some(result => result?.error) && <p class="ad-error" role="alert">Alguns dados não carregaram. Atualize a página antes de editar.</p>}
+  {tab === 'catalogo' ? (
+    <ul class="ad-medals">
+      {catalog.map(item => (
+        <li><a class:list={['ad-medal', { 'is-hidden': item.active === false }]} href={`${admin}/feitos/${item.id}`} style={`--tint:${rarityTint(item.rarity)}`}>
+          <span class="ad-medal-art">{item.image_url ? <img src={item.image_url} alt="" width="84" height="84" loading="lazy" /> : <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7L12 3Z" fill="currentColor"/></svg>}</span>
+          <b>{item.name}</b>
+          <small>{item.rarity}</small>
+          <span>{item.active === false ? 'Oculto do catálogo' : `${holders(item.id)} ${holders(item.id) === 1 ? 'concedido' : 'concedidos'}`}</span>
+        </a></li>
+      ))}
+      <li><a class="ad-medal is-new" href={`${admin}/feitos/novo`}><span class="ad-medal-art" style="--tint:var(--gold-deep)"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><b>Criar feito</b></a></li>
+    </ul>
+  ) : (
+    <div class="ad-stack">
+      <section class="ad-card" aria-labelledby="ad-grant">
+        <div class="ad-card-head"><h2 id="ad-grant">Conceder um feito</h2><p>O feito aparece na ficha do membro e na página de Medalhas.</p></div>
+        <AwardForm members={people} achievements={catalog} />
+      </section>
+      <div data-ad-list>
+        <div class="ad-toolbar">
+          <label class="ad-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr-only">Buscar por membro ou feito</span><input type="search" placeholder="Buscar por membro ou feito" data-ad-search autocomplete="off" /></label>
+        </div>
+        <ul class="ad-rows">
+          {given.map(award => {
+            const item = feat.get(award.achievement_id);
+            const who = person.get(award.profile_id);
+            return (
+              <li class="ad-row" data-ad-item data-search={[item?.name, who?.display_name, who?.character_name].filter(Boolean).join(' ')} style={`--tint:${rarityTint(item?.rarity ?? '')}`}>
+                <Face person={who} />
+                <span class="ad-row-main"><b>{item?.name ?? 'Feito removido'}</b><span>{who?.display_name ?? 'Membro removido'} · {dayLabel(award.awarded_at)}</span>{award.notes && <p>{award.notes}</p>}</span>
+                <form data-ad-form data-astro-reload action="/api/portal/award-remove" method="post" enctype="multipart/form-data" data-confirm={`Remover “${item?.name ?? 'este feito'}” de ${who?.display_name ?? 'este membro'}?`} data-done="Concessão removida.">
+                  <input type="hidden" name="id" value={award.id} /><button type="submit" class="ad-link-danger">Remover</button>
+                </form>
+              </li>
+            );
+          })}
+        </ul>
+        <p class="ad-empty" data-ad-none hidden><b>Nada encontrado</b>Tente outro nome.</p>
+        {!given.length && <p class="ad-empty"><b>Nenhum feito concedido</b>Use o formulário acima para dar o primeiro.</p>}
+      </div>
+    </div>
+  )}
+</AdminLayout>

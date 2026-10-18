@@ -1,0 +1,30 @@
+---
+import { today } from '../admin';
+import type { Achievement, Profile } from '../../portal/domain';
+
+// Handing a feat to someone: who, which feat and when.
+interface Props { members: Pick<Profile, 'id' | 'display_name' | 'character_name'>[]; achievements: Achievement[]; profileId?: string; achievementId?: string }
+const { members, achievements, profileId, achievementId } = Astro.props;
+---
+<form class="ad-form" data-ad-form data-astro-reload action="/api/portal/award" method="post" enctype="multipart/form-data" data-done="Feito concedido.">
+  <div class="ad-grid">
+    {profileId ? <input type="hidden" name="profile_id" value={profileId} /> : (
+      <label class="ad-field"><span>Membro</span><select name="profile_id" required>
+        <option value="" selected disabled>Escolha quem ganha</option>
+        {members.map(member => <option value={member.id}>{member.display_name}{member.character_name && member.character_name !== member.display_name ? ` · ${member.character_name}` : ''}</option>)}
+      </select></label>
+    )}
+    {achievementId ? <input type="hidden" name="achievement_id" value={achievementId} /> : (
+      <label class="ad-field"><span>Feito</span><select name="achievement_id" required>
+        <option value="" selected disabled>Escolha o feito</option>
+        {achievements.map(item => <option value={item.id}>{item.name} · {item.rarity}</option>)}
+      </select></label>
+    )}
+    <label class="ad-field"><span>Data</span><input name="awarded_at" type="date" value={today()} required /></label>
+  </div>
+  <label class="ad-field"><span>Observação privada</span><textarea name="notes" maxlength="600" rows="2" placeholder="Por que ganhou? Só a equipe vê."></textarea></label>
+  <div class="ad-form-foot">
+    <button type="submit" class="btn btn-gold" disabled={!achievements.length && !achievementId}>Conceder feito</button>
+    <p class="ad-status" data-ad-status role="status"></p>
+  </div>
+</form>

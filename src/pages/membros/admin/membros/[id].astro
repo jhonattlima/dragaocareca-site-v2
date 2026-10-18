@@ -1,0 +1,128 @@
+---
+import AdminLayout from '../../../../guild/admin/AdminLayout.astro';
+import MemberForm from '../../../../guild/admin/MemberForm.astro';
+import SupportForm from '../../../../guild/admin/SupportForm.astro';
+import AwardForm from '../../../../guild/admin/AwardForm.astro';
+import { adminGate, ROLE_INFO, dayLabel, rarityTint, showedUp, supportActive } from '../../../../guild/admin';
+import { durationLabel, safeImage, type Achievement, type Profile, type SupportPeriod } from '../../../../portal/domain';
+import { emblemOf } from '../../../../lib/sheet';
+
+// One member: their sheet-like header, then three tabs — access and role, support periods, feats.
+// "novo" is the pre-registration form.
+const gate = await adminGate(Astro);
+if (gate.redirect) return gate.redirect;
+const { db, admin, base } = gate;
+const id = Astro.params.id ?? '';
+const fresh = id === 'novo';
+const tab = ['apoios', 'feitos'].includes(Astro.url.searchParams.get('aba') ?? '') ? Astro.url.searchParams.get('aba')! : 'acesso';
+type Award = { id: string; profile_id: string; achievement_id: string; awarded_at: string; notes?: string };
+const [found, periods, awards, achievements, everyone] = db && !fresh && /^[a-z0-9]{15}$/.test(id) ? await Promise.all([
+  db.one<Profile>('dc_profiles', { id }),
+  db.list<SupportPeriod>('dc_support_periods', { where: { profile_id: id }, sort: '-start_date' }),
+  db.list<Award>('dc_profile_achievements', { where: { profile_id: id }, sort: '-awarded_at' }),
+  db.list<Achievement & { active?: boolean }>('dc_achievements', { sort: 'name' }),
+  db.list<Profile>('dc_profiles', { sort: 'display_name', fields: 'id,display_name,character_name' }),
+]) : [];
+const member = (found?.data ?? null) as Profile | null;
+if (db && !fresh && !member) Astro.response.status = found?.error ? 503 : 404;
+const supportList = (periods?.data ?? []) as SupportPeriod[];
+const awardList = (awards?.data ?? []) as Award[];
+const catalog = (achievements?.data ?? []) as Achievement[];
+const feat = new Map(catalog.map(item => [item.id, item]));
+const name = member ? member.character_name || member.display_name : '';
+const page = `${admin}/membros/${id}`;
+const tabs = member ? [
+  { label: 'Acesso', href: page, current: tab === 'acesso' },
+  { label: 'Apoios', href: `${page}?aba=apoios`, current: tab === 'apoios', count: supportList.length },
+  { label: 'Feitos', href: `${page}?aba=feitos`, current: tab === 'feitos', count: awardList.length },
+] : [];
+const emblem = emblemOf(member?.emblem);
+const portrait = safeImage(member?.avatar_url);
+const months = member?.support_months ?? 0;
+const kicker = member ? [member.species, member.class_name].filter(Boolean).join(' · ') || 'Aventureiro da Guilda' : '';
+---
+<AdminLayout profile={gate.profile} admin={admin} active="membros" title={fresh ? 'Pré-cadastrar membro' : name || 'Membro não encontrado'} lead={fresh ? 'O membro entra com o e-mail Google ou, com o celular preenchido, pelo Telegram. No primeiro login, a conta é ligada a este cadastro.' : undefined} crumbs={[{ label: 'Membros', href: `${admin}/membros` }]} tabs={tabs} quiet={!!member} denied={gate.denied}>
+  {member && (
+      <section slot="intro" class="ad-profile" aria-label={`Ficha de ${name}`}>
+        <span class="ad-portrait" style={`--tint:${emblem.tint}`} aria-hidden="true">
+          {portrait ? <img src={portrait} alt="" width="118" height="132" /> : <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" set:html={emblem.path} />}
+        </span>
+        <div class="ad-profile-id">
+          <p class="ad-profile-kicker">{kicker}</p>
+          <h2>{name}</h2>
+          {member.character_name && member.character_name !== member.display_name && <p class="ad-profile-line">{member.display_name}</p>}
+          <div class="ad-profile-tags">
+            <span class:list={['ad-tag', `is-${member.role}`]}>{ROLE_INFO[member.role].label}</span>
+            {member.status === 'blocked' ? <span class="ad-tag is-blocked">Bloqueado</span> : <span class="ad-tag is-ok">Ativo</span>}
+            {!showedUp(member) && <span class="ad-tag is-pending">Ainda não apareceu</span>}
+            {member.sheet_sealed && <span class="ad-tag">Ficha selada</span>}
+          </div>
+        </div>
+        <span class="ad-seal" aria-label={`Nível ${member.level ?? 0}`}><small>Nível</small><b>{member.level ?? 0}</b></span>
+        <dl class="ad-profile-facts">
+          <div><dt>Apoio</dt><dd>{months ? durationLabel(months) : 'Ainda não apoiou'}</dd></div>
+          <div><dt>Apoiando agora</dt><dd>{supportList.some(supportActive) ? 'Sim' : 'Não'}</dd></div>
+          <div><dt>Feitos</dt><dd>{awardList.length}</dd></div>
+          <div><dt>XP</dt><dd>{member.xp ?? 0}</dd></div>
+          <div><dt>Na Guilda desde</dt><dd>{dayLabel(member.created_at)}</dd></div>
+        </dl>
+        <p class="ad-profile-links"><a href={`${base}/aventureiros/${member.slug}`}>Ver a ficha completa ↗</a></p>
+      </section>
+  )}
+  {fresh ? <MemberForm member={null} me={gate.profile.id} go={`${admin}/membros/:id`} /> : !member ? (
+    <div class="ad-empty"><b>{found?.error ? 'Não foi possível carregar' : 'Esse membro não existe'}</b><a href={`${admin}/membros`}>Voltar para a lista</a></div>
+  ) : (
+    <>
+
+      {tab === 'acesso' && <MemberForm member={member} me={gate.profile.id} />}
+
+      {tab === 'apoios' && (
+        <div class="ad-stack">
+          <details class="ad-new" open={!supportList.length}>
+            <summary class="btn btn-gold">+ Adicionar período</summary>
+            <div class="ad-card ad-new-body"><SupportForm members={[]} profileId={member.id} /></div>
+          </details>
+          {supportList.length ? (
+            <ul class="ad-rows">
+              {supportList.map(period => (
+                <li><details class="ad-x">
+                  <summary class="ad-row">
+                    <span class:list={['ad-tag', supportActive(period) ? 'is-ok' : 'is-done', 'is-keep']}>{supportActive(period) ? 'Ativo' : 'Encerrado'}</span>
+                    <span class="ad-row-main"><b>{dayLabel(period.start_date)} → {period.end_date ? dayLabel(period.end_date) : 'hoje'}</b>{period.notes && <span>{period.notes}</span>}</span>
+                    <span class="ad-row-end"><svg class="ad-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                  </summary>
+                  <div class="ad-x-body"><SupportForm period={period} members={(everyone?.data ?? []) as Profile[]} /></div>
+                </details></li>
+              ))}
+            </ul>
+          ) : <p class="ad-empty"><b>Nenhum período de apoio</b>Quando {member.display_name} apoiar, registre aqui o início.</p>}
+        </div>
+      )}
+
+      {tab === 'feitos' && (
+        <div class="ad-stack">
+          <section class="ad-card" aria-labelledby="ad-grant">
+            <div class="ad-card-head"><h2 id="ad-grant">Conceder um feito</h2></div>
+            <AwardForm members={[]} achievements={catalog} profileId={member.id} />
+          </section>
+          {awardList.length ? (
+            <ul class="ad-rows">
+              {awardList.map(award => {
+                const item = feat.get(award.achievement_id);
+                return (
+                  <li class="ad-row" style={`--tint:${rarityTint(item?.rarity ?? '')}`}>
+                    <span class="ad-medal-art" style="width:48px;height:48px">{item?.image_url ? <img src={item.image_url} alt="" width="48" height="48" loading="lazy" /> : '★'}</span>
+                    <span class="ad-row-main"><b>{item?.name ?? 'Feito removido'}</b><span>{[item?.rarity, `Concedido em ${dayLabel(award.awarded_at)}`].filter(Boolean).join(' · ')}</span>{award.notes && <p>{award.notes}</p>}</span>
+                    <form data-ad-form data-astro-reload action="/api/portal/award-remove" method="post" enctype="multipart/form-data" data-confirm={`Remover “${item?.name ?? 'este feito'}” de ${member.display_name}?`} data-done="Concessão removida.">
+                      <input type="hidden" name="id" value={award.id} /><button type="submit" class="ad-link-danger">Remover</button>
+                    </form>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p class="ad-empty"><b>Nenhum feito ainda</b>Os feitos concedidos aparecem na ficha e nas Medalhas.</p>}
+        </div>
+      )}
+    </>
+  )}
+</AdminLayout>

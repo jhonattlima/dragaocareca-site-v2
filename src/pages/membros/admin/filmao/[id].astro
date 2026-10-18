@@ -1,0 +1,99 @@
+---
+import AdminLayout from '../../../../guild/admin/AdminLayout.astro';
+import Glyph from '../../../../site/Glyph.astro';
+import { adminGate, SESSION_STATUS, filmPoster } from '../../../../guild/admin';
+import type { Film, FilmSession, Profile } from '../../../../portal/domain';
+
+// One film: what it is (title, poster, TMDB code) and its session (who picked it, why, deadline, status).
+// "novo" registers a film and then opens its session tab.
+const gate = await adminGate(Astro);
+if (gate.redirect) return gate.redirect;
+const { db, admin, base } = gate;
+const id = Astro.params.id ?? '';
+const fresh = id === 'novo';
+const tab = Astro.url.searchParams.get('aba') === 'sessao' && !fresh ? 'sessao' : 'filme';
+type Session = FilmSession & { pitch?: string };
+type Entry = Film & { poster?: string; meta?: unknown };
+const [found, session, members] = db && !fresh && /^[a-z0-9]{15}$/.test(id) ? await Promise.all([
+  db.one<Entry>('dc_films', { id }),
+  db.one<Session>('dc_film_sessions', { film_id: id }),
+  db.list<Profile>('dc_profiles', { sort: 'display_name', fields: 'id,display_name,character_name,status' }),
+]) : [];
+const film = (found?.data ?? null) as Entry | null;
+if (db && !fresh && !film) Astro.response.status = found?.error ? 503 : 404;
+const current = (session?.data ?? null) as Session | null;
+const people = ((members?.data ?? []) as Profile[]).filter(person => person.status === 'active' || person.id === current?.selected_by);
+const page = `${admin}/filmao/${id}`;
+const tabs = film ? [
+  { label: 'Filme', href: page, current: tab === 'filme' },
+  { label: 'Sessão', href: `${page}?aba=sessao`, current: tab === 'sessao' },
+] : [];
+const status = SESSION_STATUS[current?.status ?? ''];
+const poster = film ? filmPoster(film) : '';
+---
+<AdminLayout profile={gate.profile} admin={admin} active="filmao" tab="filmes" title={fresh ? 'Cadastrar filme' : film?.title ?? 'Filme não encontrado'} lead={fresh ? 'Com o título e o ano, o Filmão busca cartaz, sinopse, duração e onde assistir no TMDB (quando a chave estiver configurada). Depois, abra a sessão.' : undefined} crumbs={[{ label: 'Filmão', href: `${admin}/filmao` }]} tabs={tabs} quiet={!!film} denied={gate.denied}>
+  {film && (
+        <header slot="intro" class="ad-film-head">
+          <span class="ad-thumb">{poster ? <img src={poster} alt="" width="84" height="126" /> : <Glyph name="reel" size={26}/>}</span>
+          <div>
+            <h2>{film.title}</h2>
+            <p>{film.year}{film.runtime ? ` · ${Math.floor(film.runtime / 60)}h${String(film.runtime % 60).padStart(2, '0')}` : ''} · <a href={`${base}/filmao/${film.slug}`}>Abrir no Filmão ↗</a></p>
+            <span class:list={['ad-tag', status?.tone ?? 'is-off']}>{status?.label ?? 'Sem sessão'}</span>
+          </div>
+        </header>
+  )}
+  {!fresh && !film ? <div class="ad-empty"><b>{found?.error ? 'Não foi possível carregar' : 'Esse filme não existe'}</b><a href={`${admin}/filmao`}>Voltar aos filmes</a></div> : (
+    <>
+
+      {tab === 'filme' ? (
+        <form class="ad-card ad-form" data-ad-form data-astro-reload action="/api/portal/film" method="post" enctype="multipart/form-data" data-go={fresh ? `${admin}/filmao/:id?aba=sessao` : undefined} data-done={fresh ? 'Filme cadastrado. Agora, a sessão.' : 'Filme salvo.'}>
+          <input type="hidden" name="id" value={film?.id ?? ''} />
+          <div class="ad-grid">
+            <label class="ad-field"><span>Título</span><input name="title" value={film?.title} required maxlength="150" /></label>
+            <label class="ad-field"><span>Ano</span><input name="year" type="number" min="1888" max="2200" value={film?.year} required /></label>
+            <label class="ad-field"><span>Endereço</span><input name="slug" value={film?.slug} required pattern="[a-z0-9][a-z0-9\-]{1,79}" placeholder="a-princesa-prometida" /><small>Fica em /filmao/{film?.slug || 'endereco'}.</small></label>
+          </div>
+          <label class="ad-field"><span>Sinopse</span><textarea name="synopsis" maxlength="2000" rows="4" placeholder="Vazio: usa a do TMDB.">{film?.synopsis ?? ''}</textarea></label>
+          <div class="ad-field">
+            <span>Cartaz</span>
+            <div class="ad-upload" style="margin:0">
+              <span class="ad-upload-art is-poster" data-ad-art>{film?.poster_url ? <img src={film.poster_url} alt="" width="76" height="114" data-ad-preview-img="poster" /> : <><img alt="" width="76" height="114" data-ad-preview-img="poster" hidden /><Glyph name="reel" size={22}/></>}</span>
+              <div><label>Enviar cartaz<input name="poster" type="file" accept="image/jpeg,image/png,image/webp" data-ad-preview="poster" /></label><small>Até 2 MB. Vazio: usa o do TMDB.</small></div>
+            </div>
+          </div>
+          <div class="ad-grid">
+            <label class="ad-field"><span>Cartaz (endereço)</span><input name="poster_url" value={film?.poster ? '' : film?.poster_url} maxlength="1000" placeholder="https://…" /></label>
+            <label class="ad-field"><span>Duração (minutos)</span><input name="runtime" type="number" min="0" max="600" value={film?.runtime || ''} placeholder="Vazio: usa a do TMDB" /></label>
+            <label class="ad-field"><span>Código do TMDB</span><input name="tmdb_id" type="number" min="0" value={film?.tmdb_id || ''} /><small>O número no endereço do filme em themoviedb.org. Vazio: busca pelo título e ano.</small></label>
+          </div>
+          <div class="ad-form-foot is-sticky">
+            <button type="submit" class="btn btn-gold">{fresh ? 'Cadastrar filme' : 'Salvar filme'}</button>
+            <p class="ad-status" data-ad-status role="status"></p>
+          </div>
+        </form>
+      ) : (
+        <form class="ad-card ad-form" data-ad-form data-astro-reload action="/api/portal/film-session" method="post" enctype="multipart/form-data" data-done="Sessão salva.">
+          <input type="hidden" name="film_id" value={film!.id} />
+          {!current && <p class="ad-hint" style="margin:0 0 16px">Este filme ainda não tem sessão. Preencha e salve para ele aparecer no Filmão da Guilda.</p>}
+          <fieldset class="ad-fieldset">
+            <legend class="ad-legend">Situação</legend>
+            <div class="ad-pills">
+              {Object.entries(SESSION_STATUS).map(([key, info]) => <label class="ad-pill" style={`--tint:${key === 'em_andamento' ? '#ff6b4a' : key === 'proximo' ? '#ffc98a' : '#c9b48c'}`}><input type="radio" name="status" value={key} checked={(current?.status ?? 'proximo') === key} /><span><i></i>{info.label}</span></label>)}
+            </div>
+            <p class="ad-hint" style="margin-top:8px">Próxima: só dá para conversar sobre expectativas. Em cartaz: a Guilda assiste, conversa e dá notas até o prazo. Encerrada: fica na prateleira, com a conversa aberta.</p>
+          </fieldset>
+          <div class="ad-grid">
+            <label class="ad-field"><span>Quem indicou</span><select name="selected_by"><option value="">Ninguém definido</option>{people.map(person => <option value={person.id} selected={current?.selected_by === person.id}>{person.display_name}{person.character_name && person.character_name !== person.display_name ? ` · ${person.character_name}` : ''}</option>)}</select></label>
+            <label class="ad-field"><span>Prazo das notas</span><input type="date" name="watch_deadline" value={current?.watch_deadline} required /></label>
+            <label class="ad-field"><span>Data do debate</span><input type="date" name="discussion_date" value={current?.discussion_date ?? ''} /><small>Opcional.</small></label>
+          </div>
+          <label class="ad-field"><span>Por que indicou</span><textarea name="pitch" maxlength="800" rows="4" placeholder="Nas palavras de quem indicou. Sem spoilers!">{current?.pitch ?? ''}</textarea><small>Aparece no Filmão, com a foto de quem indicou.</small></label>
+          <div class="ad-form-foot is-sticky">
+            <button type="submit" class="btn btn-gold">{current ? 'Salvar sessão' : 'Abrir sessão'}</button>
+            <p class="ad-status" data-ad-status role="status"></p>
+          </div>
+        </form>
+      )}
+    </>
+  )}
+</AdminLayout>

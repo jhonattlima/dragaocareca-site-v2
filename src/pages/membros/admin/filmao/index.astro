@@ -1,0 +1,103 @@
+---
+import AdminLayout from '../../../../guild/admin/AdminLayout.astro';
+import Face from '../../../../guild/admin/Face.astro';
+import Glyph from '../../../../site/Glyph.astro';
+import { adminGate, SESSION_STATUS, dayLabel, filmPoster, whenLabel } from '../../../../guild/admin';
+import type { Film, FilmSession, Profile, Review } from '../../../../portal/domain';
+
+// The Filmão's back office: the films with their sessions, and the Guild's ratings to moderate.
+const gate = await adminGate(Astro);
+if (gate.redirect) return gate.redirect;
+const { db, admin, base } = gate;
+const tab = Astro.url.searchParams.get('aba') === 'avaliacoes' ? 'avaliacoes' : 'filmes';
+const [films, sessions, reviews, members] = db ? await Promise.all([
+  db.list<Film>('dc_films', { sort: '-created' }),
+  db.list<FilmSession>('dc_film_sessions'),
+  tab === 'avaliacoes' ? db.list<Review>('dc_film_reviews', { sort: '-updated', limit: 200 }) : Promise.resolve(null),
+  db.list<Profile>('dc_profiles', { sort: 'display_name', fields: 'id,display_name,character_name,avatar,avatar_url,emblem' }),
+]) : [];
+const list = (films?.data ?? []) as Film[];
+const sessionOf = new Map(((sessions?.data ?? []) as FilmSession[]).map(session => [session.film_id, session]));
+const person = new Map(((members?.data ?? []) as Profile[]).map(entry => [entry.id, entry]));
+const film = new Map(list.map(entry => [entry.id, entry]));
+const statusOf = (entry: Film) => sessionOf.get(entry.id)?.status ?? 'sem';
+const count = (status: string) => list.filter(entry => statusOf(entry) === status).length;
+const chips = [
+  { key: 'all', label: 'Todos', n: list.length },
+  { key: 'em_andamento', label: 'Em cartaz', n: count('em_andamento') },
+  { key: 'proximo', label: 'Próximos', n: count('proximo') },
+  { key: 'encerrado', label: 'Encerrados', n: count('encerrado') },
+  { key: 'sem', label: 'Sem sessão', n: count('sem') },
+].filter(chip => chip.key === 'all' || chip.n > 0);
+const order = { em_andamento: 0, proximo: 1, sem: 2, encerrado: 3 } as Record<string, number>;
+const sorted = [...list].sort((a, b) => order[statusOf(a)] - order[statusOf(b)]);
+const ratings = (reviews?.data ?? []) as Review[];
+---
+<AdminLayout profile={gate.profile} admin={admin} active="filmao" tab={tab} title="Filmão" lead="Os filmes do cineclube, a sessão de cada um e as notas da Guilda." denied={gate.denied}>
+  <a slot="actions" class="btn btn-gold" href={`${admin}/filmao/novo`}>+ Cadastrar filme</a>
+  {[films, sessions, reviews, members].some(result => result?.error) && <p class="ad-error" role="alert">Alguns dados não carregaram. Atualize a página antes de editar.</p>}
+  {tab === 'filmes' ? (
+    <div data-ad-list>
+      <div class="ad-toolbar">
+        <label class="ad-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr-only">Buscar filme</span><input type="search" placeholder="Buscar filme" data-ad-search autocomplete="off" /></label>
+        <div class="ad-chips" role="group" aria-label="Filtrar por sessão">
+          {chips.map((chip, i) => <button type="button" class="ad-chip" data-ad-chip={chip.key} aria-pressed={i ? 'false' : 'true'}>{chip.label}<small>{chip.n}</small></button>)}
+        </div>
+      </div>
+      <ul class="ad-rows">
+        {sorted.map(entry => {
+          const session = sessionOf.get(entry.id);
+          const status = SESSION_STATUS[session?.status ?? ''];
+          const picker = session?.selected_by ? person.get(session.selected_by) : null;
+          const poster = filmPoster(entry);
+          return (
+            <li data-ad-item data-tags={statusOf(entry)} data-search={`${entry.title} ${entry.year} ${picker?.display_name ?? ''}`}>
+              <a class="ad-row" href={`${admin}/filmao/${entry.id}`}>
+                <span class="ad-thumb">{poster ? <img src={poster} alt="" width="46" height="69" loading="lazy" /> : <Glyph name="reel" size={18}/>}</span>
+                <span class="ad-row-main">
+                  <b>{entry.title}</b>
+                  <span>{[entry.year, picker && `Indicação de ${picker.display_name}`, session?.status === 'em_andamento' && session.watch_deadline && `Notas até ${dayLabel(session.watch_deadline)}`].filter(Boolean).join(' · ')}</span>
+                </span>
+                <span class="ad-row-end">
+                  <span class:list={['ad-tag', status?.tone ?? 'is-off', { 'is-keep': session?.status === 'em_andamento' }]}>{status?.label ?? 'Sem sessão'}</span>
+                  <svg class="ad-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="ad-empty" data-ad-none hidden><b>Nenhum filme encontrado</b>Tente outro título ou outro filtro.</p>
+      {!list.length && <p class="ad-empty"><b>Nenhum filme ainda</b>Cadastre o primeiro pelo botão acima.</p>}
+      <p class="ad-muted" style="margin-top:16px;font-size:15px">Como fica para a Guilda: <a href={`${base}/filmao`} style="color:var(--gold)">abrir o Filmão</a>.</p>
+    </div>
+  ) : (
+    <div data-ad-list>
+      <div class="ad-toolbar">
+        <label class="ad-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr-only">Buscar avaliação</span><input type="search" placeholder="Buscar por membro, filme ou comentário" data-ad-search autocomplete="off" /></label>
+      </div>
+      <p class="ad-muted" style="margin-bottom:12px;font-size:15.5px">As 200 notas mais recentes. Remova só o que fugir das regras da Guilda: a nota some do filme e da média.</p>
+      <ul class="ad-rows">
+        {ratings.map(review => {
+          const who = person.get(review.profile_id);
+          const title = film.get(review.film_id)?.title ?? 'Filme removido';
+          return (
+            <li class="ad-row" data-ad-item data-search={`${who?.display_name ?? ''} ${title} ${review.comment ?? ''}`}>
+              <Face person={who} />
+              <span class="ad-row-main">
+                <b>{who?.display_name ?? 'Membro removido'} · {String(review.rating).replace('.', ',')} <img src="/site/tiamat-chibi.webp" alt="Dragões Carecas" width="18" height="18" style="vertical-align:-3px" /></b>
+                <span>{title} · {whenLabel(review.updated_at)}</span>
+                {review.comment && <p>{review.comment}</p>}
+              </span>
+              <form data-ad-form data-astro-reload action="/api/portal/review-remove" method="post" enctype="multipart/form-data" data-confirm={`Remover a nota de ${who?.display_name ?? 'este membro'} para ${title}?`} data-done="Avaliação removida.">
+                <input type="hidden" name="id" value={review.id} /><button type="submit" class="ad-link-danger">Remover</button>
+              </form>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="ad-empty" data-ad-none hidden><b>Nada encontrado</b>Tente outra busca.</p>
+      {!ratings.length && <p class="ad-empty"><b>Nenhuma avaliação ainda</b>As notas da Guilda aparecem aqui assim que alguém avaliar.</p>}
+    </div>
+  )}
+</AdminLayout>
