@@ -4,6 +4,8 @@ import { phoneClient } from './phone';
 // "Entrar com Telegram": OpenID Connect with PKCE. Astro only builds the redirect; PocketBase holds the secret and trades the code.
 export const TELEGRAM_COOKIE = 'dc_telegram';
 export const TELEGRAM_CALLBACK = '/auth/telegram/callback';
+// Flash for the login page: which (masked) number Telegram sent when it matched no member.
+export const TELEGRAM_HINT_COOKIE = 'dc_telegram_hint';
 type Config = { clientId: string; authUrl: string };
 
 let cached: { at: number; config: Config | null } | null = null;

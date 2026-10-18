@@ -339,7 +339,14 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(await (await request('/membros/ficha', null, { headers: { cookie: session } })).text(), /Membro 3/);
     assert.match((await back(flow, { code: 'certo', state })).headers.get('location'), /erro=telegram&/);
     const stranger = await start(); grant('estranho', stranger, claims('5521911112222'));
-    assert.match((await back(stranger, { code: 'estranho', state: stranger.state })).headers.get('location'), /erro=telegram-numero/);
+    const unknown = await back(stranger, { code: 'estranho', state: stranger.state });
+    assert.match(unknown.headers.get('location'), /erro=telegram-numero/);
+    // The member sees which number Telegram sent (masked, digit count kept) to compare with the registration.
+    const hint = unknown.headers.getSetCookie().find(value => value.startsWith('dc_telegram_hint=')).split(';')[0];
+    assert.match(await (await request('/login?erro=telegram-numero', null, { headers: { cookie: hint } })).text(), /O Telegram informou o número \+55 \(21\) •••••-2222/);
+    // Old Telegram accounts may still carry the number without the leading 9.
+    const old = await start(); grant('sem-nove', old, claims('551187654321'));
+    assert.equal((await back(old, { code: 'sem-nove', state: old.state })).headers.get('location'), '/membros/ficha');
     const forged = await start(); grant('forjado', forged, { ...claims('5511987654321'), aud: 'outro-bot' });
     assert.match((await back(forged, { code: 'forjado', state: forged.state })).headers.get('location'), /erro=telegram&/);
     const expired = await start(); grant('vencido', expired, { ...claims('5511987654321'), exp: 1 });

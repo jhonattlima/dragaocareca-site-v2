@@ -4,7 +4,7 @@ import Glyph from '../site/Glyph.astro';
 import { portalSession, portalClient, googleProvider } from '../portal/server';
 import { maskPhone, safeReturnTo } from '../portal/domain';
 import { CHANNEL_NAMES, RESEND_SECONDS, phoneChannels, readPending, type PhoneChannel } from '../portal/phone';
-import { telegramConfig } from '../portal/telegram';
+import { TELEGRAM_HINT_COOKIE, telegramConfig } from '../portal/telegram';
 import { PODCAST_EMAIL } from '../lib/podcast';
 import { hostLinks } from '../guild/host';
 
@@ -17,6 +17,8 @@ const [google, channels, telegram] = await Promise.all([googleProvider(portalCli
 const pending = readPending(Astro.cookies);
 const step = params.get('etapa') === 'codigo' && pending && channels.length ? 'code' : 'phone';
 const error = params.get('erro');
+const telegramHint = Astro.cookies.get(TELEGRAM_HINT_COOKIE)?.value ?? '';
+if (telegramHint) Astro.cookies.delete(TELEGRAM_HINT_COOKIE, { path: '/login' });
 const failedChannel = params.get('canal') as PhoneChannel | null;
 const otherChannel = pending ? channels.find(channel => channel !== pending.channel) : undefined;
 const wait = pending ? Math.max(0, RESEND_SECONDS - Math.floor((Date.now() - pending.sentAt) / 1000)) : 0;
@@ -30,7 +32,9 @@ const messages: Record<string, string> = {
   expirado: 'Sua tentativa expirou. Peça um novo código.',
   telegram: 'Não foi possível entrar com o Telegram. Tente de novo em instantes.',
   'telegram-cancelado': 'O Telegram não confirmou o login. Para entrar, autorize e compartilhe seu número quando ele pedir.',
-  'telegram-numero': 'O número do seu Telegram não está cadastrado na Guilda. Fale com a equipe para conferir o celular do seu cadastro.',
+  'telegram-numero': telegramHint
+    ? `O Telegram informou o número ${telegramHint}, que não está cadastrado na Guilda. Confira com a equipe se é o mesmo celular do seu cadastro.`
+    : 'O número do seu Telegram não está cadastrado na Guilda. Fale com a equipe para conferir o celular do seu cadastro.',
   indisponivel: 'O login por celular está indisponível agora. Tente de novo em instantes ou entre com o Google.',
 };
 const message = error ? messages[error] : null;

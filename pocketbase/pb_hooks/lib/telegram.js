@@ -26,7 +26,25 @@ function form(values) {
   return Object.keys(values).map(key => encodeURIComponent(key) + '=' + encodeURIComponent(values[key])).join('&');
 }
 
-// Returns [profile, error]. error: 'config' | 'exchange' | 'token' | 'phone' | 'member'.
+// Brazilian mobiles gained a leading 9 in 2016, but some old Telegram accounts still carry the 8-digit number:
+// either form matches a registration made with the other.
+function variants(phone) {
+  const list = [phone];
+  let match = /^\+55(\d{2})([6-9]\d{7})$/.exec(phone);
+  if (match) list.push('+55' + match[1] + '9' + match[2]);
+  match = /^\+55(\d{2})9([6-9]\d{7})$/.exec(phone);
+  if (match) list.push('+55' + match[1] + match[2]);
+  return list;
+}
+// Masked, but keeping the digit count, so a member can spot a missing 9 or a different number.
+function hint(phone) {
+  const digits = phone.replace(/\D/g, '');
+  const dots = count => new Array(Math.max(count, 0) + 1).join('•');
+  if (digits.indexOf('55') === 0 && (digits.length === 12 || digits.length === 13)) return '+55 (' + digits.slice(2, 4) + ') ' + dots(digits.length - 8) + '-' + digits.slice(-4);
+  return '+' + dots(digits.length - 4) + digits.slice(-4);
+}
+
+// Returns [profile, error, hint]. error: 'config' | 'exchange' | 'token' | 'phone' | 'member'.
 function login(app, code, verifier, redirectUri) {
   const settings = config();
   if (!settings) return [null, 'config'];
@@ -55,9 +73,11 @@ function login(app, code, verifier, redirectUri) {
   const digits = String(claims.phone_number || '').replace(/\D/g, '');
   const phone = digits && claims.phone_number_verified !== false ? rules.normalizePhone('+' + digits) : '';
   if (!phone) return [null, 'phone'];
-  let profile = null;
-  try { profile = app.findFirstRecordByFilter('dc_profiles', 'phone = {:phone} && status = "active"', { phone }); } catch (_) {}
-  return profile ? [profile, null] : [null, 'member'];
+  for (const candidate of variants(phone)) {
+    try { return [app.findFirstRecordByFilter('dc_profiles', 'phone = {:phone} && status = "active"', { phone: candidate }), null]; } catch (_) {}
+  }
+  app.logger().info('Telegram: número sem cadastro ativo na Guilda', 'phone', hint(phone));
+  return [null, 'member', hint(phone)];
 }
 
-module.exports = { config, login, base64 };
+module.exports = { config, login, base64, variants, hint };

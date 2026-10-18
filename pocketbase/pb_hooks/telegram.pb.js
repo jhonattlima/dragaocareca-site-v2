@@ -8,6 +8,6 @@ routerAdd('GET', '/api/dc/telegram/config', e => {
 routerAdd('POST', '/api/dc/telegram/login', e => {
   const body = e.requestInfo().body || {};
   const result = require(__hooks + '/lib/telegram.js').login(e.app, String(body.code || ''), String(body.verifier || ''), String(body.redirectUri || ''));
-  if (!result[0]) return e.json(result[1] === 'member' ? 404 : 400, { ok: false, error: result[1] });
+  if (!result[0]) return e.json(result[1] === 'member' ? 404 : 400, { ok: false, error: result[1], hint: result[2] || '' });
   return $apis.recordAuthResponse(e, result[0], 'telegram');
 });

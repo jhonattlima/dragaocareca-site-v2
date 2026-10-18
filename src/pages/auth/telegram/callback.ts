@@ -4,7 +4,7 @@ import { ClientResponseError, type RecordModel } from 'pocketbase';
 import { privateHeaders, saveAuthCookie } from '../../../portal/server';
 import { safeReturnTo } from '../../../portal/domain';
 import { loginUrl, phoneClient } from '../../../portal/phone';
-import { TELEGRAM_CALLBACK, TELEGRAM_COOKIE } from '../../../portal/telegram';
+import { TELEGRAM_CALLBACK, TELEGRAM_COOKIE, TELEGRAM_HINT_COOKIE } from '../../../portal/telegram';
 
 // Telegram comes back here with a one-time code; PocketBase trades it for the phone number and opens the session.
 export const GET: APIRoute = async context => {
@@ -27,6 +27,9 @@ export const GET: APIRoute = async context => {
     saveAuthCookie(client, context.request, context.cookies);
     return go(next);
   } catch (error) {
-    return go(loginUrl({ erro: error instanceof ClientResponseError && error.status === 404 ? 'telegram-numero' : 'telegram' }, next));
+    if (!(error instanceof ClientResponseError) || error.status !== 404) return go(loginUrl({ erro: 'telegram' }, next));
+    const hint = String(error.response?.hint ?? '').slice(0, 40);
+    if (hint) context.cookies.set(TELEGRAM_HINT_COOKIE, hint, { path: '/login', httpOnly: true, sameSite: 'lax', secure: context.url.protocol === 'https:', maxAge: 300 });
+    return go(loginUrl({ erro: 'telegram-numero' }, next));
   }
 };
