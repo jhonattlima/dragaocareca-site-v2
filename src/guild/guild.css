@@ -193,6 +193,27 @@ body.guild-app {
 .quest-foot .ga-btn { margin: 0; border: 0; text-decoration: none; cursor: pointer; }
 .quest-link { color: #7c2117; font: 700 14px var(--title); letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none; }
 .quest-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* The daily games, first thing on the board. */
+.daily { margin: 0 0 26px; }
+.daily h2 { margin: 0 0 12px; font: 700 13px var(--title); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-soft); }
+.daily-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.daily-game { position: relative; display: grid; justify-items: center; gap: 4px; padding: 14px 8px 12px; border-radius: 14px; text-align: center; text-decoration: none; background: var(--ga-panel); box-shadow: inset 0 0 0 1px var(--ga-line); transition: transform 0.15s, box-shadow 0.15s; }
+.daily-game:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--gold); }
+.daily-art { display: block; width: 60px; height: 60px; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #5a3a1c, #24160b 70%); box-shadow: 0 0 0 2px #2a1a0f, 0 0 0 3px var(--gold-deep); }
+.daily-art img { width: 100%; height: 100%; object-fit: cover; }
+.daily-art.is-bust img { object-position: 50% 0; transform: scale(2.3); transform-origin: var(--focus, 50% 9%); }
+.daily-game strong { margin-top: 6px; font: 700 15px/1.2 var(--title); color: #fff1d0; }
+.daily-game small { font-size: 14px; color: var(--cream-soft); }
+.daily-game.is-done small { color: #8fd6b3; }
+.daily-game.is-done { box-shadow: inset 0 0 0 1px rgba(61, 148, 113, 0.7); }
+@media (max-width: 560px) {
+  .daily-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .daily-game { grid-template-columns: auto 1fr; justify-items: start; align-items: center; column-gap: 10px; padding: 10px; text-align: left; }
+  .daily-art { grid-row: span 2; width: 44px; height: 44px; }
+  .daily-game strong { margin: 0; font-size: 13px; }
+  .daily-game small { font-size: 13px; }
+}
+.quest-streak { display: inline-flex; align-items: center; gap: 6px; margin: 0; font: 700 13px var(--title); letter-spacing: 0.08em; text-transform: uppercase; color: #9b4a14; }
 .quest-later { font-size: 15px; font-style: italic; color: var(--ga-ink-soft); }
 .quest-stamp { position: absolute; right: 14px; bottom: 58px; padding: 4px 12px; border: 3px double #9b2a1c; border-radius: 4px; color: #9b2a1c; font: 900 17px var(--title); letter-spacing: 0.12em; text-transform: uppercase; rotate: -12deg; opacity: 0.78; mix-blend-mode: multiply; pointer-events: none; }
 .quest-stamp.is-soon { border-color: #6b5530; color: #6b5530; }

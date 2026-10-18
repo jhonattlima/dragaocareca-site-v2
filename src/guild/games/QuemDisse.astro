@@ -1,0 +1,119 @@
+---
+import type { GamePlay } from '../games';
+interface Props { play: GamePlay; questsHref: string }
+const { play, questsHref } = Astro.props;
+---
+<section class="qd" data-game="quem-disse" data-play={JSON.stringify(play)} data-quests={questsHref}>
+  <ol class="game-pips" data-pips aria-label="Falas"></ol>
+  <div class="qd-round" data-round>
+    <figure class="qd-quote">
+      <blockquote data-line></blockquote>
+      <figcaption data-caption>Quem disse?</figcaption>
+      <button type="button" class="qd-clip" data-clip hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+        <span>Ouvir o trecho</span>
+      </button>
+    </figure>
+    <div class="qd-cast" data-cast></div>
+    <div class="qd-reveal" data-reveal hidden></div>
+    <p class="game-status" data-status role="status" aria-live="polite"></p>
+  </div>
+  <div class="game-end" data-end hidden></div>
+</section>
+
+<script>
+  import { buzz, esc, onGame, renderEnding, renderPips, sendMove, type Play } from './client';
+
+  type Hero = { key: string; name: string; title: string };
+  type Clip = { audio: string; start: number; end: number } | null;
+  type Round = { line: string; clip: Clip; options: Hero[] };
+  type Answered = Round & { source: string; pick: number; answer: number };
+  type View = { n: number; total: number; perRight: number; current: Round | null; answered: Answered[] };
+
+  // One clip at a time, stopped at its end mark.
+  let clip: HTMLAudioElement | null = null;
+  function playClip(item: NonNullable<Clip>) {
+    clip?.pause();
+    clip = new Audio(item.audio);
+    clip.currentTime = item.start;
+    const stop = () => { if (clip && clip.currentTime >= item.end) clip.pause(); };
+    clip.addEventListener('timeupdate', stop);
+    clip.play().catch(() => {});
+  }
+  document.addEventListener('astro:before-swap', () => clip?.pause());
+
+  onGame<View>('quem-disse', (root, first) => {
+    let play: Play<View> = first;
+    let busy = false;
+    let shown: Round | null = null;
+    const $ = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+    const view = () => play.view;
+    const results = () => view().answered.map(item => item.pick === item.answer);
+    const portrait = (hero: Hero) => `/site/party/${hero.key}-480.webp`;
+
+    function drawRound(round: Round, answered?: Answered) {
+      shown = round;
+      renderPips($('pips'), view().total, results());
+      $('line').textContent = round.line;
+      $('caption').textContent = answered ? `Foi ${answered.options[answered.answer].name}!` : 'Quem disse?';
+      $('clip').hidden = !round.clip;
+      $('cast').innerHTML = round.options.map((hero, i) => {
+        const state = !answered ? '' : i === answered.answer ? ' is-right' : i === answered.pick ? ' is-wrong' : ' is-dim';
+        return `<button type="button" class="qd-hero${state}" data-answer="${i}" ${answered ? 'disabled' : ''}>
+          <span class="qd-frame"><img src="${portrait(hero)}" alt="" width="480" height="628" loading="lazy" /></span>
+          <strong>${esc(hero.name)}</strong><small>${esc(hero.title)}</small>
+        </button>`;
+      }).join('');
+      $('reveal').hidden = !answered;
+      if (answered) {
+        const right = answered.pick === answered.answer;
+        $('reveal').innerHTML = `<p class="tri-verdict ${right ? 'is-right' : 'is-wrong'}">${right ? `Acertou! +${view().perRight} XP` : `Era ${esc(answered.options[answered.answer].name)}.`}</p>
+          <p class="qd-source">${esc(answered.source)}</p>
+          <button type="button" class="ga-btn is-teal" data-next>${view().current ? 'Próxima fala →' : 'Ver resultado →'}</button>`;
+        $<HTMLButtonElement>('next').focus({ preventScroll: true });
+      }
+    }
+    function drawEnd() {
+      const v = view();
+      renderPips($('pips'), v.total, results());
+      $('round').hidden = true;
+      renderEnding($('end'), {
+        seal: `${play.score}/${v.total}`,
+        title: play.score === v.total ? 'Ouvido absoluto!' : play.score >= 3 ? 'Conhece bem a party' : 'O bardo vai cantar mais alto amanhã',
+        line: 'Novas falas amanhã, direto da mesa.',
+        xp: play.xp,
+        shareText: `Quem disse? #${v.n} · ${play.score}/${v.total}\n${results().map(ok => (ok ? '🟩' : '🟥')).join('')}`,
+        questsHref: root.dataset.quests!,
+      });
+    }
+
+    $('cast').addEventListener('click', async event => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('[data-answer]');
+      if (!button || busy || button.disabled) return;
+      busy = true;
+      button.classList.add('is-picked');
+      try {
+        play = await sendMove<View>('quem-disse', { answer: Number(button.dataset.answer) });
+        const item = view().answered[view().answered.length - 1];
+        buzz(item.pick === item.answer ? 40 : [90, 50, 90]);
+        drawRound(item, item);
+        $('reveal').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        $('status').textContent = '';
+      } catch (error) {
+        button.classList.remove('is-picked');
+        $('status').textContent = error instanceof Error ? error.message : 'Não foi possível responder.';
+      }
+      busy = false;
+    });
+    $('reveal').addEventListener('click', event => {
+      if (!(event.target as Element).closest('[data-next]')) return;
+      if (view().current) drawRound(view().current!); else drawEnd();
+      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    $('clip').addEventListener('click', () => {
+      if (shown?.clip) playClip(shown.clip);
+    });
+
+    if (play.finished) drawEnd(); else drawRound(view().current!);
+  });
+</script>

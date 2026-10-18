@@ -1,7 +1,7 @@
 export type QuestQuestion = { q: string; options: string[]; audio?: string; answer: number };
 export type Quest = {
   key: string;
-  kind: 'task' | 'quiz';
+  kind: 'task' | 'quiz' | 'game';
   task?: 'sheet' | 'top5';
   status?: 'soon';
   xp: number;

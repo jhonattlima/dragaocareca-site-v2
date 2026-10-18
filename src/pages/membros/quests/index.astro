@@ -2,7 +2,8 @@
 import GuildLayout from '../../../guild/GuildLayout.astro';
 import Glyph from '../../../site/Glyph.astro';
 import { guildSession } from '../../../guild/app';
-import { QUESTS, findQuest, questLogs, questState, taskProgress } from '../../../guild/quests';
+import { GAME_ART } from '../../../guild/games';
+import { QUESTS, dailyLog, dailyStreak, findQuest, questLogs, questState, taskProgress } from '../../../guild/quests';
 
 const { session, profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
@@ -13,11 +14,13 @@ const deliveredXp = Number(Astro.url.searchParams.get('xp')) || 0;
 const failed = Astro.url.searchParams.has('erro');
 const board = QUESTS.map(quest => {
   const state = questState(quest, logs, tasks);
-  const log = logs.find(item => item.quest === quest.key);
-  return { quest, state, earned: log?.xp ?? 0 };
+  const log = quest.kind === 'game' ? dailyLog(logs, quest.key) : logs.find(item => item.quest === quest.key);
+  return { quest, state, earned: log?.xp ?? 0, streak: quest.kind === 'game' ? dailyStreak(logs, quest.key) : 0 };
 });
 const open = board.filter(item => item.state === 'open' || item.state === 'ready').length;
 const stamp: Record<string, string> = { done: 'Concluída', soon: 'Em breve' };
+const daily = board.filter(item => item.quest.kind === 'game');
+const streakLabel = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'} seguidos`;
 ---
 <GuildLayout title="Quests" profile={profile} section="quests">
   <div class="ga-page">
@@ -25,7 +28,7 @@ const stamp: Record<string, string> = { done: 'Concluída', soon: 'Em breve' };
       <div>
         <p class="eyebrow">O quadro da taverna</p>
         <h1>Quests da Guilda</h1>
-        <p>Pedidos pregados no quadro por quem passou pela taverna. Cumpra, entregue e ganhe XP. Cada quest paga uma vez.</p>
+        <p>Pedidos pregados no quadro por quem passou pela taverna. Cumpra, entregue e ganhe XP. Cada quest paga uma vez; os jogos diários pagam todo dia.</p>
       </div>
       <div class="xp-seal" aria-label={`Você tem ${profile.xp ?? 0} XP`}>
         <strong>{profile.xp ?? 0}</strong><span>XP</span>
@@ -37,9 +40,24 @@ const stamp: Record<string, string> = { done: 'Concluída', soon: 'Em breve' };
     {pending && <p class="ga-notice">As quests abrem quando a equipe confirmar seu cargo. Enquanto isso, dá para espiar o quadro.</p>}
     <p class="quest-count">{open ? `${open} ${open === 1 ? 'quest esperando' : 'quests esperando'} por você` : 'Você cumpriu todas as quests abertas. Volte logo: o quadro muda.'}</p>
 
+    {!pending && (
+      <section class="daily" aria-labelledby="daily-title">
+        <h2 id="daily-title">Jogos de hoje</h2>
+        <div class="daily-row">
+          {daily.map(({ quest, state, earned }) => (
+            <a class:list={['daily-game', { 'is-done': state === 'done' }]} href={`${base}${quest.href}`}>
+              <span class:list={['daily-art', GAME_ART[quest.key].frame]} style={GAME_ART[quest.key].focus ? `--focus: ${GAME_ART[quest.key].focus}` : undefined}><img src={GAME_ART[quest.key].src} alt="" width="64" height="64" loading="lazy" /></span>
+              <strong>{quest.title}</strong>
+              <small>{state === 'done' ? `✓ Feito · +${earned} XP` : `Até ${quest.xp} XP`}</small>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
     <div class="quest-board">
-      {board.map(({ quest, state, earned }) => (
-        <article class:list={['quest-note', `is-${state}`]}>
+      {board.map(({ quest, state, earned, streak }) => (
+        <article class:list={['quest-note', `is-${state}`, { 'is-daily': quest.kind === 'game' }]}>
           <span class="quest-pin" aria-hidden="true"></span>
           <div class="quest-top">
             <span class="quest-tag">{quest.tag}</span>
@@ -49,9 +67,11 @@ const stamp: Record<string, string> = { done: 'Concluída', soon: 'Em breve' };
           <p class="quest-giver">Pedido por {quest.giver}</p>
           <p class="quest-blurb">{quest.blurb}</p>
           {quest.goal && state !== 'done' && <p class="quest-goal"><Glyph name="arrow" size={14}/>{quest.goal}</p>}
+          {streak > 0 && <p class="quest-streak"><Glyph name="spark" size={14}/>{streakLabel(streak)}</p>}
           <div class="quest-foot">
             {state === 'soon' && <span class="quest-later">O pergaminho ainda está sendo escrito.</span>}
-            {state === 'done' && (quest.kind === 'quiz'
+            {state === 'done' && quest.kind === 'game' && <a class="quest-link" href={`${base}${quest.href}`}>Ver o resultado de hoje →</a>}
+            {state === 'done' && quest.kind !== 'game' && (quest.kind === 'quiz'
               ? <a class="quest-link" href={`${base}/quests/${quest.key}`}>Ver minhas respostas →</a>
               : <span class="quest-later">Entregue. Bom trabalho, aventureiro.</span>)}
             {state === 'ready' && !pending && (
@@ -59,11 +79,11 @@ const stamp: Record<string, string> = { done: 'Concluída', soon: 'Em breve' };
                 <button class="ga-btn is-red" type="submit">Entregar quest · +{quest.xp} XP</button>
               </form>
             )}
-            {state === 'open' && !pending && (quest.kind === 'quiz'
-              ? <a class="ga-btn is-teal" href={`${base}/quests/${quest.key}`}>Aceitar quest →</a>
+            {state === 'open' && !pending && (quest.kind !== 'task'
+              ? <a class="ga-btn is-teal" href={quest.kind === 'game' ? `${base}${quest.href}` : `${base}/quests/${quest.key}`}>{quest.kind === 'game' ? `${quest.action} →` : 'Aceitar quest →'}</a>
               : <a class="ga-btn is-teal" href={`${base}${quest.href}`}>{quest.action} →</a>)}
           </div>
-          {stamp[state] && <span class:list={['quest-stamp', { 'is-soon': state === 'soon' }]} aria-hidden="true">{stamp[state]}</span>}
+          {stamp[state] && <span class:list={['quest-stamp', { 'is-soon': state === 'soon' }]} aria-hidden="true">{quest.kind === 'game' && state === 'done' ? 'Feito hoje' : stamp[state]}</span>}
         </article>
       ))}
     </div>

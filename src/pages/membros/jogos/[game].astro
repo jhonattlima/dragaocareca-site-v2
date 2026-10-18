@@ -1,0 +1,42 @@
+---
+import GuildLayout from '../../../guild/GuildLayout.astro';
+import Palavra from '../../../guild/games/Palavra.astro';
+import Desafio from '../../../guild/games/Desafio.astro';
+import Trivia from '../../../guild/games/Trivia.astro';
+import QuemDisse from '../../../guild/games/QuemDisse.astro';
+import { guildSession } from '../../../guild/app';
+import { findQuest } from '../../../guild/quests';
+import { GAME_ART, loadGame } from '../../../guild/games';
+import '../../../guild/games/games.css';
+
+const { profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const quest = findQuest(Astro.params.game ?? '');
+if (!quest || quest.kind !== 'game') return Astro.redirect(`${base}/quests`);
+const pending = profile.role === 'pending';
+const { play, error } = pending ? { play: null, error: '' } : await loadGame(Astro.request, quest.key);
+const questsHref = `${base}/quests`;
+const siteBase = Astro.locals.guild?.siteBase ?? '';
+const art = GAME_ART[quest.key];
+const number = (play?.view as { n?: number } | undefined)?.n;
+---
+<GuildLayout title={quest.title} profile={profile} section="quests">
+  <div class="ga-page game-page">
+    <nav class="ga-crumbs" aria-label="Trilha"><a href={questsHref}>Quests</a><span>›</span><span>{quest.title}</span></nav>
+    <header class="game-head">
+      <span class:list={['game-giver', art.frame]} style={art.focus ? `--focus: ${art.focus}` : undefined}><img src={art.src} alt="" width="96" height="96" /></span>
+      <div class="game-title">
+        <p class="game-eyebrow">Jogo diário{number ? ` · nº ${number}` : ''}</p>
+        <h1>{quest.title}</h1>
+        <p class="game-by">Pedido por {quest.giver} · até <strong>{quest.xp} XP</strong> por dia</p>
+      </div>
+    </header>
+
+    {pending ? <p class="ga-notice">Os jogos abrem quando a equipe confirmar seu cargo.</p>
+      : error || !play ? <p class="ga-error" role="alert">{error || 'O jogo não carregou.'} <a href="">Tentar de novo</a></p>
+      : quest.key === 'palavra' ? <Palavra play={play} questsHref={questsHref} />
+      : quest.key === 'desafio' ? <Desafio play={play} questsHref={questsHref} sheetHref={`${base}/ficha/editar`} />
+      : quest.key === 'trivia' ? <Trivia play={play} questsHref={questsHref} siteBase={siteBase} />
+      : <QuemDisse play={play} questsHref={questsHref} />}
+  </div>
+</GuildLayout>

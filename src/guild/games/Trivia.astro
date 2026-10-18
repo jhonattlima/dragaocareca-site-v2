@@ -1,0 +1,119 @@
+---
+import type { GamePlay } from '../games';
+interface Props { play: GamePlay; questsHref: string; siteBase: string }
+const { play, questsHref, siteBase } = Astro.props;
+---
+<section class="tri" data-game="trivia" data-play={JSON.stringify(play)} data-quests={questsHref} data-site={siteBase}>
+  <ol class="game-pips" data-pips aria-label="Perguntas"></ol>
+  <article class="tri-card" data-card>
+    <p class="tri-count" data-count></p>
+    <h2 data-q></h2>
+    <blockquote class="tri-quote" data-quote hidden></blockquote>
+    <div class="tri-options" data-options></div>
+    <div class="tri-reveal" data-reveal hidden></div>
+    <p class="game-status" data-status role="status" aria-live="polite"></p>
+  </article>
+  <div class="game-end" data-end hidden></div>
+  <ol class="tri-review" data-review hidden></ol>
+</section>
+
+<script>
+  import { buzz, esc, onGame, renderEnding, renderPips, sendMove, type Play } from './client';
+
+  type Ep = { id: number; number: number | null; title: string; audio: string };
+  type Asked = { q: string; quote: string; options: string[] };
+  type Answered = Asked & { pick: number; answer: number; ep: Ep };
+  type View = { n: number; total: number; perRight: number; current: Asked | null; answered: Answered[] };
+
+  onGame<View>('trivia', (root, first) => {
+    let play: Play<View> = first;
+    let busy = false;
+    const $ = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+    const view = () => play.view;
+    const site = root.dataset.site ?? '';
+    const results = () => view().answered.map(item => item.pick === item.answer);
+
+    // The episode behind an answer, ready to play in the Guild's player.
+    const episode = (ep: Ep) => {
+      const cover = `/api/art/episode/${ep.id}`;
+      const label = ep.number ? `DC ${ep.number}` : 'Dragão Careca';
+      return `<div class="tri-ep">
+        <img src="${cover}?w=120" alt="" width="56" height="56" loading="lazy" />
+        <span><small>${esc(label)}</small>${esc(ep.title)}</span>
+        ${ep.audio ? `<button type="button" class="tri-play" data-play="${ep.id}" data-audio="${esc(ep.audio)}" data-title="${esc(ep.title)}" data-number="${ep.number ?? ''}" data-cover="${cover}?w=480" data-href="${esc(`${site}/podcast/${ep.id}`)}" aria-label="Ouvir ${esc(label)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button>` : ''}
+      </div>`;
+    };
+    function drawQuestion() {
+      const v = view();
+      renderPips($('pips'), v.total, results());
+      const current = v.current!;
+      $('count').textContent = `Pergunta ${v.answered.length + 1} de ${v.total}`;
+      $('q').textContent = current.q;
+      $('quote').hidden = !current.quote;
+      $('quote').textContent = current.quote;
+      $('options').innerHTML = current.options.map((option, i) => `<button type="button" class="tri-option" data-answer="${i}"><span class="tri-letter">${'ABCD'[i]}</span>${esc(option)}</button>`).join('');
+      $('reveal').hidden = true;
+      $('card').classList.remove('is-answered');
+    }
+    function drawReveal(item: Answered) {
+      const right = item.pick === item.answer;
+      $('card').classList.add('is-answered');
+      $('options').querySelectorAll<HTMLButtonElement>('[data-answer]').forEach((button, i) => {
+        button.disabled = true;
+        button.classList.toggle('is-right', i === item.answer);
+        button.classList.toggle('is-wrong', i === item.pick && !right);
+      });
+      renderPips($('pips'), view().total, results());
+      $('reveal').hidden = false;
+      $('reveal').innerHTML = `<p class="tri-verdict ${right ? 'is-right' : 'is-wrong'}">${right ? `Acertou! +${view().perRight} XP` : 'Não foi dessa vez.'}</p>
+        ${episode(item.ep)}
+        <button type="button" class="ga-btn is-teal tri-next" data-next>${view().current ? 'Próxima pergunta →' : 'Ver resultado →'}</button>`;
+      $<HTMLButtonElement>('next').focus({ preventScroll: true });
+    }
+    function drawEnd() {
+      const v = view();
+      renderPips($('pips'), v.total, results());
+      $('card').hidden = true;
+      const score = play.score;
+      renderEnding($('end'), {
+        seal: `${score}/${v.total}`,
+        title: score === v.total ? 'Gabaritou! Ouvinte de carteirinha.' : score >= 3 ? 'Mandou bem, teleouvinte!' : 'Hora de maratonar uns episódios',
+        line: 'Amanhã tem cinco perguntas novas.',
+        xp: play.xp,
+        shareText: `Trívia do Episódio #${v.n} · ${score}/${v.total}\n${results().map(ok => (ok ? '🟩' : '🟥')).join('')}`,
+        questsHref: root.dataset.quests!,
+      });
+      $('review').hidden = false;
+      $('review').innerHTML = v.answered.map(item => `<li class="${item.pick === item.answer ? 'is-right' : 'is-wrong'}">
+        <p class="tri-review-q">${esc(item.q)}${item.quote ? ` <q>${esc(item.quote)}</q>` : ''}</p>
+        <p class="tri-review-a">${item.pick === item.answer ? '✓' : '✗'} ${esc(item.options[item.answer])}${item.pick !== item.answer ? ` <small>você marcou: ${esc(item.options[item.pick])}</small>` : ''}</p>
+        ${episode(item.ep)}</li>`).join('');
+    }
+
+    $('options').addEventListener('click', async event => {
+      const button = (event.target as Element).closest<HTMLButtonElement>('[data-answer]');
+      if (!button || busy || button.disabled) return;
+      busy = true;
+      button.classList.add('is-picked');
+      try {
+        play = await sendMove<View>('trivia', { answer: Number(button.dataset.answer) });
+        const item = view().answered[view().answered.length - 1];
+        buzz(item.pick === item.answer ? 40 : [90, 50, 90]);
+        drawReveal(item);
+        $('reveal').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        $('status').textContent = '';
+      } catch (error) {
+        button.classList.remove('is-picked');
+        $('status').textContent = error instanceof Error ? error.message : 'Não foi possível responder.';
+      }
+      busy = false;
+    });
+    $('reveal').addEventListener('click', event => {
+      if (!(event.target as Element).closest('[data-next]')) return;
+      if (view().current) drawQuestion(); else drawEnd();
+      root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    if (play.finished) drawEnd(); else drawQuestion();
+  });
+</script>

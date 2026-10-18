@@ -3,6 +3,7 @@
 //
 // kind 'task': done elsewhere in the Guild; the hook checks the condition before paying.
 // kind 'quiz': one scored attempt; XP is proportional to the right answers.
+// kind 'game': a daily game (lib/games.js plays and pays it); xp is the most a day can pay.
 // status 'soon': on the board as a teaser, not playable yet.
 const QUESTS = [
   {
@@ -43,6 +44,30 @@ const QUESTS = [
       { q: 'Em que cenário se passa Sete Inúteis e um Sumiço?', options: ['Ficção científica', 'Terror cósmico', 'Pirataria', 'Faroeste'], answer: 3 },
       { q: 'Se Perder Não Vale gira em torno de uma lendária…', options: ['coroação', 'festa de aniversário', 'batalha naval', 'feira medieval'], answer: 1 },
     ],
+  },
+  {
+    key: 'palavra', kind: 'game', xp: 15, tag: 'Jogo diário', giver: 'Tiamat, o Careca',
+    title: 'Palavra do Dragão',
+    blurb: 'Uma palavra do mundo da guilda por dia e seis tentativas para descobrir. Errou três? O dragão solta uma dica.',
+    href: '/jogos/palavra', action: 'Adivinhar a palavra',
+  },
+  {
+    key: 'desafio', kind: 'game', xp: 12, tag: 'Jogo diário', giver: 'O Mestre',
+    title: 'Desafio do Mestre',
+    blurb: 'Uma cena nova a cada dia. Escolha entre força e cabeça, chame uma habilidade da sua ficha e role o d6.',
+    href: '/jogos/desafio', action: 'Encarar a cena',
+  },
+  {
+    key: 'trivia', kind: 'game', xp: 15, tag: 'Jogo diário', giver: 'Kavartu, o Desenhista',
+    title: 'Trívia do Episódio',
+    blurb: 'Cinco perguntas tiradas dos episódios: destaques, convidados e quadros. Quem ouve com fone leva vantagem.',
+    href: '/jogos/trivia', action: 'Responder a trívia',
+  },
+  {
+    key: 'quem-disse', kind: 'game', xp: 10, tag: 'Jogo diário', giver: 'Troah, o Bardo',
+    title: 'Quem disse?',
+    blurb: 'Uma fala, sete aventureiros. Aponte quem disse cada uma antes que o bardo termine a música.',
+    href: '/jogos/quem-disse', action: 'Descobrir quem disse',
   },
   {
     key: 'musica-troah', kind: 'quiz', status: 'soon', xp: 40, tag: 'Quiz musical', giver: 'Troah, o Bardo',

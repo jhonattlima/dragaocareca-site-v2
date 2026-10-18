@@ -6,6 +6,8 @@ routerAdd('POST', '/api/dc/quests/{key}', e => {
   if (!auth || auth.collection().name !== 'dc_profiles' || auth.getString('status') !== 'active' || auth.getString('role') === 'pending') throw new ForbiddenError('As quests abrem quando a equipe aprovar sua conta.');
   const quest = lib.findQuest(e.request.pathValue('key'));
   if (!lib.playable(quest)) throw new NotFoundError('Quest não encontrada.');
+  // Daily games pay through /api/dc/games, once a day.
+  if (quest.kind === 'game') throw new BadRequestError('Esta quest se cumpre jogando.');
   let done = null;
   try { done = e.app.findFirstRecordByFilter('dc_quest_log', 'profile_id = {:p} && quest = {:q}', { p: auth.id, q: quest.key }); } catch (_) {}
   if (done) return e.json(200, { already: true, xp: done.getInt('xp'), score: done.getInt('score'), total: done.getInt('total') });
