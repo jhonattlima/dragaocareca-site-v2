@@ -54,9 +54,22 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   await new Promise(resolve => telegram.listen(0, '127.0.0.1', resolve));
   const telegramUrl = `http://127.0.0.1:${telegram.address().port}`;
   t.after(() => new Promise(resolve => telegram.close(resolve)));
+  // Stands in for api.themoviedb.org: one known film (with Brazilian streaming) and nothing for any other title.
+  const tmdbHits = [];
+  const tmdb = createHttpServer((req, res) => {
+    const url = new URL(req.url, 'http://tmdb');
+    tmdbHits.push(url.pathname + (url.searchParams.get('api_key') === 'tmdb-test-key' ? '' : ' (sem chave)'));
+    const reply = (status, body) => { res.writeHead(status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(body)); };
+    if (url.pathname === '/search/movie') return reply(200, { results: url.searchParams.get('query') === 'Próximo filme' ? [{ id: 4242, release_date: '2001-05-01' }] : [] });
+    if (url.pathname === '/movie/4242') return reply(200, { id: 4242, title: 'Próximo filme', overview: 'Sinopse do TMDB.', runtime: 123, genres: [{ name: 'Aventura' }], poster_path: '/cartaz.jpg', backdrop_path: '/fundo.jpg',
+      credits: { crew: [{ job: 'Director', name: 'Diretora' }], cast: [{ name: 'Atriz' }] }, 'watch/providers': { results: { BR: { link: 'https://www.themoviedb.org/movie/4242/watch', flatrate: [{ provider_name: 'Streaming', logo_path: '/logo.png' }] } } } });
+    reply(404, { status_message: 'not found' });
+  });
+  await new Promise(resolve => tmdb.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => tmdb.close(resolve)));
   t.after(async () => { await stop(astro); await stop(pocketbase); if (provider) await new Promise(resolve => provider.close(resolve)); await rm(directory, { recursive: true, force: true }); });
   await execute(binaryPath, ['superuser', 'create', 'tests@example.test', password, '--dir', directory, ...backendArgs]);
-  pocketbase = spawn(binaryPath, ['serve', `--http=127.0.0.1:${port}`, '--dir', directory, ...backendArgs, '--hooksWatch=false', '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DC_OTP_DEV_LOG: 'true', TELEGRAM_CLIENT_ID: 'tg-client', TELEGRAM_CLIENT_SECRET: 'tg-secret', TELEGRAM_OAUTH_URL: telegramUrl } });
+  pocketbase = spawn(binaryPath, ['serve', `--http=127.0.0.1:${port}`, '--dir', directory, ...backendArgs, '--hooksWatch=false', '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DC_OTP_DEV_LOG: 'true', TELEGRAM_CLIENT_ID: 'tg-client', TELEGRAM_CLIENT_SECRET: 'tg-secret', TELEGRAM_OAUTH_URL: telegramUrl, TMDB_API_KEY: 'tmdb-test-key', DC_TMDB_URL: `http://127.0.0.1:${tmdb.address().port}` } });
   pocketbase.stdout.on('data', data => logs.push(String(data)));
   pocketbase.stderr.on('data', data => logs.push(String(data)));
   await ready(backend + '/api/health', pocketbase);
@@ -143,6 +156,67 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     for (const rating of [-0.5, 5.5, 4.04, 4.25]) await assert.rejects(b.collection('dc_film_reviews').create({ film_id: film.id, profile_id: identities[2].id, rating }));
     await assert.rejects(b.collection('dc_film_reviews').update(review.id, { rating: 5 }));
     await assert.rejects(listener.collection('dc_film_reviews').create({ film_id: film.id, profile_id: identities[3].id, rating: 5 }));
+  });
+  await t.test('Filmão: conversa presa ao momento do filme, escrita só pelos hooks, e dados do TMDB', async () => {
+    const call = (pb, route, body) => fetch(backend + route, body
+      ? { method: 'POST', headers: { Authorization: pb.authStore.token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+      : { headers: { Authorization: pb.authStore.token } }).then(async r => ({ status: r.status, data: await r.json() }));
+    const room = '/api/dc/filmao/proximo-filme';
+    const soon = await admin.collection('dc_films').create({ title: 'Próximo filme', slug: 'proximo-filme', year: 2001, runtime: 100 });
+    const session = await admin.collection('dc_film_sessions').create({ film_id: soon.id, selected_by: identities[2].id, watch_deadline: '2099-01-01', status: 'proximo', pitch: 'Assistam sem trailer!' });
+    assert.equal((await fetch(backend + '/api/dc/filmao')).status, 401);
+    const shelf = await call(a, '/api/dc/filmao');
+    assert.equal(shelf.status, 200);
+    const item = shelf.data.films.find(f => f.slug === 'proximo-filme');
+    assert.equal(item.pitch, 'Assistam sem trailer!'); assert.equal(item.picker.name, 'Membro 2'); assert.ok(!('email' in item.picker));
+    // TMDB fills the gaps (poster, synopsis, streaming) while the team's runtime wins; a film TMDB does not know is left alone.
+    assert.equal(item.poster, 'https://image.tmdb.org/t/p/w500/cartaz.jpg'); assert.equal(item.synopsis, 'Sinopse do TMDB.'); assert.equal(item.runtime, 100);
+    assert.deepEqual(item.watch.providers.stream, [{ name: 'Streaming', logo: 'https://image.tmdb.org/t/p/w92/logo.png' }]);
+    assert.ok(tmdbHits.every(hit => !hit.includes('sem chave')));
+    assert.equal(shelf.data.films.find(f => f.slug === 'filme-teste').watch, null);
+    const lookups = tmdbHits.length;
+    await call(a, '/api/dc/filmao');
+    assert.equal(tmdbHits.length, lookups, 'TMDB não é consultado de novo enquanto os dados estão frescos (ou logo depois de uma falha)');
+
+    // Before the session opens, only expectations; pending accounts read but do not talk; nobody writes to the collections directly.
+    assert.equal((await call(a, room, { action: 'say', body: 'Aos 10 minutos…', phase: 'durante', moment: 10 })).status, 400);
+    assert.equal((await call(a, room, { action: 'say', body: 'Expectativa alta!', phase: 'antes' })).status, 200);
+    assert.equal((await call(pending, room)).status, 200);
+    assert.equal((await call(pending, room, { action: 'say', body: 'Oi', phase: 'antes' })).status, 403);
+    assert.equal((await a.collection('dc_film_talk').getFullList()).length, 0);
+    await assert.rejects(a.collection('dc_film_talk').create({ film_id: soon.id, profile_id: identities[1].id, body: 'Direto', phase: 'antes' }));
+    await assert.rejects(a.collection('dc_film_watchers').create({ film_id: soon.id, profile_id: identities[1].id, minute: 5 }));
+
+    await admin.collection('dc_film_sessions').update(session.id, { status: 'em_andamento' });
+    let state = (await call(b, room, { action: 'say', body: 'Que cena aos 40!', phase: 'durante', moment: 40 })).data;
+    const scene = state.messages.find(m => m.body === 'Que cena aos 40!');
+    assert.equal(scene.moment, 40); assert.equal(scene.guilder, true);
+    assert.equal(state.me.minute, 40, 'falar de uma cena move o marcador de quem falou');
+    // A reply is at least as far into the film as what it answers; a Teleouvinte's message carries no Guilder seal.
+    state = (await call(listener, room, { action: 'say', body: 'Respondendo', phase: 'antes', reply_to: scene.id })).data;
+    const reply = state.messages.find(m => m.body === 'Respondendo');
+    assert.equal(reply.phase, 'durante'); assert.equal(reply.moment, 40); assert.equal(reply.reply, scene.id); assert.equal(reply.guilder, false);
+    assert.equal((await call(b, room, { action: 'say', body: 'De novo, rápido', phase: 'antes' })).status, 400, 'intervalo mínimo entre mensagens');
+    assert.equal((await call(a, room, { action: 'say', body: 'x'.repeat(601), phase: 'antes' })).status, 400);
+    // Reactions toggle per member; only known ones.
+    state = (await call(a, room, { action: 'react', id: scene.id, emoji: '🍿' })).data;
+    assert.deepEqual(state.messages.find(m => m.id === scene.id).reactions, { '🍿': 1 }); assert.deepEqual(state.messages.find(m => m.id === scene.id).picked, ['🍿']);
+    state = (await call(a, room, { action: 'react', id: scene.id, emoji: '🍿' })).data;
+    assert.deepEqual(state.messages.find(m => m.id === scene.id).reactions, {});
+    assert.equal((await call(a, room, { action: 'react', id: scene.id, emoji: '💩' })).status, 400);
+    // Only the author or an admin removes; a removed message with replies stays as an empty placeholder.
+    assert.equal((await call(a, room, { action: 'remove', id: scene.id })).status, 403);
+    state = (await call(admin, room, { action: 'remove', id: scene.id })).data;
+    const gone = state.messages.find(m => m.id === scene.id);
+    assert.equal(gone.removed, true); assert.equal(gone.body, '');
+    // The bookmark is clamped to the film; polling with the current version answers "nothing new".
+    state = (await call(a, room, { action: 'progress', minute: 999, finished: false })).data;
+    assert.equal(state.me.minute, 100);
+    assert.equal((await call(a, `${room}?v=${encodeURIComponent(state.version)}`)).data.same, true);
+    await call(a, room, { action: 'seen' });
+    await call(admin, room, { action: 'say', body: 'Novidade depois da visita', phase: 'depois' });
+    assert.equal((await call(a, '/api/dc/filmao')).data.films.find(f => f.slug === 'proximo-filme').fresh, 1);
+    assert.equal((await call(a, '/api/dc/filmao/nao-existe')).status, 404);
   });
   astro = spawn(process.execPath, [path.join(projectRoot, 'dist/server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), POCKETBASE_URL: backend, PORTAL_ENABLED: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] });
   astro.stderr.on('data', data => logs.push(String(data)));
@@ -394,6 +468,30 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(forge.match(/data-panel="[a-z]+"[^>]*hidden/g)?.length, 6);
     assert.match(forge, /value="Grimbaldo"/); assert.match(forge, /Nova história\./);
     assert.equal((await request('/membros/ficha/editar')).status, 302);
+  });
+  await t.test('Filmão no Astro: prateleira, sala do filme e conversa pelo proxy', async () => {
+    const shelf = await request('/membros/filmao', a);
+    assert.equal(shelf.status, 200); const html = await shelf.text();
+    assert.match(html, /Próximo filme/); assert.match(html, /href="\/membros\/filmao\/proximo-filme"/);
+    const page = await request('/membros/filmao/proximo-filme', a);
+    assert.equal(page.status, 200); const body = await page.text();
+    assert.match(body, /Assistam sem trailer!/); assert.match(body, /data-room=/); assert.match(body, /Dados do JustWatch via TMDB/);
+    assert.equal((await request('/membros/filmao/nao-existe', a)).status, 404);
+    assert.equal((await request('/membros/filmao/proximo-filme')).status, 302);
+    const say = (pb, headers = {}) => request('/api/filmao/proximo-filme', pb, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ action: 'say', body: 'Pelo Astro', phase: 'depois', profile_id: identities[0].id }) });
+    assert.equal((await say(null)).status, 401);
+    assert.equal((await say(b, { origin: 'https://outro.example' })).status, 403);
+    await new Promise(resolve => setTimeout(resolve, 4200)); // the hooks keep a few seconds between two messages of a member
+    const sent = await say(b);
+    assert.equal(sent.status, 200);
+    const message = (await sent.json()).messages.find(m => m.body === 'Pelo Astro');
+    assert.equal(message.by, identities[2].id, 'o autor vem do token, não do corpo');
+    const poll = await request('/api/filmao/proximo-filme?v=velha', a);
+    assert.equal(poll.status, 200); assert.match(poll.headers.get('cache-control'), /no-store/);
+    // The team writes why the film was picked from the admin panel.
+    const update = await request('/api/portal/film-session', admin, { method: 'POST', body: form({ film_id: (await admin.collection('dc_films').getFirstListItem(`slug = 'proximo-filme'`)).id, selected_by: identities[2].id, watch_deadline: '2099-01-01', status: 'em_andamento', pitch: 'Novo motivo' }) });
+    assert.equal(update.status, 200);
+    assert.equal((await admin.collection('dc_film_sessions').getFirstListItem(`selected_by = '${identities[2].id}'`)).pitch, 'Novo motivo');
   });
   await t.test('sessão encerrada ou prazo expirado impede criação e edição de notas', async () => {
     const session = await admin.collection('dc_film_sessions').getFirstListItem(`film_id = '${film.id}'`);

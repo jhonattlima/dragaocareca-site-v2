@@ -90,12 +90,15 @@ export const POST: APIRoute = async context => {
     if (action === 'film') {
       const id=uuid('id',true),year=Number(text('year',4,true));
       if (!Number.isInteger(year) || year<1888 || year>2200) throw new Error('Ano inválido.');
-      const values={title:text('title',150,true),slug:slug(),year,synopsis:text('synopsis',2000),poster_url:image('poster_url'), ...upload('poster')};
+      const runtime=Number(text('runtime',3)||0), tmdbId=Number(text('tmdb_id',10)||0);
+      if (!Number.isInteger(runtime) || runtime<0 || runtime>600) throw new Error('Duração inválida: use minutos, de 0 a 600.');
+      if (!Number.isInteger(tmdbId) || tmdbId<0) throw new Error('O código do TMDB é um número.');
+      const values={title:text('title',150,true),slug:slug(),year,synopsis:text('synopsis',2000),poster_url:image('poster_url'),runtime,tmdb_id:tmdbId, ...upload('poster')};
       return finish((await db.save('dc_films', values, id)).error);
     }
     if (action === 'film-session') {
       const status=text('status',20,true); if (!['proximo','em_andamento','encerrado'].includes(status)) throw new Error('Status inválido.');
-      return finish((await db.upsert('dc_film_sessions', { film_id: uuid('film_id')! }, { film_id:uuid('film_id'), selected_by:uuid('selected_by',true) ?? '', watch_deadline:date('watch_deadline'), discussion_date:date('discussion_date',true) ?? '', status })).error);
+      return finish((await db.upsert('dc_film_sessions', { film_id: uuid('film_id')! }, { film_id:uuid('film_id'), selected_by:uuid('selected_by',true) ?? '', watch_deadline:date('watch_deadline'), discussion_date:date('discussion_date',true) ?? '', pitch:text('pitch',800), status })).error);
     }
     if (action === 'review-remove') return finish((await db.remove('dc_film_reviews', uuid('id')!)).error);
     return response({error:'Ação desconhecida.'},404);

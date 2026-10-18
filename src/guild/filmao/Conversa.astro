@@ -1,0 +1,62 @@
+---
+import type { Room } from '../filmao';
+
+// The verdicts and the conversation of a film's room. Everything here is drawn in the browser from the room
+// (guild/filmao/conversa.ts) and kept fresh by asking PocketBase every few seconds while the page is open.
+interface Props { room: Room }
+const { room } = Astro.props;
+---
+<div class="fm-live-room" data-filmao={room.film.slug} data-room={JSON.stringify(room)}>
+  <section class="fm-wrap fm-verdicts" aria-labelledby="fm-vereditos">
+    <header class="fm-section-head">
+      <h2 id="fm-vereditos">Os vereditos da mesa</h2>
+      <p>A nota de cada Guilder, de 0 a 5 Dragões Carecas. O comentário fica coberto até você terminar o filme.</p>
+    </header>
+    <div class="fm-tickets" data-verdicts></div>
+  </section>
+
+  <section class="fm-wrap fm-talk" aria-labelledby="fm-conversa">
+    <header class="fm-section-head">
+      <h2 id="fm-conversa">A conversa da mesa <span class="fm-live" data-live title="Atualiza sozinha enquanto a página está aberta">ao vivo</span></h2>
+      <p>Cada mensagem fica presa a um momento do filme. Arraste o Tiamat até onde você assistiu: o que vem depois fica coberto até você chegar lá.</p>
+    </header>
+
+    <div class="fm-reel" data-reel></div>
+
+    <div class="fm-views" role="tablist" aria-label="Como ver a conversa">
+      <button type="button" role="tab" data-view="cena" aria-selected="true">Pela cena</button>
+      <button type="button" role="tab" data-view="ao-vivo" aria-selected="false">Ao vivo</button>
+    </div>
+    <p class="fm-view-hint" data-view-hint></p>
+
+    <div class="fm-feed" data-feed></div>
+    <button type="button" class="fm-news" data-news hidden></button>
+
+    <form class="fm-compose" data-compose novalidate>
+      <div class="fm-replybar" data-replybar hidden></div>
+      <div class="fm-pinmenu" data-pinmenu hidden></div>
+      <div class="fm-compose-row">
+        <button type="button" class="fm-pin" data-pin aria-haspopup="true" aria-expanded="false"></button>
+        <label class="sr-only" for="fm-text">Mensagem para a mesa</label>
+        <textarea id="fm-text" data-text rows="1" maxlength="600" placeholder="Fale com a mesa…"></textarea>
+        <button type="submit" class="fm-send" aria-label="Enviar mensagem">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 20 4l-5 16-3.5-6.5L4 12Z"/><path d="M11.5 13.5 20 4"/></svg>
+        </button>
+      </div>
+      <p class="fm-status" data-status role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</div>
+
+<script>
+  import { mountRoom } from './conversa';
+
+  const run = () => {
+    const root = document.querySelector<HTMLElement>('[data-filmao]');
+    if (!root || root.dataset.mounted) return;
+    root.dataset.mounted = 'true';
+    mountRoom(root);
+  };
+  run();
+  document.addEventListener('astro:page-load', run);
+</script>

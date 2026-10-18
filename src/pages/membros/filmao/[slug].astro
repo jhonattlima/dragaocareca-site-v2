@@ -1,79 +1,105 @@
 ---
 import GuildLayout from '../../../guild/GuildLayout.astro';
+import Conversa from '../../../guild/filmao/Conversa.astro';
 import { guildSession } from '../../../guild/app';
-import { safeImage, type Film, type FilmSession, type Review } from '../../../portal/domain';
+import { loadRoom, ratingLabel, runtimeLabel, dateLabel, justWatchSearch, type Provider } from '../../../guild/filmao';
+import { emblemOf } from '../../../lib/sheet';
+import { safeImage } from '../../../portal/domain';
+import '../../../guild/filmao/filmao.css';
 
-const { session, profile, redirect, base } = await guildSession(Astro);
+// A film's room: the poster and what it is about, who brought it and why, where to watch it, the Guild's
+// verdicts and the conversation, which runs on the film's own clock (see guild/filmao/Conversa.astro).
+const { profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
-const db = session.db;
-const result = db ? await db.one<Film>('dc_films', { slug: Astro.params.slug ?? '' }) : { data: null, error: null };
-const film = result.data as Film | null;
-if (!film) Astro.response.status = result.error ? 503 : 404;
-const reviews = (film && db ? (await db.list<Review>('dc_reviews_public', { where: { film_id: film.id }, sort: '-updated_at' })).data ?? [] : []) as Review[];
-const filmSession = (film && db ? (await db.one<FilmSession>('dc_film_sessions', { film_id: film.id })).data : null) as FilmSession | null;
-const today = new Date().toISOString().slice(0, 10);
-const canReview = profile.status === 'active' && ['guilder', 'admin'].includes(profile.role) && filmSession?.status === 'em_andamento' && filmSession.watch_deadline >= today;
-const mine = reviews.find(item => item.profile_id === profile.id);
-const average = reviews.length ? (reviews.reduce((sum, item) => sum + Number(item.rating), 0) / reviews.length).toFixed(1).replace('.', ',') : '—';
-const reason = profile.role === 'teleouvinte' ? 'Como Teleouvinte, você acompanha as sessões e a conversa. As notas são dos Guilders.' : profile.role === 'pending' ? 'Seu cadastro está aguardando aprovação.' : 'As avaliações desta sessão estão fechadas.';
-const fmt = (date?: string | null) => (date ? date.split('-').reverse().join('/') : '');
+const { data: room, error } = await loadRoom(Astro.request, Astro.params.slug ?? '');
+if (!room) Astro.response.status = /não está no cineclube/.test(error) ? 404 : 503;
+const film = room?.film;
+const picker = film?.picker ?? null;
+const pickerArt = picker ? safeImage(picker.avatar) : '';
+const pickerEmblem = emblemOf(picker?.emblem);
+const providers = film?.watch?.providers ?? {};
+const offers: { label: string; list: Provider[] }[] = [
+  { label: 'Na assinatura', list: providers.stream ?? [] },
+  { label: 'Grátis', list: providers.free ?? [] },
+  { label: 'Para alugar', list: providers.rent ?? [] },
+  { label: 'Para comprar', list: providers.buy ?? [] },
+].filter(offer => offer.list.length);
+const status = film?.status === 'em_andamento'
+  ? `Em cartaz${film.deadline ? ` · notas até ${dateLabel(film.deadline)}` : ''}`
+  : film?.status === 'proximo' ? 'A próxima sessão' : 'Já passou pela mesa';
+const credits = film ? [film.director.length ? `Direção: ${film.director.join(', ')}` : '', film.cast.length ? `Com ${film.cast.join(', ')}` : ''].filter(Boolean) : [];
 ---
-<GuildLayout title={film?.title ?? 'Filme indisponível'} profile={profile} section="mesas">
-  <div class="ga-page">
-    <nav class="ga-crumbs" aria-label="Você está em"><a href={`${base}/filmao`}>Filmão Careca</a><span aria-hidden="true">›</span><span>{film?.title ?? 'Filme'}</span></nav>
-    {film ? (
+<GuildLayout title={film?.title ?? 'Filme indisponível'} profile={profile} section="mesas" flush>
+  <div class="fm fm-room">
+    {room && film ? (
       <>
-        <div class="film-detail">
-          {safeImage(film.poster_url) && <img src={safeImage(film.poster_url)} alt={`Cartaz de ${film.title}`}/>}
-          <div>
-            <header class="ga-head" style="margin-bottom:0">
-              <p class="eyebrow">Filmão Careca · {film.year}</p>
-              <h1>{film.title}</h1>
-              {film.synopsis && <p>{film.synopsis}</p>}
-            </header>
-            <p class="film-score">{average} <small>Carecas · {reviews.length} {reviews.length === 1 ? 'nota' : 'notas'}</small></p>
-            {filmSession && <p class="ga-muted">{filmSession.status === 'em_andamento' ? `Assista até ${fmt(filmSession.watch_deadline)}` : filmSession.status === 'encerrado' ? 'Sessão encerrada' : 'Sessão em breve'}{filmSession.discussion_date ? ` · Conversa em ${fmt(filmSession.discussion_date)}` : ''}</p>}
-            {canReview ? (
-              <form class="ga-card ga-form" data-astro-reload data-dc-form action="/api/portal/review" method="post" style="margin-top:20px">
-                <h2>{mine ? 'Editar sua nota' : 'Sua nota'}</h2>
-                <input type="hidden" name="film_id" value={film.id}/>
-                <label>Nota em Carecas<select name="rating" required><option value="">Escolha sua nota</option>{Array.from({ length: 11 }, (_, i) => i / 2).map(n => <option value={n} selected={mine && Number(mine.rating) === n}>{n.toFixed(1).replace('.', ',')} Carecas</option>)}</select></label>
-                <label>Comentário<textarea name="comment" maxlength="2000" placeholder="O que achou? Spoilers com moderação…">{mine?.comment ?? ''}</textarea></label>
-                <div><button type="submit" class="btn btn-gold">Salvar nota</button></div>
-                <p role="status" aria-live="polite"></p>
-              </form>
-            ) : <p class="ga-notice" style="margin-top:20px">{reason}</p>}
+        <section class="fm-hero is-room" aria-labelledby="fm-title">
+          <div class="fm-hero-art" aria-hidden="true">
+            {film.backdrop ? <img src={film.backdrop} alt="" width="1280" height="720" fetchpriority="high" /> : film.poster && <img class="is-poster" src={film.poster} alt="" width="500" height="750" />}
+          </div>
+          <div class="fm-hero-in">
+            <nav class="fm-crumbs" aria-label="Trilha"><a href={`${base}/filmao`}>Filmão Careca</a><span aria-hidden="true">›</span><span>{film.title}</span></nav>
+            <div class="fm-room-top">
+              <span class="fm-poster is-big">
+                {film.poster ? <img src={film.poster} alt={`Cartaz de ${film.title}`} width="300" height="450" /> : <span class="fm-poster-type" aria-hidden="true"><small>Filmão Careca</small>{film.title}</span>}
+              </span>
+              <div class="fm-room-copy">
+                <p class="fm-kicker"><span class:list={['fm-dot', { 'is-live': film.status === 'em_andamento' }]} aria-hidden="true"></span>{status}</p>
+                <h1 id="fm-title">{film.title}</h1>
+                <p class="fm-meta">{[film.year, runtimeLabel(film.runtime), film.genres.join(', ')].filter(Boolean).join(' · ')}</p>
+                {film.tagline && <p class="fm-tagline">{film.tagline}</p>}
+              </div>
+              <p class="fm-score" data-score>
+                <img src="/site/tiamat-chibi.webp" alt="" width="40" height="40" />
+                <b>{ratingLabel(film.average)}</b>
+                <small>{film.ratings ? `de 5 Dragões Carecas · ${film.ratings} ${film.ratings === 1 ? 'nota' : 'notas'} da Guilda` : 'Ainda sem notas da Guilda'}</small>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div class="fm-wrap fm-about">
+          {picker && (
+            <figure class="fm-pick">
+              <span class="fm-face is-big" style={`--tint:${pickerEmblem.tint}`} aria-hidden="true">
+                {pickerArt ? <img src={pickerArt} alt="" width="72" height="72" loading="lazy" /> : <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" set:html={pickerEmblem.path} />}
+              </span>
+              <figcaption>
+                <small>Quem trouxe este filme para a mesa</small>
+                <strong>{picker.character || picker.name}</strong>{picker.character && picker.character !== picker.name && <span> · {picker.name}</span>}
+              </figcaption>
+              {film.pitch ? <blockquote><p>{film.pitch}</p></blockquote> : <p class="fm-pick-none">Ainda não contou por que escolheu. Pergunte na conversa!</p>}
+            </figure>
+          )}
+
+          <div class="fm-facts">
+            {film.synopsis && (
+              <section class="fm-synopsis-box" aria-labelledby="fm-sinopse">
+                <h2 id="fm-sinopse" class="fm-label">Sinopse</h2>
+                <p>{film.synopsis}</p>
+                {credits.length > 0 && <p class="fm-credits">{credits.join(' · ')}</p>}
+              </section>
+            )}
+            <section class="fm-watch" aria-labelledby="fm-onde">
+              <h2 id="fm-onde" class="fm-label">Onde assistir</h2>
+              {offers.length ? offers.map(offer => (
+                <div class="fm-offer">
+                  <small>{offer.label}</small>
+                  <ul>{offer.list.map(item => <li title={item.name}>{item.logo ? <img src={item.logo} alt={item.name} width="40" height="40" loading="lazy" /> : <span>{item.name}</span>}</li>)}</ul>
+                </div>
+              )) : <p class="fm-muted">{film.watch ? 'Nenhum streaming brasileiro tem este filme agora.' : 'Ainda não sabemos onde ele está passando.'}</p>}
+              <a class="fm-link" href={film.watch?.link || justWatchSearch(film.title)} target="_blank" rel="noopener noreferrer">{offers.length ? 'Ver todas as opções' : 'Procurar no JustWatch'} ↗</a>
+              {film.watch && <p class="fm-credit">Dados do JustWatch via TMDB.</p>}
+            </section>
           </div>
         </div>
-        <section class="ga-section" aria-labelledby="conversa">
-          <div class="ga-section-head"><h2 id="conversa">A conversa da Guilda</h2></div>
-          {reviews.length ? reviews.map(item => <article class="review"><strong>{item.display_name}</strong> · {Number(item.rating).toFixed(1).replace('.', ',')} Carecas<p>{item.comment || 'Sem comentário.'}</p></article>) : <p class="ga-muted">Ainda não há notas para este filme.</p>}
-        </section>
+
+        <Conversa room={room} />
       </>
     ) : (
-      <div class="ga-empty"><h2>Filme indisponível</h2><p>{result.error ? 'Não foi possível abrir este filme agora.' : 'Este filme não está no cineclube.'}</p><a class="btn btn-gold" href={`${base}/filmao`}>Voltar para o Filmão</a></div>
+      <div class="fm-wrap" style="padding-top:40px">
+        <div class="ga-empty"><h2>Filme indisponível</h2><p>{error || 'Este filme não está no cineclube.'}</p><a class="btn btn-gold" href={`${base}/filmao`}>Voltar para o Filmão</a></div>
+      </div>
     )}
   </div>
 </GuildLayout>
-
-<script>
-  // Save the review without leaving the page, then reload it with the new note.
-  document.addEventListener('submit', async event => {
-    const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.matches('[data-dc-form]')) return;
-    event.preventDefault();
-    const output = form.querySelector<HTMLElement>('[role="status"]');
-    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-    if (button) button.disabled = true;
-    if (output) output.textContent = 'Salvando…';
-    try {
-      const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error ?? 'Não foi possível salvar.');
-      window.location.reload();
-    } catch (error) {
-      if (output) output.textContent = error instanceof Error ? error.message : 'Não foi possível salvar.';
-      if (button) button.disabled = false;
-    }
-  });
-</script>

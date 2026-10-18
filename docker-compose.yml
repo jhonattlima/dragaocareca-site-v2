@@ -15,6 +15,8 @@ services:
       WHATSAPP_TEMPLATE_LANG: ${WHATSAPP_TEMPLATE_LANG:-pt_BR}
       TELEGRAM_CLIENT_ID: ${TELEGRAM_CLIENT_ID:-}
       TELEGRAM_CLIENT_SECRET: ${TELEGRAM_CLIENT_SECRET:-}
+      # Filmão: cartaz, duração e onde assistir vêm do TMDB (chave gratuita em themoviedb.org).
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
     volumes:
       - pocketbase_data:/pb/pb_data
     expose:

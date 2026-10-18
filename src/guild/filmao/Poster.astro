@@ -1,0 +1,30 @@
+---
+import { ratingLabel, type ShelfFilm } from '../filmao';
+
+// A film on the shelf: the poster with what matters at a glance (on now, new messages, how far you got),
+// and below it the title and the Guild's score. With no poster, the title becomes the poster.
+interface Props { film: ShelfFilm; href: string; number?: number; rank?: number }
+const { film, href, number, rank } = Astro.props;
+const progress = film.me && !film.me.finished && film.me.minute > 0 && film.runtime ? Math.min(100, Math.round((film.me.minute / film.runtime) * 100)) : 0;
+---
+<a class:list={['fm-card', { 'is-ranked': rank }]} href={href} role="listitem">
+  {rank && <span class="fm-rank" aria-hidden="true">{rank}</span>}
+  <span class="fm-poster">
+    {film.poster
+      ? <img src={film.poster} alt="" width="200" height="300" loading="lazy" decoding="async" />
+      : <span class="fm-poster-type" aria-hidden="true"><small>Filmão Careca</small>{film.title}</span>}
+    {film.status === 'em_andamento' && <span class="fm-flag is-live">Em cartaz</span>}
+    {film.status === 'proximo' && <span class="fm-flag">Em breve</span>}
+    {film.fresh > 0 && <span class="fm-fresh" title="Mensagens novas desde sua última visita">{film.fresh > 9 ? '9+' : film.fresh}</span>}
+    {film.me?.finished && <span class="fm-seen" title="Você já assistiu">✓</span>}
+    {progress > 0 && <span class="fm-progress" aria-hidden="true"><i style={`width:${progress}%`}></i></span>}
+  </span>
+  <span class="fm-card-copy">
+    <strong>{film.title}</strong>
+    <small>
+      {number ? `Sessão nº ${number}` : film.year}
+      {film.average !== null && <> · <b class="fm-score-mini"><img src="/site/tiamat-chibi.webp" alt="" width="14" height="14" />{ratingLabel(film.average)}</b></>}
+    </small>
+  </span>
+  <span class="sr-only">{film.status === 'em_andamento' ? 'Em cartaz agora. ' : ''}{film.fresh ? `${film.fresh} mensagens novas. ` : ''}{film.me?.finished ? 'Você já assistiu.' : ''}</span>
+</a>

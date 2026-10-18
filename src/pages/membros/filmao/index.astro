@@ -1,47 +1,95 @@
 ---
 import GuildLayout from '../../../guild/GuildLayout.astro';
-import Glyph from '../../../site/Glyph.astro';
+import Poster from '../../../guild/filmao/Poster.astro';
 import { guildSession } from '../../../guild/app';
-import { safeImage, type Film, type FilmSession, type Review } from '../../../portal/domain';
+import { loadShelf, ratingLabel, runtimeLabel, dateLabel, sessionNumbers, type ShelfFilm } from '../../../guild/filmao';
+import '../../../guild/filmao/filmao.css';
 
-const { session, profile, redirect, base } = await guildSession(Astro);
+// The Filmão's shelf: what is on now up top, then rows of posters, like a streaming home made of the films the
+// table has watched together.
+const { profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
-const db = session.db;
-const empty = { data: [], error: null };
-const [result, ratings, sessions] = db ? await Promise.all([
-  db.list<Film>('dc_films', { sort: '-created', limit: 100 }),
-  db.list<Review>('dc_reviews_public'),
-  db.list<FilmSession>('dc_film_sessions'),
-]) : [empty, empty, empty];
-const films = (result.data ?? []) as Film[];
-const status: Record<string, string> = { em_andamento: 'Sessão aberta', proximo: 'Em breve', encerrado: 'Encerrado' };
-const score = (film: Film) => {
-  const values = ((ratings.data ?? []) as Review[]).filter(item => item.film_id === film.id).map(item => Number(item.rating));
-  return { count: values.length, average: values.length ? (values.reduce((sum, n) => sum + n, 0) / values.length).toFixed(1).replace('.', ',') : '—' };
-};
+const { data, error } = await loadShelf(Astro.request);
+const films = data?.films ?? [];
+const numbers = sessionNumbers(films);
+const bySession = (a: ShelfFilm, b: ShelfFilm) => b.since.localeCompare(a.since);
+const live = films.filter(film => film.status === 'em_andamento').sort(bySession);
+const featured = live[0] ?? films.filter(film => film.status === 'proximo').sort(bySession)[0] ?? [...films].sort(bySession)[0] ?? null;
+const rows = [
+  { key: 'continue', title: 'Continue de onde parou', films: films.filter(film => film.me && !film.me.finished && film.me.minute > 0).sort(bySession) },
+  { key: 'live', title: 'Em cartaz na Guilda', films: live },
+  { key: 'soon', title: 'Em breve', films: films.filter(film => film.status === 'proximo').sort(bySession) },
+  { key: 'past', title: 'Já passaram pela mesa', films: films.filter(film => film.status === 'encerrado').sort(bySession) },
+].filter(row => row.films.length);
+// The Guild's favorites: at least three ratings to make the list, ties broken by more ratings.
+const top = films.filter(film => film.average !== null && film.ratings >= 3).sort((a, b) => b.average! - a.average! || b.ratings - a.ratings).slice(0, 10);
+const href = (film: ShelfFilm) => `${base}/filmao/${film.slug}`;
+const pickerName = (film: ShelfFilm) => film.picker ? film.picker.character || film.picker.name : '';
 ---
-<GuildLayout title="Filmão Careca" profile={profile} section="mesas">
-  <div class="ga-page">
-    <header class="ga-head">
-      <p class="eyebrow">O cineclube da taverna</p>
-      <h1>Filmão Careca</h1>
-      <p>Um filme por sessão, muitas opiniões. Os Guilders assistem, dão nota de 0 a 5 Dragões Carecas e a conversa rola solta.</p>
-    </header>
-    {result.error ? <p class="ga-error">Não foi possível carregar os filmes.</p> : films.length ? (
-      <div class="films">
-        {films.map(film => {
-          const { count, average } = score(film);
-          const state = ((sessions.data ?? []) as FilmSession[]).find(item => item.film_id === film.id)?.status ?? 'proximo';
-          return (
-            <a class="film" href={`${base}/filmao/${film.slug}`}>
-              {safeImage(film.poster_url) ? <img src={safeImage(film.poster_url)} alt="" loading="lazy"/> : <span class="film-poster-empty"><Glyph name="film" size={34}/></span>}
-              <span class:list={['ga-tag', { 'is-live': state === 'em_andamento' }]}>{status[state] ?? state}</span>
-              <h3>{film.title}</h3>
-              <p>{film.year} · <strong>{average}</strong> Carecas · {count} {count === 1 ? 'nota' : 'notas'}</p>
+<GuildLayout title="Filmão Careca" profile={profile} section="mesas" flush>
+  <div class="fm fm-shelf">
+    {featured ? (
+      <section class="fm-hero" aria-labelledby="fm-featured">
+        <div class="fm-hero-art" aria-hidden="true">
+          {featured.backdrop ? <img src={featured.backdrop} alt="" width="1280" height="720" fetchpriority="high" /> : featured.poster && <img class="is-poster" src={featured.poster} alt="" width="500" height="750" />}
+        </div>
+        <div class="fm-hero-in">
+          <nav class="fm-crumbs" aria-label="Trilha"><a href={`${base}/mesas`}>Mesas</a><span aria-hidden="true">›</span><span>Filmão Careca</span></nav>
+          <p class="fm-kicker">
+            <span class:list={['fm-dot', { 'is-live': featured.status === 'em_andamento' }]} aria-hidden="true"></span>
+            <span>{featured.status === 'em_andamento' ? 'Em cartaz na Guilda' : featured.status === 'proximo' ? 'A próxima sessão' : 'A última sessão'}</span><span class="fm-nowrap">· Sessão nº {numbers.get(featured.id)}</span>
+          </p>
+          <h1 id="fm-featured">{featured.title}</h1>
+          <p class="fm-meta">{[featured.year, runtimeLabel(featured.runtime), featured.genres.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</p>
+          {featured.pitch
+            ? <blockquote class="fm-pitch"><p>“{featured.pitch}”</p>{pickerName(featured) && <cite>{pickerName(featured)} indicou</cite>}</blockquote>
+            : featured.synopsis && <p class="fm-synopsis">{featured.synopsis}</p>}
+          <div class="fm-hero-actions">
+            <a class="fm-play" href={href(featured)}>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+              {featured.status === 'proximo' ? 'Ver a próxima sessão' : 'Entrar na sessão'}
             </a>
-          );
-        })}
-      </div>
-    ) : <div class="ga-empty"><h2>Qual será a primeira escolha?</h2><p>A primeira sessão está sendo preparada. Quando abrir, ela aparece aqui e no Salão.</p></div>}
+            <p class="fm-hero-facts">
+              {featured.average !== null && <span><img src="/site/tiamat-chibi.webp" alt="" width="18" height="18" /><b>{ratingLabel(featured.average)}</b> · {featured.ratings} {featured.ratings === 1 ? 'nota' : 'notas'}</span>}
+              <span>{featured.talk} {featured.talk === 1 ? 'mensagem' : 'mensagens'}{featured.fresh > 0 && <b class="fm-new"> · {featured.fresh} {featured.fresh === 1 ? 'nova' : 'novas'}</b>}</span>
+              {featured.status === 'em_andamento' && featured.deadline && <span>Notas até {dateLabel(featured.deadline)}</span>}
+            </p>
+          </div>
+        </div>
+      </section>
+    ) : (
+      <header class="fm-hero is-empty">
+        <div class="fm-hero-in">
+          <nav class="fm-crumbs" aria-label="Trilha"><a href={`${base}/mesas`}>Mesas</a><span aria-hidden="true">›</span><span>Filmão Careca</span></nav>
+          <p class="fm-kicker">O cineclube da taverna</p>
+          <h1>Filmão Careca</h1>
+          <p class="fm-synopsis">Um filme por sessão, muitas opiniões. A mesa assiste, dá nota de 0 a 5 Dragões Carecas e conversa cena a cena.</p>
+        </div>
+      </header>
+    )}
+
+    {error && <p class="ga-error fm-wrap" role="alert">{error} <a href="">Tentar de novo</a></p>}
+    {!error && !films.length && (
+      <div class="ga-empty fm-wrap"><h2>Qual será a primeira escolha?</h2><p>A primeira sessão está sendo preparada. Quando abrir, ela aparece aqui e no Salão.</p></div>
+    )}
+
+    {rows.map(row => (
+      <section class="fm-row" aria-labelledby={`fm-row-${row.key}`}>
+        <h2 id={`fm-row-${row.key}`} class="fm-row-title">{row.title}<small>{row.films.length}</small></h2>
+        <div class="fm-rail" role="list">
+          {row.films.map(film => <Poster film={film} href={href(film)} number={numbers.get(film.id)} />)}
+        </div>
+      </section>
+    ))}
+    {top.length > 0 && (
+      <section class="fm-row is-top" aria-labelledby="fm-row-top">
+        <h2 id="fm-row-top" class="fm-row-title">Os favoritos da Guilda<small>pelas notas dos Guilders</small></h2>
+        <div class="fm-rail" role="list">
+          {top.map((film, i) => <Poster film={film} href={href(film)} rank={i + 1} />)}
+        </div>
+      </section>
+    )}
+    {data && !data.tmdb && films.length > 0 && profile.role === 'admin' && <p class="fm-credit fm-wrap">Cartazes e onde assistir aparecem automaticamente quando a chave do TMDB estiver configurada.</p>}
+    {data?.tmdb && <p class="fm-credit fm-wrap">Dados de filmes e de onde assistir: TMDB e JustWatch. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p>}
   </div>
 </GuildLayout>
