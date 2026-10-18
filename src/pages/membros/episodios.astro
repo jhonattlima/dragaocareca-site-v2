@@ -1,0 +1,70 @@
+---
+import GuildLayout from '../../guild/GuildLayout.astro';
+import Glyph from '../../site/Glyph.astro';
+import PlayButton from '../../site/PlayButton.astro';
+import { guildSession } from '../../guild/app';
+import { formatDate, listEpisodes, searchEpisodes, SERIES, type Episode } from '../../lib/episodes';
+
+const { profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const site = Astro.locals.guild?.siteBase ?? '';
+const PER_PAGE = 30;
+let failed = false;
+const episodes: Episode[] = await listEpisodes().catch(() => { failed = true; return []; });
+const query = (Astro.url.searchParams.get('q') ?? '').slice(0, 80);
+const quadro = SERIES.find(series => series.slug === Astro.url.searchParams.get('quadro'))?.slug ?? '';
+const results = searchEpisodes(episodes, query, quadro || undefined);
+const more = Number.parseInt(Astro.url.searchParams.get('mais') ?? '1', 10) || 1;
+const shown = results.slice(0, PER_PAGE * more);
+const link = (changes: Record<string, string | number | null>) => {
+  const next = { q: query, quadro, mais: 1, ...changes }, params = new URLSearchParams();
+  if (next.q) params.set('q', String(next.q));
+  if (next.quadro) params.set('quadro', String(next.quadro));
+  if (Number(next.mais) > 1) params.set('mais', String(next.mais));
+  return `${base}/episodios${params.size ? `?${params}` : ''}`;
+};
+---
+<GuildLayout title="Podcast" profile={profile} section="podcast">
+  <div class="ga-page">
+    <header class="ga-head">
+      <p class="eyebrow">A trilha da taverna</p>
+      <h1>Podcast</h1>
+      <p>Toque um episódio e continue passeando pela Guilda: o player fica lá em cima e não para quando você troca de página.</p>
+    </header>
+
+    <form class="pod-search" action={`${base}/episodios`} method="get" role="search">
+      <Glyph name="search" size={18}/>
+      <input type="search" name="q" value={query} placeholder="Buscar por título, convidado ou número" aria-label="Buscar episódio"/>
+      {quadro && <input type="hidden" name="quadro" value={quadro}/>}
+      <button type="submit" class="ga-btn is-teal">Buscar</button>
+    </form>
+    <nav class="pod-chips" aria-label="Filtrar por quadro">
+      <a href={link({ quadro: null })} aria-current={!quadro ? 'true' : undefined}>Todos</a>
+      {SERIES.map(series => <a href={link({ quadro: series.slug })} aria-current={quadro === series.slug ? 'true' : undefined}>{series.name}</a>)}
+    </nav>
+
+    {failed ? <p class="ga-notice">Os episódios não carregaram agora. Tente de novo em instantes.</p>
+      : !results.length ? <p class="ga-notice">Nenhum episódio encontrado. <a href={link({ q: '', quadro: null })}>Ver todos</a></p>
+      : (
+        <>
+          <ol class="pod-list">
+            {shown.map(episode => (
+              <li class="pod-ep">
+                <img src={`${episode.cover}?w=240`} alt="" width="96" height="96" loading="lazy"/>
+                <div class="pod-ep-copy">
+                  <p class="pod-ep-meta">{[episode.number && `DC ${episode.number}`, episode.series?.name, formatDate(episode.date, 'short')].filter(Boolean).join(' · ')}</p>
+                  <h2>{episode.title}</h2>
+                  {episode.excerpt && <p class="pod-ep-excerpt">{episode.excerpt}</p>}
+                  <div class="pod-ep-actions">
+                    <PlayButton episode={episode} variant="primary" label="Ouvir" href={`${site}/podcast/${episode.id}`}/>
+                    <a class="quest-link" href={`${site}/podcast/${episode.id}`}>Ver no site <Glyph name="external" size={13}/></a>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+          {results.length > shown.length && <p class="pod-more"><a class="ga-btn is-brown" href={link({ mais: more + 1 })}>Mostrar mais episódios</a></p>}
+        </>
+      )}
+  </div>
+</GuildLayout>

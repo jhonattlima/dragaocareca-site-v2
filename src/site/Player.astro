@@ -1,7 +1,12 @@
 ---
 import Glyph from './Glyph.astro';
+import { hostLinks } from '../guild/host';
+
+// When the Guild has its own domain, links to it carry the episode along (see player-handoff.ts).
+const { guildBase } = hostLinks(Astro);
+const handoff = /^https?:\/\//.test(guildBase) ? new URL(guildBase).origin : '';
 ---
-<div class="pl" data-player hidden transition:persist="site-player">
+<div class="pl" data-player data-handoff={handoff} hidden transition:persist="site-player">
   <audio preload="none"></audio>
   <a class="pl-art" data-pl-link href="/podcast"><img data-pl-cover alt="" width="56" height="56"/></a>
   <div class="pl-meta">
@@ -23,116 +28,5 @@ import Glyph from './Glyph.astro';
 </div>
 
 <script>
-  type Track = { id: string; audio: string; title: string; number: string; cover: string; href: string };
-  const STORE = 'dc-player';
-  const SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.8];
-  const root = document.querySelector<HTMLElement>('[data-player]')!;
-  const audio = root.querySelector('audio')!;
-  const seek = root.querySelector<HTMLInputElement>('[data-pl-seek]')!;
-  const time = root.querySelector<HTMLElement>('[data-pl-time]')!;
-  const duration = root.querySelector<HTMLElement>('[data-pl-duration]')!;
-  const speed = root.querySelector<HTMLButtonElement>('[data-pl-speed]')!;
-  const toggle = root.querySelector<HTMLButtonElement>('[data-pl-toggle]')!;
-  let track: Track | null = null;
-  let seeking = false;
-  let lastSave = 0;
-
-  const read = <T,>(key: string, fallback: T): T => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } };
-  const write = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ } };
-  const clock = (seconds: number) => {
-    if (!Number.isFinite(seconds)) return '--:--';
-    const s = Math.floor(seconds % 60), m = Math.floor(seconds / 60) % 60, h = Math.floor(seconds / 3600);
-    return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(s).padStart(2, '0')}`;
-  };
-
-  function syncButtons() {
-    document.querySelectorAll<HTMLButtonElement>('[data-play]').forEach(button => {
-      const active = !!track && button.dataset.play === track.id;
-      const playing = active && !audio.paused;
-      button.classList.toggle('is-active', active);
-      button.classList.toggle('is-playing', playing);
-      button.setAttribute('aria-pressed', String(playing));
-      const label = button.querySelector<HTMLElement>('[data-play-label]');
-      if (label) label.textContent = playing ? 'Pausar' : active ? 'Continuar' : (label.dataset.idle ?? '');
-    });
-    root.classList.toggle('is-playing', !audio.paused);
-    toggle.setAttribute('aria-label', audio.paused ? 'Tocar' : 'Pausar');
-  }
-
-  function load(next: Track, autoplay: boolean) {
-    track = next;
-    root.hidden = false;
-    document.body.classList.add('has-player');
-    audio.src = next.audio;
-    audio.playbackRate = read(`${STORE}:speed`, 1);
-    speed.textContent = `${audio.playbackRate.toString().replace('.', ',')}×`;
-    root.querySelector<HTMLImageElement>('[data-pl-cover]')!.src = next.cover;
-    root.querySelector<HTMLElement>('[data-pl-number]')!.textContent = next.number ? `DC ${next.number}` : 'Dragão Careca';
-    root.querySelector<HTMLElement>('[data-pl-title]')!.textContent = next.title;
-    root.querySelectorAll<HTMLAnchorElement>('[data-pl-link]').forEach(link => { link.href = next.href; });
-    const resume = read<Record<string, number>>(`${STORE}:progress`, {})[next.id] ?? 0;
-    audio.addEventListener('loadedmetadata', () => { if (resume > 5 && resume < audio.duration - 10) audio.currentTime = resume; }, { once: true });
-    if (autoplay) audio.play().catch(() => syncButtons());
-    else audio.load();
-    write(STORE, next);
-    if ('mediaSession' in navigator) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: next.title, artist: 'Dragão Careca', album: next.number ? `DC ${next.number}` : 'Podcast', artwork: [{ src: next.cover, sizes: '480x480', type: 'image/webp' }] });
-    }
-    syncButtons();
-  }
-
-  function saveProgress(force = false) {
-    if (!track || (!force && Date.now() - lastSave < 4000)) return;
-    lastSave = Date.now();
-    const progress = read<Record<string, number>>(`${STORE}:progress`, {});
-    progress[track.id] = audio.currentTime;
-    const ids = Object.keys(progress);
-    if (ids.length > 60) delete progress[ids[0]];
-    write(`${STORE}:progress`, progress);
-  }
-
-  document.addEventListener('click', event => {
-    const button = (event.target as Element).closest<HTMLButtonElement>('[data-play]');
-    if (!button) return;
-    event.preventDefault();
-    const data = button.dataset;
-    if (track && data.play === track.id) { audio.paused ? audio.play() : audio.pause(); return; }
-    load({ id: data.play!, audio: data.audio!, title: data.title ?? '', number: data.number ?? '', cover: data.cover ?? '', href: data.href ?? '/podcast' }, true);
-  });
-  toggle.addEventListener('click', () => { audio.paused ? audio.play().catch(() => syncButtons()) : audio.pause(); });
-  root.querySelectorAll<HTMLButtonElement>('[data-pl-skip]').forEach(button => button.addEventListener('click', () => { audio.currentTime = Math.max(0, Math.min(audio.duration || Infinity, audio.currentTime + Number(button.dataset.plSkip))); }));
-  speed.addEventListener('click', () => {
-    const next = SPEEDS[(SPEEDS.indexOf(audio.playbackRate) + 1) % SPEEDS.length];
-    audio.playbackRate = next;
-    speed.textContent = `${next.toString().replace('.', ',')}×`;
-    write(`${STORE}:speed`, next);
-  });
-  root.querySelector('[data-pl-close]')!.addEventListener('click', () => {
-    saveProgress(true);
-    audio.pause();
-    root.hidden = true;
-    document.body.classList.remove('has-player');
-    try { localStorage.removeItem(STORE); } catch { /* storage unavailable */ }
-    track = null;
-    syncButtons();
-  });
-  seek.addEventListener('input', () => { seeking = true; time.textContent = clock((Number(seek.value) / 1000) * audio.duration); });
-  seek.addEventListener('change', () => { if (Number.isFinite(audio.duration)) audio.currentTime = (Number(seek.value) / 1000) * audio.duration; seeking = false; });
-  audio.addEventListener('timeupdate', () => {
-    if (!seeking && audio.duration) { seek.value = String(Math.round((audio.currentTime / audio.duration) * 1000)); time.textContent = clock(audio.currentTime); }
-    seek.style.setProperty('--progress', `${(Number(seek.value) / 10).toFixed(1)}%`);
-    saveProgress();
-  });
-  audio.addEventListener('loadedmetadata', () => { duration.textContent = clock(audio.duration); });
-  ['play', 'pause', 'ended'].forEach(name => audio.addEventListener(name, () => { saveProgress(true); syncButtons(); }));
-  if ('mediaSession' in navigator) {
-    navigator.mediaSession.setActionHandler('seekbackward', () => { audio.currentTime -= 15; });
-    navigator.mediaSession.setActionHandler('seekforward', () => { audio.currentTime += 30; });
-  }
-  window.addEventListener('pagehide', () => saveProgress(true));
-  document.addEventListener('astro:after-swap', () => { if (track) document.body.classList.add('has-player'); syncButtons(); });
-
-  // Bring back the last episode, paused, so the listener can pick up where they left off.
-  const last = read<Track | null>(STORE, null);
-  if (last?.audio && last.id) load(last, false);
+  import './player-core';
 </script>

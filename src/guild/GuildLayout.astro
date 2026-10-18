@@ -7,6 +7,7 @@ import { GUILD_NAV, GUILD_TABS, guildBase, type GuildSection } from './app';
 import { roleNames, safeImage, type Profile } from '../portal/domain';
 import { privateHeaders } from '../portal/server';
 import AppHead from './AppHead.astro';
+import GuildPlayer from './GuildPlayer.astro';
 
 // flush: the page draws its own full-bleed top (the Salão's tavern scene) instead of the usual padding.
 interface Props { title: string; profile: Profile; section?: GuildSection; flush?: boolean }
@@ -69,6 +70,8 @@ const inMore = more.some(item => item.key === section);
       <a class="ga-top-brand" href={home}><img src="/site/logo.webp" alt="" width="440" height="375" /><span>Salão da Guilda</span></a>
       <a class="ga-avatar" href={`${base}/ficha`} aria-label="Minha ficha">{avatar ? <img src={avatar} alt="" width="42" height="42"/> : initial}</a>
     </header>
+
+    <GuildPlayer />
 
     <main id="conteudo" class:list={['ga-main', { 'is-flush': flush }]}>
       <slot />

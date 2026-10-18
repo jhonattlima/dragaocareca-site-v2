@@ -157,7 +157,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
       assert.match(result.headers.get('vary'), /Cookie/);
     }
     // The members' app is its own area: every page needs a login and the public site only links to its door.
-    for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos', '/membros/quests', '/membros/quests/campanhas', '/membros/mesas']) {
+    for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos', '/membros/quests', '/membros/quests/campanhas', '/membros/mesas', '/membros/episodios']) {
       const closed = await request(route);
       assert.equal(closed.status, 302, route); assert.equal(closed.headers.get('location'), `/login?next=${encodeURIComponent(route)}`);
       const open = await request(route, a);

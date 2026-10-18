@@ -39,5 +39,10 @@ const site = `${hostLinks(Astro).siteBase}/`;
     <main id="conteudo">
       <slot />
     </main>
+    <script>
+      // Someone arriving from the site mid-episode: keep it for after they sign in.
+      import { adoptHandoff } from '../site/player-handoff';
+      adoptHandoff();
+    </script>
   </body>
 </html>

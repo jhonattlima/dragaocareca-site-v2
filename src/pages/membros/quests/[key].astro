@@ -58,7 +58,7 @@ const verdict = !log ? '' : log.score === log.total ? 'Gabaritou! A taverna inte
       ) : pending ? (
         <p class="ga-notice">As quests abrem quando a equipe confirmar seu cargo.</p>
       ) : (
-        <form class="quiz-form" method="post" action={`/api/quests/${quest.key}`} data-astro-reload>
+        <form class="quiz-form" method="post" action={`/api/quests/${quest.key}`}>
           {failed && <p class="ga-error" role="alert">Não foi possível entregar suas respostas. Tente de novo.</p>}
           <ol class="quiz-list">
             {shown.questions.map((item, i) => (

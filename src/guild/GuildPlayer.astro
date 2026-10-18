@@ -1,0 +1,107 @@
+---
+import Glyph from '../site/Glyph.astro';
+import { hostLinks } from './host';
+
+// The Guild's podcast player: a pill floating at the top, always there. Tap it to see the episode,
+// the controls and a search. Same engine as the site's bar (player-core.ts), so an episode started on
+// the site keeps going here, and the other way round.
+const { siteBase, guildBase } = hostLinks(Astro);
+const handoff = /^https?:\/\//.test(siteBase) ? new URL(siteBase).origin : '';
+---
+<div class="gp" data-player data-player-always data-handoff={handoff} transition:persist="guild-player">
+  <audio preload="none"></audio>
+  <div class="gp-pill">
+    <button type="button" class="gp-toggle" data-pl-toggle aria-label="Escolher um episódio">
+      <span class="gp-icon gp-icon-idle"><Glyph name="headphones" size={18}/></span>
+      <span class="gp-icon gp-icon-play"><Glyph name="play" size={18}/></span>
+      <span class="gp-icon gp-icon-pause"><Glyph name="pause" size={18}/></span>
+    </button>
+    <button type="button" class="gp-open" aria-expanded="false" aria-controls="gp-panel" data-gp-open>
+      <img data-pl-cover src="/app/icon-192.png" alt="" width="30" height="30"/>
+      <span class="gp-text"><small data-pl-number>Dragão Careca</small><strong data-pl-title>Ouvir o podcast</strong></span>
+      <span class="gp-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="gp-chevron" aria-hidden="true"><Glyph name="arrow" size={14}/></span>
+    </button>
+  </div>
+
+  <div class="gp-panel" id="gp-panel" data-gp-panel hidden>
+    <div class="gp-now">
+      <div class="gp-progress">
+        <span data-pl-time>0:00</span>
+        <input type="range" min="0" max="1000" value="0" step="1" aria-label="Posição no episódio" data-pl-seek/>
+        <span data-pl-duration>--:--</span>
+      </div>
+      <div class="gp-controls">
+        <button type="button" class="gp-ctl" data-pl-skip="-15" aria-label="Voltar 15 segundos"><Glyph name="back" size={20}/></button>
+        <button type="button" class="gp-ctl gp-speed" data-pl-speed aria-label="Velocidade de reprodução">1×</button>
+        <button type="button" class="gp-ctl" data-pl-skip="30" aria-label="Avançar 30 segundos"><Glyph name="forward" size={20}/></button>
+        <a class="gp-link" data-pl-link href={`${siteBase}/podcast`}>Ver episódio <Glyph name="external" size={13}/></a>
+        <button type="button" class="gp-stop" data-pl-close>Parar</button>
+      </div>
+    </div>
+    <form class="gp-search" role="search" data-gp-search>
+      <Glyph name="search" size={18}/>
+      <input type="search" name="q" placeholder="Buscar episódio, convidado ou número" autocomplete="off" aria-label="Buscar episódio" data-gp-query/>
+    </form>
+    <p class="gp-hint" aria-live="polite" data-gp-hint>Últimos episódios</p>
+    <ul class="gp-results" data-gp-results></ul>
+    <a class="gp-all" href={`${guildBase}/episodios`}>Todos os episódios <Glyph name="arrow" size={14}/></a>
+    <template data-gp-icons><span class="gp-ep-icon"><span class="gp-icon gp-icon-play"><Glyph name="play" size={16}/></span><span class="gp-icon gp-icon-pause"><Glyph name="pause" size={16}/></span></span></template>
+  </div>
+</div>
+
+<script>
+  import { syncButtons } from '../site/player-core';
+
+  type Result = { id: string; number: string; title: string; series: string; date: string; audio: string; cover: string; thumb: string; href: string };
+  const root = document.querySelector<HTMLElement>('.gp[data-player]')!;
+  const panel = root.querySelector<HTMLElement>('[data-gp-panel]')!;
+  const opener = root.querySelector<HTMLButtonElement>('[data-gp-open]')!;
+  const query = root.querySelector<HTMLInputElement>('[data-gp-query]')!;
+  const list = root.querySelector<HTMLElement>('[data-gp-results]')!;
+  const hint = root.querySelector<HTMLElement>('[data-gp-hint]')!;
+  const icons = root.querySelector<HTMLTemplateElement>('[data-gp-icons]')!;
+  let loaded = false, timer = 0, request = 0;
+
+  function setOpen(open: boolean) {
+    panel.hidden = !open;
+    opener.setAttribute('aria-expanded', String(open));
+    root.classList.toggle('is-open', open);
+    if (open && !loaded) search('');
+  }
+
+  async function search(text: string) {
+    loaded = true;
+    const mine = ++request;
+    hint.textContent = text ? 'Procurando…' : 'Carregando os episódios…';
+    let episodes: Result[] = [];
+    try { episodes = (await (await fetch(`/api/episodes?q=${encodeURIComponent(text)}`)).json()).episodes ?? []; }
+    catch { if (mine === request) hint.textContent = 'Os episódios não carregaram agora. Tente de novo.'; return; }
+    if (mine !== request) return;
+    hint.textContent = !episodes.length ? 'Nenhum episódio com esse nome.' : text ? `${episodes.length === 20 ? 'Os 20 primeiros resultados' : `${episodes.length} ${episodes.length === 1 ? 'episódio' : 'episódios'}`}` : 'Últimos episódios';
+    list.replaceChildren(...episodes.map(item => {
+      const li = document.createElement('li');
+      const button = Object.assign(document.createElement('button'), { type: 'button', className: 'gp-ep' });
+      Object.assign(button.dataset, { play: item.id, audio: item.audio, title: item.title, number: item.number, cover: item.cover, href: item.href });
+      const img = Object.assign(document.createElement('img'), { src: item.thumb, alt: '', width: 44, height: 44, loading: 'lazy' });
+      const text = document.createElement('span');
+      const meta = document.createElement('small');
+      meta.textContent = [item.number && `DC ${item.number}`, item.series, item.date].filter(Boolean).join(' · ');
+      const name = document.createElement('strong');
+      name.textContent = item.title;
+      text.append(meta, name);
+      button.append(img, text, icons.content.cloneNode(true));
+      li.append(button);
+      return li;
+    }));
+    syncButtons();
+  }
+
+  opener.addEventListener('click', () => setOpen(opener.getAttribute('aria-expanded') !== 'true'));
+  root.addEventListener('player:browse', () => { setOpen(true); query.focus(); });
+  root.querySelector('[data-gp-search]')!.addEventListener('submit', event => { event.preventDefault(); window.clearTimeout(timer); search(query.value.trim()); });
+  query.addEventListener('input', () => { window.clearTimeout(timer); timer = window.setTimeout(() => search(query.value.trim()), 250); });
+  document.addEventListener('click', event => { if (root.classList.contains('is-open') && !root.contains(event.target as Node)) setOpen(false); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && root.classList.contains('is-open')) { setOpen(false); opener.focus(); } });
+  document.addEventListener('astro:before-swap', () => setOpen(false));
+</script>

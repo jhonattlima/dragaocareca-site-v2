@@ -1,8 +1,9 @@
 ---
 import Glyph from './Glyph.astro';
 import type { Episode } from '../lib/episodes';
-interface Props { episode: Episode; label?: string; variant?: 'primary' | 'round' | 'mini' | 'ghost'; class?: string }
-const { episode, label = 'Ouvir agora', variant = 'primary', class: className } = Astro.props;
+// href: the episode page the player links to (the Guild passes the site's full address).
+interface Props { episode: Episode; label?: string; variant?: 'primary' | 'round' | 'mini' | 'ghost'; class?: string; href?: string }
+const { episode, label = 'Ouvir agora', variant = 'primary', class: className, href = `/podcast/${episode.id}` } = Astro.props;
 ---
 <button
   type="button"
@@ -12,7 +13,7 @@ const { episode, label = 'Ouvir agora', variant = 'primary', class: className } 
   data-title={episode.title}
   data-number={episode.number ?? ''}
   data-cover={`${episode.cover}?w=480`}
-  data-href={`/podcast/${episode.id}`}
+  data-href={href}
   aria-pressed="false"
   aria-label={variant === 'round' || variant === 'mini' ? `Ouvir ${episode.title}` : undefined}
 >

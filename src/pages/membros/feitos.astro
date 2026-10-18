@@ -15,7 +15,7 @@ const owned = new Set((mine.data ?? []).map(item => item.achievement_id as strin
 const feats = ((result.data ?? []) as Achievement[]).sort((a, b) => Number(owned.has(b.id)) - Number(owned.has(a.id)));
 const rarity: Record<string, string> = { Comum: 'comum', Incomum: 'incomum', Raro: 'raro', 'Épico': 'epico', 'Lendário': 'lendario' };
 ---
-<GuildLayout title="Feitos" profile={profile} section="feitos">
+<GuildLayout title="Feitos" profile={profile}>
   <div class="ga-page">
     <header class="ga-head">
       <p class="eyebrow">Histórias que viraram conquistas</p>

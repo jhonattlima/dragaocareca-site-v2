@@ -11,7 +11,7 @@ export const GUILD_NAV = [
   { key: 'quests', path: '/quests', label: 'Quests', title: 'Quests', icon: 'quest' },
   { key: 'mesas', path: '/mesas', label: 'Mesas', title: 'Mesas', icon: 'table' },
   { key: 'medalhas', path: '/medalhas', label: 'Medalhas', title: 'Medalhas', icon: 'medal' },
-  { key: 'feitos', path: '/feitos', label: 'Feitos', title: 'Feitos', icon: 'charter' },
+  { key: 'podcast', path: '/episodios', label: 'Podcast', title: 'Podcast', icon: 'headphones' },
 ] as const;
 export type GuildSection = (typeof GUILD_NAV)[number]['key'];
 // The four areas that get their own tab on phones; the rest live under "Mais".

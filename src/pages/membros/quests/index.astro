@@ -55,7 +55,7 @@ const stamp: Record<string, string> = { done: 'Concluída', soon: 'Em breve' };
               ? <a class="quest-link" href={`${base}/quests/${quest.key}`}>Ver minhas respostas →</a>
               : <span class="quest-later">Entregue. Bom trabalho, aventureiro.</span>)}
             {state === 'ready' && !pending && (
-              <form method="post" action={`/api/quests/${quest.key}`} data-astro-reload>
+              <form method="post" action={`/api/quests/${quest.key}`}>
                 <button class="ga-btn is-red" type="submit">Entregar quest · +{quest.xp} XP</button>
               </form>
             )}
