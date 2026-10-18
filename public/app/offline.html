@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#170e08" />
+  <title>Sem conexão · Guilda DC</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Crimson+Pro:wght@400;600&display=swap" />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { min-height: 100svh; margin: 0; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(120% 80% at 50% 0%, #4a2a14, #170e08 70%); color: #f3e6cc; font: 400 18px/1.5 'Crimson Pro', Georgia, serif; text-align: center; }
+    main { width: min(420px, 100%); padding: 34px 26px 30px; border-radius: 18px; background: linear-gradient(180deg, #f6ead0, #e8d5ad); color: #2b1b0e; box-shadow: 0 0 0 1px rgba(125, 84, 24, 0.5), 0 24px 48px rgba(0, 0, 0, 0.5); }
+    img { width: 132px; height: 132px; margin: -86px auto 10px; display: block; border-radius: 50%; background: #2a1b10; box-shadow: 0 0 0 4px #c99a45, 0 12px 26px rgba(0, 0, 0, 0.45); }
+    p.eyebrow { margin: 0; font: 700 12px 'Cinzel', serif; letter-spacing: 0.22em; text-transform: uppercase; color: #9a6418; }
+    h1 { margin: 6px 0 10px; font: 900 26px/1.15 'Cinzel', serif; color: #7c2117; }
+    p { margin: 0 0 22px; color: #5d4630; }
+    button { padding: 13px 26px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f2c14e, #c9922e); color: #2b1b0e; font: 700 15px 'Cinzel', serif; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/site/tiamat-chibi.webp" alt="" width="480" height="480" />
+    <p class="eyebrow">Guilda DC</p>
+    <h1>A taverna está sem sinal</h1>
+    <p>Parece que você está sem internet. Assim que a conexão voltar, o Salão abre de novo.</p>
+    <button type="button" onclick="location.reload()">Tentar de novo</button>
+  </main>
+  <script>addEventListener('online', () => location.reload());</script>
+</body>
+</html>

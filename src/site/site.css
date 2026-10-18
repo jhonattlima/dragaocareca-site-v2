@@ -1108,6 +1108,24 @@ body.site.has-player { padding-bottom: 96px; }
 .gate-telegram:hover { background: #2398dd; box-shadow: 0 8px 20px rgba(31, 110, 159, 0.3); }
 .gate-google { width: 100%; color: var(--ink); background: #fffaf0; border-color: rgba(125, 84, 24, 0.4); }
 .gate-google:hover { background: #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12); }
+.gate-install { position: fixed; z-index: 1000; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 4px 14px; width: min(520px, 100% - 32px); padding: 14px 10px 14px 16px; border-radius: 18px; background: linear-gradient(180deg, #f6ead0, #e6d1a6); color: var(--ink); box-shadow: 0 0 0 1px rgba(125, 84, 24, 0.55), 0 18px 40px rgba(0, 0, 0, 0.55); transform: translateX(-50%); animation: gate-install-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.gate-install [hidden], .gate-install[hidden] { display: none !important; }
+.gate-install > img { grid-row: span 2; width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); }
+.gate-install-copy { min-width: 0; padding-top: 2px; }
+.gate-install-copy strong { display: block; font: 700 15px var(--title); letter-spacing: 0.04em; color: #7c2117; }
+.gate-install-copy p, .gate-install-copy ol { margin: 3px 0 0; font-size: 15.5px; line-height: 1.4; color: var(--ink-soft); }
+.gate-install-copy ol { padding-left: 18px; }
+.gate-install-copy li + li { margin-top: 2px; }
+.gate-install-copy b { color: var(--ink); }
+.gate-install-copy b svg { vertical-align: -3px; margin: 0 1px; }
+.gate-install-go { grid-column: 2; justify-self: start; margin-top: 8px; padding: 10px 18px; font-size: 13px; }
+.gate-install-close { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: 34px; height: 34px; margin: -4px 0 0; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); cursor: pointer; }
+.gate-install-close:hover { background: rgba(125, 84, 24, 0.12); }
+/* Room below the card so the banner never hides the footer links. */
+.gate-page:has(.gate-install:not([hidden])) main { padding-bottom: 150px; }
+@keyframes gate-install-in { from { opacity: 0; transform: translate(-50%, 24px); } }
+@media (prefers-reduced-motion: reduce) { .gate-install { animation: none; } }
+@media (max-width: 420px) { .gate-install > img { width: 46px; height: 46px; border-radius: 12px; } }
 .gate-foot { margin-top: 26px; padding-top: 18px; border-top: 1px dashed rgba(125, 84, 24, 0.35); text-align: center; font-size: 15px; color: var(--ink-soft); }
 .gate-foot p { margin: 4px 0; }
 .gate-foot a { color: #7c2117; font-weight: 600; }

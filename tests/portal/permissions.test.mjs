@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createServer } from 'node:net';
-import { createServer as createHttpServer } from 'node:http';
+import { createServer as createHttpServer, get as httpGet } from 'node:http';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { binaryPath, backendArgs, projectRoot } from '../../scripts/pocketbase.mjs';
 import { readLegacyEntries, importLegacyEntries } from '../../scripts/import-top5.mjs';
@@ -183,6 +183,20 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal((await request('/admin', admin)).status, 200);
     const [first, second] = await Promise.all([request('/membros/ficha', a), request('/membros/ficha', b)]);
     assert.match(await first.text(), /Membro 1/); assert.match(await second.text(), /Membro 2/);
+  });
+  await t.test('o app Guilda DC só é instalável pelo host da Guilda', async () => {
+    const onHost = (host, route) => new Promise((resolve, reject) => httpGet({ host: '127.0.0.1', port: appPort, path: route, headers: { host } }, res => { let body = ''; res.on('data', chunk => body += chunk); res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body })); }).on('error', reject));
+    const door = await onHost(`guilda.localhost:${appPort}`, '/login');
+    assert.equal(door.status, 200);
+    assert.match(door.body, /rel="manifest" href="\/app\/guilda\.webmanifest"/); assert.match(door.body, /apple-touch-icon/); assert.match(door.body, /class="gate-install"/);
+    // Without its own host the Guild is a plain section of the site: nothing to install.
+    for (const route of ['/login', '/']) assert.doesNotMatch(await (await request(route)).text(), /rel="manifest"|class="gate-install"/, route);
+    const manifest = JSON.parse((await onHost(`guilda.localhost:${appPort}`, '/app/guilda.webmanifest')).body);
+    assert.deepEqual([manifest.name, manifest.start_url, manifest.scope, manifest.display], ['Guilda DC', '/', '/', 'standalone']);
+    for (const icon of manifest.icons) assert.equal((await request(icon.src)).status, 200, icon.src);
+    const worker = await onHost(`guilda.localhost:${appPort}`, '/sw.js');
+    assert.equal(worker.status, 200); assert.match(worker.type, /javascript/);
+    assert.doesNotMatch(worker.body, /\/api\/|\/auth\//, 'pages, APIs and auth are never cached');
   });
   await t.test('as rotas Astro protegem mutações e armazenam fotos no PocketBase', async () => {
     const foreign = await request('/api/entries', a, { method: 'POST', headers: { origin: 'https://outro.example' }, body: '{}' });

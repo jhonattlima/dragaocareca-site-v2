@@ -4,6 +4,7 @@ import '../site/site.css';
 import Glyph from '../site/Glyph.astro';
 import { privateHeaders } from '../portal/server';
 import { hostLinks } from './host';
+import AppHead from './AppHead.astro';
 
 // The door to the Salão: a page of its own, without the public site's menu, footer or player.
 interface Props { title: string; description?: string }
@@ -21,6 +22,7 @@ const site = `${hostLinks(Astro).siteBase}/`;
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#120b07" />
     <link rel="icon" href="/favicon.svg" />
+    <AppHead />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;900&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&display=swap" />
