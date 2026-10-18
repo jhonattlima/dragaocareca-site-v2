@@ -50,7 +50,7 @@ function validAbilities(value) {
     seen[item.kind] = true;
     const name = String(item.name || '').trim(), effect = String(item.effect || '').trim(), limit = String(item.limit || '').trim();
     const focus = item.focus === 'fisico' || item.focus === 'mental' ? item.focus : '';
-    if (!name || name.length > 40 || effect.length > 240 || limit.length > 160) return null;
+    if (!name || name.length > 40 || effect.length > 480 || limit.length > 160) return null;
     if (item.kind === 'especial' && !limit) return null;
     clean.push({ kind: item.kind, name, effect, focus, limit: item.kind === 'especial' ? limit : '' });
   }

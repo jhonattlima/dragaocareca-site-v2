@@ -37,7 +37,7 @@ export const POST: APIRoute = async context => {
         const attribute = text('attribute',1);
         if (attribute) { if (!['2','3','4','5'].includes(attribute)) throw new Error('O atributo vai de 2 a 5.'); values.attribute = Number(attribute); }
         if (form.has('especie_name')) {
-          const abilities = validAbilities(ABILITY_KINDS.map(({ kind }) => ({ kind, name: text(`${kind}_name`,40), effect: text(`${kind}_effect`,240), focus: text(`${kind}_focus`,10), limit: kind === 'especial' ? text('especial_limit',160) : '' })).filter(item => item.name));
+          const abilities = validAbilities(ABILITY_KINDS.map(({ kind }) => ({ kind, name: text(`${kind}_name`,40), effect: text(`${kind}_effect`,480), focus: text(`${kind}_focus`,10), limit: kind === 'especial' ? text('especial_limit',160) : '' })).filter(item => item.name));
           if (!abilities) throw new Error('A habilidade especial precisa de um preço: descreva a limitação dela.');
           values.abilities = abilities;
         }

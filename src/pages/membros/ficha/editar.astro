@@ -49,7 +49,7 @@ const panel = (key: string) => {
         <button type="button" class="forge-preview-toggle" aria-expanded="false" data-preview-toggle>Ver ficha completa</button>
       </aside>
 
-      <form class="forge-form" action="/api/portal/profile" method="post" enctype="multipart/form-data" data-forge data-done={`${base}/ficha`} data-art={JSON.stringify(art)} data-alignments={JSON.stringify(alignmentLines)} data-attributes={JSON.stringify(attributeLabels)}>
+      <form class="forge-form" action="/api/portal/profile" method="post" enctype="multipart/form-data" data-astro-reload data-forge data-done={`${base}/ficha`} data-art={JSON.stringify(art)} data-alignments={JSON.stringify(alignmentLines)} data-attributes={JSON.stringify(attributeLabels)}>
         <div class="forge-book">
           <div class="forge-tabs" role="tablist" aria-label="Partes da ficha" data-tabs>
             {STEPS.map((step, i) => <button type="button" role="tab" id={`tab-${step.key}`} aria-controls={`step-${step.key}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-tab={step.key}><b>{step.n}</b><span>{step.label}</span></button>)}
@@ -109,7 +109,7 @@ const panel = (key: string) => {
                   <div class:list={['forge-ability', `is-${kind}`]}>
                     <p class="forge-ability-title">{title}<small>{hint}</small></p>
                     <label class="forge-field"><span>Nome</span><input name={`${kind}_name`} value={current?.name} maxlength="40" data-input={`${kind}_name`} data-ability-name={kind}/></label>
-                    <label class="forge-field"><span>O que faz</span><textarea name={`${kind}_effect`} maxlength="240" rows="2" data-input={`${kind}_effect`}>{current?.effect}</textarea></label>
+                    <label class="forge-field"><span>O que faz</span><textarea name={`${kind}_effect`} maxlength="480" rows="3" data-input={`${kind}_effect`}>{current?.effect}</textarea></label>
                     {kind === 'especial' && <label class="forge-field"><span>Preço (limitação)</span><input name="especial_limit" value={current?.limit} maxlength="160" placeholder="Ex.: só funciona depois de um hidromel" data-input="especial_limit"/></label>}
                     <div class="forge-focus" role="radiogroup" aria-label={`Foco da habilidade ${title.toLowerCase()}`}>
                       {[['', 'Sem foco'], ['fisico', 'Físico'], ['mental', 'Mental']].map(([value, label]) => <label><input type="radio" name={`${kind}_focus`} value={value} checked={(current?.focus ?? '') === value} data-focus={kind}/><span>{label}</span></label>)}

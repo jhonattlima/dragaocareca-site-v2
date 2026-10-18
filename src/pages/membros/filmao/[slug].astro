@@ -34,7 +34,7 @@ const fmt = (date?: string | null) => (date ? date.split('-').reverse().join('/'
             <p class="film-score">{average} <small>Carecas · {reviews.length} {reviews.length === 1 ? 'nota' : 'notas'}</small></p>
             {filmSession && <p class="ga-muted">{filmSession.status === 'em_andamento' ? `Assista até ${fmt(filmSession.watch_deadline)}` : filmSession.status === 'encerrado' ? 'Sessão encerrada' : 'Sessão em breve'}{filmSession.discussion_date ? ` · Conversa em ${fmt(filmSession.discussion_date)}` : ''}</p>}
             {canReview ? (
-              <form class="ga-card ga-form" data-dc-form action="/api/portal/review" method="post" style="margin-top:20px">
+              <form class="ga-card ga-form" data-astro-reload data-dc-form action="/api/portal/review" method="post" style="margin-top:20px">
                 <h2>{mine ? 'Editar sua nota' : 'Sua nota'}</h2>
                 <input type="hidden" name="film_id" value={film.id}/>
                 <label>Nota em Carecas<select name="rating" required><option value="">Escolha sua nota</option>{Array.from({ length: 11 }, (_, i) => i / 2).map(n => <option value={n} selected={mine && Number(mine.rating) === n}>{n.toFixed(1).replace('.', ',')} Carecas</option>)}</select></label>
