@@ -407,7 +407,7 @@ body.guild-app {
   .ga-btn { padding: 9px 14px; font-size: 13px; }
   /* Narrow signs: the art becomes a banner across the top instead of a column beside the text. */
   .mesa-sign-art { position: relative; display: block; width: 100%; height: 132px; object-position: center 30%; -webkit-mask-image: linear-gradient(180deg, #000 65%, transparent); mask-image: linear-gradient(180deg, #000 65%, transparent); }
-  .mesa-sign-copy { min-height: 0; margin-top: -18px; padding: 0 18px 20px; }
+  .mesa-sign-copy { height: auto; min-height: 0; margin-top: -18px; padding: 0 18px 20px; }
 }
 
 /* Podcast pill: floats at the top of the content (inside the top bar on phones), opens a panel below. */

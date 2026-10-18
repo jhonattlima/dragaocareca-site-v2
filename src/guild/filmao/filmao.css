@@ -10,7 +10,7 @@
 
 /* ——— Hero (shelf and room) ——— */
 .fm-hero { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(420px, 56vw, 600px); margin: 0 calc(-1 * var(--ga-pad)) 30px; padding: 90px var(--ga-pad) 34px; overflow: hidden; }
-.fm-hero-art { position: absolute; inset: 0; z-index: -1; background: #120b06; }
+.fm-hero-art { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #120b06; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 120px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 120px), transparent); }
 .fm-hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
 .fm-hero-art img.is-poster { object-fit: cover; filter: blur(26px) saturate(1.2) brightness(0.65); transform: scale(1.2); }
 .fm-hero-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(17, 10, 5, 0.94) 0%, rgba(17, 10, 5, 0.72) 38%, rgba(17, 10, 5, 0.12) 72%), linear-gradient(0deg, #170e08 2%, rgba(23, 14, 8, 0.5) 28%, transparent 55%), linear-gradient(180deg, rgba(17, 10, 5, 0.7), transparent 22%); }
@@ -271,6 +271,8 @@
 @media (max-width: 960px) {
   .fm-hero { min-height: 0; margin-top: 0; padding-top: 52vw; padding-bottom: 22px; }
   .fm-hero-art { bottom: auto; height: calc(52vw + 120px); }
+  /* Without a wide backdrop, the blurred poster runs behind the whole header and fades into the page. */
+  .fm-hero-art.is-blur { bottom: 0; height: auto; }
   .fm-hero-art::after { background: linear-gradient(0deg, #170e08 0%, rgba(23, 14, 8, 0.6) 35%, transparent 65%), linear-gradient(180deg, rgba(17, 10, 5, 0.55), transparent 30%); }
   .fm-hero.is-empty { padding-top: 34px; }
   .fm-crumbs { position: static; margin-bottom: 14px; }

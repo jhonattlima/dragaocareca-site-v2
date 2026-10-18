@@ -34,7 +34,7 @@ const credits = film ? [film.director.length ? `Direção: ${film.director.join(
     {room && film ? (
       <>
         <section class="fm-hero is-room" aria-labelledby="fm-title">
-          <div class="fm-hero-art" aria-hidden="true">
+          <div class:list={['fm-hero-art', { 'is-blur': !film.backdrop }]} aria-hidden="true">
             {film.backdrop ? <img src={film.backdrop} alt="" width="1280" height="720" fetchpriority="high" /> : film.poster && <img class="is-poster" src={film.poster} alt="" width="500" height="750" />}
           </div>
           <div class="fm-hero-in">

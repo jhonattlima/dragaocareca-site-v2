@@ -30,7 +30,7 @@ const pickerName = (film: ShelfFilm) => film.picker ? film.picker.character || f
   <div class="fm fm-shelf">
     {featured ? (
       <section class="fm-hero" aria-labelledby="fm-featured">
-        <div class="fm-hero-art" aria-hidden="true">
+        <div class:list={['fm-hero-art', { 'is-blur': !featured.backdrop }]} aria-hidden="true">
           {featured.backdrop ? <img src={featured.backdrop} alt="" width="1280" height="720" fetchpriority="high" /> : featured.poster && <img class="is-poster" src={featured.poster} alt="" width="500" height="750" />}
         </div>
         <div class="fm-hero-in">
