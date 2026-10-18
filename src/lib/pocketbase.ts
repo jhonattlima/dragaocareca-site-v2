@@ -31,6 +31,9 @@ export function normalizeRecord(row: RecordModel, source = row.collectionName) {
 }
 
 export function backendError(error: unknown) {
+  // Field names and rule codes only (never values), so a failed save can be traced in the server log.
+  if (error instanceof ClientResponseError) console.warn('[pocketbase] recusou a operação', error.status, error.url.replace(/\?.*$/, ''), JSON.stringify(Object.fromEntries(Object.entries(error.response?.data ?? {}).map(([field, detail]: [string, any]) => [field, detail?.code ?? '']))));
+  else console.warn('[pocketbase] falhou', error instanceof Error ? error.message : String(error));
   const duplicate = error instanceof ClientResponseError && Object.values(error.response?.data ?? {}).some((field: any) => field?.code === 'validation_not_unique');
   return { message: duplicate ? 'Esse cadastro já existe. Edite o registro existente.' : 'Não foi possível salvar. Confira os dados e suas permissões.', code: duplicate ? '23505' : '', status: error instanceof ClientResponseError ? error.status : 503 };
 }

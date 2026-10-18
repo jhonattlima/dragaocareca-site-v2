@@ -3,6 +3,8 @@ import type { APIRoute } from 'astro';
 import { contextSession } from '../../../portal/server';
 import { sameOrigin, validRating, safeImage, normalizePhone, validAbilities } from '../../../portal/domain';
 import { ALIGNMENTS, EMBLEMS, ABILITY_KINDS } from '../../../lib/sheet';
+// What the member sees in error messages instead of the form field names.
+const LABELS: Record<string, string> = { display_name: 'o nome público', character_name: 'o nome do personagem', species: 'a espécie', class_name: 'a classe', bio: 'a história', alignment: 'a tendência', emblem: 'o brasão', attribute: 'o atributo', avatar_url: 'o endereço da imagem', especie_name: 'o nome da habilidade de espécie', especie_effect: 'o efeito da habilidade de espécie', classe_name: 'o nome da habilidade de classe', classe_effect: 'o efeito da habilidade de classe', especial_name: 'o nome da habilidade especial', especial_effect: 'o efeito da habilidade especial', especial_limit: 'o preço da habilidade especial', comment: 'o comentário', email: 'o e-mail', phone: 'o celular', slug: 'o endereço do perfil' };
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' } });
 export const POST: APIRoute = async context => {
   if (!sameOrigin(context.request)) return response({ error: 'Origem inválida.' }, 403);
@@ -13,7 +15,7 @@ export const POST: APIRoute = async context => {
   try { form = await context.request.formData(); } catch { return response({ error: 'Formulário inválido.' }, 400); }
   const text = (name: string, max: number, required = false) => {
     const value = String(form.get(name) ?? '').trim();
-    if ((required && !value) || value.length > max) throw new Error(`Confira o campo ${name}.`);
+    if ((required && !value) || value.length > max) throw new Error(required && !value ? `Preencha ${LABELS[name] ?? name}.` : `${(LABELS[name] ?? name).replace(/^./, c => c.toUpperCase())} passou do limite de ${max} caracteres.`);
     return value;
   };
   const uuid = (name: string, optional = false) => { const value = text(name, 15, !optional); if (value && !/^[a-z0-9]{15}$/.test(value)) throw new Error('Identificador inválido.'); return value || null; };

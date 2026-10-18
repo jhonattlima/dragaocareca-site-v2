@@ -317,15 +317,40 @@ const panel = (key: string) => {
     const input = form.querySelector<HTMLInputElement>(`[name="${chip.dataset.fill}"]`);
     if (input) { input.value = chip.dataset.value!; input.dispatchEvent(new Event('input', { bubbles: true })); }
   });
+  // Phone photos are often several megabytes, past the 2 MB limit: send a 800px square-ish WebP (or JPEG) instead.
+  async function shrink(file: File): Promise<File> {
+    if (file.size < 600_000 && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file;
+    let bitmap: ImageBitmap;
+    try { bitmap = await createImageBitmap(file); } catch { return file; }
+    const scale = Math.min(1, 800 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const encode = (type: string) => new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, 0.86));
+    // Older Safari answers a WebP request with PNG: fall back to JPEG then.
+    let blob = await encode('image/webp');
+    if (!blob || blob.type !== 'image/webp') blob = await encode('image/jpeg');
+    if (!blob) return file;
+    return new File([blob], `retrato.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`, { type: blob.type });
+  }
+
   document.addEventListener('submit', async event => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || !form.matches('[data-forge]')) return;
     event.preventDefault();
     const status = form.querySelector<HTMLElement>('[data-status]')!;
     const button = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
-    button.disabled = true; status.textContent = 'Gravando na ficha…';
+    button.disabled = true;
     try {
-      const response = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+      const body = new FormData(form);
+      const file = body.get('avatar');
+      if (file instanceof File && file.size) {
+        status.textContent = 'Ajustando o retrato…';
+        body.set('avatar', await shrink(file));
+      }
+      status.textContent = 'Gravando na ficha…';
+      const response = await fetch(form.action, { method: 'POST', body });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error ?? 'Não foi possível salvar.');
       status.textContent = 'Ficha salva!';
@@ -333,7 +358,7 @@ const panel = (key: string) => {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Não foi possível salvar.';
       status.textContent = message;
-      const tab = /habilidade|preço/i.test(message) ? 'habilidades' : /atributo/i.test(message) ? 'atributo' : /imagem|retrato|arquivo/i.test(message) ? 'retrato' : '';
+      const tab = /habilidade|preço/i.test(message) ? 'habilidades' : /atributo/i.test(message) ? 'atributo' : /imagem|retrato|arquivo|brasão/i.test(message) ? 'retrato' : /história/i.test(message) ? 'historia' : /tendência/i.test(message) ? 'tendencia' : /espécie|classe/i.test(message) ? 'origem' : /nome/i.test(message) ? 'quem' : '';
       if (tab) activate(tab, { scroll: true });
       button.disabled = false;
     }

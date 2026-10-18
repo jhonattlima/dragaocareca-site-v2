@@ -365,6 +365,8 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal((await save(sheet)).status, 400);
     assert.equal((await save({ ...sheet, especial_limit: 'Só se ninguém estiver esperando.', alignment: 'mau-demais' })).status, 400);
     assert.equal((await save({ ...sheet, especial_limit: 'Só se ninguém estiver esperando.', attribute: '7' })).status, 400);
+    // Errors name the field the way the form does, not by its internal name.
+    assert.match((await (await save({ ...sheet, especial_limit: 'Só se ninguém estiver esperando.', bio: 'x'.repeat(601) })).json()).error, /^A história passou do limite de 600 caracteres\.$/);
     assert.equal((await save({ ...sheet, especial_limit: 'Só se ninguém estiver esperando.' })).status, 200);
     const published = await anonymous.collection('dc_members_public').getOne(member.id);
     assert.equal(published.attribute, 4); assert.equal(published.species, 'Anão'); assert.equal(published.abilities.length, 3);
