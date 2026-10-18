@@ -4,6 +4,7 @@ import Glyph from '../site/Glyph.astro';
 import { portalSession, portalClient, googleProvider } from '../portal/server';
 import { maskPhone, safeReturnTo } from '../portal/domain';
 import { CHANNEL_NAMES, RESEND_SECONDS, phoneChannels, readPending, type PhoneChannel } from '../portal/phone';
+import { telegramConfig } from '../portal/telegram';
 import { PODCAST_EMAIL } from '../lib/podcast';
 import { hostLinks } from '../guild/host';
 
@@ -12,7 +13,7 @@ const params = Astro.url.searchParams;
 const next = safeReturnTo(params.get('next'));
 if (session.profile) return Astro.redirect(next);
 
-const [google, channels] = await Promise.all([googleProvider(portalClient(Astro.request)).then(Boolean), phoneChannels()]);
+const [google, channels, telegram] = await Promise.all([googleProvider(portalClient(Astro.request)).then(Boolean), phoneChannels(), telegramConfig().then(Boolean)]);
 const pending = readPending(Astro.cookies);
 const step = params.get('etapa') === 'codigo' && pending && channels.length ? 'code' : 'phone';
 const error = params.get('erro');
@@ -27,13 +28,16 @@ const messages: Record<string, string> = {
   espera: 'Calma, aventureiro! Espere um minutinho antes de pedir outro código.',
   codigo: 'Código inválido ou expirado. Confira os 6 dígitos e tente de novo.',
   expirado: 'Sua tentativa expirou. Peça um novo código.',
+  telegram: 'Não foi possível entrar com o Telegram. Tente de novo em instantes.',
+  'telegram-cancelado': 'O Telegram não confirmou o login. Para entrar, autorize e compartilhe seu número quando ele pedir.',
+  'telegram-numero': 'O número do seu Telegram não está cadastrado na Guilda. Fale com a equipe para conferir o celular do seu cadastro.',
   indisponivel: 'O login por celular está indisponível agora. Tente de novo em instantes ou entre com o Google.',
 };
 const message = error ? messages[error] : null;
-const hasLogin = google || channels.length > 0;
+const hasLogin = google || telegram || channels.length > 0;
 const { siteBase } = hostLinks(Astro);
 ---
-<GateLayout title="Entrar" description="Entre no Salão da Guilda do Dragão Careca com seu celular ou sua conta Google.">
+<GateLayout title="Entrar" description="Entre no Salão da Guilda do Dragão Careca com seu Telegram ou sua conta Google.">
   <section class="gate" aria-labelledby="gate-title">
     <div class="gate-bg" aria-hidden="true"></div>
     <div class="wrap gate-grid">
@@ -61,10 +65,21 @@ const { siteBase } = hostLinks(Astro);
           </div>
         )}
 
-        {channels.length > 0 && step === 'phone' && (
+        {telegram && step === 'phone' && (
           <div class="gate-step">
             <h2>Entrar na Guilda</h2>
-            <p class="gate-lead">Use o celular cadastrado na Guilda. A gente manda um código de 6 dígitos, sem senha para decorar.</p>
+            <p class="gate-lead">Entre com o Telegram do celular cadastrado na Guilda. Ele só confirma o seu número: sem senha e sem código para digitar.</p>
+            <form action="/auth/telegram" method="post" data-astro-reload data-gate-form>
+              <input type="hidden" name="next" value={next}/>
+              <button type="submit" class="btn gate-telegram gate-submit"><Glyph name="telegram" size={20}/>Entrar com Telegram</button>
+            </form>
+          </div>
+        )}
+
+        {channels.length > 0 && step === 'phone' && (
+          <div class="gate-step">
+            {telegram ? <p class="gate-or"><span>ou</span></p> : <h2>Entrar na Guilda</h2>}
+            <p class="gate-lead">{telegram ? 'Receba um código de 6 dígitos no celular cadastrado.' : 'Use o celular cadastrado na Guilda. A gente manda um código de 6 dígitos, sem senha para decorar.'}</p>
             <form action="/auth/phone" method="post" data-astro-reload data-gate-form>
               <input type="hidden" name="next" value={next}/>
               <label class="gate-label" for="gate-phone">Seu celular</label>
@@ -117,8 +132,8 @@ const { siteBase } = hostLinks(Astro);
 
         {google && step === 'phone' && (
           <>
-            {channels.length > 0 && <p class="gate-or"><span>ou</span></p>}
-            {channels.length === 0 && <><h2>Entrar na Guilda</h2><p class="gate-lead">Use a conta Google do e-mail cadastrado na Guilda.</p></>}
+            {(telegram || channels.length > 0) && <p class="gate-or"><span>ou</span></p>}
+            {!telegram && channels.length === 0 && <><h2>Entrar na Guilda</h2><p class="gate-lead">Use a conta Google do e-mail cadastrado na Guilda.</p></>}
             <form action="/auth/google" method="post" data-astro-reload>
               <input type="hidden" name="next" value={next}/>
               <button type="submit" class="btn gate-google"><Glyph name="google" size={20}/>Entrar com Google</button>

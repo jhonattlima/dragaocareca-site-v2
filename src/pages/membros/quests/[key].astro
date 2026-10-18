@@ -1,0 +1,86 @@
+---
+import GuildLayout from '../../../guild/GuildLayout.astro';
+import Glyph from '../../../site/Glyph.astro';
+import { guildSession } from '../../../guild/app';
+import { answerKey, findQuest, playable, publicQuest, questLogs } from '../../../guild/quests';
+
+const { session, profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const quest = findQuest(Astro.params.key ?? '');
+// Tasks are done elsewhere in the Guild; only quizzes have a page of their own.
+if (!quest || quest.kind !== 'quiz' || !playable(quest)) return Astro.redirect(`${base}/quests`);
+const shown = publicQuest(quest);
+const log = (await questLogs(session.db, profile)).find(item => item.quest === quest.key);
+// The right answers only reach the page once the member has handed the quiz in.
+const key = log ? answerKey(quest) : [];
+const picks = log?.answers ?? [];
+const pending = profile.role === 'pending';
+const failed = Astro.url.searchParams.has('erro');
+const verdict = !log ? '' : log.score === log.total ? 'Gabaritou! A taverna inteira bateu na mesa.' : log.score >= log.total / 2 ? 'Mandou bem. Ainda dá para ouvir aqueles episódios de novo.' : 'Os dados não ajudaram desta vez. Faz parte da aventura.';
+---
+<GuildLayout title={quest.title} profile={profile} section="quests">
+  <div class="ga-page quiz-page">
+    <nav class="ga-crumbs" aria-label="Trilha"><a href={`${base}/quests`}>Quests</a><span>›</span><span>{quest.title}</span></nav>
+
+    <article class="quiz-scroll">
+      <header class="quiz-head">
+        <span class="quest-tag">{quest.tag}</span>
+        <h1>{quest.title}</h1>
+        <p class="quest-giver">Pedido por {quest.giver}</p>
+        <p>{quest.blurb}</p>
+        <p class="quiz-rules">{shown.questions.length} perguntas · até <strong>{quest.xp} XP</strong> · uma tentativa vale XP</p>
+      </header>
+
+      {log ? (
+        <>
+          <div class="quiz-result" role="status">
+            <span class="quiz-score"><strong>{log.score}</strong>/{log.total}</span>
+            <div><b>+{log.xp} XP</b><p>{verdict}</p></div>
+          </div>
+          <ol class="quiz-list">
+            {shown.questions.map((item, i) => (
+              <li class="quiz-q">
+                <h2>{item.q}</h2>
+                <ul class="quiz-review">
+                  {item.options.map((option, n) => (
+                    <li class:list={{ 'is-right': n === key[i], 'is-wrong': n === picks[i] && n !== key[i] }}>
+                      {n === key[i] ? <Glyph name="spark" size={16}/> : n === picks[i] ? <Glyph name="close" size={16}/> : <span class="quiz-dot"/>}
+                      <span>{option}</span>
+                      {n === picks[i] && <small>sua resposta</small>}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+          <p class="quiz-back"><a class="ga-scroll-btn" href={`${base}/quests`}><Glyph name="scroll" size={20}/>Voltar ao quadro<Glyph name="arrow" size={18}/></a></p>
+        </>
+      ) : pending ? (
+        <p class="ga-notice">As quests abrem quando a equipe confirmar seu cargo.</p>
+      ) : (
+        <form class="quiz-form" method="post" action={`/api/quests/${quest.key}`} data-astro-reload>
+          {failed && <p class="ga-error" role="alert">Não foi possível entregar suas respostas. Tente de novo.</p>}
+          <ol class="quiz-list">
+            {shown.questions.map((item, i) => (
+              <li class="quiz-q">
+                <fieldset>
+                  <legend><h2>{item.q}</h2></legend>
+                  {item.audio && <audio controls preload="none" src={item.audio}></audio>}
+                  <div class="quiz-options">
+                    {item.options.map((option, n) => (
+                      <label class="quiz-option"><input type="radio" name={`q${i}`} value={n} required/><span>{option}</span></label>
+                    ))}
+                  </div>
+                </fieldset>
+              </li>
+            ))}
+          </ol>
+          <div class="quiz-submit">
+            <p>Confira tudo antes de entregar: só a primeira tentativa vale XP.</p>
+            <button class="ga-scroll-btn" type="submit"><Glyph name="quill" size={20}/>Entregar respostas<Glyph name="arrow" size={18}/></button>
+          </div>
+        </form>
+      )}
+    </article>
+  </div>
+</GuildLayout>

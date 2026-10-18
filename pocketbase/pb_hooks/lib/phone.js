@@ -1,4 +1,4 @@
-// One-time codes for phone sign-in, delivered by WhatsApp (Meta Cloud API) or Telegram Gateway.
+// One-time codes for phone sign-in, delivered by WhatsApp (Meta Cloud API). Telegram uses its own login (telegram.js).
 const rules = require(__hooks + '/lib/rules.js');
 const CODE_TTL = 10 * 60 * 1000, RESEND_AFTER = 60 * 1000, WINDOW = 60 * 60 * 1000, MAX_SENDS = 5, MAX_ATTEMPTS = 5;
 
@@ -8,7 +8,6 @@ function devLog() { return env('DC_OTP_DEV_LOG') === 'true'; }
 function channels() {
   const list = [];
   if (devLog() || (env('WHATSAPP_TOKEN') && env('WHATSAPP_PHONE_NUMBER_ID'))) list.push('whatsapp');
-  if (devLog() || env('TELEGRAM_GATEWAY_TOKEN')) list.push('telegram');
   return list;
 }
 function hash(salt, code) { return $security.sha256(salt + ':' + code); }
@@ -29,11 +28,6 @@ function deliver(channel, phone, code) {
       });
       if (res.statusCode >= 200 && res.statusCode < 300) return true;
       $app.logger().warn('WhatsApp recusou o código', 'status', res.statusCode, 'body', toString(res.body));
-    }
-    if (channel === 'telegram') {
-      const res = post('https://gatewayapi.telegram.org/sendVerificationMessage', env('TELEGRAM_GATEWAY_TOKEN'), { phone_number: phone, code, ttl: CODE_TTL / 1000 });
-      if (res.statusCode === 200 && res.json && res.json.ok === true) return true;
-      $app.logger().warn('Telegram recusou o código', 'status', res.statusCode, 'body', toString(res.body));
     }
   } catch (error) {
     $app.logger().warn('Falha ao enviar código', 'channel', channel, 'error', String(error));

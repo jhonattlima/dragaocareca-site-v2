@@ -3,16 +3,20 @@ import GuildLayout from '../../guild/GuildLayout.astro';
 import GuildApp from '../../components/GuildApp';
 import { guildSession } from '../../guild/app';
 import { listEntries } from '../../lib/store';
+import { findQuest } from '../../guild/quests';
 import '../../styles/global.css';
 
-const { profile, redirect } = await guildSession(Astro);
+const { profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
 let unavailable = false;
 const entries = await listEntries().catch(() => { unavailable = true; Astro.response.status = 503; return []; });
+const questXp = findQuest('top5')?.xp ?? 0;
 const canSubmit = profile.status === 'active' && profile.role !== 'pending';
 ---
-<GuildLayout title="Top 5 de jogos" profile={profile} section="top5">
+<GuildLayout title="Top 5 de jogos" profile={profile} section="quests">
   <div class="ga-page">
+    <nav class="ga-crumbs" aria-label="Trilha"><a href={`${base}/quests`}>Quests</a><span>›</span><span>Seu Top 5 de jogos</span></nav>
+    <p class="ga-notice quest-banner">Quest do Colecionador: publique sua lista e depois entregue a quest no <a href={`${base}/quests`}>quadro</a> para ganhar <strong>{questXp} XP</strong>.</p>
     {unavailable ? <p class="ga-error">Não foi possível carregar as listas. Tente novamente em instantes.</p> : (
       <div class="top5-skin"><GuildApp client:load initialEntries={entries} canSubmit={canSubmit}/></div>
     )}

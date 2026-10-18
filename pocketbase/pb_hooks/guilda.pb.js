@@ -19,6 +19,7 @@ onRecordCreateRequest(e => {
   if (e.collection.name === 'dc_profiles') {
     e.record.set('emailVisibility', false);
     e.record.set('support_months', 0);
+    e.record.set('xp', 0);
     e.record.set('account_linked', e.requestInfo().context === 'oauth2');
   }
   require(__hooks + '/lib/validate.js').request(e);

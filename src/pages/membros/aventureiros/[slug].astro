@@ -14,7 +14,7 @@ const awards = profile && session.db ? (await session.db.list('dc_member_achieve
 const own = profile?.id === me.id;
 const name = profile ? profile.character_name || profile.display_name : 'Ficha indisponível';
 ---
-<GuildLayout title={name} profile={me} section={own ? 'ficha' : 'aventureiros'}>
+<GuildLayout title={name} profile={me} section={own ? 'ficha' : undefined}>
   <section class="sheet-page dark">
     <div class="sheet-wrap">
       <nav class="ga-crumbs" aria-label="Você está em"><a href={`${base}/aventureiros`}>Aventureiros</a><span aria-hidden="true">›</span><span>{name}</span></nav>

@@ -7,7 +7,7 @@ function request(e) {
     if (!record.isNew() && e.auth && !e.auth.isSuperuser()) {
       if (original.getBool('account_linked') && original.email() !== record.email()) throw new BadRequestError('O e-mail de uma conta associada não pode ser alterado.');
       if (e.auth.id === record.id && (record.getString('role') !== original.getString('role') || record.getString('status') !== original.getString('status'))) throw new BadRequestError('Outro administrador deve alterar seu acesso.');
-      if (record.getFloat('support_months') !== original.getFloat('support_months') || record.getBool('account_linked') !== original.getBool('account_linked')) throw new BadRequestError('Campos calculados não podem ser alterados.');
+      if (record.getFloat('support_months') !== original.getFloat('support_months') || record.getFloat('xp') !== original.getFloat('xp') || record.getBool('account_linked') !== original.getBool('account_linked')) throw new BadRequestError('Campos calculados não podem ser alterados.');
     }
     record.set('emailVisibility', false);
     const abilities = rules.validAbilities(record.getString('abilities'));

@@ -1,5 +1,5 @@
 export type Role = 'pending' | 'teleouvinte' | 'guilder' | 'admin';
-export type Profile = { id: string; account_linked?: boolean; email?: string; phone?: string; display_name: string; slug: string; character_name: string; avatar_url: string; bio: string; role: Role; status: 'active' | 'blocked'; created_at: string; support_months?: number; species?: string; class_name?: string; alignment?: string; attribute?: number; emblem?: string; abilities?: unknown; level?: number; sheet_sealed?: boolean };
+export type Profile = { id: string; account_linked?: boolean; email?: string; phone?: string; display_name: string; slug: string; character_name: string; avatar_url: string; bio: string; role: Role; status: 'active' | 'blocked'; created_at: string; support_months?: number; species?: string; class_name?: string; alignment?: string; attribute?: number; emblem?: string; abilities?: unknown; level?: number; sheet_sealed?: boolean; xp?: number };
 export type SupportPeriod = { id?: string; profile_id?: string; start_date: string; end_date: string | null; notes?: string };
 export type Achievement = { id: string; name: string; description: string; image_url: string; rarity: string; category: string };
 export type Film = { id: string; slug: string; title: string; year: number; synopsis: string; poster_url: string };

@@ -7,13 +7,14 @@ services:
       context: .
       dockerfile: pocketbase/Dockerfile
     restart: unless-stopped
-    # Login por celular: preencha pelo menos um canal (WhatsApp ou Telegram).
+    # Login: Entrar com Telegram (Client ID e Secret do @BotFather) e, opcionalmente, código pelo WhatsApp.
     environment:
       WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
       WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
       WHATSAPP_TEMPLATE: ${WHATSAPP_TEMPLATE:-codigo_guilda}
       WHATSAPP_TEMPLATE_LANG: ${WHATSAPP_TEMPLATE_LANG:-pt_BR}
-      TELEGRAM_GATEWAY_TOKEN: ${TELEGRAM_GATEWAY_TOKEN:-}
+      TELEGRAM_CLIENT_ID: ${TELEGRAM_CLIENT_ID:-}
+      TELEGRAM_CLIENT_SECRET: ${TELEGRAM_CLIENT_SECRET:-}
     volumes:
       - pocketbase_data:/pb/pb_data
     expose:

@@ -4,5 +4,10 @@
   "type": "commonjs",
   "main": "rules.js",
   "types": "rules.d.ts",
-  "files": ["rules.js", "rules.d.ts"]
+  "files": [
+    "rules.js",
+    "rules.d.ts",
+    "quests.js",
+    "quests.d.ts"
+  ]
 }

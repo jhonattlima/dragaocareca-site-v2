@@ -3,8 +3,9 @@ import { backendClient } from '../lib/pocketbase';
 import { portalConfig } from './server';
 import { safeReturnTo } from './domain';
 
-export type PhoneChannel = 'whatsapp' | 'telegram';
-export const CHANNEL_NAMES: Record<PhoneChannel, string> = { whatsapp: 'WhatsApp', telegram: 'Telegram' };
+// Telegram has its own sign-in (portal/telegram.ts); codes only go out by WhatsApp.
+export type PhoneChannel = 'whatsapp';
+export const CHANNEL_NAMES: Record<PhoneChannel, string> = { whatsapp: 'WhatsApp' };
 export const PHONE_COOKIE = 'dc_phone';
 export const RESEND_SECONDS = 60;
 type Pending = { phone: string; channel: PhoneChannel; next: string; sentAt: number };

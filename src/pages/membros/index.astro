@@ -2,40 +2,42 @@
 import GuildLayout from '../../guild/GuildLayout.astro';
 import Glyph from '../../site/Glyph.astro';
 import { guildSession } from '../../guild/app';
-import { durationLabel, medalName, medalSteps, roleNames, supportMonths, type Film, type FilmSession, type Profile, type SupportPeriod } from '../../portal/domain';
+import { durationLabel, medalName, medalSteps, roleNames, supportMonths, type Film, type FilmSession, type SupportPeriod } from '../../portal/domain';
 import { abilitiesOf, levelTitle } from '../../lib/sheet';
+import { QUESTS, questLogs, questState, taskProgress } from '../../guild/quests';
+import { MESAS } from '../../guild/mesas';
 
 const { session, profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
 const db = session.db;
 const empty = { data: [], error: null };
-const [periods, awards, reviews, sessions, members] = db ? await Promise.all([
+const [periods, awards, reviews, sessions] = db ? await Promise.all([
   db.list<SupportPeriod>('dc_support_periods', { where: { profile_id: profile.id } }),
   db.list('dc_member_achievements_public', { where: { profile_id: profile.id }, sort: '-awarded_at' }),
   db.list('dc_film_reviews', { where: { profile_id: profile.id } }),
   db.list<FilmSession>('dc_film_sessions', { where: { status: 'em_andamento' }, sort: '-created', limit: 1 }),
-  db.list<Profile>('dc_members_public', { sort: '-support_months,display_name', fields: 'id,display_name,character_name,avatar_url,emblem' }),
-]) : [empty, empty, empty, empty, empty];
+]) : [empty, empty, empty, empty];
+const [logs, tasks] = await Promise.all([questLogs(db, profile), taskProgress(db, profile)]);
 const months = supportMonths((periods.data ?? []) as SupportPeriod[]);
 const steps = medalSteps(months);
 const next = steps.find(value => value > months) ?? Math.ceil((months + 1) / 6) * 6;
 const current = (sessions.data?.[0] ?? null) as FilmSession | null;
 const film = current && db ? (await db.one<Film>('dc_films', { id: current.film_id })).data as Film | null : null;
 const rated = Boolean(film && (reviews.data ?? []).some(item => item.film_id === film.id));
-const roster = (members.data ?? []) as Profile[];
+const waiting = QUESTS.filter(quest => ['open', 'ready'].includes(questState(quest, logs, tasks))).length;
+const xp = profile.xp ?? 0;
 const name = profile.character_name || profile.display_name;
 const fresh = !profile.character_name && !profile.species && !profile.class_name && abilitiesOf(profile).length === 0;
 const level = profile.level ?? 0;
 const deadline = current?.watch_deadline ? current.watch_deadline.split('-').reverse().join('/') : '';
 const feats = awards.data?.length ?? 0;
-const films = reviews.data?.length ?? 0;
 ---
 <GuildLayout title="Salão" profile={profile} section="salao" flush>
   <section class="salao-hero" aria-labelledby="salao-title">
     <img class="salao-art" src="/guild/salao-dragao.webp" alt="" width="660" height="498" fetchpriority="high"/>
     <div class="salao-hero-in">
       <div class="salao-copy">
-        <p class="eyebrow">{roleNames[profile.role]} · {levelTitle(level)} · Nível {level}</p>
+        <p class="eyebrow">{roleNames[profile.role]} · {levelTitle(level)} · Nível {level} · {xp} XP</p>
         <h1 id="salao-title">{fresh ? <>Bem-vindo à Guilda, <span>{profile.display_name}!</span></> : <>Salve, <span>{name}!</span></>}</h1>
         <p>{fresh ? 'Puxe uma cadeira. Comece criando seu personagem: espécie, classe, atributo e habilidades.' : profile.species || profile.class_name ? `${profile.species || 'Aventureiro'}${profile.class_name ? ` · ${profile.class_name}` : ''}. A taverna está aberta e a mesa, posta.` : 'A taverna está aberta e a mesa, posta.'}</p>
         <div class="salao-actions">
@@ -56,20 +58,20 @@ const films = reviews.data?.length ?? 0;
           <small>Próxima medalha: <br/>{medalName(next)} em {durationLabel(Math.max(0, next - months))}.</small>
         </span>
       </a>
+      <a class="salao-stat" href={`${base}/quests`}>
+        <img src="/guild/xp-dado.webp" alt="" width="116" height="114" loading="lazy"/>
+        <span>
+          <strong>{xp}</strong>
+          <b>XP</b>
+          <small>{waiting ? `${waiting} ${waiting === 1 ? 'quest esperando' : 'quests esperando'} no quadro.` : 'Todas as quests do quadro cumpridas.'}</small>
+        </span>
+      </a>
       <a class="salao-stat" href={`${base}/feitos`}>
         <img src="/guild/feitos-pergaminho.webp" alt="" width="108" height="104" loading="lazy"/>
         <span>
           <strong>{feats}</strong>
           <b>{feats === 1 ? 'Feito' : 'Feitos'}</b>
           <small>{feats ? `O mais recente: ${awards.data[0].name}.` : 'O primeiro feito pode estar na próxima aventura.'}</small>
-        </span>
-      </a>
-      <a class="salao-stat" href={`${base}/filmao`}>
-        <img src="/guild/filmes-rolo.webp" alt="" width="118" height="106" loading="lazy"/>
-        <span>
-          <strong>{films}</strong>
-          <b>{films === 1 ? 'Filme' : 'Filmes'}</b>
-          <small>avaliados por você até agora.</small>
         </span>
       </a>
     </div>
@@ -83,6 +85,16 @@ const films = reviews.data?.length ?? 0;
         <p class="mesa-motto" aria-hidden="true">Boas histórias sempre <br/>encontram companhia.</p>
       </div>
       <div class="mesa-grid">
+        <a class="mesa-card" href={`${base}/quests`}>
+          <div class="mesa-paper">
+            <img class="mesa-art" src="/guild/mesa-top5.webp" alt="" width="137" height="220" loading="lazy"/>
+            <div class="mesa-copy">
+              <div class="mesa-title"><Glyph name="quest" size={22}/><h3>Quadro de quests</h3></div>
+              <p>{waiting ? `${waiting} ${waiting === 1 ? 'pedido pregado' : 'pedidos pregados'} no quadro, valendo XP.` : 'Você cumpriu tudo. Logo aparecem pedidos novos.'}</p>
+              <span class="ga-btn is-teal">Ver o quadro →</span>
+            </div>
+          </div>
+        </a>
         <a class="mesa-card" href={film ? `${base}/filmao/${film.slug}` : `${base}/filmao`}>
           <div class="mesa-paper">
             <img class="mesa-art" src="/guild/mesa-filmao.webp" alt="" width="131" height="222" loading="lazy"/>
@@ -95,23 +107,13 @@ const films = reviews.data?.length ?? 0;
             </div>
           </div>
         </a>
-        <a class="mesa-card" href={`${base}/top5`}>
-          <div class="mesa-paper">
-            <img class="mesa-art" src="/guild/mesa-top5.webp" alt="" width="137" height="220" loading="lazy"/>
-            <div class="mesa-copy">
-              <div class="mesa-title"><Glyph name="dice" size={22}/><h3>Top 5 de jogos</h3></div>
-              <p>Os cinco jogos da sua vida, lado a lado com os da Guilda.</p>
-              <span class="ga-btn is-teal">Ver o mural →</span>
-            </div>
-          </div>
-        </a>
-        <a class="mesa-card" href={`${base}/aventureiros`}>
+        <a class="mesa-card" href={`${base}/mesas`}>
           <div class="mesa-paper">
             <img class="mesa-art" src="/guild/mesa-party.webp" alt="" width="111" height="222" loading="lazy"/>
             <div class="mesa-copy">
-              <div class="mesa-title"><Glyph name="users" size={22}/><h3>Aventureiros</h3></div>
-              <p>{roster.length} {roster.length === 1 ? 'ficha publicada' : 'fichas publicadas'} na Guilda.</p>
-              <span class="ga-btn is-brown">Conhecer a party →</span>
+              <div class="mesa-title"><Glyph name="table" size={22}/><h3>Mesas da Guilda</h3></div>
+              <p>{MESAS.map(mesa => mesa.name).join(', ').replace(/, ([^,]*)$/, ' e $1')}. Ache a sua turma.</p>
+              <span class="ga-btn is-brown">Conhecer as mesas →</span>
             </div>
           </div>
         </a>

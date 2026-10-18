@@ -8,15 +8,14 @@ import { GUILD_PREFIX, guildLinks } from './host';
 export const GUILD_NAV = [
   { key: 'salao', path: '', label: 'Salão', title: 'Salão da Guilda', icon: 'mug' },
   { key: 'ficha', path: '/ficha', label: 'Ficha', title: 'Minha ficha', icon: 'scroll' },
-  { key: 'aventureiros', path: '/aventureiros', label: 'Aventureiros', title: 'Aventureiros', icon: 'users' },
-  { key: 'filmao', path: '/filmao', label: 'Filmão', title: 'Filmão Careca', icon: 'reel' },
-  { key: 'top5', path: '/top5', label: 'Top 5', title: 'Top 5 de jogos', icon: 'dice' },
+  { key: 'quests', path: '/quests', label: 'Quests', title: 'Quests', icon: 'quest' },
+  { key: 'mesas', path: '/mesas', label: 'Mesas', title: 'Mesas', icon: 'table' },
   { key: 'medalhas', path: '/medalhas', label: 'Medalhas', title: 'Medalhas', icon: 'medal' },
   { key: 'feitos', path: '/feitos', label: 'Feitos', title: 'Feitos', icon: 'charter' },
 ] as const;
 export type GuildSection = (typeof GUILD_NAV)[number]['key'];
 // The four areas that get their own tab on phones; the rest live under "Mais".
-export const GUILD_TABS: GuildSection[] = ['salao', 'ficha', 'filmao', 'top5'];
+export const GUILD_TABS: GuildSection[] = ['salao', 'ficha', 'quests', 'mesas'];
 
 type Session = Awaited<ReturnType<typeof portalSession>>;
 type Gate = { session: Session; base: string; profile: Profile; redirect: null } | { session: Session; base: string; profile: null; redirect: Response };

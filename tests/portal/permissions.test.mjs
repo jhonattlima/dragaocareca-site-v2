@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -39,9 +39,24 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   const backend = `http://127.0.0.1:${port}`, site = `http://127.0.0.1:${appPort}`;
   let pocketbase, astro, provider;
   const logs = [];
+  // Stands in for oauth.telegram.org: one-time codes bound to a PKCE challenge, ID tokens with the phone claim.
+  const telegramCodes = new Map();
+  const jwt = claims => ['{"alg":"RS256"}', JSON.stringify(claims)].map(part => Buffer.from(part).toString('base64url')).join('.') + '.assinatura';
+  const telegram = createHttpServer(async (req, res) => {
+    let body = ''; for await (const chunk of req) body += chunk;
+    const params = new URLSearchParams(body), grant = telegramCodes.get(params.get('code'));
+    telegramCodes.delete(params.get('code'));
+    const authorized = req.headers.authorization === `Basic ${Buffer.from('tg-client:tg-secret').toString('base64')}`;
+    const verified = grant && createHash('sha256').update(params.get('code_verifier') ?? '').digest('base64url') === grant.challenge && params.get('redirect_uri') === grant.redirect;
+    res.writeHead(req.url === '/token' && authorized && verified ? 200 : 400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(authorized && verified ? { access_token: 'x', token_type: 'Bearer', expires_in: 3600, id_token: jwt(grant.claims) } : { error: 'invalid_grant' }));
+  });
+  await new Promise(resolve => telegram.listen(0, '127.0.0.1', resolve));
+  const telegramUrl = `http://127.0.0.1:${telegram.address().port}`;
+  t.after(() => new Promise(resolve => telegram.close(resolve)));
   t.after(async () => { await stop(astro); await stop(pocketbase); if (provider) await new Promise(resolve => provider.close(resolve)); await rm(directory, { recursive: true, force: true }); });
   await execute(binaryPath, ['superuser', 'create', 'tests@example.test', password, '--dir', directory, ...backendArgs]);
-  pocketbase = spawn(binaryPath, ['serve', `--http=127.0.0.1:${port}`, '--dir', directory, ...backendArgs, '--hooksWatch=false', '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DC_OTP_DEV_LOG: 'true' } });
+  pocketbase = spawn(binaryPath, ['serve', `--http=127.0.0.1:${port}`, '--dir', directory, ...backendArgs, '--hooksWatch=false', '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DC_OTP_DEV_LOG: 'true', TELEGRAM_CLIENT_ID: 'tg-client', TELEGRAM_CLIENT_SECRET: 'tg-secret', TELEGRAM_OAUTH_URL: telegramUrl } });
   pocketbase.stdout.on('data', data => logs.push(String(data)));
   pocketbase.stderr.on('data', data => logs.push(String(data)));
   await ready(backend + '/api/health', pocketbase);
@@ -99,6 +114,27 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     await assert.rejects(b.collection('dc_entries').update(entry.id, { name: 'Alteração indevida' }));
     await assert.rejects(b.collection('dc_entries').delete(entry.id));
   });
+  await t.test('quests pagam XP uma vez, corrigidas e conferidas só pelo PocketBase', async () => {
+    const quiz = answers => ({ method: 'POST', body: { answers } });
+    await assert.rejects(anonymous.send('/api/dc/quests/quem-e-quem', quiz([])));
+    await assert.rejects(pending.send('/api/dc/quests/quem-e-quem', quiz([1, 2, 0, 3, 1, 2])));
+    for (const key of ['musica-troah', 'inexistente']) await assert.rejects(a.send(`/api/dc/quests/${key}`, quiz([])));
+    const played = await a.send('/api/dc/quests/quem-e-quem', quiz([1, 2, 0, 0, 1, 2]));
+    assert.deepEqual([played.already, played.score, played.total, played.xp], [false, 5, 6, 25]);
+    // A second try never pays again, even with every answer right.
+    const again = await a.send('/api/dc/quests/quem-e-quem', quiz([1, 2, 0, 3, 1, 2]));
+    assert.deepEqual([again.already, again.xp], [true, 25]);
+    // Tasks are checked before paying: member a has no sheet yet, but already published a Top 5.
+    await assert.rejects(a.send('/api/dc/quests/ficha', quiz([])));
+    assert.equal((await a.send('/api/dc/quests/top5', quiz([]))).xp, 50);
+    assert.equal((await a.collection('dc_profiles').getOne(identities[1].id)).xp, 75);
+    await assert.rejects(a.collection('dc_profiles').update(identities[1].id, { xp: 999 }));
+    await assert.rejects(a.collection('dc_quest_log').create({ profile_id: identities[1].id, quest: 'ficha', xp: 30 }));
+    const [log] = await a.collection('dc_quest_log').getFullList({ filter: 'quest = "quem-e-quem"' });
+    await assert.rejects(a.collection('dc_quest_log').update(log.id, { xp: 30 }));
+    assert.equal((await b.collection('dc_quest_log').getFullList()).length, 0);
+    assert.equal((await anonymous.collection('dc_quest_log').getFullList()).length, 0);
+  });
   await t.test('Guilder avalia de 0 a 5 em meios, sem duplicatas nem edições alheias', async () => {
     film = await admin.collection('dc_films').create({ title: 'Filme de teste', slug: 'filme-teste', year: 2000, poster: new File([png], 'cartaz.png', { type: 'image/png' }) });
     await admin.collection('dc_film_sessions').create({ film_id: film.id, watch_deadline: '2099-01-01', status: 'em_andamento' });
@@ -121,7 +157,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
       assert.match(result.headers.get('vary'), /Cookie/);
     }
     // The members' app is its own area: every page needs a login and the public site only links to its door.
-    for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos']) {
+    for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos', '/membros/quests', '/membros/quests/campanhas', '/membros/mesas']) {
       const closed = await request(route);
       assert.equal(closed.status, 302, route); assert.equal(closed.headers.get('location'), `/login?next=${encodeURIComponent(route)}`);
       const open = await request(route, a);
@@ -162,6 +198,25 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(profile.status, 200);
     const invite = await request('/api/portal/member', admin, { method: 'POST', body: form({ email: 'http-invite@example.test', display_name: 'Convite HTTP', slug: 'convite-http', role: 'teleouvinte', status: 'active' }) });
     assert.equal(invite.status, 200, JSON.stringify(await invite.json()));
+  });
+  await t.test('quadro de quests no Astro: quiz sem gabarito antes da entrega e XP pelo formulário', async () => {
+    const board = await (await request('/membros/quests', b)).text();
+    assert.match(board, /Quests da Guilda/); assert.match(board, /Quem é quem na party/); assert.match(board, /Em breve/);
+    const before = await (await request('/membros/quests/campanhas', b)).text();
+    assert.match(before, /name="q4"/); assert.doesNotMatch(before, /is-right|"answer"|sua resposta/);
+    assert.equal((await request('/membros/quests/ficha', b)).headers.get('location'), '/membros/quests');
+    const answers = form({ q0: '1', q1: '2', q2: '0', q3: '3', q4: '0' });
+    assert.equal((await request('/api/quests/campanhas', b, { method: 'POST', headers: { origin: 'https://outro.example' }, body: answers })).status, 403);
+    const sent = await request('/api/quests/campanhas', b, { method: 'POST', body: answers });
+    assert.equal(sent.status, 303); assert.equal(sent.headers.get('location'), '/membros/quests/campanhas');
+    const after = await (await request('/membros/quests/campanhas', b)).text();
+    assert.match(after, /<strong>4<\/strong>\/5/); assert.match(after, /\+20 XP/); assert.match(after, /is-right/);
+    // Member a published a Top 5 earlier and already handed it in; the sheet task is still waiting.
+    const task = await request('/api/quests/top5', b, { method: 'POST', body: form({}) });
+    assert.equal(task.headers.get('location'), '/membros/quests?erro=1');
+    assert.equal((await b.collection('dc_profiles').getOne(identities[2].id)).xp, 20);
+    const mesas = await (await request('/membros/mesas', b)).text();
+    assert.match(mesas, /Filmão Careca/); assert.match(mesas, /Clube de leitura/i);
   });
   await t.test('importação preserva links, datas, fotos e JSON original sem duplicar listas', async () => {
     const legacyId = 'a89ecb50-8533-4d9b-98d5-52a89b8ad064';
@@ -211,7 +266,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     await assert.rejects(listener.collection('dc_profiles').update(member.id, { phone: '+5511900000000' }));
     await assert.rejects(admin.collection('dc_profiles').update(identities[2].id, { phone: '+5511987654321' }));
     assert.ok(!('phone' in await anonymous.collection('dc_members_public').getOne(member.id)));
-    assert.match(await (await request('/login')).text(), /Receber o código pelo/);
+    assert.match(await (await request('/login')).text(), /Receber código no WhatsApp/);
     const codeFor = async phone => {
       for (let n = 0; n < 20; n++) {
         const found = logs.join('').match(new RegExp(`código de acesso para \\${phone} via whatsapp: (\\d{6})`, 'g'));
@@ -243,6 +298,44 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match((await verify(code)).headers.get('location'), /erro=codigo/);
     assert.equal((await root.collection('dc_login_codes').getFullList()).length, 1);
     await assert.rejects(admin.collection('dc_login_codes').getFullList());
+  });
+  await t.test('Entrar com Telegram: PKCE, segredo só no PocketBase e celular verificado do cadastro', async () => {
+    assert.match(await (await request('/login')).text(), /Entrar com Telegram/);
+    const start = async () => {
+      const response = await request('/auth/telegram', null, { method: 'POST', body: form({ next: '/membros/ficha' }) });
+      assert.equal(response.status, 303);
+      const target = new URL(response.headers.get('location'));
+      const cookie = response.headers.getSetCookie().find(value => value.startsWith('dc_telegram=')).split(';')[0];
+      return { target, cookie, state: target.searchParams.get('state') };
+    };
+    const { target, cookie, state } = await start();
+    assert.equal(target.origin + target.pathname, `${telegramUrl}/auth`);
+    assert.deepEqual(['client_id', 'scope', 'response_type', 'code_challenge_method', 'redirect_uri'].map(key => target.searchParams.get(key)), ['tg-client', 'openid phone', 'code', 'S256', `${site}/auth/telegram/callback`]);
+    assert.doesNotMatch(target.href, /tg-secret/);
+    const claims = phone => ({ iss: 'https://oauth.telegram.org', aud: 'tg-client', sub: '1', exp: Math.floor(Date.now() / 1000) + 3600, phone_number: phone, phone_number_verified: true });
+    const grant = (code, flow, value) => telegramCodes.set(code, { challenge: flow.target.searchParams.get('code_challenge'), redirect: flow.target.searchParams.get('redirect_uri'), claims: value });
+    const back = (flow, query) => request(`/auth/telegram/callback?${new URLSearchParams(query)}`, null, { headers: { cookie: flow.cookie } });
+    const flow = { target, cookie, state };
+    grant('certo', flow, claims('5511987654321'));
+    assert.match((await back(flow, { code: 'certo', state: 'outro-estado' })).headers.get('location'), /erro=telegram&/);
+    const ok = await back(flow, { code: 'certo', state });
+    // The wrong state never reached Telegram, so the code is still good for the real callback.
+    assert.equal(ok.status, 303); assert.equal(ok.headers.get('location'), '/membros/ficha');
+    const session = ok.headers.getSetCookie().find(value => value.startsWith('dc_auth=')).split(';')[0];
+    assert.match(await (await request('/membros/ficha', null, { headers: { cookie: session } })).text(), /Membro 3/);
+    assert.match((await back(flow, { code: 'certo', state })).headers.get('location'), /erro=telegram&/);
+    const stranger = await start(); grant('estranho', stranger, claims('5521911112222'));
+    assert.match((await back(stranger, { code: 'estranho', state: stranger.state })).headers.get('location'), /erro=telegram-numero/);
+    const forged = await start(); grant('forjado', forged, { ...claims('5511987654321'), aud: 'outro-bot' });
+    assert.match((await back(forged, { code: 'forjado', state: forged.state })).headers.get('location'), /erro=telegram&/);
+    const expired = await start(); grant('vencido', expired, { ...claims('5511987654321'), exp: 1 });
+    assert.match((await back(expired, { code: 'vencido', state: expired.state })).headers.get('location'), /erro=telegram&/);
+    const cancelled = await start();
+    assert.match((await back(cancelled, { error: 'access_denied', state: cancelled.state })).headers.get('location'), /erro=telegram-cancelado/);
+    // Without the PKCE verifier stored in the member's cookie, a stolen code is worthless.
+    const stolen = await start(); grant('roubado', stolen, claims('5511987654321'));
+    await assert.rejects(anonymous.send('/api/dc/telegram/login', { method: 'POST', body: { code: 'roubado', verifier: 'chute', redirectUri: `${site}/auth/telegram/callback` } }));
+    assert.equal((await request('/auth/telegram', null, { method: 'POST', headers: { origin: 'https://outro.example' }, body: form({}) })).status, 403);
   });
   await t.test('ficha de personagem: salva pelo Astro, sela pelo Mestre e publica só o personagem', async () => {
     const member = identities[2];

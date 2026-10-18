@@ -10,7 +10,7 @@ if (redirect) return redirect;
 const result = session.db ? await session.db.list<Profile>('dc_members_public', { sort: '-level,-support_months,display_name' }) : { data: [], error: null };
 const roster = (result.data ?? []) as Profile[];
 ---
-<GuildLayout title="Aventureiros" profile={profile} section="aventureiros">
+<GuildLayout title="Aventureiros" profile={profile}>
   <div class="ga-page">
     <header class="ga-head">
       <p class="eyebrow">A party completa</p>

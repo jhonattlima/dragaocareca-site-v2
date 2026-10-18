@@ -1104,6 +1104,8 @@ body.site.has-player { padding-bottom: 96px; }
 .gate-link:disabled { color: var(--ink-soft); text-decoration: none; cursor: default; }
 .gate-or { display: flex; align-items: center; gap: 14px; margin: 22px 0; font: 700 11px var(--title); letter-spacing: 0.24em; text-transform: uppercase; color: #9a6418; }
 .gate-or::before, .gate-or::after { content: ''; flex: 1; height: 1px; background: rgba(125, 84, 24, 0.3); }
+.gate-telegram { color: #fff; background: #2a8bc9; border-color: #1f6e9f; }
+.gate-telegram:hover { background: #2398dd; box-shadow: 0 8px 20px rgba(31, 110, 159, 0.3); }
 .gate-google { width: 100%; color: var(--ink); background: #fffaf0; border-color: rgba(125, 84, 24, 0.4); }
 .gate-google:hover { background: #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12); }
 .gate-foot { margin-top: 26px; padding-top: 18px; border-top: 1px dashed rgba(125, 84, 24, 0.35); text-align: center; font-size: 15px; color: var(--ink-soft); }

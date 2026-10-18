@@ -1,0 +1,23 @@
+export type QuestQuestion = { q: string; options: string[]; audio?: string; answer: number };
+export type Quest = {
+  key: string;
+  kind: 'task' | 'quiz';
+  task?: 'sheet' | 'top5';
+  status?: 'soon';
+  xp: number;
+  tag: string;
+  giver: string;
+  title: string;
+  blurb: string;
+  goal?: string;
+  href?: string;
+  action?: string;
+  questions?: QuestQuestion[];
+};
+export type PublicQuest = Omit<Quest, 'questions'> & { questions: { q: string; options: string[]; audio: string }[] };
+export const QUESTS: Quest[];
+export function findQuest(key: string): Quest | null;
+export function playable(quest: Quest | null): boolean;
+export function publicQuest(quest: Quest): PublicQuest;
+export function answerKey(quest: Quest): number[];
+export function gradeQuiz(quest: Quest, answers: unknown): { score: number; total: number; picks: number[]; xp: number };

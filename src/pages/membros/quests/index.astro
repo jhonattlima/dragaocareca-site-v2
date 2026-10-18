@@ -1,0 +1,71 @@
+---
+import GuildLayout from '../../../guild/GuildLayout.astro';
+import Glyph from '../../../site/Glyph.astro';
+import { guildSession } from '../../../guild/app';
+import { QUESTS, findQuest, questLogs, questState, taskProgress } from '../../../guild/quests';
+
+const { session, profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const [logs, tasks] = await Promise.all([questLogs(session.db, profile), taskProgress(session.db, profile)]);
+const pending = profile.role === 'pending';
+const delivered = findQuest(Astro.url.searchParams.get('entregue') ?? '');
+const deliveredXp = Number(Astro.url.searchParams.get('xp')) || 0;
+const failed = Astro.url.searchParams.has('erro');
+const board = QUESTS.map(quest => {
+  const state = questState(quest, logs, tasks);
+  const log = logs.find(item => item.quest === quest.key);
+  return { quest, state, earned: log?.xp ?? 0 };
+});
+const open = board.filter(item => item.state === 'open' || item.state === 'ready').length;
+const stamp: Record<string, string> = { done: 'Concluída', soon: 'Em breve' };
+---
+<GuildLayout title="Quests" profile={profile} section="quests">
+  <div class="ga-page">
+    <header class="ga-head quest-head">
+      <div>
+        <p class="eyebrow">O quadro da taverna</p>
+        <h1>Quests da Guilda</h1>
+        <p>Pedidos pregados no quadro por quem passou pela taverna. Cumpra, entregue e ganhe XP. Cada quest paga uma vez.</p>
+      </div>
+      <div class="xp-seal" aria-label={`Você tem ${profile.xp ?? 0} XP`}>
+        <strong>{profile.xp ?? 0}</strong><span>XP</span>
+      </div>
+    </header>
+
+    {delivered && <p class="ga-notice quest-notice" role="status"><Glyph name="spark" size={18}/> Quest entregue: <strong>{delivered.title}</strong>. {deliveredXp ? `+${deliveredXp} XP para a sua conta.` : ''}</p>}
+    {failed && <p class="ga-error" role="alert" style="margin-bottom:22px">Não foi possível entregar esta quest. Confira se ela já foi cumprida e tente de novo.</p>}
+    {pending && <p class="ga-notice">As quests abrem quando a equipe confirmar seu cargo. Enquanto isso, dá para espiar o quadro.</p>}
+    <p class="quest-count">{open ? `${open} ${open === 1 ? 'quest esperando' : 'quests esperando'} por você` : 'Você cumpriu todas as quests abertas. Volte logo: o quadro muda.'}</p>
+
+    <div class="quest-board">
+      {board.map(({ quest, state, earned }) => (
+        <article class:list={['quest-note', `is-${state}`]}>
+          <span class="quest-pin" aria-hidden="true"></span>
+          <div class="quest-top">
+            <span class="quest-tag">{quest.tag}</span>
+            <span class="quest-xp">{state === 'done' ? `+${earned}` : `+${quest.xp}`} XP</span>
+          </div>
+          <h2>{quest.title}</h2>
+          <p class="quest-giver">Pedido por {quest.giver}</p>
+          <p class="quest-blurb">{quest.blurb}</p>
+          {quest.goal && state !== 'done' && <p class="quest-goal"><Glyph name="arrow" size={14}/>{quest.goal}</p>}
+          <div class="quest-foot">
+            {state === 'soon' && <span class="quest-later">O pergaminho ainda está sendo escrito.</span>}
+            {state === 'done' && (quest.kind === 'quiz'
+              ? <a class="quest-link" href={`${base}/quests/${quest.key}`}>Ver minhas respostas →</a>
+              : <span class="quest-later">Entregue. Bom trabalho, aventureiro.</span>)}
+            {state === 'ready' && !pending && (
+              <form method="post" action={`/api/quests/${quest.key}`} data-astro-reload>
+                <button class="ga-btn is-red" type="submit">Entregar quest · +{quest.xp} XP</button>
+              </form>
+            )}
+            {state === 'open' && !pending && (quest.kind === 'quiz'
+              ? <a class="ga-btn is-teal" href={`${base}/quests/${quest.key}`}>Aceitar quest →</a>
+              : <a class="ga-btn is-teal" href={`${base}${quest.href}`}>{quest.action} →</a>)}
+          </div>
+          {stamp[state] && <span class:list={['quest-stamp', { 'is-soon': state === 'soon' }]} aria-hidden="true">{stamp[state]}</span>}
+        </article>
+      ))}
+    </div>
+  </div>
+</GuildLayout>

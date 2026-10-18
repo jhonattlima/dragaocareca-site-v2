@@ -145,7 +145,7 @@ body.guild-app {
 .mesa-copy { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; height: 100%; min-height: 222px; padding: 22px 18px 18px calc(33% + 8px); }
 .mesa-title { display: flex; align-items: center; gap: 8px; color: var(--ga-ink); }
 .mesa-title svg { flex: none; }
-.mesa-title h3 { margin: 0; font: 700 clamp(17px, 1.35vw, 20px)/1.15 var(--title); text-transform: uppercase; color: var(--ga-ink); }
+.mesa-title h3, .mesa-title h2 { margin: 0; font: 700 clamp(17px, 1.35vw, 20px)/1.15 var(--title); text-transform: uppercase; color: var(--ga-ink); }
 .mesa-copy p { margin: 0; font-size: 16px; line-height: 1.4; color: var(--ga-ink-soft); }
 .mesa-film { font: 700 18px/1.2 var(--title); color: var(--ga-ink); }
 .mesa-copy .ga-tag.is-live { background: rgba(124, 33, 23, 0.14); color: #7c2117; }
@@ -163,6 +163,96 @@ body.guild-app {
 .ga-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b8862b, #f2c14e); }
 .party-stack { display: flex; margin-top: 4px; }
 .party-stack .ga-avatar { width: 36px; height: 36px; margin-right: -8px; font-size: 15px; }
+
+/* Quests: parchments pinned to the tavern's board. The paper is a pseudo-element so the torn
+   edge can be clipped while the note itself still casts a shadow. */
+.quest-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 28px; }
+.xp-seal { flex: none; display: grid; place-items: center; align-content: center; width: 104px; height: 104px; border-radius: 50%; rotate: -8deg; color: #ffe9b8; background: radial-gradient(circle at 35% 30%, #c4412c, #8a2418 55%, #5a130b); box-shadow: 0 0 0 4px #5a130b, 0 0 0 6px rgba(214, 168, 74, 0.7), inset 0 -6px 12px rgba(0, 0, 0, 0.35), 0 12px 24px rgba(0, 0, 0, 0.45); text-align: center; }
+.xp-seal strong { font: 900 30px/1 var(--title); }
+.xp-seal span { font: 700 12px var(--title); letter-spacing: 0.24em; }
+.quest-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.quest-notice svg { color: var(--gold); }
+.quest-count { margin: 0 0 18px; font: 700 13px var(--title); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-soft); }
+.quest-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 40px 30px; padding: clamp(26px, 3.4vw, 44px); border-radius: 10px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 170px), repeating-linear-gradient(0deg, rgba(255, 220, 160, 0.025) 0 3px, transparent 3px 11px), linear-gradient(180deg, #4a3019, #382212); box-shadow: inset 0 0 0 10px #241509, inset 0 0 0 12px rgba(214, 168, 74, 0.32), inset 0 0 60px rgba(0, 0, 0, 0.6), 0 20px 40px rgba(0, 0, 0, 0.45); }
+.quest-note { --tilt: -1.4deg; position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 8px; padding: 34px 22px 22px; color: var(--ga-ink); rotate: var(--tilt); filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45)); transition: rotate 0.2s, translate 0.2s; }
+.quest-note::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--ga-paper); box-shadow: var(--ga-paper-edge); clip-path: polygon(1% 2%, 14% 0, 33% 1.6%, 52% 0, 71% 1.8%, 88% 0, 99% 1.4%, 100% 24%, 98.6% 52%, 100% 78%, 99% 99%, 82% 100%, 61% 98.4%, 40% 100%, 19% 98.6%, 1% 100%, 0 76%, 1.4% 48%, 0 22%); }
+.quest-note:nth-child(3n + 2) { --tilt: 1.1deg; }
+.quest-note:nth-child(3n) { --tilt: -0.5deg; }
+.quest-note:hover { rotate: 0deg; translate: 0 -4px; }
+.quest-pin { position: absolute; top: 10px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd9a0, #c23b28 45%, #5e140c); box-shadow: 0 3px 4px rgba(0, 0, 0, 0.55); }
+.quest-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.quest-tag { display: inline-block; padding: 3px 9px; border: 1px solid rgba(124, 33, 23, 0.45); border-radius: 3px; color: #7c2117; font: 700 11px var(--title); letter-spacing: 0.14em; text-transform: uppercase; }
+.quest-xp { padding: 3px 10px; border-radius: 999px; color: #fff1d0; background: linear-gradient(180deg, #3a2616, #22160c); font: 700 13px var(--title); letter-spacing: 0.06em; box-shadow: inset 0 0 0 1px rgba(214, 168, 74, 0.6); }
+.quest-note h2 { margin: 6px 0 0; font: 800 25px/1.12 'Alegreya', var(--body); color: var(--ga-ink); }
+.quest-giver { margin: 0; font-size: 15px; font-style: italic; color: #7a5a35; }
+.quest-blurb { margin: 0; font-size: 17px; line-height: 1.42; color: var(--ga-ink-soft); }
+.quest-goal { display: flex; gap: 8px; align-items: baseline; margin: 2px 0 0; padding: 7px 10px; border-left: 2px solid #b8862b; background: rgba(150, 100, 40, 0.09); font-size: 15px; line-height: 1.35; color: #5d3a14; }
+.quest-goal svg { flex: none; translate: 0 2px; color: #9b6418; }
+.quest-foot { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 12px; }
+.quest-foot form { margin: 0; }
+.quest-foot .ga-btn { margin: 0; border: 0; text-decoration: none; cursor: pointer; }
+.quest-link { color: #7c2117; font: 700 14px var(--title); letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none; }
+.quest-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.quest-later { font-size: 15px; font-style: italic; color: var(--ga-ink-soft); }
+.quest-stamp { position: absolute; right: 14px; bottom: 58px; padding: 4px 12px; border: 3px double #9b2a1c; border-radius: 4px; color: #9b2a1c; font: 900 17px var(--title); letter-spacing: 0.12em; text-transform: uppercase; rotate: -12deg; opacity: 0.78; mix-blend-mode: multiply; pointer-events: none; }
+.quest-stamp.is-soon { border-color: #6b5530; color: #6b5530; }
+.quest-note.is-soon { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45)) saturate(0.75); }
+.quest-note.is-soon .quest-xp { opacity: 0.7; }
+.quest-banner a { color: var(--gold-soft); }
+
+/* Quiz: one long parchment with the questions. */
+.quiz-page { width: min(880px, 100%); }
+.quiz-scroll { position: relative; isolation: isolate; padding: clamp(28px, 5vw, 54px) clamp(20px, 5vw, 60px); color: var(--ga-ink); filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.5)); }
+.quiz-scroll::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--ga-paper); box-shadow: var(--ga-paper-edge); clip-path: polygon(1% 4px, 14% 0, 33% 6px, 52% 1px, 71% 7px, 88% 0, 99% 5px, 100% 24%, 98.8% 52%, 100% 78%, 99% calc(100% - 4px), 82% 100%, 61% calc(100% - 6px), 40% 100%, 19% calc(100% - 5px), 1% 100%, 0 76%, 1.2% 48%, 0 22%); }
+.quiz-head { text-align: center; }
+.quiz-head h1 { margin: 12px 0 4px; font: 800 clamp(30px, 4vw, 42px)/1.1 'Alegreya', var(--body); color: var(--ga-ink); }
+.quiz-head > p:not(.quest-giver) { max-width: 54ch; margin: 12px auto 0; font-size: 18px; color: var(--ga-ink-soft); }
+.quiz-rules { font: 700 12px var(--title) !important; letter-spacing: 0.14em; text-transform: uppercase; color: #7a5a35 !important; }
+.quiz-rules strong { color: #7c2117; }
+.quiz-list { display: grid; gap: 28px; margin: 34px 0 0; padding: 30px 0 0; border-top: 1px dashed rgba(125, 84, 24, 0.4); list-style: none; counter-reset: quiz; }
+.quiz-q { counter-increment: quiz; }
+.quiz-q fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.quiz-q legend { padding: 0; }
+.quiz-q h2 { margin: 0 0 12px; font: 700 21px/1.3 'Alegreya', var(--body); color: var(--ga-ink); }
+.quiz-q h2::before { content: counter(quiz) '. '; color: #9b2a1c; }
+.quiz-q audio { width: 100%; margin-bottom: 12px; }
+.quiz-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.quiz-option { position: relative; display: block; cursor: pointer; }
+.quiz-option input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.quiz-option span { display: block; height: 100%; padding: 12px 16px; border-radius: 10px; background: rgba(255, 250, 238, 0.55); box-shadow: inset 0 0 0 1px rgba(125, 84, 24, 0.35); font-size: 18px; line-height: 1.3; color: var(--ga-ink-soft); transition: background 0.15s, box-shadow 0.15s; }
+.quiz-option:hover span { background: #fffaf0; }
+.quiz-option input:checked + span { background: #fffaf0; color: var(--ga-ink); font-weight: 600; box-shadow: inset 0 0 0 2px #9b2a1c, 0 6px 14px rgba(0, 0, 0, 0.1); }
+.quiz-option input:focus-visible + span { outline: 2px solid #b8862b; outline-offset: 2px; }
+.quiz-submit { display: grid; justify-items: center; gap: 14px; margin-top: 36px; text-align: center; }
+.quiz-submit p { margin: 0; font-size: 16px; font-style: italic; color: var(--ga-ink-soft); }
+.quiz-submit .ga-scroll-btn, .quiz-back .ga-scroll-btn { border: 0; cursor: pointer; background: linear-gradient(180deg, #8a2718, #5e170f); color: #fff1d0; }
+.quiz-result { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 26px; margin-top: 30px; padding: 18px 22px; border: 2px dashed rgba(124, 33, 23, 0.35); border-radius: 12px; text-align: left; }
+.quiz-score { font: 800 56px/1 'Alegreya', var(--body); color: var(--ga-ink-soft); }
+.quiz-score strong { color: #7c2117; }
+.quiz-result b { font: 700 22px var(--title); color: #7c2117; }
+.quiz-result p { margin: 2px 0 0; max-width: 36ch; font-size: 17px; color: var(--ga-ink-soft); }
+.quiz-review { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.quiz-review li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; font-size: 17px; color: var(--ga-ink-soft); }
+.quiz-review li.is-right { background: rgba(46, 125, 50, 0.13); color: #1f5c27; font-weight: 600; }
+.quiz-review li.is-wrong { background: rgba(155, 42, 28, 0.1); color: #8a2418; }
+.quiz-review li.is-wrong span { text-decoration: line-through; }
+.quiz-review small { margin-left: auto; font-size: 14px; font-style: italic; }
+.quiz-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(125, 84, 24, 0.45); }
+.quiz-back { margin: 34px 0 0; text-align: center; }
+
+/* Mesas: each table is a framed sign, like the cards on the Salão. */
+.mesas { display: grid; gap: 22px; max-width: 940px; }
+.mesa-sign { padding: 12px; border-radius: 6px; background: linear-gradient(180deg, #3a2616, #22160c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 2px rgba(140, 95, 45, 0.35), 0 12px 26px rgba(0, 0, 0, 0.45); }
+.mesa-sign-art { position: absolute; top: 0; left: 0; width: min(34%, 190px); height: 100%; object-fit: cover; object-position: right center; -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent); mask-image: linear-gradient(90deg, #000 70%, transparent); }
+.mesa-sign.is-forming .mesa-sign-art { filter: sepia(0.35) saturate(0.7); }
+.mesa-sign-copy { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 9px; height: 100%; min-height: 230px; padding: 22px 24px 20px calc(min(34%, 190px) + 10px); }
+.mesa-sign-copy > p { margin: 0; font-size: 16.5px; line-height: 1.42; color: var(--ga-ink-soft); }
+.mesa-status { padding: 3px 10px; border-radius: 999px; background: rgba(122, 90, 42, 0.14); color: #6b5530; font: 700 11px var(--title); letter-spacing: 0.14em; text-transform: uppercase; }
+.mesa-status.is-open { background: rgba(46, 125, 50, 0.15); color: #1f5c27; }
+.mesa-rhythm { display: flex; align-items: center; gap: 7px; font: 700 13px var(--title) !important; letter-spacing: 0.08em; text-transform: uppercase; color: #7c2117 !important; }
+.mesa-now { padding: 6px 10px; border-left: 2px solid #b8862b; background: rgba(150, 100, 40, 0.09); }
+.mesa-soon { margin-top: auto; font-size: 15px; font-style: italic; color: var(--ga-ink-soft); }
+.mesa-sign .ga-btn { text-decoration: none; }
 
 /* Aventureiros */
 .roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 16px; }
@@ -278,6 +368,10 @@ body.guild-app {
   .salao-stat strong { font-size: 26px; }
   .mesa-head { gap: 14px; }
   .mesa-motto { display: none; }
+  .xp-seal { width: 84px; height: 84px; }
+  .xp-seal strong { font-size: 24px; }
+  .quest-board { gap: 30px; padding: 22px 16px; }
+  .quiz-options { grid-template-columns: 1fr; }
   .mesa-grid, .ga-stats { grid-template-columns: 1fr; }
   .film-detail { grid-template-columns: 1fr; }
   .film-detail > img { width: min(240px, 70%); }
@@ -290,4 +384,7 @@ body.guild-app {
   .mesa-copy { min-height: 200px; padding-right: 14px; }
   .mesa-title h3 { font-size: 18px; }
   .ga-btn { padding: 9px 14px; font-size: 13px; }
+  /* Narrow signs: the art becomes a banner across the top instead of a column beside the text. */
+  .mesa-sign-art { position: relative; display: block; width: 100%; height: 132px; object-position: center 30%; -webkit-mask-image: linear-gradient(180deg, #000 65%, transparent); mask-image: linear-gradient(180deg, #000 65%, transparent); }
+  .mesa-sign-copy { min-height: 0; margin-top: -18px; padding: 0 18px 20px; }
 }

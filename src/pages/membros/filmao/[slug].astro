@@ -18,7 +18,7 @@ const average = reviews.length ? (reviews.reduce((sum, item) => sum + Number(ite
 const reason = profile.role === 'teleouvinte' ? 'Como Teleouvinte, você acompanha as sessões e a conversa. As notas são dos Guilders.' : profile.role === 'pending' ? 'Seu cadastro está aguardando aprovação.' : 'As avaliações desta sessão estão fechadas.';
 const fmt = (date?: string | null) => (date ? date.split('-').reverse().join('/') : '');
 ---
-<GuildLayout title={film?.title ?? 'Filme indisponível'} profile={profile} section="filmao">
+<GuildLayout title={film?.title ?? 'Filme indisponível'} profile={profile} section="mesas">
   <div class="ga-page">
     <nav class="ga-crumbs" aria-label="Você está em"><a href={`${base}/filmao`}>Filmão Careca</a><span aria-hidden="true">›</span><span>{film?.title ?? 'Filme'}</span></nav>
     {film ? (

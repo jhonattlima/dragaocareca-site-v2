@@ -1,0 +1,42 @@
+---
+import GuildLayout from '../../../guild/GuildLayout.astro';
+import Glyph from '../../../site/Glyph.astro';
+import { guildSession } from '../../../guild/app';
+import { MESAS } from '../../../guild/mesas';
+import type { Film, FilmSession } from '../../../portal/domain';
+
+const { session, profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const db = session.db;
+const current = db ? ((await db.list<FilmSession>('dc_film_sessions', { where: { status: 'em_andamento' }, sort: '-created', limit: 1 })).data?.[0] ?? null) : null;
+const film = current && db ? ((await db.one<Film>('dc_films', { id: current.film_id })).data as Film | null) : null;
+---
+<GuildLayout title="Mesas" profile={profile} section="mesas">
+  <div class="ga-page">
+    <header class="ga-head">
+      <p class="eyebrow">Ache a sua turma</p>
+      <h1>Mesas da Guilda</h1>
+      <p>Cada mesa reúne quem curte a mesma coisa: um filme por semana, a jogatina de quinta, o livro do mês. Puxe uma cadeira na que tiver a sua cara.</p>
+    </header>
+
+    <div class="mesas">
+      {MESAS.map(mesa => (
+        <article class:list={['mesa-sign', { 'is-forming': mesa.status === 'forming' }]}>
+          <div class="mesa-paper">
+            <img class="mesa-sign-art" src={mesa.art} alt="" width="137" height="222" loading="lazy"/>
+            <div class="mesa-sign-copy">
+              <span class:list={['mesa-status', { 'is-open': mesa.status === 'open' }]}>{mesa.status === 'open' ? 'Mesa aberta' : 'Em formação'}</span>
+              <div class="mesa-title"><Glyph name={mesa.icon} size={24}/><h2>{mesa.name}</h2></div>
+              <p class="mesa-rhythm"><Glyph name="calendar" size={16}/>{mesa.rhythm}</p>
+              <p>{mesa.blurb}</p>
+              {mesa.key === 'filmao' && film && <p class="mesa-now"><b>Na tela agora:</b> {film.title}</p>}
+              {mesa.href
+                ? <a class="ga-btn is-red" href={`${base}${mesa.href}`}>{mesa.action} →</a>
+                : <span class="mesa-soon">A mesa está sendo montada. Logo dá para sentar.</span>}
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</GuildLayout>
