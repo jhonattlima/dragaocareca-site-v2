@@ -54,4 +54,11 @@ import { CONTINENT_MAP, podquestLandmarks } from '../../../wiki/data';
   }));
   dialog?.querySelector('[data-city-close]')?.addEventListener('click', () => dialog.close());
   dialog?.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  const selectedName = new URLSearchParams(location.search).get('local');
+  const selected = selectedName && [...document.querySelectorAll<HTMLButtonElement>('[data-city-pin]')].find(pin => pin.dataset.name === selectedName);
+  if (selected) {
+    const map = document.querySelector<HTMLElement>('.wiki-city-map');
+    if (map && map.scrollWidth > map.clientWidth) map.scrollLeft = selected.offsetLeft - map.clientWidth / 2;
+    selected.click();
+  }
 </script>

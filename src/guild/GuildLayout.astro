@@ -16,6 +16,7 @@ privateHeaders(Astro.response.headers);
 const base = guildBase(Astro);
 const home = base || '/';
 const site = `${Astro.locals.guild?.siteBase ?? ''}/`;
+const wiki = `${Astro.locals.guild?.siteBase ?? ''}/wiki`;
 const nav = GUILD_NAV.map(item => ({ ...item, href: `${base}${item.path}` || '/' }));
 const avatar = safeImage(profile.avatar_url);
 const name = profile.character_name || profile.display_name;
@@ -51,6 +52,7 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
       <span class="ga-flourish" aria-hidden="true"></span>
       <nav class="ga-nav" aria-label="Áreas da Guilda">
         {nav.map(item => <a href={item.href} aria-current={section === item.key ? 'page' : undefined}><Glyph name={item.icon} size={20}/><span>{item.title}</span></a>)}
+        <a href={wiki} data-astro-reload><Glyph name="map" size={20}/><span>Wiki · Mapa</span></a>
         {admin && <a href={`${base}/admin`} aria-current={section === 'admin' ? 'page' : undefined}><Glyph name="gear" size={20}/><span>Administrar</span></a>}
       </nav>
       <div class="ga-side-art" aria-hidden="true"></div>
@@ -91,6 +93,7 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
       </div>
       <nav aria-label="Mais áreas">
         {more.map(item => <a href={item.href} aria-current={section === item.key ? 'page' : undefined}><Glyph name={item.icon} size={20}/><span>{item.title}</span></a>)}
+        <a href={wiki} data-astro-reload><Glyph name="map" size={20}/><span>Wiki · Mapa</span></a>
         {admin && <a href={`${base}/admin`} aria-current={section === 'admin' ? 'page' : undefined}><Glyph name="gear" size={20}/><span>Administrar</span></a>}
       </nav>
       <div class="ga-more-foot">

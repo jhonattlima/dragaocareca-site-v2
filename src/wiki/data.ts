@@ -16,7 +16,7 @@ export type WikiPlace = {
   stories: WikiStory[];
 };
 
-export const WIKI_BASE = '/rascunhos/universo';
+export const WIKI_BASE = '/wiki';
 export const CONTINENT_MAP = `${WIKI_BASE}/continente`;
 export const ICE_CONTINENT_MAP = `${WIKI_BASE}/continente-gelado`;
 export const PODQUEST_MAP = `${WIKI_BASE}/podquest`;

@@ -55,4 +55,10 @@ const { name, subtitle, image, places, ice = false } = Astro.props;
   }));
   dialog?.querySelector('[data-atlas-close]')?.addEventListener('click', () => dialog.close());
   dialog?.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  const selectedName = new URLSearchParams(location.search).get('local');
+  const selected = selectedName && [...document.querySelectorAll<HTMLButtonElement>('[data-atlas-point]')].find(point => point.dataset.name === selectedName);
+  if (selected) {
+    if (map && map.scrollWidth > map.clientWidth) map.scrollLeft = selected.offsetLeft - map.clientWidth / 2;
+    selected.click();
+  }
 </script>

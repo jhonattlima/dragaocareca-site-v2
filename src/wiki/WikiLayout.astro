@@ -1,5 +1,6 @@
 ---
 import { hostLinks } from '../guild/host';
+import AtlasTree from './AtlasTree.astro';
 import './wiki.css';
 
 interface Props { title: string; description: string }
@@ -26,6 +27,7 @@ const { siteBase, guildBase } = hostLinks(Astro);
       <a class="wiki-flag wiki-flag-dc" href={`${siteBase || ''}/`} aria-label="Ir para o site do Dragão Careca"><span class="wiki-flag-mark" aria-hidden="true">✦</span><span>Dragão Careca</span></a>
       <a class="wiki-flag wiki-flag-guild" href={`${guildBase || ''}/`} aria-label="Ir para a Guilda"><span class="wiki-flag-mark" aria-hidden="true">⚔</span><span>Guilda</span></a>
     </nav>
+    <AtlasTree />
     <main id="wiki-main"><slot /></main>
   </body>
 </html>

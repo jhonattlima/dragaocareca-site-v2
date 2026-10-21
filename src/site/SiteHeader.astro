@@ -16,6 +16,7 @@ const site = (to: string) => `${siteBase}${to}`;
     <nav class="sh-nav sh-nav-left" aria-label="Principal">
       <a href={site('/')} aria-current={section === 'inicio' ? 'page' : undefined}>Início</a>
       <a href={site('/podcast')} aria-current={section === 'podcast' ? 'page' : undefined}>Podcast</a>
+      <a href={site('/wiki')}>Wiki</a>
     </nav>
 
     <a class="sh-crest" href={site('/')} aria-label="Dragão Careca, página inicial" data-sh-crest>
@@ -54,6 +55,7 @@ const site = (to: string) => `${siteBase}${to}`;
   <nav aria-label="Menu do site">
     <a class="sh-drawer-main" href={site('/')} aria-current={section === 'inicio' ? 'page' : undefined}>Início</a>
     <a class="sh-drawer-main" href={site('/podcast')} aria-current={section === 'podcast' ? 'page' : undefined}>Podcast</a>
+    <a class="sh-drawer-main" href={site('/wiki')}>Wiki · Mapa</a>
     <a class="sh-drawer-main" href={site('/guilda')} aria-current={section === 'guilda' ? 'page' : undefined}>Guilda</a>
   </nav>
   <div class="sh-drawer-foot">

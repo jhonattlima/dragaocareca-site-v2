@@ -287,6 +287,22 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     const directory = await (await request('/membros/aventureiros?q=Membro+2', a)).text();
     assert.match(directory, /Membros da Guilda/); assert.match(directory, /Membro 2/); assert.match(directory, /1 membro encontrado/);
   });
+  await t.test('a wiki abre em /wiki e lista os lugares do atlas', async () => {
+    assert.match(await (await request('/')).text(), /href="\/wiki"/);
+    for (const route of ['/wiki', '/wiki/continente', '/wiki/continente-gelado', '/wiki/podquest', '/wiki/lugares/guilda-do-dragao-careca']) {
+      const page = await request(route);
+      assert.equal(page.status, 200, route);
+      const html = await page.text();
+      assert.match(html, /Explorar lugares/, route);
+      assert.match(html, /Verídia/, route);
+      assert.match(html, /Nivária/, route);
+      assert.match(html, /Ferreiro/, route);
+    }
+    const world = await (await request('/wiki')).text();
+    assert.match(world, /href="\/wiki\/continente"/);
+    assert.match(world, /href="\/wiki\/continente-gelado"/);
+    assert.match(world, /href="\/wiki\/podquest\?local=Ferreiro"/);
+  });
   await t.test('o app Guilda DC só é instalável pelo host da Guilda', async () => {
     const onHost = (host, route) => new Promise((resolve, reject) => httpGet({ host: '127.0.0.1', port: appPort, path: route, headers: { host } }, res => { let body = ''; res.on('data', chunk => body += chunk); res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body })); }).on('error', reject));
     const door = await onHost(`guilda.localhost:${appPort}`, '/login');
