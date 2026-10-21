@@ -2,8 +2,9 @@
 import SiteLayout from '../../site/SiteLayout.astro';
 import Glyph from '../../site/Glyph.astro';
 import MedalMark from '../../guild/MedalMark.astro';
+import HostBadge from '../../site/HostBadge.astro';
 import { portalSession } from '../../portal/server';
-import { safeImage, durationLabel, medalName, medalSteps, roleNames, type Profile } from '../../portal/domain';
+import { safeImage, currentMedalStep, durationLabel, medalName, medalSteps, roleNames, type Profile } from '../../portal/domain';
 import { GUILD_JOIN_URL } from '../../lib/podcast';
 import { hostLinks } from '../../guild/host';
 
@@ -14,7 +15,7 @@ const trail = medalSteps(0).map(months => ({ months, name: medalName(months) }))
 // What members find inside the Salão da Guilda. Shown here only as a description: the app itself needs a login.
 const halls = [
   { icon: 'shield', title: 'Sua ficha', who: 'Todos os membros', text: 'Espécie, classe, atributo, habilidades e história. Seu personagem na mesa da Guilda.' },
-  { icon: 'medal', title: 'Medalhas', who: 'Apoiadores', text: 'Cada mês de apoio vira um marco. As medalhas ficam na sua ficha para sempre.' },
+  { icon: 'medal', title: 'Insígnias', who: 'Apoiadores', text: 'Seu tempo acumulado de apoio define sua insígnia atual. O histórico permanece registrado.' },
   { icon: 'trophy', title: 'Feitos', who: 'Concedidos pela equipe', text: 'Conquistas por momentos memoráveis: aquela participação, aquele pergaminho lendário.' },
   { icon: 'film', title: 'Filmão Careca', who: 'Guilders', text: 'O cineclube da Guilda. Um filme por sessão, notas de 0 a 5 e muita discussão.' },
   { icon: 'dice', title: 'Top 5 de jogos', who: 'Teleouvintes e Guilders', text: 'A lista dos cinco jogos da sua vida, lado a lado com as do resto da party.' },
@@ -139,8 +140,8 @@ const { guildLogin } = hostLinks(Astro);
 
       <div class="faq" style="margin-top:80px">
         <details><summary>Preciso apoiar para ter uma conta?</summary><p>O acesso é para quem faz parte da Guilda. A equipe cadastra seu celular ou e-mail quando confirma seu cargo; com o Google, a conta fica aguardando aprovação até essa confirmação.</p></details>
-        <details><summary>Meu e-mail aparece para outras pessoas?</summary><p>Não. E-mails, celulares e períodos de apoio ficam privados. No Salão, os outros membros veem só seu nome, personagem, retrato, medalhas e feitos.</p></details>
-        <details><summary>Se eu pausar o apoio, perco minhas medalhas?</summary><p>Não. O tempo de apoio é acumulado e as medalhas conquistadas permanecem no seu perfil.</p></details>
+        <details><summary>Meu e-mail aparece para outras pessoas?</summary><p>Não. E-mails, celulares e períodos de apoio ficam privados. No Salão, os outros membros veem seu nome, personagem, retrato, insígnia atual e feitos.</p></details>
+        <details><summary>Se eu pausar o apoio, perco minhas medalhas?</summary><p>Não. O histórico de apoio permanece registrado. A ficha mostra apenas a insígnia correspondente ao maior marco alcançado.</p></details>
       </div>
     </div>
   </section>
@@ -155,7 +156,7 @@ const { guildLogin } = hostLinks(Astro);
         <div class="members">
           {roster.map(person => (
             <div class="member">
-              <span class="sh-avatar">{safeImage(person.avatar_url) ? <img src={safeImage(person.avatar_url)} alt="" width="72" height="72" loading="lazy"/> : person.display_name.charAt(0).toUpperCase()}</span>
+              <span class="member-avatar-wrap"><span class="sh-avatar">{safeImage(person.avatar_url) ? <img src={safeImage(person.avatar_url)} alt="" width="72" height="72" loading="lazy"/> : person.display_name.charAt(0).toUpperCase()}</span>{person.is_host ? <HostBadge class="member-insignia"/> : currentMedalStep(person.support_months ?? 0) && <MedalMark months={currentMedalStep(person.support_months ?? 0)!} size={30}/>}</span>
               <strong>{person.display_name}</strong>
               <small>{person.character_name || roleNames[person.role]}</small>
             </div>

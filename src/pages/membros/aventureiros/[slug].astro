@@ -14,10 +14,10 @@ const awards = profile && session.db ? (await session.db.list('dc_member_achieve
 const own = profile?.id === me.id;
 const name = profile ? profile.character_name || profile.display_name : 'Ficha indisponível';
 ---
-<GuildLayout title={name} profile={me} section={own ? 'ficha' : undefined}>
+<GuildLayout title={name} profile={me} section={own ? 'ficha' : 'membros'}>
   <section class="sheet-page dark">
     <div class="sheet-wrap">
-      <nav class="ga-crumbs" aria-label="Você está em"><a href={`${base}/aventureiros`}>Aventureiros</a><span aria-hidden="true">›</span><span>{name}</span></nav>
+      <nav class="ga-crumbs" aria-label="Você está em"><a href={`${base}/aventureiros`}>Membros</a><span aria-hidden="true">›</span><span>{name}</span></nav>
       {profile ? (
         <>
           <CharacterSheet profile={profile} awards={awards as never[]}/>
@@ -27,7 +27,7 @@ const name = profile ? profile.character_name || profile.display_name : 'Ficha i
         <div class="sheet-empty">
           <h1>Ficha indisponível</h1>
           <p>{result.error ? 'Não foi possível abrir a ficha agora. Tente de novo em instantes.' : 'Esta ficha ainda não foi publicada ou não está ativa.'}</p>
-          <a class="btn btn-gold" href={`${base}/aventureiros`}>Ver os aventureiros</a>
+          <a class="btn btn-gold" href={`${base}/aventureiros`}>Ver os membros</a>
         </div>
       )}
     </div>

@@ -71,7 +71,7 @@ export const POST: APIRoute = async context => {
       const rawPhone=text('phone',24,true), phone=normalizePhone(rawPhone); if (!phone) throw new Error('Celular inválido. Use +55, 0DD ou DDD e número, como (11) 91234-5678.');
       const level=Number(text('level',2)||'0'); if (!Number.isInteger(level) || level<0 || level>20) throw new Error('O nível vai de 0 a 20.');
       const prior=Number(text('support_months_prior',4)||'0'); if (!Number.isInteger(prior) || prior<0 || prior>1200) throw new Error('O tempo anterior deve ser de 0 a 1200 meses.');
-      const values={phone,display_name:text('display_name',80,true),slug:slug(),role,status,level,support_months_prior:prior,sheet_sealed:form.get('sheet_sealed')==='on'};
+      const values={phone,display_name:text('display_name',80,true),slug:slug(),role,status,level,support_months_prior:prior,sheet_sealed:form.get('sheet_sealed')==='on',is_host:form.get('is_host')==='on'};
       // The login email is set once, at pre-registration. PocketBase hides it from admins and only lets its
       // superuser change it, so updates leave it alone.
       if (id) return saved(await db.save('dc_profiles', values, id));

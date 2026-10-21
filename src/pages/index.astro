@@ -93,27 +93,25 @@ const upcoming = [
         <h2 class="section-title" id="party-title">Os aventureiros da mesa</h2>
         <p class="section-lead">Cada integrante do podcast tem sua ficha, sua classe e seus defeitos de caráter. Toque em um deles para ver a ficha completa.</p>
       </div>
+      <div class="party-upcoming">
+        {upcoming.map(hero => (
+          <div class="hero-card hero-card-upcoming" data-hero={hero.key}>
+            <span class="hero-frame"><img src={hero.image} alt="" width="1096" height="1435" loading="lazy" decoding="async"/>{hero.key === 'galdrim' && <HostBadge class="card-host-badge"/>}</span>
+            <h3>{hero.name}</h3>
+            <span class="hero-class">{hero.title}</span>
+            <span class="hero-coming-soon">Em breve</span>
+          </div>
+        ))}
+      </div>
       <div class="party">
         {PARTY.map(hero => (
           <a class="hero-card" href={`/personagens/${hero.key}`}>
-            <span class="hero-frame"><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 860px) 70vw, 280px" alt="" width="480" height="628" loading="lazy" decoding="async"/></span>
-            {['bron', 'tiamat', 'troah'].includes(hero.key) && <HostBadge class="card-host-badge"/>}
+            <span class="hero-frame"><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 860px) 70vw, 280px" alt="" width="480" height="628" loading="lazy" decoding="async"/>{['bron', 'tiamat', 'troah'].includes(hero.key) && <HostBadge class="card-host-badge"/>}</span>
             <h3>{hero.name}</h3>
             <span class="hero-class">{hero.title}</span>
             <p class="hero-line">{hero.line}</p>
             <span class="hero-sheet">Ver ficha ↗</span>
           </a>
-        ))}
-      </div>
-      <div class="party-upcoming" aria-label="Novos aventureiros em breve">
-        {upcoming.map(hero => (
-          <div class="hero-card hero-card-upcoming" data-hero={hero.key}>
-            <span class="hero-frame"><img src={hero.image} alt="" width="1096" height="1435" loading="lazy" decoding="async"/></span>
-            {hero.key === 'galdrim' && <HostBadge class="card-host-badge"/>}
-            <h3>{hero.name}</h3>
-            <span class="hero-class">{hero.title}</span>
-            <span class="hero-coming-soon">Em breve</span>
-          </div>
         ))}
       </div>
     </div>
@@ -215,7 +213,7 @@ const upcoming = [
           <p>Quem apoia o podcast entra para a Guilda do Dragão Careca e ganha um lugar só seu aqui no site.</p>
           <ul class="perks">
             <li><Glyph name="shield"/>Sua ficha de personagem na Guilda</li>
-            <li><Glyph name="medal"/>Medalhas que contam seu tempo de apoio</li>
+            <li><Glyph name="medal"/>Insígnia de tempo de apoio</li>
             <li><Glyph name="film"/>Notas e debates no Filmão Careca</li>
             <li><Glyph name="dice"/>Seu Top 5 de jogos no mural da taverna</li>
           </ul>

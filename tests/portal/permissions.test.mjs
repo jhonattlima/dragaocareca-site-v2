@@ -284,6 +284,8 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal((await request('/membros/admin/membros/aaaaaaaaaaaaaaa', admin)).status, 404);
     const [first, second] = await Promise.all([request('/membros/ficha', a), request('/membros/ficha', b)]);
     assert.match(await first.text(), /Membro 1/); assert.match(await second.text(), /Membro 2/);
+    const directory = await (await request('/membros/aventureiros?q=Membro+2', a)).text();
+    assert.match(directory, /Membros da Guilda/); assert.match(directory, /Membro 2/); assert.match(directory, /1 membro encontrado/);
   });
   await t.test('o app Guilda DC só é instalável pelo host da Guilda', async () => {
     const onHost = (host, route) => new Promise((resolve, reject) => httpGet({ host: '127.0.0.1', port: appPort, path: route, headers: { host } }, res => { let body = ''; res.on('data', chunk => body += chunk); res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body })); }).on('error', reject));
@@ -322,6 +324,11 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(promote.status, 200, JSON.stringify(await promote.json()));
     const promoted = await admin.collection('dc_profiles').getOne(invited.id);
     assert.deepEqual([promoted.role, promoted.level], ['guilder', 3]);
+    await assert.rejects(b.collection('dc_profiles').update(identities[2].id, { is_host: true }));
+    const host = await request('/api/portal/member', admin, { method: 'POST', body: form({ id: invited.id, phone: '031 98765-4321', display_name: 'Convite HTTP', slug: 'convite-http', role: 'guilder', status: 'active', support_months_prior: '14', is_host: 'on' }) });
+    assert.equal(host.status, 200, JSON.stringify(await host.json()));
+    assert.equal((await admin.collection('dc_profiles').getOne(invited.id)).is_host, true);
+    assert.equal((await admin.collection('dc_members_public').getFirstListItem("slug = 'convite-http'")).is_host, true);
     assert.equal((await root.collection('dc_profiles').getOne(invited.id)).email, 'http-invite@example.test');
     assert.equal(promoted.support_months, 14);
     const noEmail = await request('/api/portal/member', admin, { method: 'POST', body: form({ phone: '+55 21 98765-4321', display_name: 'Sem e-mail', slug: 'sem-email', role: 'teleouvinte', status: 'active' }) });
@@ -349,6 +356,10 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(adminMember, /data-ad-edit-fields[^>]*inert/);
   });
   await t.test('quadro de quests no Astro: quiz sem gabarito antes da entrega e XP pelo formulário', async () => {
+    assert.equal((await request('/api/quests/status')).status, 401);
+    const questStatus = await request('/api/quests/status', b);
+    assert.equal(questStatus.status, 200);
+    assert.equal((await questStatus.json()).state, 'pending');
     const board = await (await request('/membros/quests', b)).text();
     assert.match(board, /Quests da Guilda/); assert.match(board, /Quem é quem na party/); assert.match(board, /Em breve/);
     const before = await (await request('/membros/quests/campanhas', b)).text();

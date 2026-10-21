@@ -1,7 +1,7 @@
 ---
 import MedalMark from '../../guild/MedalMark.astro';
-import { MEDAL_STEPS, medalName } from '../../portal/domain';
-const milestones: Record<number, string> = { 1: '1 mês', 2: '2 meses', 3: '3 meses', 6: '6 meses', 12: '1 ano', 24: '2 anos', 36: '3 anos', 48: '4 anos', 60: '5 anos', 72: '6 anos', 96: '8 anos', 120: '10 anos' };
+import { MEDAL_CATALOG, durationLabel } from '../../portal/domain';
+const phases = ['O Despertar', 'O Crescimento', 'A Ascensão', 'A Imortalidade'] as const;
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -18,18 +18,25 @@ const milestones: Record<number, string> = { 1: '1 mês', 2: '2 meses', 3: '3 me
       header { text-align: center; margin: 25px auto 34px; }
       h1 { margin: 0 0 12px; color: #f3d89a; font-size: clamp(30px, 5vw, 52px); }
       header p { margin: 0 auto; max-width: 650px; font-size: 18px; line-height: 1.5; }
-      ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 18px; list-style: none; margin: 0; padding: 0; }
-      li { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 215px; padding: 20px 12px; border: 1px solid #675037; border-radius: 15px; background: linear-gradient(145deg, #2b2119, #201b17); box-shadow: 0 10px 25px #110c09aa; text-align: center; }
+      ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; list-style: none; margin: 0; padding: 0; }
+      li { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 215px; padding: 20px 12px; border: 1px solid #675037; border-radius: 10px; background: #261c16; text-align: center; }
+      section:nth-of-type(2) li { border-top: 2px solid #9b8050; }
+      section:nth-of-type(3) li { border-top: 2px solid #a89b80; }
+      section:nth-of-type(4) li { border-top: 2px solid #d4ac63; }
+      section { margin-bottom: 34px; }
+      h2 { margin: 0 0 14px; padding-bottom: 9px; border-bottom: 1px solid #785437; color: #ebc995; font-size: 26px; }
+      h2 small { margin-right: 13px; color: #b88859; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; }
+      .order { color: #af9978; font-size: 12px; letter-spacing: .12em; }
       li strong { font-size: 17px; line-height: 1.2; }
       li small { color: #bfae93; font-size: 15px; }
-      .medal-mark { filter: drop-shadow(0 6px 11px #0009); }
+      @media (max-width: 620px) { ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } li { min-height: 185px; } }
     </style>
   </head>
   <body>
     <main>
       <a href="/membros">← Guilda</a>
-      <header><h1>Medalhas de apoio</h1><p>Prévia para conferir a evolução: ovo comum, bronze, prata, ouro e depois os dragões.</p></header>
-      <ul>{MEDAL_STEPS.map(months => <li><MedalMark months={months} size={94} /><strong>{medalName(months)}</strong><small>{milestones[months]}</small></li>)}</ul>
+      <header><h1>Insígnias de apoio</h1><p>Prévia da coleção revisada: do primeiro ovo ao Dragão Eterno. Cada fase tem uma cor e uma presença próprias.</p></header>
+      {phases.map((phase, phaseIndex) => <section><h2><small>Fase {['I','II','III','IV'][phaseIndex]}</small>{phase}</h2><ul>{MEDAL_CATALOG.filter(item => item.phase === phase).map((item,index) => <li><span class="order">{String(phaseIndex*3+index+1).padStart(2,'0')} / 12</span><MedalMark months={item.months} size={[72,80,88,98][phaseIndex]} /><strong>{item.name}</strong><small>{durationLabel(item.months)}</small></li>)}</ul></section>)}
     </main>
   </body>
 </html>

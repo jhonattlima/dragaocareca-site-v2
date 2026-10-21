@@ -7,16 +7,26 @@ import { levelTitle } from '../../../lib/sheet';
 
 const { session, profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
-const result = session.db ? await session.db.list<Profile>('dc_members_public', { sort: '-level,-support_months,display_name' }) : { data: [], error: null };
-const roster = (result.data ?? []) as Profile[];
+const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 80);
+const requestedPage = Number(Astro.url.searchParams.get('pagina') ?? '1');
+const page = Number.isInteger(requestedPage) ? Math.max(1, Math.min(1000, requestedPage)) : 1;
+const result = session.db ? await session.db.membersPage<Profile>(page, 18, query) : { data: { items: [] as Profile[], page, totalPages: 0, totalItems: 0 }, error: null };
+const roster = result.data.items;
+const totalPages = result.data.totalPages;
+const pageHref = (value: number) => `${base}/aventureiros?${new URLSearchParams({ ...(query ? { q: query } : {}), pagina: String(value) })}`;
 ---
-<GuildLayout title="Aventureiros" profile={profile}>
+<GuildLayout title="Membros da Guilda" profile={profile} section="membros">
   <div class="ga-page">
     <header class="ga-head">
-      <p class="eyebrow">A party completa</p>
-      <h1>Aventureiros da Guilda</h1>
-      <p>Cada ficha é um personagem da nossa mesa. Abra uma para ver espécie, classe, habilidades e história.</p>
+      <p class="eyebrow">A comunidade na mesa</p>
+      <h1>Membros da Guilda</h1>
+      <p>Procure um aventureiro e abra sua ficha. Aqui aparecem apenas as informações escolhidas para o perfil público da Guilda.</p>
     </header>
+    <form class="roster-search" method="get" role="search">
+      <label for="roster-q">Buscar por nome ou personagem</label>
+      <div><input id="roster-q" type="search" name="q" value={query} maxlength="80" placeholder="Nome do membro ou personagem" autocomplete="off"/><button type="submit">Buscar</button></div>
+    </form>
+    {!result.error && <p class="roster-count">{result.data.totalItems} {result.data.totalItems === 1 ? 'membro encontrado' : 'membros encontrados'}{query ? ` para “${query}”` : ''}</p>}
     {result.error ? <p class="ga-error">Não foi possível carregar os aventureiros agora.</p> : roster.length ? (
       <div class="roster">
         {roster.map(person => (
@@ -28,6 +38,11 @@ const roster = (result.data ?? []) as Profile[];
           </a>
         ))}
       </div>
-    ) : <div class="ga-empty"><h2>A mesa ainda está vazia</h2><p>As fichas aparecem aqui quando os membros são aprovados.</p></div>}
+    ) : <div class="ga-empty"><h2>{query ? 'Ninguém encontrado' : 'A mesa ainda está vazia'}</h2><p>{query ? 'Tente outro nome ou personagem.' : 'As fichas aparecem aqui quando os membros são aprovados.'}</p></div>}
+    {totalPages > 1 && <nav class="roster-pages" aria-label="Páginas de membros">
+      {page > 1 && <a href={pageHref(page - 1)}>← Anterior</a>}
+      <span>Página {page} de {totalPages}</span>
+      {page < totalPages && <a href={pageHref(page + 1)}>Próxima →</a>}
+    </nav>}
   </div>
 </GuildLayout>

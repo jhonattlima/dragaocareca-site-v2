@@ -58,6 +58,7 @@ const role = member?.role ?? 'teleouvinte';
       <div class="ad-stepper"><button type="button" data-ad-step="-1" aria-label="Diminuir nível">−</button><input name="level" type="number" min="0" max="20" step="1" value={member?.level ?? 0} aria-labelledby="ad-level" /><button type="button" data-ad-step="1" aria-label="Aumentar nível">+</button></div>
     </div>
     <label class="ad-switch"><input name="sheet_sealed" type="checkbox" checked={!!member?.sheet_sealed} /><i aria-hidden="true"></i><span>Ficha selada pelo Mestre<small>Trava o atributo e as habilidades. O membro ainda edita nome, retrato e história.</small></span></label>
+    <label class="ad-switch"><input name="is_host" type="checkbox" checked={!!member?.is_host} /><i aria-hidden="true"></i><span>Integrante da bancada do DC<small>O selo DC substitui a medalha de tempo nas fotos e na ficha.</small></span></label>
   </div>
 
   </div>

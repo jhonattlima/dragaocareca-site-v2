@@ -1,7 +1,8 @@
 ---
 import './sheet.css';
-import { safeImage, roleNames, durationLabel, medalName, medalSteps, type Profile, type Ability } from '../portal/domain';
+import { safeImage, roleNames, durationLabel, medalName, profileInsignia, type Profile, type Ability } from '../portal/domain';
 import MedalMark from '../guild/MedalMark.astro';
+import HostBadge from './HostBadge.astro';
 import { ABILITY_KINDS, ATTRIBUTES, FOCUS, abilitiesOf, alignmentOf, attributeOf, emblemOf, levelTitle, vitals } from '../lib/sheet';
 
 type Award = { id: string; name: string; description: string; rarity: string; awarded_at?: string };
@@ -16,7 +17,9 @@ const alignment = alignmentOf(profile.alignment);
 const emblem = emblemOf(profile.emblem);
 const portrait = safeImage(profile.avatar_url);
 const name = profile.character_name || profile.display_name;
-const medals = medalSteps(months).filter(step => step <= months);
+const insignia = profileInsignia({ ...profile, support_months: months });
+const current = insignia.months;
+const insigniaLabel = insignia.kind === 'host' ? 'Integrante da bancada do Dragão Careca' : current ? `${medalName(current)} · ${durationLabel(current)}` : '';
 const since = profile.created_at ? new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date(profile.created_at)) : '';
 const hasStory = Boolean(profile.bio?.trim());
 const rarity: Record<string, string> = { Comum: 'comum', Incomum: 'incomum', Raro: 'raro', 'Épico': 'epico', 'Lendário': 'lendario' };
@@ -31,7 +34,9 @@ const rarity: Record<string, string> = { Comum: 'comum', Incomum: 'incomum', Rar
         <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-emblem-art set:html={emblem.path}/>
       )}
       <span class="sheet-level" aria-label={`Nível ${level}`}><small>Nível</small><b>{level}</b></span>
-      {!preview && medals.length > 0 && <span class="sheet-support-badge" title={`${medalName(medals.at(-1)!)} · ${durationLabel(medals.at(-1)!)}`}><MedalMark months={medals.at(-1)!} size={52}/></span>}
+      {!preview && insigniaLabel && <span class="sheet-support-badge" tabindex="0" role="img" aria-label={insigniaLabel} title={insigniaLabel}>
+        {insignia.kind === 'host' ? <HostBadge /> : current && <MedalMark months={current} size={52}/>}<span class="insignia-tooltip" aria-hidden="true">{insigniaLabel}</span>
+      </span>}
     </div>
     <div class="sheet-id">
       <p class="sheet-kicker">{roleNames[profile.role]} · <span>{levelTitle(level)}</span></p>
@@ -80,10 +85,10 @@ const rarity: Record<string, string> = { Comum: 'comum', Incomum: 'incomum', Rar
 
   {!preview && (
     <section class="sheet-section" aria-labelledby={`deeds-${profile.id}`}>
-      <h3 class="sheet-heading" id={`deeds-${profile.id}`}>Medalhas e feitos</h3>
+      <h3 class="sheet-heading" id={`deeds-${profile.id}`}>Insígnia e feitos</h3>
       <div class="deeds">
         <div class="deeds-medals">
-          {medals.length ? medals.map(step => <span class="token" title={`${medalName(step)} · ${durationLabel(step)}`}><MedalMark months={step} size={29}/><span>{medalName(step)}</span></span>) : <p class="sheet-muted">As medalhas de apoio aparecem aqui a partir do primeiro mês.</p>}
+          {insignia.kind === 'host' ? <span class="token"><HostBadge /><span>Bancada do Dragão Careca</span></span> : current ? <span class="token"><MedalMark months={current} size={29}/><span>{medalName(current)} · {durationLabel(current)}</span></span> : <p class="sheet-muted">A primeira insígnia de apoio aparece após um mês completo.</p>}
         </div>
         {awards.length > 0 ? (
           <ul class="feats">

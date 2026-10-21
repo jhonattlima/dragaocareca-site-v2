@@ -1,9 +1,10 @@
 ---
 import GuildLayout from '../../guild/GuildLayout.astro';
 import MedalMark from '../../guild/MedalMark.astro';
+import HostBadge from '../../site/HostBadge.astro';
 import Glyph from '../../site/Glyph.astro';
 import { guildSession } from '../../guild/app';
-import { durationLabel, medalName, medalSteps, roleNames, totalSupportMonths, type Film, type FilmSession, type SupportPeriod } from '../../portal/domain';
+import { currentMedalStep, durationLabel, medalName, medalSteps, roleNames, totalSupportMonths, type Film, type FilmSession, type SupportPeriod } from '../../portal/domain';
 import { abilitiesOf, levelTitle } from '../../lib/sheet';
 import { QUESTS, questLogs, questState, taskProgress } from '../../guild/quests';
 import { MESAS } from '../../guild/mesas';
@@ -22,6 +23,7 @@ const [logs, tasks] = await Promise.all([questLogs(db, profile), taskProgress(db
 const months = totalSupportMonths((periods.data ?? []) as SupportPeriod[], profile.support_months_prior);
 const steps = medalSteps(months);
 const next = steps.find(value => value > months) ?? steps.at(-1)!;
+const currentMedal = currentMedalStep(months);
 const current = (sessions.data?.[0] ?? null) as FilmSession | null;
 const film = current && db ? (await db.one<Film>('dc_films', { id: current.film_id })).data as Film | null : null;
 const rated = Boolean(film && (reviews.data ?? []).some(item => item.film_id === film.id));
@@ -53,10 +55,10 @@ const feats = awards.data?.length ?? 0;
   <div class="ga-page salao-body">
     <div class="salao-stats ga-paper">
       <a class="salao-stat" href={`${base}/medalhas`}>
-        <MedalMark months={steps.filter(value => value <= months).at(-1) ?? 1} size={96}/>
+        {profile.is_host ? <HostBadge /> : currentMedal && <MedalMark months={currentMedal} size={96}/>}
         <span>
           <strong>{durationLabel(months)}</strong>
-          <small>{months >= 120 ? 'Trilha completa: Dragão Ancião Lendário.' : <>Próxima medalha: <br/>{medalName(next)} em {durationLabel(Math.max(0, next - months))}.</>}</small>
+          <small>{profile.is_host ? 'Insígnia da bancada do Dragão Careca.' : months >= 120 ? 'Trilha completa: Dragão Eterno.' : <>Próxima insígnia: <br/>{medalName(next)} em {durationLabel(Math.max(0, next - months))}.</>}</small>
         </span>
       </a>
       <a class="salao-stat" href={`${base}/quests`}>

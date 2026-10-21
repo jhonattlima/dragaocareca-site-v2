@@ -1,19 +1,22 @@
 ---
-import { safeImage, type Profile } from '../portal/domain';
+import { safeImage, medalName, durationLabel, profileInsignia, type Profile } from '../portal/domain';
 import { emblemOf } from '../lib/sheet';
-import { medalSteps } from '../portal/domain';
 import MedalMark from './MedalMark.astro';
+import HostBadge from '../site/HostBadge.astro';
 
 // A member's portrait, or the crest they picked when there is none.
-interface Props { profile: Pick<Profile, 'avatar_url' | 'emblem' | 'support_months'>; size?: number }
+interface Props { profile: Pick<Profile, 'avatar_url' | 'emblem' | 'support_months' | 'is_host'>; size?: number }
 const { profile, size = 132 } = Astro.props;
 const image = safeImage(profile.avatar_url);
 const emblem = emblemOf(profile.emblem);
-const badge = medalSteps(profile.support_months ?? 0).filter(step => step <= (profile.support_months ?? 0)).at(-1);
+const insignia = profileInsignia(profile);
+const badgeLabel = insignia.kind === 'host' ? 'Integrante da bancada do Dragão Careca' : insignia.months ? `${medalName(insignia.months)} · ${durationLabel(insignia.months)}` : '';
 ---
-<span class="salao-portrait-wrap" aria-hidden="true">
+<span class="salao-portrait-wrap">
   <span class="salao-portrait" style={`--tint:${emblem.tint}`}>
-    {image ? <img src={image} alt="" width={size} height={size} loading="lazy"/> : <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" set:html={emblem.path}/>}
+    {image ? <img src={image} alt="" width={size} height={size} loading="lazy"/> : <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={emblem.path}/>}
   </span>
-  {badge && <span class="salao-portrait-badge"><MedalMark months={badge} size={36}/></span>}
+  {badgeLabel && <span class="salao-portrait-badge" tabindex="0" role="img" aria-label={badgeLabel} title={badgeLabel}>
+    {insignia.kind === 'host' ? <HostBadge /> : insignia.months && <MedalMark months={insignia.months} size={36}/>}<span class="insignia-tooltip" aria-hidden="true">{badgeLabel}</span>
+  </span>}
 </span>

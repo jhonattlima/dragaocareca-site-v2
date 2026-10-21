@@ -161,7 +161,11 @@ body.guild-app {
 .salao-portrait { display: grid; place-items: center; width: clamp(96px, 13vw, 132px); aspect-ratio: 1 / 1.12; overflow: hidden; border-radius: 50% 50% 14px 14px / 38% 38% 14px 14px; color: #4a2f14; background: radial-gradient(ellipse at 50% 30%, #fbf3e0, var(--tint, #e6cf9a)); box-shadow: 0 0 0 3px #c8922f, 0 0 0 6px #2a1a0f, 0 0 0 8px #c8922f, 0 14px 28px rgba(0, 0, 0, 0.45); }
 .salao-portrait img { width: 100%; height: 100%; object-fit: cover; }
 .salao-portrait-wrap { position: relative; display: inline-grid; width: fit-content; margin-bottom: 10px; }
-.salao-portrait-badge { position: absolute; top: -8px; right: -10px; width: 36px; height: 36px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+.salao-portrait-badge { position: absolute; bottom: -7px; right: -10px; z-index: 2; width: 36px; height: 36px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+.salao-portrait-badge .host-badge { width: 100%; height: 100%; }
+.insignia-tooltip { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: 180px; padding: 7px 9px; border: 1px solid #b8862b; border-radius: 6px; background: #2a1a0f; color: #fff1d0; font: 700 11px/1.25 var(--title); text-align: center; opacity: 0; visibility: hidden; pointer-events: none; }
+.salao-portrait-badge:hover .insignia-tooltip, .salao-portrait-badge:focus .insignia-tooltip, .salao-portrait-badge:active .insignia-tooltip { opacity: 1; visibility: visible; }
+.salao-stat .host-badge { flex: none; width: 96px; height: 96px; }
 .salao-portrait svg { width: 58%; }
 .ga-bar { height: 8px; margin-top: 8px; overflow: hidden; border-radius: 999px; background: rgba(255, 245, 225, 0.08); }
 .ga-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b8862b, #f2c14e); }
@@ -287,6 +291,21 @@ body.guild-app {
 .adventurer strong { font: 700 18px/1.2 var(--title); color: #fff1d0; overflow-wrap: anywhere; }
 .adventurer span { font-size: 16px; font-style: italic; color: var(--cream-soft); }
 .adventurer small { font: 700 11px var(--title); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-deep); }
+.roster-search { max-width: 620px; margin: 0 0 14px; }
+.roster-search label { display: block; margin-bottom: 7px; color: #efd4a0; font: 700 12px var(--title); letter-spacing: .08em; text-transform: uppercase; }
+.roster-search div { display: flex; min-width: 0; border: 1px solid #9c7138; border-radius: 9px; overflow: hidden; background: #f3e4c4; }
+.roster-search input { flex: 1; min-width: 0; padding: 12px 14px; border: 0; background: transparent; color: #2a1a0f; font: 600 17px var(--body); }
+.roster-search button { padding: 0 16px; border: 0; background: #8e5c23; color: #fff4db; font: 700 13px var(--title); cursor: pointer; }
+.roster-count { margin: 0 0 18px; color: #ccb991; font-size: 15px; }
+.roster-pages { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 28px; color: #d8c39a; font: 700 13px var(--title); }
+.roster-pages a { color: #f5d27d; text-decoration: none; }
+.roster-pages a:hover { text-decoration: underline; }
+.quest-beacon { position: fixed; z-index: 19; right: max(22px, env(safe-area-inset-right)); bottom: 22px; display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid #a28c64; border-radius: 50%; background: #423929; color: #e5d7ba; box-shadow: 0 7px 18px #0008; font: 900 27px/1 var(--title); text-decoration: none; transition: width .2s, height .2s, background .2s, box-shadow .2s; }
+.quest-beacon.is-pending { width: 60px; height: 60px; border-color: #ffe2a0; background: #a86b26; color: #281707; box-shadow: 0 0 0 5px #e6b65a44, 0 0 28px #e6b65aaa, 0 8px 20px #0009; }
+.quest-beacon:hover { transform: translateY(-2px); }
+.quest-beacon:focus-visible { outline: 3px solid #fff2bc; outline-offset: 3px; }
+@media (max-width: 800px) { .quest-beacon { right: 15px; bottom: calc(90px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .quest-beacon { transition: none; } }
 
 /* Filmão */
 .films { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 18px; }
@@ -322,6 +341,16 @@ body.guild-app {
 .medal strong { font: 700 15px/1.2 var(--title); color: #fff1d0; }
 .medal small { font-size: 15px; color: var(--cream-soft); }
 .medal.is-locked { opacity: 0.45; filter: grayscale(1); }
+.medal-phase { margin: 0 0 32px; }
+.medal-phase h2 { display: flex; align-items: baseline; gap: 13px; margin: 0 0 14px; padding: 0 0 8px; border-bottom: 1px solid rgba(242,193,78,.25); color: #f5dfad; font: 700 24px var(--title); }
+.medal-phase h2 span { color: #c59348; font: 700 12px var(--title); letter-spacing: .13em; text-transform: uppercase; }
+.medal-phase .medal-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.medal-order { color: #bda37b; font: 700 11px var(--title); letter-spacing: .13em; }
+.medal-phase .medal { gap: 9px; min-height: 195px; background: linear-gradient(180deg, #2c201a, #211914); border-radius: 10px; }
+.medal-phase:nth-of-type(2) .medal { border-top: 2px solid #9b8050; }
+.medal-phase:nth-of-type(3) .medal { border-top: 2px solid #a89b80; }
+.medal-phase:nth-of-type(4) .medal { border-top: 2px solid #d4ac63; }
+@media (max-width: 640px) { .medal-phase .medal-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .medal-phase h2 { font-size: 19px; } }
 .feat-card { display: grid; gap: 6px; align-content: start; padding: 18px 20px; border: 1px solid var(--ga-line); border-radius: 16px; background: var(--ga-panel); box-shadow: inset 4px 0 0 var(--rare, #9a8a70); }
 .feat-card img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
 .feat-card h3 { margin: 0; font: 700 18px/1.25 var(--title); color: #fff1d0; }

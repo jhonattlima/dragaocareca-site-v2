@@ -1,5 +1,5 @@
 export type Role = 'pending' | 'teleouvinte' | 'guilder' | 'admin';
-export type Profile = { id: string; account_linked?: boolean; email?: string; contact_email?: string; phone?: string; display_name: string; slug: string; character_name: string; avatar_url: string; bio: string; role: Role; status: 'active' | 'blocked'; created_at: string; support_months?: number; support_months_prior?: number; species?: string; class_name?: string; alignment?: string; attribute?: number; emblem?: string; abilities?: unknown; level?: number; sheet_sealed?: boolean; xp?: number };
+export type Profile = { id: string; account_linked?: boolean; email?: string; contact_email?: string; phone?: string; display_name: string; slug: string; character_name: string; avatar_url: string; bio: string; role: Role; status: 'active' | 'blocked'; created_at: string; support_months?: number; support_months_prior?: number; is_host?: boolean; species?: string; class_name?: string; alignment?: string; attribute?: number; emblem?: string; abilities?: unknown; level?: number; sheet_sealed?: boolean; xp?: number };
 export type SupportPeriod = { id?: string; profile_id?: string; start_date: string; end_date: string | null; notes?: string };
 export type Achievement = { id: string; name: string; description: string; image_url: string; rarity: string; category: string };
 export type Film = { id: string; slug: string; title: string; year: number; synopsis: string; poster_url: string; runtime?: number; tmdb_id?: number };
@@ -9,13 +9,30 @@ export const roleNames: Record<Role, string> = { pending: 'Aguardando aprovaçã
 export const hasContactEmail = (email?: string, contact?: string) => Boolean(contact || (email && !email.endsWith('@noemail.invalid')));
 export const MEDAL_STEPS = [1, 2, 3, 6, 12, 24, 36, 48, 60, 72, 96, 120] as const;
 export const medalSteps = (_months: number) => [...MEDAL_STEPS];
+export const MEDAL_CATALOG = [
+  { months: 1, name: 'Ovo Adormecido', phase: 'O Despertar', image: '/guild/medals/01_ovo_adormecido.png' },
+  { months: 2, name: 'Ovo Desperto', phase: 'O Despertar', image: '/guild/medals/02_ovo_desperto.png' },
+  { months: 3, name: 'Ovo Rachado', phase: 'O Despertar', image: '/guild/medals/03_ovo_rachado.png' },
+  { months: 6, name: 'Dragão Filhote', phase: 'O Crescimento', image: '/guild/medals/04_dragao_filhote.png' },
+  { months: 12, name: 'Dragão Jovem', phase: 'O Crescimento', image: '/guild/medals/05_dragao_jovem.png' },
+  { months: 24, name: 'Dragão Adulto', phase: 'O Crescimento', image: '/guild/medals/06_dragao_adulto.png' },
+  { months: 36, name: 'Dragão Guerreiro', phase: 'A Ascensão', image: '/guild/medals/07_dragao_guerreiro.png' },
+  { months: 48, name: 'Dragão Guardião', phase: 'A Ascensão', image: '/guild/medals/08_dragao_guardiao.png' },
+  { months: 60, name: 'Dragão Ancião', phase: 'A Ascensão', image: '/guild/medals/09_dragao_anciao.png' },
+  { months: 72, name: 'Dragão Lendário', phase: 'A Imortalidade', image: '/guild/medals/10_dragao_lendario.png' },
+  { months: 96, name: 'Dragão Mítico', phase: 'A Imortalidade', image: '/guild/medals/11_dragao_mitico.png' },
+  { months: 120, name: 'Dragão Eterno', phase: 'A Imortalidade', image: '/guild/medals/12_dragao_eterno.png' },
+] as const;
+export const currentMedalStep = (months: number) => [...MEDAL_STEPS].reverse().find(step => step <= Math.floor(Math.max(0, months))) ?? null;
+export const medalOf = (months: number) => MEDAL_CATALOG.find(item => item.months === months) ?? null;
+export const profileInsignia = (profile: Pick<Profile, 'is_host' | 'support_months'>) => profile.is_host ? { kind: 'host' as const, months: null } : { kind: 'support' as const, months: currentMedalStep(profile.support_months ?? 0) };
 export const totalSupportMonths = (periods: SupportPeriod[], prior = 0) => supportMonths(periods) + Math.max(0, Math.floor(prior));
 export function durationLabel(months: number) {
   const years = Math.floor(months / 12), rest = months % 12;
   return [years ? `${years} ${years === 1 ? 'ano' : 'anos'}` : '', rest || !years ? `${rest} ${rest === 1 ? 'mês' : 'meses'}` : ''].filter(Boolean).join(' e ');
 }
 export function medalName(months: number) {
-  return ({ 1: 'Ovo de Dragão', 2: 'Ovo de Bronze', 3: 'Ovo de Prata', 6: 'Ovo de Ouro', 12: 'Dragão Filhote', 24: 'Dragão Jovem', 36: 'Dragão Guardião', 48: 'Dragão Nobre', 60: 'Dragão Ancião', 72: 'Dragão Épico', 96: 'Dragão Lendário', 120: 'Dragão Ancião Lendário' } as Record<number, string>)[months] ?? 'Dragão Ancião Lendário';
+  return medalOf(months)?.name ?? 'Dragão Eterno';
 }
 // CommonJS shared with PocketBase hooks: use the default export so Vite never relies on stale named-export detection.
 import rules from '@guilda/rules';

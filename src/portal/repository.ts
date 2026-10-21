@@ -20,6 +20,13 @@ export class PortalRepository {
       return { data: records.map(row => normalizeRecord(row, collection)) as T[], error: null };
     } catch (error) { return { data: [], error: backendError(error) }; }
   }
+  async membersPage<T = RecordModel>(page: number, perPage: number, search = ''): Promise<Result<{ items: T[]; page: number; totalPages: number; totalItems: number }>> {
+    try {
+      const filter = search ? this.client.filter('display_name ~ {:query} || character_name ~ {:query}', { query: search }) : '';
+      const result = await this.client.collection('dc_members_public').getList(page, perPage, { sort: 'display_name', filter });
+      return { data: { items: result.items.map(row => normalizeRecord(row, 'dc_members_public')) as T[], page: result.page, totalPages: result.totalPages, totalItems: result.totalItems }, error: null };
+    } catch (error) { return { data: { items: [], page, totalPages: 0, totalItems: 0 }, error: backendError(error) }; }
+  }
   async one<T = RecordModel>(collection: string, where: Record<string, string>): Promise<Result<T | null>> {
     try { return { data: normalizeRecord(await this.client.collection(collection).getFirstListItem(this.filter(where)), collection) as T, error: null }; }
     catch (error) { return { data: null, error: error instanceof ClientResponseError && error.status === 404 ? null : backendError(error) }; }

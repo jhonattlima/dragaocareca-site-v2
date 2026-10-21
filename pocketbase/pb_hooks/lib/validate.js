@@ -11,6 +11,7 @@ function request(e) {
       if (e.auth.id === record.id && (record.getString('role') !== original.getString('role') || record.getString('status') !== original.getString('status'))) throw new BadRequestError('Outro administrador deve alterar seu acesso.');
       if (record.getFloat('support_months') !== original.getFloat('support_months') || record.getFloat('xp') !== original.getFloat('xp') || record.getBool('account_linked') !== original.getBool('account_linked')) throw new BadRequestError('Campos calculados não podem ser alterados.');
       if (!isAdmin(e.auth) && record.getInt('support_months_prior') !== original.getInt('support_months_prior')) throw new BadRequestError('Só um administrador pode alterar o tempo anterior de apoio.');
+      if (!isAdmin(e.auth) && record.getBool('is_host') !== original.getBool('is_host')) throw new BadRequestError('Só um administrador pode alterar a insígnia da bancada.');
     }
     record.set('emailVisibility', false);
     if (record.getInt('support_months_prior') < 0 || record.getInt('support_months_prior') > 1200) throw new BadRequestError('O tempo anterior de apoio deve ser de 0 a 1200 meses.');
