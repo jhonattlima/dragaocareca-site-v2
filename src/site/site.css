@@ -268,7 +268,7 @@ body.site.has-player { padding-bottom: 96px; }
 .hero-hero:nth-child(4) { z-index: 2; flex-basis: 23%; }
 .hero-hero:nth-child(3), .hero-hero:nth-child(5) { z-index: 1; }
 .hero-hero:hover, .hero-hero:focus-visible { transform: translateY(-14px) scale(1.04); filter: saturate(1.1) brightness(1.06); z-index: 3; }
-.hero-hero span {
+.hero-hero > span:not(.host-badge) {
   position: absolute;
   left: 50%;
   bottom: 22%;
@@ -285,8 +285,11 @@ body.site.has-player { padding-bottom: 96px; }
   opacity: 0;
   transition: opacity 0.2s, translate 0.2s;
 }
-.hero-hero span small { display: block; font: italic 14px var(--body); letter-spacing: 0; color: var(--cream-soft); }
-.hero-hero:hover span, .hero-hero:focus-visible span { opacity: 1; translate: -50% 0; }
+.hero-hero > span:not(.host-badge) small { display: block; font: italic 14px var(--body); letter-spacing: 0; color: var(--cream-soft); }
+.hero-hero:hover > span:not(.host-badge), .hero-hero:focus-visible > span:not(.host-badge) { opacity: 1; translate: -50% 0; }
+.host-badge { display: block; width: 54px; height: 54px; pointer-events: none; filter: drop-shadow(0 4px 7px rgba(0,0,0,.65)); }
+.host-badge svg { display: block; width: 100%; height: 100%; }
+.hero-host-badge { position: absolute; right: 15%; bottom: 17%; z-index: 4; width: clamp(26px, 3.6vw, 48px); height: auto; aspect-ratio: 1; }
 
 /* ---------- Featured episode ---------- */
 .feature { display: grid; grid-template-columns: minmax(260px, 430px) 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
@@ -382,6 +385,7 @@ body.site.has-player { padding-bottom: 96px; }
 .hero-card .hero-line { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: #b39d76; }
 .hero-card .hero-sheet { margin-top: 10px; font: 700 11px var(--title); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-deep); opacity: 0; transition: opacity 0.2s; }
 .hero-card:hover .hero-sheet, .hero-card:focus-visible .hero-sheet { opacity: 1; }
+.card-host-badge { position: absolute; top: 12px; right: -12px; z-index: 2; width: clamp(38px, 4vw, 56px); height: auto; aspect-ratio: 1; }
 .party-upcoming { display: flex; justify-content: center; gap: 16px; margin-top: 38px; }
 .party-upcoming .hero-card { width: calc((100% - 96px) / 7); }
 .hero-card-upcoming .hero-frame {
@@ -1171,7 +1175,7 @@ body.site.has-player { padding-bottom: 96px; }
   .hero { padding-top: 64px; min-height: 0; }
   .hero-copy { padding-top: 132px; }
   .hero-hero { flex-basis: 24%; margin: 0 -5.4%; }
-  .hero-hero span { display: none; }
+  .hero-hero > span:not(.host-badge) { display: none; }
   .page-head { padding: 136px 0 70px; }
   .guild-hero-copy { padding: 140px 0 80px; }
   .guild-hero::after { background: linear-gradient(0deg, var(--wood) 0%, rgba(18, 11, 7, 0.86) 50%, rgba(18, 11, 7, 0.6) 100%); }
@@ -1256,8 +1260,9 @@ body.site.has-player { padding-bottom: 96px; }
 }
 .character-profile { min-height: 70vh; }
 .character-profile-grid { display: grid; grid-template-columns: minmax(250px, 420px) minmax(0, 1fr); align-items: center; gap: clamp(28px, 6vw, 100px); }
-.character-profile-art { display: grid; place-items: end center; min-height: 480px; border: 1px solid rgba(242,193,78,.4); border-radius: 22px; background: radial-gradient(circle at 50% 45%, #68432a, #1b110c 70%); overflow: hidden; }
+.character-profile-art { position: relative; display: grid; place-items: end center; min-height: 480px; border: 1px solid rgba(242,193,78,.4); border-radius: 22px; background: radial-gradient(circle at 50% 45%, #68432a, #1b110c 70%); overflow: hidden; }
 .character-profile-art img { display: block; max-width: 100%; height: auto; max-height: 620px; object-fit: contain; }
+.profile-host-badge { position: absolute; top: 18px; right: 18px; width: 68px; height: 68px; }
 .character-profile-copy h1 { margin: 6px 0 0; color: #fff0c9; font: 900 clamp(3rem, 7vw, 6rem)/1 var(--display); }
 .character-profile-class { color: var(--gold-soft); font: 700 clamp(1.4rem, 3vw, 2rem) var(--title); }
 .character-profile-facts { display: grid; gap: 12px; margin: 28px 0 36px; }

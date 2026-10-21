@@ -8,6 +8,7 @@ import { campaignsFrom } from '../lib/rpg';
 import { LANDSCAPE, LANDSCAPE_SMALL, partyArt } from '../lib/art';
 import { PARTY, PLATFORMS, PODCAST_EMAIL, PODCAST_SPOTIFY } from '../lib/podcast';
 import { hostLinks } from '../guild/host';
+import HostBadge from '../site/HostBadge.astro';
 
 const { guildLogin } = hostLinks(Astro);
 const episodes: Episode[] = await listEpisodes().catch(() => []);
@@ -44,7 +45,7 @@ const upcoming = [
       </div>
     </div>
     <div class="hero-party">
-      {PARTY.map(hero => <a class="hero-hero" href="#party" aria-label={`${hero.name}, ${hero.title}`}><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 560px) 33vw, 21vw" alt="" width="480" height="628" decoding="async"/><span>{hero.name}<small>{hero.title}</small></span></a>)}
+      {PARTY.map(hero => <a class="hero-hero" href="#party" aria-label={`${hero.name}, ${hero.title}`}><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 560px) 33vw, 21vw" alt="" width="480" height="628" decoding="async"/>{['bron', 'tiamat', 'troah'].includes(hero.key) && <HostBadge class="hero-host-badge"/>}<span>{hero.name}<small>{hero.title}</small></span></a>)}
     </div>
   </section>
 
@@ -96,6 +97,7 @@ const upcoming = [
         {PARTY.map(hero => (
           <a class="hero-card" href={`/personagens/${hero.key}`}>
             <span class="hero-frame"><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 860px) 70vw, 280px" alt="" width="480" height="628" loading="lazy" decoding="async"/></span>
+            {['bron', 'tiamat', 'troah'].includes(hero.key) && <HostBadge class="card-host-badge"/>}
             <h3>{hero.name}</h3>
             <span class="hero-class">{hero.title}</span>
             <p class="hero-line">{hero.line}</p>
@@ -107,6 +109,7 @@ const upcoming = [
         {upcoming.map(hero => (
           <div class="hero-card hero-card-upcoming" data-hero={hero.key}>
             <span class="hero-frame"><img src={hero.image} alt="" width="1096" height="1435" loading="lazy" decoding="async"/></span>
+            {hero.key === 'galdrim' && <HostBadge class="card-host-badge"/>}
             <h3>{hero.name}</h3>
             <span class="hero-class">{hero.title}</span>
             <span class="hero-coming-soon">Em breve</span>

@@ -3,6 +3,7 @@ import SiteLayout from '../../site/SiteLayout.astro';
 import Glyph from '../../site/Glyph.astro';
 import { partyArt } from '../../lib/art';
 import { PARTY } from '../../lib/podcast';
+import HostBadge from '../../site/HostBadge.astro';
 
 const hero = PARTY.find(item => item.key === Astro.params.slug);
 if (!hero) return Astro.redirect('/#party', 302);
@@ -13,6 +14,7 @@ const art = partyArt(hero.key);
     <div class="wrap character-profile-grid">
       <div class="character-profile-art">
         <img src={art.src} srcset={art.srcset} sizes="(max-width: 800px) 80vw, 450px" width="480" height="628" alt={`Arte de ${hero.name}`} />
+        {['bron', 'tiamat', 'troah'].includes(hero.key) && <HostBadge class="profile-host-badge"/>}
       </div>
       <div class="character-profile-copy">
         <p class="eyebrow">A party do Dragão Careca</p>

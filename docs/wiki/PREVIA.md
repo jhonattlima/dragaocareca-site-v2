@@ -1,0 +1,17 @@
+# Prévia da wiki do universo
+
+A versão de teste fica em `/rascunhos/universo`. Ela tem layout próprio, sem cabeçalho e rodapé do site principal, e ocupa a janela inteira. Duas bandeirinhas levam ao site do Dragão Careca e à Guilda. A névoa encobre a geografia fora dos lugares documentados. Ela não aparece no menu do site e usa `noindex` até a equipe revisar o conteúdo. No computador de desenvolvimento, abra `http://127.0.0.1:4321/rascunhos/universo` após iniciar o servidor com `npm run dev -- --background`.
+
+## Material incorporado
+
+- `RPG do DC/Textos.docx`: introdução do mundo e premissa da missão para consertar o telhado da Guilda.
+- `RPG do DC/CONTINENTES.docx`: hierarquia de lugares, com Podquest como cidade e a Guilda como local. Os nomes de continente e região e seus parágrafos de preenchimento não entram na wiki.
+- As planilhas de personagens e `Sistema.docx` foram examinados como contexto, mas não são histórias de lugares. Seus dados não são publicados nesta prévia.
+
+O mapa e as imagens de Podquest e da Guilda são ilustrações conceituais de navegação, não cartografia ou aparência canônica. A posição dos ícones, o formato do território e as fachadas precisam da aprovação da equipe antes de virarem referência oficial.
+
+## Acrescentar lugares
+
+Os registros estão em `src/wiki/data.ts`: cada lugar tem `slug`, nome, categoria, ícone, posição percentual, imagem, texto, lugar pai opcional e histórias associadas. Só acrescente nomes e fatos que a equipe decidiu publicar. Novas categorias pedem um ícone correspondente em `src/wiki/PlaceIcon.astro` e uma cor/estilo de marcador em `src/wiki/wiki.css`.
+
+A página do mapa e as páginas dos locais leem o mesmo conjunto de registros. O botão `Saiba mais` abre a página do lugar selecionado. Enquanto a wiki estiver em teste, mantenha-a fora da navegação principal.
