@@ -1,0 +1,26 @@
+---
+import GuildLayout from '../../guild/GuildLayout.astro';
+import { guildSession } from '../../guild/app';
+import { BIRTHDAYS, birthdayLabel } from '../../portal/birthdays';
+const { profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+---
+<GuildLayout title="Aniversários" profile={profile} section="membros">
+  <div class="ga-page">
+    <header class="ga-head"><p class="eyebrow">Calendário da Guilda</p><h1>Aniversários</h1><p>Datas dos membros atuais, conforme a lista compartilhada pela Guilda. O ano de nascimento não é exibido.</p></header>
+    <p><a class="btn btn-ghost" href={`${base}/aventureiros`}>← Voltar aos membros</a></p>
+    <div class="birthday-months">
+      {months.map((month, index) => BIRTHDAYS.some(person => person.month === index + 1) && <section class="birthday-month"><h2>{month}</h2><ul>{BIRTHDAYS.filter(person => person.month === index + 1).map(person => <li><time datetime={`--${String(person.month).padStart(2,'0')}-${String(person.day).padStart(2,'0')}`}>{birthdayLabel(person)}</time><strong>{person.name}</strong></li>)}</ul></section>)}
+    </div>
+  </div>
+</GuildLayout>
+<style>
+  .birthday-months { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 16px; margin-top: 25px; }
+  .birthday-month { padding: 20px; border: 1px solid #8e704a; border-radius: 10px; background: #2b211a; }
+  .birthday-month h2 { margin: 0 0 12px; color: #efd397; font: 700 21px Georgia,serif; }
+  .birthday-month ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+  .birthday-month li { display: flex; align-items: baseline; gap: 12px; padding-top: 8px; border-top: 1px solid #8e704a66; }
+  .birthday-month time { flex: none; color: #f1c679; font-weight: 700; }
+  .birthday-month strong { color: #f4e8d1; font-weight: 600; }
+</style>

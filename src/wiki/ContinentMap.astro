@@ -8,7 +8,6 @@ const { name, subtitle, image, places, ice = false } = Astro.props;
   <div class:list={['wiki-map', ice && 'wiki-map-ice']} aria-label={`Mapa conceitual de ${name}`}>
     <div class="wiki-continent-canvas">
       <img class="wiki-terrain" src={image} alt="" aria-hidden="true" width="1536" height="1024" />
-      <div class="wiki-animated-fog" aria-hidden="true"></div>
       {places.map(place => place.href ? (
         <a href={place.href} class="wiki-pin wiki-map-point" style={`--x:${place.x}%;--y:${place.y}%`} aria-label={`Aproximar para ${place.name}, ${place.category}`}>
           <span class="wiki-pin-symbol" aria-hidden="true">{place.symbol}</span>
@@ -26,7 +25,7 @@ const { name, subtitle, image, places, ice = false } = Astro.props;
     <a class="wiki-zoom-out" href={WIKI_BASE}><span aria-hidden="true">−</span>Tirar zoom · Mundo</a>
     <header class="wiki-atlas-title"><p>Atlas do Dragão Careca <span>· Em teste</span></p><h1>{name}</h1><small>{subtitle}</small></header>
     <div class="wiki-compass" aria-hidden="true"><span>N</span>✦</div>
-    <p class="wiki-map-caption">Nomes e lugares são propostas visuais. A névoa guarda o que ainda será definido.</p>
+    <p class="wiki-map-caption">Nomes e posições ainda podem mudar conforme a história da Guilda crescer.</p>
   </div>
   <dialog class="wiki-dialog" data-atlas-dialog aria-labelledby="atlas-dialog-title">
     <button type="button" class="wiki-dialog-close" data-atlas-close aria-label="Fechar detalhes">×</button>

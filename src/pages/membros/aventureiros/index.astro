@@ -4,6 +4,7 @@ import Portrait from '../../../guild/Portrait.astro';
 import { guildSession } from '../../../guild/app';
 import { roleNames, type Profile } from '../../../portal/domain';
 import { levelTitle } from '../../../lib/sheet';
+import { birthdayForProfile, birthdayLabel } from '../../../portal/birthdays';
 
 const { session, profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
@@ -22,6 +23,7 @@ const pageHref = (value: number) => `${base}/aventureiros?${new URLSearchParams(
       <h1>Membros da Guilda</h1>
       <p>Procure um aventureiro e abra sua ficha. Aqui aparecem apenas as informações escolhidas para o perfil público da Guilda.</p>
     </header>
+    <p><a class="btn btn-ghost" href={`${base}/aniversarios`}>🎂 Ver aniversários da Guilda</a></p>
     <form class="roster-search" method="get" role="search">
       <label for="roster-q">Buscar por nome ou personagem</label>
       <div><input id="roster-q" type="search" name="q" value={query} maxlength="80" placeholder="Nome do membro ou personagem" autocomplete="off"/><button type="submit">Buscar</button></div>
@@ -35,6 +37,7 @@ const pageHref = (value: number) => `${base}/aventureiros?${new URLSearchParams(
             <strong>{person.character_name || person.display_name}</strong>
             <span>{[person.species, person.class_name].filter(Boolean).join(' · ') || (person.character_name ? person.display_name : 'Ficha em branco')}</span>
             <small>{roleNames[person.role]} · {levelTitle(person.level ?? 0)}</small>
+            {birthdayForProfile(person) && <small>🎂 {birthdayLabel(birthdayForProfile(person)!)}</small>}
           </a>
         ))}
       </div>

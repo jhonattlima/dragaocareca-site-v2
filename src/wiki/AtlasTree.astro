@@ -1,9 +1,12 @@
 ---
-import { CONTINENT_MAP, ICE_CONTINENT_MAP, PODQUEST_MAP, WIKI_BASE, nivarianLandmarks, podquestLandmarks, verdianLandmarks } from './data';
+import { BRUMARIA_MAP, CONTINENT_MAP, DOURAVIA_MAP, ICE_CONTINENT_MAP, PIRATE_MAP, PODQUEST_MAP, WIKI_BASE, brumarianLandmarks, douravianLandmarks, nivarianLandmarks, pirateLandmarks, podquestLandmarks, verdianLandmarks } from './data';
 
 const path = Astro.url.pathname;
 const world = path === WIKI_BASE || path === `${WIKI_BASE}/` || path === '/rascunhos/universo';
 const inIce = path.includes('continente-gelado');
+const inDouravia = path.includes('douravia');
+const inBrumaria = path.includes('brumaria');
+const inPirate = path.includes('arquipelago-pirata');
 const inPodquest = path.includes('podquest') || path.includes('/lugares/');
 const inVerdia = !inIce && (world || path.includes('continente') || inPodquest);
 const pointUrl = (map: string, name: string) => `${map}?local=${encodeURIComponent(name)}`;
@@ -33,6 +36,18 @@ const pointUrl = (map: string, name: string) => `${map}?local=${encodeURICompone
         <a class="wiki-index-map-link" href={ICE_CONTINENT_MAP} aria-current={path === ICE_CONTINENT_MAP ? 'page' : undefined}>Ver mapa de Nivária ↗</a>
         {nivarianLandmarks.map(place => <a href={pointUrl(ICE_CONTINENT_MAP, place.name)}><span>{place.name}</span><small>Em breve</small></a>)}
       </div>
+    </details>
+    <details class="wiki-index-branch" open={inDouravia}>
+      <summary><span class="wiki-index-arrow" aria-hidden="true">›</span>Dourávia</summary>
+      <div class="wiki-index-children"><a class="wiki-index-map-link" href={DOURAVIA_MAP} aria-current={inDouravia ? 'page' : undefined}>Ver mapa de Dourávia ↗</a>{douravianLandmarks.map(place => <a href={pointUrl(DOURAVIA_MAP, place.name)}><span>{place.name}</span><small>Em breve</small></a>)}</div>
+    </details>
+    <details class="wiki-index-branch" open={inBrumaria}>
+      <summary><span class="wiki-index-arrow" aria-hidden="true">›</span>Brumária</summary>
+      <div class="wiki-index-children"><a class="wiki-index-map-link" href={BRUMARIA_MAP} aria-current={inBrumaria ? 'page' : undefined}>Ver mapa de Brumária ↗</a>{brumarianLandmarks.map(place => <a href={pointUrl(BRUMARIA_MAP, place.name)}><span>{place.name}</span><small>Em breve</small></a>)}</div>
+    </details>
+    <details class="wiki-index-branch" open={inPirate}>
+      <summary><span class="wiki-index-arrow" aria-hidden="true">›</span>Arquipélago das Velas Negras</summary>
+      <div class="wiki-index-children"><a class="wiki-index-map-link" href={PIRATE_MAP} aria-current={inPirate ? 'page' : undefined}>Ver mapa do arquipélago ↗</a>{pirateLandmarks.map(place => <a href={pointUrl(PIRATE_MAP, place.name)}><span>{place.name}</span><small>Em breve</small></a>)}</div>
     </details>
   </nav>
 </details>

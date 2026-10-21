@@ -19,21 +19,30 @@ export type WikiPlace = {
 export const WIKI_BASE = '/wiki';
 export const CONTINENT_MAP = `${WIKI_BASE}/continente`;
 export const ICE_CONTINENT_MAP = `${WIKI_BASE}/continente-gelado`;
+export const DOURAVIA_MAP = `${WIKI_BASE}/douravia`;
+export const BRUMARIA_MAP = `${WIKI_BASE}/brumaria`;
+export const PIRATE_MAP = `${WIKI_BASE}/arquipelago-pirata`;
 export const PODQUEST_MAP = `${WIKI_BASE}/podquest`;
 export const placeUrl = (slug: string) => `${WIKI_BASE}/lugares/${slug}`;
 
 // Nomes, geografia e pontos abaixo são propostas visuais; podem ser trocados sem alterar o lore documentado.
 export type AtlasLandmark = { name: string; category: string; x: number; y: number; symbol: string; description: string; href?: string };
 export const worldContinents = [
-  { name: 'Verídia', category: 'Continente de Podquest', x: 53, y: 24, href: CONTINENT_MAP, tone: 'verdant' },
-  { name: 'Nivária', category: 'Continente de gelo', x: 52, y: 73, href: ICE_CONTINENT_MAP, tone: 'ice' },
+  { name: 'Verídia', category: 'Continente de Podquest', x: 24, y: 29, width: 37, image: '/wiki/continents/veridia-v2.png', href: CONTINENT_MAP, tone: 'verdant' },
+  { name: 'Nivária', category: 'Continente de gelo', x: 27, y: 73, width: 33, image: '/wiki/continents/nivaria-v2.png', href: ICE_CONTINENT_MAP, tone: 'ice' },
+  { name: 'Dourávia', category: 'Continente das terras quentes', x: 72, y: 27, width: 31, image: '/wiki/continents/douravia-v2.png', href: DOURAVIA_MAP, tone: 'sun' },
+  { name: 'Brumária', category: 'Continente de florestas e pântanos', x: 73, y: 73, width: 32, image: '/wiki/continents/brumaria-v2.png', href: BRUMARIA_MAP, tone: 'mist' },
 ] as const;
+export const pirateArchipelago = { name: 'Arquipélago das Velas Negras', category: 'Arquipélago pirata', x: 48, y: 49, width: 20, image: '/wiki/continents/arquipelago-v2.png', href: PIRATE_MAP, tone: 'pirate' } as const;
 export const verdianLandmarks: AtlasLandmark[] = [
   { name: 'Podquest', category: 'Cidade', x: 53, y: 46, symbol: '⌂', description: 'Cidade da Guilda do Dragão Careca.', href: PODQUEST_MAP },
   { name: 'Floresta dos Cedros', category: 'Floresta', x: 25, y: 31, symbol: '♣', description: 'Área de mata proposta para esta prévia; histórias em breve.' },
   { name: 'Picos do Vento', category: 'Montanhas', x: 49, y: 14, symbol: '△', description: 'Cordilheira proposta para explorar o relevo do continente.' },
   { name: 'Lago das Correntes', category: 'Lago', x: 40, y: 31, symbol: '≈', description: 'Lago e arredores ainda sem história definida.' },
-  { name: 'Delta do Sul', category: 'Região costeira', x: 68, y: 62, symbol: '⌁', description: 'Encontro de rios e mar, ainda em elaboração.' },
+  { name: 'Delta do Sul', category: 'Região costeira', x: 61, y: 47, symbol: '⌁', description: 'Encontro de rios e mar, ainda em elaboração.' },
+  { name: 'Porto das Marés', category: 'Porto marítimo', x: 85, y: 52, symbol: '⚓', description: 'Porto costeiro proposto para as histórias de Pramex e para a rota rumo ao arquipélago pirata. A posição exata ainda será definida.' },
+  { name: 'Cidadela dos Estriges', category: 'Ruínas', x: 29, y: 70, symbol: '⌂', description: 'Lugar proposto para as narrativas das cidades perdidas e das estriges. O levantamento não fixa sua posição no continente.' },
+  { name: 'Mosteiro da Rocha Errante', category: 'Mosteiro', x: 61, y: 25, symbol: '✦', description: 'Lugar proposto para a biblioteca guardada numa rocha voadora pelos monges. A posição no mapa é provisória.' },
 ];
 export const nivarianLandmarks: AtlasLandmark[] = [
   { name: 'Floresta Invernal', category: 'Floresta', x: 22, y: 30, symbol: '♣', description: 'Pinheiros e caminhos nevados; proposta visual.' },
@@ -42,6 +51,22 @@ export const nivarianLandmarks: AtlasLandmark[] = [
   { name: 'Baía Turquesa', category: 'Costa', x: 83, y: 34, symbol: '⌁', description: 'Entrada de mar entre plataformas de gelo.' },
   { name: 'Ruínas sob a Neve', category: 'Ruínas', x: 16, y: 62, symbol: '⌂', description: 'Vestígios de uma construção antiga; nenhuma história definida.' },
   { name: 'Vila da Tundra', category: 'Povoado', x: 81, y: 20, symbol: '✦', description: 'Povoado de teste na borda da tundra.' },
+  { name: 'Vale dos Ursos', category: 'Terras geladas', x: 63, y: 73, symbol: '♣', description: 'Região proposta para a tribo de Bron e para as lendas dos povos capazes de assumir a forma de urso.' },
+];
+export const douravianLandmarks: AtlasLandmark[] = [
+  { name: 'Rio das Caravanas', category: 'Rota fluvial', x: 42, y: 47, symbol: '≈', description: 'Rota proposta para uma caravana e histórias de viajantes; localização ainda não definida no material histórico.' },
+  { name: 'Planaltos Rubros', category: 'Terras altas', x: 58, y: 22, symbol: '△', description: 'Planaltos e cânions desta proposta de continente.' },
+  { name: 'Oásis das Monções', category: 'Oásis', x: 72, y: 69, symbol: '✦', description: 'Espaço de teste para histórias de povos guiados por ventos e estrelas.' },
+];
+export const brumarianLandmarks: AtlasLandmark[] = [
+  { name: 'Bosque da Faeria', category: 'Floresta encantada', x: 63, y: 27, symbol: '♣', description: 'Região proposta para as histórias da faeria, de Willa e da caravana; sua localização ainda não é canônica.' },
+  { name: 'Pântanos da Névoa', category: 'Pântano', x: 45, y: 60, symbol: '⌁', description: 'Área úmida e nebulosa para futuras aventuras.' },
+  { name: 'Serra dos Andarilhos', category: 'Montanhas', x: 25, y: 30, symbol: '△', description: 'Montanhas propostas para caminhos de monges e aventureiros.' },
+];
+export const pirateLandmarks: AtlasLandmark[] = [
+  { name: 'Enseada dos Corsários', category: 'Porto pirata', x: 55, y: 48, symbol: '⚓', description: 'Ancoradouro provisório inspirado pela frota pirata que aparece na história de Pramex.' },
+  { name: 'Recifes da Lua', category: 'Recifes', x: 32, y: 26, symbol: '✦', description: 'Recifes de teste para a navegação pelo arquipélago.' },
+  { name: 'Ilhas das Velas Negras', category: 'Ilhas', x: 77, y: 68, symbol: '⌁', description: 'Cadeia de ilhas proposta; nomes e posição podem mudar.' },
 ];
 
 export const wikiPlaces: WikiPlace[] = [

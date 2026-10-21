@@ -4,6 +4,7 @@ import CharacterSheet from '../../../site/CharacterSheet.astro';
 import Glyph from '../../../site/Glyph.astro';
 import { guildSession } from '../../../guild/app';
 import type { Profile } from '../../../portal/domain';
+import { birthdayForProfile, birthdayLabel } from '../../../portal/birthdays';
 
 const { session, profile: me, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
@@ -13,6 +14,7 @@ if (!profile) Astro.response.status = result.error ? 503 : 404;
 const awards = profile && session.db ? (await session.db.list('dc_member_achievements_public', { where: { profile_id: profile.id }, sort: '-awarded_at' })).data ?? [] : [];
 const own = profile?.id === me.id;
 const name = profile ? profile.character_name || profile.display_name : 'Ficha indisponível';
+const birthday = profile ? birthdayForProfile(profile) : null;
 ---
 <GuildLayout title={name} profile={me} section={own ? 'ficha' : 'membros'}>
   <section class="sheet-page dark">
@@ -20,6 +22,7 @@ const name = profile ? profile.character_name || profile.display_name : 'Ficha i
       <nav class="ga-crumbs" aria-label="Você está em"><a href={`${base}/aventureiros`}>Membros</a><span aria-hidden="true">›</span><span>{name}</span></nav>
       {profile ? (
         <>
+          {birthday && <p class="ga-crumbs">🎂 Aniversário: {birthdayLabel(birthday)}</p>}
           <CharacterSheet profile={profile} awards={awards as never[]}/>
           {own && <p class="sheet-actions"><a class="btn btn-gold" href={`${base}/ficha/editar`}><Glyph name="quill" size={18}/>Editar minha ficha</a><a class="btn btn-ghost" href={`${base}/ficha`}>Voltar para minha ficha</a></p>}
         </>

@@ -7,7 +7,6 @@ import { CONTINENT_MAP, podquestLandmarks } from '../../../wiki/data';
     <div class="wiki-city-canvas">
       <img class="wiki-city-art" src="/wiki/podquest-base-v2.webp" alt="Vista aérea ilustrada de Podquest: muralhas, casas comuns, ruas, rio e lotes reservados para locais especiais" width="1536" height="1024" />
       {podquestLandmarks.filter(place => 'art' in place).map(place => <img class="wiki-city-layer" src={place.art} alt="" aria-hidden="true" loading="eager" style={`--x:${place.x}%;--y:${place.y}%;--w:${place.artWidth}%`} />)}
-      <div class="wiki-animated-fog wiki-city-fog" aria-hidden="true"></div>
       {podquestLandmarks.map(place => (
         <button type="button" class:list={['wiki-city-pin', place.status === 'available' && 'wiki-city-pin-available']} style={`--x:${place.x}%;--y:${place.y}%`}
           data-city-pin data-name={place.name} data-category={place.category} data-status={place.status}
