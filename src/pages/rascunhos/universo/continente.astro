@@ -1,29 +1,5 @@
 ---
-import WikiLayout from '../../../wiki/WikiLayout.astro';
-import PlaceIcon from '../../../wiki/PlaceIcon.astro';
-import { PODQUEST_MAP, WIKI_BASE, wikiPlaces } from '../../../wiki/data';
-const podquest = wikiPlaces.find(place => place.slug === 'podquest')!;
+import ContinentMap from '../../../wiki/ContinentMap.astro';
+import { verdianLandmarks } from '../../../wiki/data';
 ---
-<WikiLayout title="Continente conhecido · Prévia" description="Mapa provisório do continente onde fica Podquest.">
-  <div class="wiki-map" aria-label="Mapa provisório do continente com Podquest">
-    <div class="wiki-continent-canvas">
-      <img class="wiki-terrain" src="/wiki/continent-base-v1.webp" alt="" aria-hidden="true" width="1536" height="1024" />
-      <div class="wiki-animated-fog" aria-hidden="true"></div>
-      <a href={PODQUEST_MAP} class="wiki-pin wiki-pin-city" style={`--x:${podquest.x}%;--y:${podquest.y}%`} aria-label="Aproximar para o mapa de Podquest">
-        <span class="wiki-pin-symbol"><PlaceIcon kind="city" size={29}/></span>
-        <span class="wiki-pin-tooltip"><strong>Podquest</strong><small>Cidade · Aproximar</small></span>
-      </a>
-    </div>
-    <a class="wiki-zoom-out" href={WIKI_BASE}><span aria-hidden="true">−</span>Tirar zoom · Mundo</a>
-    <header class="wiki-atlas-title"><p>Atlas do Dragão Careca <span>· Em teste</span></p><h1>Continente conhecido</h1><small>O nome e os limites ainda serão definidos.</small></header>
-    <div class="wiki-compass" aria-hidden="true"><span>N</span>✦</div>
-    <p class="wiki-map-caption">Além de Podquest, a névoa guarda lugares ainda não descritos.</p>
-  </div>
-</WikiLayout>
-<script>
-  const map = document.querySelector<HTMLElement>('.wiki-map');
-  const podquestPin = map?.querySelector<HTMLElement>('.wiki-pin-city');
-  if (map && podquestPin && map.scrollWidth > map.clientWidth) {
-    map.scrollLeft = podquestPin.offsetLeft - map.clientWidth / 2;
-  }
-</script>
+<ContinentMap name="Verídia" subtitle="Continente de Podquest · nome e lugares provisórios" image="/wiki/continent-base-v1.webp" places={verdianLandmarks} />

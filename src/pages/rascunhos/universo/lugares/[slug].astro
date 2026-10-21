@@ -11,7 +11,7 @@ const children = wikiPlaces.filter(item => item.parent === place.slug);
 <WikiLayout title={`${place.name} · Wiki em teste`} description={place.lead}>
   <div class="wiki-page wiki-place-page">
     <div class="wiki-wrap">
-      <nav class="wiki-breadcrumb" aria-label="Localização"><a href={WIKI_BASE}>Mundo</a><span aria-hidden="true">/</span><a href={CONTINENT_MAP}>Continente</a><span aria-hidden="true">/</span>{parent && <><a href={parent.slug === 'podquest' ? PODQUEST_MAP : placeUrl(parent.slug)}>{parent.name}</a><span aria-hidden="true">/</span></>}<span aria-current="page">{place.name}</span></nav>
+      <nav class="wiki-breadcrumb" aria-label="Localização"><a href={WIKI_BASE}>Mundo</a><span aria-hidden="true">/</span><a href={CONTINENT_MAP}>Verídia</a><span aria-hidden="true">/</span>{parent && <><a href={parent.slug === 'podquest' ? PODQUEST_MAP : placeUrl(parent.slug)}>{parent.name}</a><span aria-hidden="true">/</span></>}<span aria-current="page">{place.name}</span></nav>
       <header class="wiki-place-hero">
         <img src={place.image} alt={`Ilustração conceitual de ${place.name}`} width="800" height="450" />
         <div><p class="wiki-kicker">{place.category} · Wiki em teste</p><h1>{place.name}</h1><p>{place.lead}</p></div>

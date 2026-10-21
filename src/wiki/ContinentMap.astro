@@ -1,0 +1,58 @@
+---
+import WikiLayout from './WikiLayout.astro';
+import { WIKI_BASE, type AtlasLandmark } from './data';
+interface Props { name: string; subtitle: string; image: string; places: AtlasLandmark[]; ice?: boolean }
+const { name, subtitle, image, places, ice = false } = Astro.props;
+---
+<WikiLayout title={`${name} · Prévia`} description={`Mapa conceitual de ${name} no universo do Dragão Careca.`}>
+  <div class:list={['wiki-map', ice && 'wiki-map-ice']} aria-label={`Mapa conceitual de ${name}`}>
+    <div class="wiki-continent-canvas">
+      <img class="wiki-terrain" src={image} alt="" aria-hidden="true" width="1536" height="1024" />
+      <div class="wiki-animated-fog" aria-hidden="true"></div>
+      {places.map(place => place.href ? (
+        <a href={place.href} class="wiki-pin wiki-map-point" style={`--x:${place.x}%;--y:${place.y}%`} aria-label={`Aproximar para ${place.name}, ${place.category}`}>
+          <span class="wiki-pin-symbol" aria-hidden="true">{place.symbol}</span>
+          <span class="wiki-pin-tooltip"><strong>{place.name}</strong><small>{place.category} · Aproximar</small></span>
+        </a>
+      ) : (
+        <button type="button" class="wiki-pin wiki-map-point wiki-pin-proposed" style={`--x:${place.x}%;--y:${place.y}%`}
+          data-atlas-point data-name={place.name} data-category={place.category} data-description={place.description} data-x={place.x} data-y={place.y}
+          aria-label={`${place.name}, ${place.category}. Em breve`}>
+          <span class="wiki-pin-symbol" aria-hidden="true">{place.symbol}</span>
+          <span class="wiki-pin-tooltip"><strong>{place.name}</strong><small>{place.category} · Em breve</small></span>
+        </button>
+      ))}
+    </div>
+    <a class="wiki-zoom-out" href={WIKI_BASE}><span aria-hidden="true">−</span>Tirar zoom · Mundo</a>
+    <header class="wiki-atlas-title"><p>Atlas do Dragão Careca <span>· Em teste</span></p><h1>{name}</h1><small>{subtitle}</small></header>
+    <div class="wiki-compass" aria-hidden="true"><span>N</span>✦</div>
+    <p class="wiki-map-caption">Nomes e lugares são propostas visuais. A névoa guarda o que ainda será definido.</p>
+  </div>
+  <dialog class="wiki-dialog" data-atlas-dialog aria-labelledby="atlas-dialog-title">
+    <button type="button" class="wiki-dialog-close" data-atlas-close aria-label="Fechar detalhes">×</button>
+    <img src={image} alt="" width="1536" height="1024" data-atlas-image />
+    <div class="wiki-dialog-content"><p class="wiki-kicker" data-atlas-category></p><h2 id="atlas-dialog-title" data-atlas-title></h2><p data-atlas-description></p><span class="wiki-coming">Em breve</span></div>
+  </dialog>
+</WikiLayout>
+<script>
+  const map = document.querySelector<HTMLElement>('.wiki-map');
+  const firstLink = map?.querySelector<HTMLElement>('.wiki-map-point[href]');
+  if (map && map.scrollWidth > map.clientWidth) map.scrollLeft = (firstLink?.offsetLeft ?? map.scrollWidth / 2) - map.clientWidth / 2;
+  const dialog = document.querySelector<HTMLDialogElement>('[data-atlas-dialog]');
+  document.querySelectorAll<HTMLButtonElement>('[data-atlas-point]').forEach(point => point.addEventListener('click', () => {
+    if (!dialog) return;
+    const title = dialog.querySelector<HTMLElement>('[data-atlas-title]');
+    const category = dialog.querySelector<HTMLElement>('[data-atlas-category]');
+    const description = dialog.querySelector<HTMLElement>('[data-atlas-description]');
+    const image = dialog.querySelector<HTMLImageElement>('[data-atlas-image]');
+    if (!title || !category || !description || !image) return;
+    title.textContent = point.dataset.name ?? '';
+    category.textContent = point.dataset.category ?? '';
+    description.textContent = point.dataset.description ?? '';
+    image.alt = `Região conceitual de ${point.dataset.name ?? ''} no mapa`;
+    image.style.objectPosition = `${point.dataset.x ?? 50}% ${point.dataset.y ?? 50}%`;
+    dialog.showModal();
+  }));
+  dialog?.querySelector('[data-atlas-close]')?.addEventListener('click', () => dialog.close());
+  dialog?.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+</script>

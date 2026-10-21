@@ -1,12 +1,21 @@
 ---
 import WikiLayout from '../../../wiki/WikiLayout.astro';
-import { CONTINENT_MAP } from '../../../wiki/data';
+import { worldContinents } from '../../../wiki/data';
 ---
-<WikiLayout title="Mundo encoberto · Prévia" description="Mapa do mundo do Dragão Careca ainda coberto por névoa.">
-  <div class="wiki-world-map" aria-label="Mapa do mundo ainda encoberto por névoa">
+<WikiLayout title="Mundo conhecido · Prévia" description="Atlas em teste com Verídia, Nivária e espaço sob névoa para outros continentes.">
+  <div class="wiki-world-map" aria-label="Mapa do mundo com dois continentes conhecidos e regiões ainda encobertas por névoa">
     <div class="wiki-world-depth" aria-hidden="true"></div>
+    <div class="wiki-world-known">
+      <img src="/wiki/world-known-v1.webp" alt="" aria-hidden="true" width="1536" height="1024" />
+      {worldContinents.map(continent => (
+        <a href={continent.href} class:list={['wiki-world-continent', `is-${continent.tone}`]} style={`--x:${continent.x}%;--y:${continent.y}%`} aria-label={`Aproximar para ${continent.name}, ${continent.category}`}>
+          <span class="wiki-world-continent-symbol" aria-hidden="true">{continent.tone === 'ice' ? '❄' : '✦'}</span>
+          <span><strong>{continent.name}</strong><small>{continent.category}</small></span>
+        </a>
+      ))}
+    </div>
     <div class="wiki-animated-fog" aria-hidden="true"></div>
-    <h1 class="wiki-visually-hidden">Mundo do Dragão Careca</h1>
-    <a class="wiki-world-zoom" href={CONTINENT_MAP}><span aria-hidden="true">＋</span>Aproximar para o continente</a>
+    <header class="wiki-world-heading"><p>Atlas do Dragão Careca · Em teste</p><h1>Mundo conhecido</h1><small>Além desta região, a névoa reserva espaço para novos continentes.</small></header>
+    <p class="wiki-world-future">Regiões ainda encobertas</p>
   </div>
 </WikiLayout>

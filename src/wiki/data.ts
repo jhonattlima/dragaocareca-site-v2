@@ -18,8 +18,31 @@ export type WikiPlace = {
 
 export const WIKI_BASE = '/rascunhos/universo';
 export const CONTINENT_MAP = `${WIKI_BASE}/continente`;
+export const ICE_CONTINENT_MAP = `${WIKI_BASE}/continente-gelado`;
 export const PODQUEST_MAP = `${WIKI_BASE}/podquest`;
 export const placeUrl = (slug: string) => `${WIKI_BASE}/lugares/${slug}`;
+
+// Nomes, geografia e pontos abaixo são propostas visuais; podem ser trocados sem alterar o lore documentado.
+export type AtlasLandmark = { name: string; category: string; x: number; y: number; symbol: string; description: string; href?: string };
+export const worldContinents = [
+  { name: 'Verídia', category: 'Continente de Podquest', x: 53, y: 24, href: CONTINENT_MAP, tone: 'verdant' },
+  { name: 'Nivária', category: 'Continente de gelo', x: 52, y: 73, href: ICE_CONTINENT_MAP, tone: 'ice' },
+] as const;
+export const verdianLandmarks: AtlasLandmark[] = [
+  { name: 'Podquest', category: 'Cidade', x: 53, y: 46, symbol: '⌂', description: 'Cidade da Guilda do Dragão Careca.', href: PODQUEST_MAP },
+  { name: 'Floresta dos Cedros', category: 'Floresta', x: 25, y: 31, symbol: '♣', description: 'Área de mata proposta para esta prévia; histórias em breve.' },
+  { name: 'Picos do Vento', category: 'Montanhas', x: 49, y: 14, symbol: '△', description: 'Cordilheira proposta para explorar o relevo do continente.' },
+  { name: 'Lago das Correntes', category: 'Lago', x: 40, y: 31, symbol: '≈', description: 'Lago e arredores ainda sem história definida.' },
+  { name: 'Delta do Sul', category: 'Região costeira', x: 68, y: 62, symbol: '⌁', description: 'Encontro de rios e mar, ainda em elaboração.' },
+];
+export const nivarianLandmarks: AtlasLandmark[] = [
+  { name: 'Floresta Invernal', category: 'Floresta', x: 22, y: 30, symbol: '♣', description: 'Pinheiros e caminhos nevados; proposta visual.' },
+  { name: 'Lago de Vidro', category: 'Lago congelado', x: 38, y: 43, symbol: '❄', description: 'Espelho de gelo no vale ocidental; detalhes em breve.' },
+  { name: 'Cordilheira Branca', category: 'Montanhas', x: 50, y: 13, symbol: '△', description: 'Picos glaciais no norte do continente.' },
+  { name: 'Baía Turquesa', category: 'Costa', x: 83, y: 34, symbol: '⌁', description: 'Entrada de mar entre plataformas de gelo.' },
+  { name: 'Ruínas sob a Neve', category: 'Ruínas', x: 16, y: 62, symbol: '⌂', description: 'Vestígios de uma construção antiga; nenhuma história definida.' },
+  { name: 'Vila da Tundra', category: 'Povoado', x: 81, y: 20, symbol: '✦', description: 'Povoado de teste na borda da tundra.' },
+];
 
 export const wikiPlaces: WikiPlace[] = [
   {
@@ -28,7 +51,7 @@ export const wikiPlaces: WikiPlace[] = [
     image: '/wiki/podquest-base-v2.webp',
     paragraphs: [
       'Os textos recebidos situam a Guilda do Dragão Careca em Podquest. O universo mistura fantasia medieval, magia e tecnologia, com espaço para povos e aventureiros de muitas origens.',
-      'O continente e a região que cercam Podquest ainda aparecem com nomes provisórios no material. Por isso, seus nomes e limites continuam encobertos no mapa de teste.',
+      'O nome Verídia e os limites mostrados no mapa são propostas visuais para teste. A equipe poderá alterá-los sem afetar as histórias já documentadas.',
     ],
     stories: [],
   },
