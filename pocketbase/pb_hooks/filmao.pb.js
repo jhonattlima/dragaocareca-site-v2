@@ -1,4 +1,3 @@
-/// <reference path="../pb_data/types.d.ts" />
 // Filmão: the poster shelf, a film's room (GET, with ?v= for "anything new?" and ?visit=1 on arrival, which
 // refreshes TMDB data) and what members do in it (POST: seen, say, react, remove, progress). Called by the Astro server with the member's token.
 // Handlers run in isolated contexts, so the work lives in lib/filmao.js.

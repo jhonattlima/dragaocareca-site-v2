@@ -1,4 +1,3 @@
-/// <reference path="../pb_data/types.d.ts" />
 // Phone sign-in routes, called by the Astro server (PocketBase is not exposed publicly).
 routerAdd('GET', '/api/dc/phone/channels', e => e.json(200, { channels: require(__hooks + '/lib/phone.js').channels() }));
 

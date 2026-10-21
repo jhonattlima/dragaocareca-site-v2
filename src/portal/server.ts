@@ -5,8 +5,9 @@ import type { Profile } from './domain';
 import { AUTH_COLLECTION, AUTH_COOKIE, backendClient, backendConfig, normalizeRecord } from '../lib/pocketbase';
 import { PortalRepository } from './repository';
 
-// Sliding session: every visit renews it. Blocking a member ends access on the next request.
-export const SESSION_SECONDS = 30 * 24 * 60 * 60;
+// The browser can cap persistent cookies; each visit renews the maximum practical lifetime.
+// Blocking a member still ends access on the next request.
+export const SESSION_SECONDS = 400 * 24 * 60 * 60;
 
 export function portalConfig() {
   const config = backendConfig();

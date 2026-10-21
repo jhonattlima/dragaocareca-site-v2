@@ -1,13 +1,19 @@
 ---
 import { safeImage, type Profile } from '../portal/domain';
 import { emblemOf } from '../lib/sheet';
+import { medalSteps } from '../portal/domain';
+import MedalMark from './MedalMark.astro';
 
 // A member's portrait, or the crest they picked when there is none.
-interface Props { profile: Pick<Profile, 'avatar_url' | 'emblem'>; size?: number }
+interface Props { profile: Pick<Profile, 'avatar_url' | 'emblem' | 'support_months'>; size?: number }
 const { profile, size = 132 } = Astro.props;
 const image = safeImage(profile.avatar_url);
 const emblem = emblemOf(profile.emblem);
+const badge = medalSteps(profile.support_months ?? 0).filter(step => step <= (profile.support_months ?? 0)).at(-1);
 ---
-<span class="salao-portrait" style={`--tint:${emblem.tint}`} aria-hidden="true">
-  {image ? <img src={image} alt="" width={size} height={size} loading="lazy"/> : <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" set:html={emblem.path}/>}
+<span class="salao-portrait-wrap" aria-hidden="true">
+  <span class="salao-portrait" style={`--tint:${emblem.tint}`}>
+    {image ? <img src={image} alt="" width={size} height={size} loading="lazy"/> : <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" set:html={emblem.path}/>}
+  </span>
+  {badge && <span class="salao-portrait-badge"><MedalMark months={badge} size={36}/></span>}
 </span>

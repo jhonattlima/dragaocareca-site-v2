@@ -1,6 +1,7 @@
 ---
 import './sheet.css';
 import { safeImage, roleNames, durationLabel, medalName, medalSteps, type Profile, type Ability } from '../portal/domain';
+import MedalMark from '../guild/MedalMark.astro';
 import { ABILITY_KINDS, ATTRIBUTES, FOCUS, abilitiesOf, alignmentOf, attributeOf, emblemOf, levelTitle, vitals } from '../lib/sheet';
 
 type Award = { id: string; name: string; description: string; rarity: string; awarded_at?: string };
@@ -30,6 +31,7 @@ const rarity: Record<string, string> = { Comum: 'comum', Incomum: 'incomum', Rar
         <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-emblem-art set:html={emblem.path}/>
       )}
       <span class="sheet-level" aria-label={`Nível ${level}`}><small>Nível</small><b>{level}</b></span>
+      {!preview && medals.length > 0 && <span class="sheet-support-badge" title={`${medalName(medals.at(-1)!)} · ${durationLabel(medals.at(-1)!)}`}><MedalMark months={medals.at(-1)!} size={52}/></span>}
     </div>
     <div class="sheet-id">
       <p class="sheet-kicker">{roleNames[profile.role]} · <span>{levelTitle(level)}</span></p>
@@ -81,7 +83,7 @@ const rarity: Record<string, string> = { Comum: 'comum', Incomum: 'incomum', Rar
       <h3 class="sheet-heading" id={`deeds-${profile.id}`}>Medalhas e feitos</h3>
       <div class="deeds">
         <div class="deeds-medals">
-          {medals.length ? medals.map(step => <span class="token" title={`${medalName(step)} · ${durationLabel(step)}`}><b aria-hidden="true">{step < 3 ? '🥚' : step < 12 ? '🐉' : '🏅'}</b><span>{medalName(step)}</span></span>) : <p class="sheet-muted">As medalhas de apoio aparecem aqui a partir do primeiro mês.</p>}
+          {medals.length ? medals.map(step => <span class="token" title={`${medalName(step)} · ${durationLabel(step)}`}><MedalMark months={step} size={29}/><span>{medalName(step)}</span></span>) : <p class="sheet-muted">As medalhas de apoio aparecem aqui a partir do primeiro mês.</p>}
         </div>
         {awards.length > 0 ? (
           <ul class="feats">

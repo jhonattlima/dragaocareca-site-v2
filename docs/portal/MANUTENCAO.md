@@ -20,8 +20,10 @@
 
 - `pending` aguarda aprovação. Teleouvinte acompanha o Filmão; Guilder avalia; admin cadastra e modera. Membros aprovados podem publicar Top 5.
 - Apoios somam períodos completos, com fim inclusivo. Meses usam aniversários de calendário; dias restantes somam em blocos de 30 dias. Sobreposições são unidas e datas futuras não contam.
-- O tempo agregado é recalculado ao criar, editar ou remover apoios, e diariamente às 00:05 no fuso do processo PocketBase. Backend e interface usam a mesma função em `pb_hooks/lib/rules.js`.
-- Medalhas: 1, 2, 3, 6, 9, 12 meses e depois a cada 6 meses. Feitos são concedidos manualmente.
+- O tempo agregado é recalculado ao criar, editar ou remover apoios, ao alterar o crédito histórico e diariamente às 00:05 no fuso do processo PocketBase. O crédito `support_months_prior` representa meses antigos sem período cadastrado e só o administrador pode alterá-lo.
+- Medalhas: 1, 2, 3 e 6 meses; 1, 2, 3, 4, 5, 6, 8 e 10 anos. A primeira só aparece depois de um mês completo. O maior marco é “Dragão Ancião Lendário”. Feitos são concedidos manualmente.
+- O pré-cadastro exige celular e permite e-mail em branco na interface. Como a coleção de autenticação exige um endereço internamente, o servidor grava um endereço aleatório `@noemail.invalid`, que não é contato do membro. Após entrar pelo Telegram, o membro pode acrescentar um `contact_email` privado na própria ficha. Isso não muda a identidade de login nem vincula uma conta Google. O endereço nunca aparece nas views públicas.
+- A sessão é renovada a cada visita. O token usa o limite máximo aceito pelo PocketBase (94.670.856 segundos) e o cookie dura até 400 dias por renovação; navegadores podem impor um limite menor. “Sair” invalida o cookie no navegador, e bloquear o membro impede o próximo acesso.
 - Notas de 0 a 5, em passos de 0,5, com uma avaliação por filme/membro. Sessão fechada ou prazo expirado impedem criação e edição; administradores podem remover avaliações.
 - Views públicas excluem contas pendentes/bloqueadas, e-mails e observações privadas. O site usa o token do membro; credenciais de superusuário ficam reservadas ao painel e ao importador.
 - Imagens ficam em campos de arquivo do PocketBase. URLs HTTPS/locais anteriores continuam aceitas como alternativa; um arquivo enviado tem prioridade.

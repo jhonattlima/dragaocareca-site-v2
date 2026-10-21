@@ -1,15 +1,16 @@
 ---
 import SiteLayout from '../../site/SiteLayout.astro';
 import Glyph from '../../site/Glyph.astro';
+import MedalMark from '../../guild/MedalMark.astro';
 import { portalSession } from '../../portal/server';
-import { safeImage, durationLabel, medalName, roleNames, type Profile } from '../../portal/domain';
+import { safeImage, durationLabel, medalName, medalSteps, roleNames, type Profile } from '../../portal/domain';
 import { GUILD_JOIN_URL } from '../../lib/podcast';
 import { hostLinks } from '../../guild/host';
 
 const session = await portalSession(Astro.request, Astro.cookies);
 const members = session.db ? await session.db.list<Profile>('dc_members_public', { sort: '-support_months,display_name', limit: 24 }) : { data: [], error: null };
 const roster = (members.data ?? []) as Profile[];
-const trail = [1, 2, 3, 6, 9, 12, 18, 24].map(months => ({ months, name: medalName(months), icon: months < 3 ? '🥚' : months < 12 ? '🐉' : months < 24 ? '🏅' : '👑' }));
+const trail = medalSteps(0).map(months => ({ months, name: medalName(months) }));
 // What members find inside the Salão da Guilda. Shown here only as a description: the app itself needs a login.
 const halls = [
   { icon: 'shield', title: 'Sua ficha', who: 'Todos os membros', text: 'Espécie, classe, atributo, habilidades e história. Seu personagem na mesa da Guilda.' },
@@ -66,12 +67,12 @@ const { guildLogin } = hostLinks(Astro);
       <div class="section-head">
         <p class="eyebrow">A trilha do dragão</p>
         <h2 class="section-title" id="trail-title">Do ovo à lenda</h2>
-        <p class="section-lead">O tempo de apoio é somado, mesmo com pausas. Cada marco vira uma medalha e, depois do primeiro ano, surge uma nova a cada seis meses.</p>
+        <p class="section-lead">O tempo de apoio é somado, mesmo com pausas. A primeira medalha chega depois de um mês completo; a trilha segue até dez anos.</p>
       </div>
       <div class="trail">
         {trail.map(step => (
           <div class="milestone">
-            <span class="milestone-gem" aria-hidden="true">{step.icon}</span>
+            <span class="milestone-gem"><MedalMark months={step.months} size={50}/></span>
             <strong>{step.name}</strong>
             <small>{durationLabel(step.months)}</small>
           </div>

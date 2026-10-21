@@ -1,0 +1,21 @@
+---
+import { medalName } from '../portal/domain';
+interface Props { months: number; size?: number }
+const { months, size = 58 } = Astro.props;
+const colors: Record<number, [string, string]> = {
+  1: ['#a97b54', '#f1cf9b'], 2: ['#bb8b58', '#f9d99f'], 3: ['#b55a3c', '#f5bc7f'],
+  6: ['#4c8d82', '#a7e4cf'], 12: ['#447aa8', '#afd9f4'], 24: ['#6558a7', '#d0befc'],
+  36: ['#987252', '#f8ce95'], 48: ['#a65d81', '#fac2dc'], 60: ['#b18b3e', '#ffe390'],
+  72: ['#647bbd', '#d3ddff'], 96: ['#963f56', '#ffc7b3'], 120: ['#d2a746', '#fff0ab'],
+};
+const [dark, light] = colors[months] ?? colors[120];
+---
+<svg class="medal-mark" width={size} height={size} viewBox="0 0 80 80" role="img" aria-label={medalName(months)} style={`--medal-dark:${dark};--medal-light:${light}`}>
+  <path d="M22 5h12l6 18 6-18h12l-8 29H30Z" fill="var(--medal-dark)" stroke="var(--medal-light)" stroke-width="2"/>
+  <circle cx="40" cy="48" r="29" fill="var(--medal-dark)" stroke="var(--medal-light)" stroke-width="3"/>
+  <circle cx="40" cy="48" r="23" fill="none" stroke="var(--medal-light)" stroke-width="1.5" opacity=".7"/>
+  <path d="M23 49c4-11 9-15 17-14l-4-8 10 7 9-4-2 10 5 6-8-1-4 8-5-3-7 9-2-10Z" fill="var(--medal-light)"/>
+  <circle cx="47" cy="40" r="1.6" fill="var(--medal-dark)"/>
+  {months >= 12 && <path d="M40 22 43 17 46 22M28 27l-3-6 7 2M54 27l4-6-8 2" fill="var(--medal-light)"/>}
+  {months === 120 && <path d="m29 12 3-5 3 5m5 0 3-5 3 5m5 0 3-5 3 5" fill="none" stroke="var(--medal-light)" stroke-width="2"/>}
+</svg>

@@ -6,7 +6,7 @@ import EpisodeCard from '../site/EpisodeCard.astro';
 import { listEpisodes, getEpisode, formatDate, type Episode } from '../lib/episodes';
 import { campaignsFrom } from '../lib/rpg';
 import { LANDSCAPE, LANDSCAPE_SMALL, partyArt } from '../lib/art';
-import { PARTY, PLATFORMS, PODCAST_EMAIL, PODCAST_SPOTIFY, CHARACTER_SHEETS } from '../lib/podcast';
+import { PARTY, PLATFORMS, PODCAST_EMAIL, PODCAST_SPOTIFY } from '../lib/podcast';
 import { hostLinks } from '../guild/host';
 
 const { guildLogin } = hostLinks(Astro);
@@ -25,6 +25,10 @@ const roman = ['I', 'II', 'III', 'IV', 'V'];
 const letterKinds = ['Causo', 'Pergunta', 'Confissão', 'Teoria', 'Desabafo', 'Outro'];
 const LETTER_MAX = 1500;
 const embers = Array.from({ length: 14 }, (_, i) => ({ left: (i * 53) % 100, delay: (i * 0.7) % 9, drift: ((i % 5) - 2) * 30 }));
+const upcoming = [
+  { key: 'galdrim', name: 'Galdrim', title: 'O Elfo Mago de Gelo', image: '/site/party/galdrim-coming-soon.png' },
+  { key: 'aurin', name: 'Aurin', title: 'O Halfling Feiticeiro do Tempo', image: '/site/party/aurin-coming-soon.png' },
+];
 ---
 <SiteLayout>
   <section class="hero" aria-labelledby="hero-title">
@@ -90,13 +94,23 @@ const embers = Array.from({ length: 14 }, (_, i) => ({ left: (i * 53) % 100, del
       </div>
       <div class="party">
         {PARTY.map(hero => (
-          <a class="hero-card" href={`${CHARACTER_SHEETS}${hero.name}`} target="_blank" rel="noopener noreferrer">
+          <a class="hero-card" href={`/personagens/${hero.key}`}>
             <span class="hero-frame"><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 860px) 70vw, 280px" alt="" width="480" height="628" loading="lazy" decoding="async"/></span>
             <h3>{hero.name}</h3>
             <span class="hero-class">{hero.title}</span>
             <p class="hero-line">{hero.line}</p>
             <span class="hero-sheet">Ver ficha ↗</span>
           </a>
+        ))}
+      </div>
+      <div class="party-upcoming" aria-label="Novos aventureiros em breve">
+        {upcoming.map(hero => (
+          <div class="hero-card hero-card-upcoming" data-hero={hero.key}>
+            <span class="hero-frame"><img src={hero.image} alt="" width="1096" height="1435" loading="lazy" decoding="async"/></span>
+            <h3>{hero.name}</h3>
+            <span class="hero-class">{hero.title}</span>
+            <span class="hero-coming-soon">Em breve</span>
+          </div>
         ))}
       </div>
     </div>

@@ -2,7 +2,7 @@
 import GuildLayout from '../../guild/GuildLayout.astro';
 import Glyph from '../../site/Glyph.astro';
 import { guildSession } from '../../guild/app';
-import { durationLabel, medalName, medalSteps, roleNames, supportMonths, type Film, type FilmSession, type SupportPeriod } from '../../portal/domain';
+import { durationLabel, medalName, medalSteps, roleNames, totalSupportMonths, type Film, type FilmSession, type SupportPeriod } from '../../portal/domain';
 import { abilitiesOf, levelTitle } from '../../lib/sheet';
 import { QUESTS, questLogs, questState, taskProgress } from '../../guild/quests';
 import { MESAS } from '../../guild/mesas';
@@ -18,9 +18,9 @@ const [periods, awards, reviews, sessions] = db ? await Promise.all([
   db.list<FilmSession>('dc_film_sessions', { where: { status: 'em_andamento' }, sort: '-created', limit: 1 }),
 ]) : [empty, empty, empty, empty];
 const [logs, tasks] = await Promise.all([questLogs(db, profile), taskProgress(db, profile)]);
-const months = supportMonths((periods.data ?? []) as SupportPeriod[]);
+const months = totalSupportMonths((periods.data ?? []) as SupportPeriod[], profile.support_months_prior);
 const steps = medalSteps(months);
-const next = steps.find(value => value > months) ?? Math.ceil((months + 1) / 6) * 6;
+const next = steps.find(value => value > months) ?? steps.at(-1)!;
 const current = (sessions.data?.[0] ?? null) as FilmSession | null;
 const film = current && db ? (await db.one<Film>('dc_films', { id: current.film_id })).data as Film | null : null;
 const rated = Boolean(film && (reviews.data ?? []).some(item => item.film_id === film.id));
@@ -55,7 +55,7 @@ const feats = awards.data?.length ?? 0;
         <img src="/guild/medalha-ovo.webp" alt="" width="126" height="124" loading="lazy"/>
         <span>
           <strong>{durationLabel(months)}</strong>
-          <small>Próxima medalha: <br/>{medalName(next)} em {durationLabel(Math.max(0, next - months))}.</small>
+          <small>{months >= 120 ? 'Trilha completa: Dragão Ancião Lendário.' : <>Próxima medalha: <br/>{medalName(next)} em {durationLabel(Math.max(0, next - months))}.</>}</small>
         </span>
       </a>
       <a class="salao-stat" href={`${base}/quests`}>

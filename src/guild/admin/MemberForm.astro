@@ -10,17 +10,20 @@ const role = member?.role ?? 'teleouvinte';
 ---
 <form class="ad-card ad-form" data-ad-form data-astro-reload action="/api/portal/member" method="post" enctype="multipart/form-data" data-go={go} data-done={member ? 'Alterações salvas.' : 'Membro pré-cadastrado.'}>
   <input type="hidden" name="id" value={member?.id ?? ''} />
+  {member && <button type="button" class="btn btn-ghost" data-ad-edit-unlock>Habilitar edição deste membro</button>}
+  <div class="ad-edit-fields" data-ad-edit-fields inert={!!member}>
   <div class="ad-card-head">
     <h2>Identidade e login</h2>
-    <p>{member ? 'O membro entra com o e-mail Google do pré-cadastro ou, com o celular preenchido, pelo Telegram.' : 'Use o e-mail Google do membro. No primeiro login, a conta é ligada a este cadastro. Com o celular, ele também entra pelo Telegram.'}</p>
+    <p>{member ? 'O celular é usado no login pelo Telegram. O e-mail é opcional e pode ser preenchido pelo próprio membro depois.' : 'Cadastre o celular para o login pelo Telegram. O e-mail Google é opcional e pode ser preenchido pelo membro depois.'}</p>
   </div>
   <div class="ad-grid">
     <label class="ad-field"><span>Nome público</span><input name="display_name" value={member?.display_name} required maxlength="80" autocomplete="off" /></label>
     <label class="ad-field"><span>Endereço do perfil</span><input name="slug" value={member?.slug} required pattern="[a-z0-9][a-z0-9\-]{1,79}" placeholder="bron" autocomplete="off" /><small>Letras minúsculas, números e hífens. A ficha fica em /aventureiros/{member?.slug || 'endereco'}.</small></label>
     {member
       ? <div class="ad-field"><span>E-mail Google</span><p class="ad-locked">{member.account_linked ? 'Vinculado no primeiro login.' : 'Definido no pré-cadastro.'} Fica escondido por privacidade e não muda por aqui.</p></div>
-      : <label class="ad-field"><span>E-mail Google</span><input name="email" type="email" required maxlength="254" autocomplete="off" placeholder="nome@gmail.com" /></label>}
-    <label class="ad-field"><span>Celular (login pelo Telegram)</span><input name="phone" type="tel" value={phoneLabel(member?.phone)} maxlength="24" placeholder="(11) 91234-5678" autocomplete="off" /></label>
+      : <label class="ad-field"><span>E-mail Google (opcional)</span><input name="email" type="email" maxlength="254" autocomplete="off" placeholder="nome@gmail.com" /></label>}
+    <label class="ad-field"><span>Celular para entrar pelo Telegram</span><input name="phone" type="tel" value={phoneLabel(member?.phone)} required maxlength="24" placeholder="+55 11 91234-5678" autocomplete="off" /><small>Aceita +55, 0DD ou DDD com número.</small></label>
+    <label class="ad-field"><span>Meses de apoio anteriores</span><input name="support_months_prior" type="number" min="0" max="1200" step="1" value={member?.support_months_prior ?? 0} /><small>Use apenas para tempo antigo sem períodos cadastrados. Os períodos registrados são somados automaticamente.</small></label>
   </div>
 
   {self ? (
@@ -57,8 +60,19 @@ const role = member?.role ?? 'teleouvinte';
     <label class="ad-switch"><input name="sheet_sealed" type="checkbox" checked={!!member?.sheet_sealed} /><i aria-hidden="true"></i><span>Ficha selada pelo Mestre<small>Trava o atributo e as habilidades. O membro ainda edita nome, retrato e história.</small></span></label>
   </div>
 
+  </div>
   <div class="ad-form-foot is-sticky">
-    <button type="submit" class="btn btn-gold">{member ? 'Salvar alterações' : 'Pré-cadastrar membro'}</button>
+    <button type="submit" class="btn btn-gold" data-ad-edit-submit disabled={!!member}>{member ? 'Salvar alterações' : 'Pré-cadastrar membro'}</button>
     <p class="ad-status" data-ad-status role="status"></p>
   </div>
 </form>
+<script>
+  document.addEventListener('click', event => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-ad-edit-unlock]') : null;
+    if (!button) return;
+    const form = button.closest('form');
+    form?.querySelector('[data-ad-edit-fields]')?.removeAttribute('inert');
+    form?.querySelector('[data-ad-edit-submit]')?.removeAttribute('disabled');
+    button.hidden = true;
+  });
+</script>

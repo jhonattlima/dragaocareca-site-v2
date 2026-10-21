@@ -3,7 +3,7 @@ import GuildLayout from '../../../guild/GuildLayout.astro';
 import CharacterSheet from '../../../site/CharacterSheet.astro';
 import Glyph from '../../../site/Glyph.astro';
 import { guildSession } from '../../../guild/app';
-import { durationLabel, medalSteps, supportMonths, type SupportPeriod } from '../../../portal/domain';
+import { durationLabel, medalSteps, totalSupportMonths, type SupportPeriod } from '../../../portal/domain';
 import { abilitiesOf } from '../../../lib/sheet';
 
 const { session, profile, redirect, base } = await guildSession(Astro);
@@ -14,8 +14,8 @@ const [periods, awards, reviews] = db ? await Promise.all([
   db.list('dc_member_achievements_public', { where: { profile_id: profile.id }, sort: '-awarded_at' }),
   db.list('dc_film_reviews', { where: { profile_id: profile.id } }),
 ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
-const months = supportMonths((periods.data ?? []) as SupportPeriod[]);
-const next = medalSteps(months).find(value => value > months) ?? Math.ceil((months + 1) / 6) * 6;
+const months = totalSupportMonths((periods.data ?? []) as SupportPeriod[], profile.support_months_prior);
+const next = medalSteps(months).find(value => value > months) ?? 120;
 const ratings = reviews.data ?? [];
 const average = ratings.length ? (ratings.reduce((sum, item) => sum + Number(item.rating), 0) / ratings.length).toFixed(1).replace('.', ',') : '—';
 const fresh = !profile.character_name && !profile.species && !profile.class_name && abilitiesOf(profile).length === 0;
@@ -37,7 +37,7 @@ const fresh = !profile.character_name && !profile.species && !profile.class_name
       <div class="backstage">
         <h2>Bastidores <small>só você e a equipe veem</small></h2>
         <div class="backstage-grid">
-          <div><Glyph name="medal" size={26}/><strong>{durationLabel(months)}</strong><span>de apoio acumulado. Próximo marco em {durationLabel(next)}.</span></div>
+          <div><Glyph name="medal" size={26}/><strong>{durationLabel(months)}</strong><span>{months >= 120 ? 'Trilha de medalhas completa.' : `de apoio acumulado. Próximo marco em ${durationLabel(next)}.`}</span></div>
           <div><Glyph name="film" size={26}/><strong>{ratings.length} {ratings.length === 1 ? 'filme' : 'filmes'}</strong><span>avaliados no Filmão · média {average} Carecas</span></div>
           <div><Glyph name="calendar" size={26}/><strong>Períodos de apoio</strong><span>{periods.data?.length ? periods.data.map(item => `${item.start_date.split('-').reverse().join('/')} → ${item.end_date ? item.end_date.split('-').reverse().join('/') : 'hoje'}`).join(' · ') : 'Nenhum período registrado ainda.'}</span></div>
         </div>

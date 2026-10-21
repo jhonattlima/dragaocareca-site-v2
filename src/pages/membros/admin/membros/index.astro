@@ -2,7 +2,7 @@
 import AdminLayout from '../../../../guild/admin/AdminLayout.astro';
 import Face from '../../../../guild/admin/Face.astro';
 import { adminGate, ROLE_INFO, showedUp } from '../../../../guild/admin';
-import type { Profile, Role } from '../../../../portal/domain';
+import { durationLabel, type Profile, type Role } from '../../../../portal/domain';
 
 // Everyone in the Guild, searchable and filtered by role; each row opens the member's page.
 const gate = await adminGate(Astro);
@@ -10,19 +10,25 @@ if (gate.redirect) return gate.redirect;
 const { db, admin } = gate;
 const result = db ? await db.list<Profile>('dc_profiles', { sort: 'display_name' }) : null;
 const people = (result?.data ?? []) as Profile[];
-const tagsOf = (person: Profile) => [person.role, person.status === 'blocked' ? 'blocked' : 'active', showedUp(person) ? '' : 'convite'].filter(Boolean).join(' ');
+let emailStatus: Record<string, boolean> = {};
+try { if (db) emailStatus = (await db.client.send<{ values: Record<string, boolean> }>('/api/dc/admin/email-status', { method: 'GET' })).values; } catch { /* show an explicit warning below */ }
+const hasEmail = (person: Profile) => emailStatus[person.id] === true;
+const tagsOf = (person: Profile) => [person.role, person.status === 'blocked' ? 'blocked' : 'active', showedUp(person) ? '' : 'convite', emailStatus[person.id] === undefined ? '' : hasEmail(person) ? 'com-email' : 'sem-email'].filter(Boolean).join(' ');
 const count = (tag: string) => people.filter(person => tagsOf(person).split(' ').includes(tag)).length;
 const chips = [
   { key: 'all', label: 'Todos', n: people.length },
   ...(['admin', 'guilder', 'teleouvinte', 'pending'] as Role[]).map(role => ({ key: role, label: { admin: 'Admins', guilder: 'Guilders', teleouvinte: 'Teleouvintes', pending: 'Aguardando' }[role], n: count(role) })),
   { key: 'convite', label: 'Não apareceram', n: count('convite') },
   { key: 'blocked', label: 'Bloqueados', n: count('blocked') },
+  { key: 'com-email', label: 'Com e-mail', n: count('com-email') },
+  { key: 'sem-email', label: 'Sem e-mail', n: count('sem-email') },
 ].filter(chip => chip.key === 'all' || chip.n > 0);
 const preset = chips.some(chip => chip.key === Astro.url.searchParams.get('papel')) ? Astro.url.searchParams.get('papel')! : 'all';
 ---
 <AdminLayout profile={gate.profile} admin={admin} active="membros" title="Membros" lead="Quem está na Guilda, o papel de cada um e como entram." denied={gate.denied}>
   <a slot="actions" class="btn btn-gold" href={`${admin}/membros/novo`}>+ Pré-cadastrar membro</a>
   {result?.error && <p class="ad-error" role="alert">Não foi possível carregar os membros. Atualize a página.</p>}
+  {db && people.length > 0 && Object.keys(emailStatus).length === 0 && <p class="ad-error" role="alert">Não foi possível conferir os e-mails. Atualize a página.</p>}
   <div data-ad-list>
     <div class="ad-toolbar">
       <label class="ad-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="sr-only">Buscar membro</span><input type="search" placeholder="Buscar por nome, e-mail ou celular" data-ad-search autocomplete="off" /></label>
@@ -30,6 +36,7 @@ const preset = chips.some(chip => chip.key === Astro.url.searchParams.get('papel
         {chips.map(chip => <button type="button" class="ad-chip" data-ad-chip={chip.key} aria-pressed={chip.key === preset ? 'true' : 'false'}>{chip.label}<small>{chip.n}</small></button>)}
       </div>
     </div>
+    <p class="ad-list-hint">Selecione um membro para abrir a ficha. A edição exige clicar em “Salvar alterações”.</p>
     <ul class="ad-rows">
       {people.map(person => (
         <li data-ad-item data-tags={tagsOf(person)} data-search={[person.display_name, person.character_name, person.email, person.slug, person.phone].filter(Boolean).join(' ')}>
@@ -37,7 +44,7 @@ const preset = chips.some(chip => chip.key === Astro.url.searchParams.get('papel
             <Face person={person} />
             <span class="ad-row-main">
               <b>{person.character_name || person.display_name}</b>
-              <span>{[person.character_name && person.character_name !== person.display_name ? person.display_name : '', `Nível ${person.level ?? 0}`, showedUp(person) ? '' : 'Ainda não apareceu'].filter(Boolean).join(' · ')}</span>
+              <span>{[person.character_name && person.character_name !== person.display_name ? person.display_name : '', emailStatus[person.id] === undefined ? 'E-mail indisponível' : hasEmail(person) ? 'Com e-mail' : 'Sem e-mail', `Apoio: ${durationLabel(person.support_months ?? 0)}`, showedUp(person) ? '' : 'Ainda não apareceu'].filter(Boolean).join(' · ')}</span>
             </span>
             <span class="ad-row-end">
               {person.status === 'blocked' && <span class="ad-tag is-blocked is-keep">Bloqueado</span>}

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { APIRoute } from 'astro';
 import { contextSession } from '../../../portal/server';
-import { sameOrigin, validRating, safeImage, normalizePhone, validAbilities } from '../../../portal/domain';
+import { sameOrigin, validRating, safeImage, normalizePhone, validAbilities, hasContactEmail } from '../../../portal/domain';
 import { ALIGNMENTS, EMBLEMS, ABILITY_KINDS } from '../../../lib/sheet';
 // What the member sees in error messages instead of the form field names.
 const LABELS: Record<string, string> = { display_name: 'o nome público', character_name: 'o nome do personagem', species: 'a espécie', class_name: 'a classe', bio: 'a história', alignment: 'a tendência', emblem: 'o brasão', attribute: 'o atributo', avatar_url: 'o endereço da imagem', especie_name: 'o nome da habilidade de espécie', especie_effect: 'o efeito da habilidade de espécie', classe_name: 'o nome da habilidade de classe', classe_effect: 'o efeito da habilidade de classe', especial_name: 'o nome da habilidade especial', especial_effect: 'o efeito da habilidade especial', especial_limit: 'o preço da habilidade especial', comment: 'o comentário', email: 'o e-mail', phone: 'o celular', slug: 'o endereço do perfil' };
@@ -33,6 +33,8 @@ export const POST: APIRoute = async context => {
       if (alignment && !ALIGNMENTS.some(item => item.key === alignment)) throw new Error('Tendência inválida.');
       if (emblem && !EMBLEMS.some(item => item.key === emblem)) throw new Error('Brasão inválido.');
       const values: Record<string, unknown> = { display_name: text('display_name',80,true), character_name: text('character_name',80), avatar_url: image('avatar_url'), bio: text('bio',600), species: text('species',40), class_name: text('class_name',40), alignment, emblem, ...avatar };
+      const newEmail = form.has('email') && !hasContactEmail(profile.email, profile.contact_email) && !profile.account_linked ? text('email',254).toLowerCase() : '';
+      if (newEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) throw new Error('E-mail inválido.');
       if (form.get('remove_avatar') && !avatar.avatar) Object.assign(values, { avatar: null, avatar_url: '' });
       // Attribute and abilities are the sheet's mechanics: locked once the team seals it.
       if (!profile.sheet_sealed) {
@@ -45,7 +47,12 @@ export const POST: APIRoute = async context => {
         }
       }
       const { error } = await db.save('dc_profiles', values, profile.id);
-      return finish(error,'/membros/ficha');
+      if (error) return finish(error);
+      if (newEmail) {
+        try { await db.client.send('/api/dc/profile/contact-email', { method: 'POST', body: { email: newEmail } }); }
+        catch { return response({ error: 'A ficha foi salva, mas não foi possível acrescentar o e-mail. Confira se ele já está em uso e tente novamente.' }, 400); }
+      }
+      return finish(null,'/membros/ficha');
     }
     if (action === 'review') {
       if (!['guilder','admin'].includes(profile.role)) return response({ error:'Somente Guilders podem avaliar.' },403);
@@ -61,15 +68,17 @@ export const POST: APIRoute = async context => {
       const id = uuid('id',true), role=text('role',20,true), status=text('status',20,true);
       if (!['pending','teleouvinte','guilder','admin'].includes(role) || !['active','blocked'].includes(status)) throw new Error('Papel ou status inválido.');
       if (id===profile.id && (role!=='admin' || status!=='active')) throw new Error('Outro administrador deve alterar seu acesso.');
-      const rawPhone=text('phone',24), phone=normalizePhone(rawPhone); if (rawPhone && !phone) throw new Error('Celular inválido. Use DDD e número, como (11) 91234-5678.');
+      const rawPhone=text('phone',24,true), phone=normalizePhone(rawPhone); if (!phone) throw new Error('Celular inválido. Use +55, 0DD ou DDD e número, como (11) 91234-5678.');
       const level=Number(text('level',2)||'0'); if (!Number.isInteger(level) || level<0 || level>20) throw new Error('O nível vai de 0 a 20.');
-      const values={phone,display_name:text('display_name',80,true),slug:slug(),role,status,level,sheet_sealed:form.get('sheet_sealed')==='on'};
+      const prior=Number(text('support_months_prior',4)||'0'); if (!Number.isInteger(prior) || prior<0 || prior>1200) throw new Error('O tempo anterior deve ser de 0 a 1200 meses.');
+      const values={phone,display_name:text('display_name',80,true),slug:slug(),role,status,level,support_months_prior:prior,sheet_sealed:form.get('sheet_sealed')==='on'};
       // The login email is set once, at pre-registration. PocketBase hides it from admins and only lets its
       // superuser change it, so updates leave it alone.
       if (id) return saved(await db.save('dc_profiles', values, id));
-      const email=text('email',254,true).toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('E-mail inválido.');
+      const email=text('email',254).toLowerCase(); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('E-mail inválido.');
       const password = randomBytes(32).toString('hex');
-      return saved(await db.save('dc_profiles', { ...values, email, password, passwordConfirm: password }));
+      const storedEmail = email || `${randomBytes(12).toString('hex')}@noemail.invalid`;
+      return saved(await db.save('dc_profiles', { ...values, email: storedEmail, password, passwordConfirm: password }));
     }
     if (action === 'support') {
       const id=uuid('id',true),profileId=uuid('profile_id'),start=date('start_date'),end=date('end_date',true);

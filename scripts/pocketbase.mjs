@@ -31,9 +31,11 @@ export async function installPocketBase() {
   if (!checksum || createHash('sha256').update(bytes).digest('hex') !== checksum) throw new Error('Checksum do PocketBase inválido.');
   const zipPath = path.join(directory, name);
   await writeFile(zipPath, bytes);
-  const result = spawnSync('unzip', ['-o', zipPath, process.platform === 'win32' ? 'pocketbase.exe' : 'pocketbase', '-d', directory], { encoding: 'utf8' });
+  const result = process.platform === 'win32'
+    ? spawnSync('tar', ['-xf', zipPath, '-C', directory, 'pocketbase.exe'], { encoding: 'utf8' })
+    : spawnSync('unzip', ['-o', zipPath, 'pocketbase', '-d', directory], { encoding: 'utf8' });
   await rm(zipPath, { force: true });
-  if (result.status !== 0) throw new Error('Instale unzip para extrair o PocketBase.');
+  if (result.status !== 0) throw new Error(`Não foi possível extrair o PocketBase: ${result.stderr || 'verifique tar ou unzip'}`);
   await chmod(binaryPath, 0o755);
   return binaryPath;
 }

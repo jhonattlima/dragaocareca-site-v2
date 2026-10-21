@@ -6,10 +6,14 @@ function request(e) {
   if (name === 'dc_profiles') {
     if (!record.isNew() && e.auth && !e.auth.isSuperuser()) {
       if (original.getBool('account_linked') && original.email() !== record.email()) throw new BadRequestError('O e-mail de uma conta associada não pode ser alterado.');
+      if (!isAdmin(e.auth) && original.email() !== record.email() && !original.email().endsWith('@noemail.invalid')) throw new BadRequestError('O e-mail já foi definido.');
+      if (!isAdmin(e.auth) && record.getString('contact_email') !== original.getString('contact_email')) throw new BadRequestError('O e-mail de contato só pode ser preenchido na própria ficha.');
       if (e.auth.id === record.id && (record.getString('role') !== original.getString('role') || record.getString('status') !== original.getString('status'))) throw new BadRequestError('Outro administrador deve alterar seu acesso.');
       if (record.getFloat('support_months') !== original.getFloat('support_months') || record.getFloat('xp') !== original.getFloat('xp') || record.getBool('account_linked') !== original.getBool('account_linked')) throw new BadRequestError('Campos calculados não podem ser alterados.');
+      if (!isAdmin(e.auth) && record.getInt('support_months_prior') !== original.getInt('support_months_prior')) throw new BadRequestError('Só um administrador pode alterar o tempo anterior de apoio.');
     }
     record.set('emailVisibility', false);
+    if (record.getInt('support_months_prior') < 0 || record.getInt('support_months_prior') > 1200) throw new BadRequestError('O tempo anterior de apoio deve ser de 0 a 1200 meses.');
     const abilities = rules.validAbilities(record.getString('abilities'));
     if (abilities === null) throw new BadRequestError('Confira as habilidades: nome até 40 caracteres e a especial precisa de uma limitação.');
     record.set('abilities', abilities);
@@ -44,7 +48,7 @@ function refreshSupport(app, profileId) {
   if (!profileId) return;
   const periods = app.findRecordsByFilter('dc_support_periods', 'profile_id = {:id}', '', 0, 0, { id: profileId }).map(record => ({ start_date: record.getString('start_date'), end_date: record.getString('end_date') || null }));
   const profile = app.findRecordById('dc_profiles', profileId);
-  const months = rules.supportMonths(periods);
+  const months = rules.supportMonths(periods) + profile.getInt('support_months_prior');
   if (profile.getFloat('support_months') !== months) { profile.set('support_months', months); app.save(profile); }
 }
 function audit(e, action) {

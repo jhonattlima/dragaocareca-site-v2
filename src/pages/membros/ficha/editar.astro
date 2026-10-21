@@ -3,7 +3,7 @@ import GuildLayout from '../../../guild/GuildLayout.astro';
 import CharacterSheet from '../../../site/CharacterSheet.astro';
 import Glyph from '../../../site/Glyph.astro';
 import { guildSession } from '../../../guild/app';
-import { safeImage } from '../../../portal/domain';
+import { safeImage, hasContactEmail } from '../../../portal/domain';
 import { ABILITY_KINDS, ALIGNMENTS, ATTRIBUTES, CLASSES, EMBLEMS, SPECIES, abilitiesOf, attributeOf, emblemOf, vitals } from '../../../lib/sheet';
 
 const { profile, redirect, base } = await guildSession(Astro);
@@ -59,6 +59,7 @@ const panel = (key: string) => {
               <legend>Quem é você na taverna</legend>
               <label class="forge-field"><span>Nome do personagem</span><input name="character_name" value={profile.character_name} maxlength="40" placeholder="Ex.: Grimbaldo, o Pontual" data-input="name" data-fallback={profile.display_name}/></label>
               <label class="forge-field"><span>Seu nome de jogador</span><input name="display_name" value={profile.display_name} maxlength="80" required/><small>Aparece como "Interpretado por" na ficha.</small></label>
+              {!hasContactEmail(profile.email, profile.contact_email) && !profile.account_linked && <label class="forge-field"><span>E-mail de contato (opcional)</span><input name="email" type="email" maxlength="254" autocomplete="email" placeholder="voce@exemplo.com"/><small>Você pode acrescentar um e-mail depois de entrar pelo Telegram. Ele não aparece na ficha pública nem muda seu modo de entrar.</small></label>}
             </fieldset>
           </div>
 

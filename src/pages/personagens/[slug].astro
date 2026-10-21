@@ -1,0 +1,31 @@
+---
+import SiteLayout from '../../site/SiteLayout.astro';
+import Glyph from '../../site/Glyph.astro';
+import { partyArt } from '../../lib/art';
+import { PARTY } from '../../lib/podcast';
+
+const hero = PARTY.find(item => item.key === Astro.params.slug);
+if (!hero) return Astro.redirect('/#party', 302);
+const art = partyArt(hero.key);
+---
+<SiteLayout title={`${hero.name} · ${hero.title}`} description={`Conheça ${hero.name}, ${hero.title}, personagem de ${hero.player} no Dragão Careca.`}>
+  <section class="dark band character-profile" aria-labelledby="character-name">
+    <div class="wrap character-profile-grid">
+      <div class="character-profile-art">
+        <img src={art.src} srcset={art.srcset} sizes="(max-width: 800px) 80vw, 450px" width="480" height="628" alt={`Arte de ${hero.name}`} />
+      </div>
+      <div class="character-profile-copy">
+        <p class="eyebrow">A party do Dragão Careca</p>
+        <h1 id="character-name">{hero.name}</h1>
+        <p class="character-profile-class">{hero.title}</p>
+        <p class="lead">{hero.line}</p>
+        <dl class="character-profile-facts">
+          <div><dt>Personagem</dt><dd>{hero.name}</dd></div>
+          <div><dt>Interpretado por</dt><dd>{hero.player}</dd></div>
+          <div><dt>Na mesa</dt><dd>{hero.title}</dd></div>
+        </dl>
+        <a class="btn btn-gold" href="/#party"><Glyph name="arrow" size={18}/> Voltar à party</a>
+      </div>
+    </div>
+  </section>
+</SiteLayout>

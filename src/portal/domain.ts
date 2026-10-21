@@ -1,18 +1,21 @@
 export type Role = 'pending' | 'teleouvinte' | 'guilder' | 'admin';
-export type Profile = { id: string; account_linked?: boolean; email?: string; phone?: string; display_name: string; slug: string; character_name: string; avatar_url: string; bio: string; role: Role; status: 'active' | 'blocked'; created_at: string; support_months?: number; species?: string; class_name?: string; alignment?: string; attribute?: number; emblem?: string; abilities?: unknown; level?: number; sheet_sealed?: boolean; xp?: number };
+export type Profile = { id: string; account_linked?: boolean; email?: string; contact_email?: string; phone?: string; display_name: string; slug: string; character_name: string; avatar_url: string; bio: string; role: Role; status: 'active' | 'blocked'; created_at: string; support_months?: number; support_months_prior?: number; species?: string; class_name?: string; alignment?: string; attribute?: number; emblem?: string; abilities?: unknown; level?: number; sheet_sealed?: boolean; xp?: number };
 export type SupportPeriod = { id?: string; profile_id?: string; start_date: string; end_date: string | null; notes?: string };
 export type Achievement = { id: string; name: string; description: string; image_url: string; rarity: string; category: string };
 export type Film = { id: string; slug: string; title: string; year: number; synopsis: string; poster_url: string; runtime?: number; tmdb_id?: number };
 export type FilmSession = { id: string; film_id: string; selected_by: string | null; watch_deadline: string; discussion_date: string | null; status: string };
 export type Review = { id: string; film_id: string; profile_id: string; rating: number; comment: string; updated_at: string; display_name?: string };
 export const roleNames: Record<Role, string> = { pending: 'Aguardando aprovação', teleouvinte: 'Teleouvinte', guilder: 'Guilder', admin: 'Administrador' };
-export const medalSteps = (months: number) => [1, 2, 3, 6, 9, 12, ...Array.from({ length: Math.max(1, Math.floor(Math.max(0, months) / 6) - 1) }, (_, i) => 18 + i * 6)];
+export const hasContactEmail = (email?: string, contact?: string) => Boolean(contact || (email && !email.endsWith('@noemail.invalid')));
+export const MEDAL_STEPS = [1, 2, 3, 6, 12, 24, 36, 48, 60, 72, 96, 120] as const;
+export const medalSteps = (_months: number) => [...MEDAL_STEPS];
+export const totalSupportMonths = (periods: SupportPeriod[], prior = 0) => supportMonths(periods) + Math.max(0, Math.floor(prior));
 export function durationLabel(months: number) {
   const years = Math.floor(months / 12), rest = months % 12;
   return [years ? `${years} ${years === 1 ? 'ano' : 'anos'}` : '', rest || !years ? `${rest} ${rest === 1 ? 'mês' : 'meses'}` : ''].filter(Boolean).join(' e ');
 }
 export function medalName(months: number) {
-  return ({ 1: 'Ovo de Dragão', 2: 'Filhote', 3: 'Dragonete', 6: 'Dragão Jovem', 9: 'Dragão', 12: 'Dragão Veterano', 18: 'Dragão Ancião' } as Record<number, string>)[months] ?? 'Dragão Lendário';
+  return ({ 1: 'Ovo de Dragão', 2: 'Filhote', 3: 'Dragonete', 6: 'Dragão Jovem', 12: 'Dragão', 24: 'Dragão Veterano', 36: 'Dragão Guardião', 48: 'Dragão Nobre', 60: 'Dragão Ancião', 72: 'Dragão Épico', 96: 'Dragão Lendário', 120: 'Dragão Ancião Lendário' } as Record<number, string>)[months] ?? 'Dragão Ancião Lendário';
 }
 // CommonJS shared with PocketBase hooks: use the default export so Vite never relies on stale named-export detection.
 import rules from '@guilda/rules';

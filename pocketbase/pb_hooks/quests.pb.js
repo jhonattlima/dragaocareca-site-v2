@@ -1,4 +1,3 @@
-/// <reference path="../pb_data/types.d.ts" />
 // Quest board: the only way XP is granted. Called by the Astro server with the member's own token.
 routerAdd('POST', '/api/dc/quests/{key}', e => {
   const lib = require(__hooks + '/lib/quests.js');

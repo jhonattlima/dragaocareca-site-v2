@@ -15,6 +15,23 @@ onRecordAuthRequest(e => {
   e.next();
 }, 'dc_profiles');
 
+routerAdd('POST', '/api/dc/profile/contact-email', e => {
+  if (e.auth.getString('status') !== 'active' || e.auth.getBool('account_linked') || !e.auth.email().endsWith('@noemail.invalid') || e.auth.getString('contact_email')) throw new ForbiddenError('O e-mail de contato deste cadastro já foi definido.');
+  const email = String((e.requestInfo().body || {}).email || '').trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith('@noemail.invalid')) throw new BadRequestError('E-mail inválido.');
+  const record = e.app.findRecordById('dc_profiles', e.auth.id);
+  record.set('contact_email', email);
+  e.app.save(record);
+  return e.json(200, { ok: true });
+}, $apis.requireAuth('dc_profiles'));
+
+routerAdd('GET', '/api/dc/admin/email-status', e => {
+  if (e.auth.getString('role') !== 'admin' || e.auth.getString('status') !== 'active') throw new ForbiddenError('Acesso exclusivo da administração.');
+  const values = {};
+  for (const record of e.app.findAllRecords('dc_profiles')) values[record.id] = !!record.getString('contact_email') || (!!record.email() && !record.email().endsWith('@noemail.invalid'));
+  return e.json(200, { values });
+}, $apis.requireAuth('dc_profiles'));
+
 onRecordCreateRequest(e => {
   if (e.collection.name === 'dc_profiles') {
     e.record.set('emailVisibility', false);
@@ -34,6 +51,15 @@ onRecordUpdateRequest(e => {
   if (previousProfile && previousProfile !== e.record.getString('profile_id')) require(__hooks + '/lib/validate.js').refreshSupport(e.app, previousProfile);
   require(__hooks + '/lib/validate.js').audit(e, 'UPDATE');
 }, 'dc_profiles', 'dc_support_periods', 'dc_achievements', 'dc_profile_achievements', 'dc_films', 'dc_film_sessions', 'dc_film_reviews', 'dc_entries');
+
+onRecordAfterUpdateSuccess(e => {
+  e.next();
+  if (e.record.getInt('support_months_prior') !== e.record.original().getInt('support_months_prior')) require(__hooks + '/lib/validate.js').refreshSupport(e.app, e.record.id);
+}, 'dc_profiles');
+onRecordAfterCreateSuccess(e => {
+  e.next();
+  if (e.record.getInt('support_months_prior')) require(__hooks + '/lib/validate.js').refreshSupport(e.app, e.record.id);
+}, 'dc_profiles');
 
 onRecordDeleteRequest(e => {
   e.next();

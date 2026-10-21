@@ -1,4 +1,3 @@
-/// <reference path="../pb_data/types.d.ts" />
 // "Entrar com Telegram" routes, called by the Astro server (PocketBase is not exposed publicly).
 routerAdd('GET', '/api/dc/telegram/config', e => {
   const settings = require(__hooks + '/lib/telegram.js').config();

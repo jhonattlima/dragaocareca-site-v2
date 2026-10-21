@@ -41,7 +41,7 @@ const portrait = safeImage(member?.avatar_url);
 const months = member?.support_months ?? 0;
 const kicker = member ? [member.species, member.class_name].filter(Boolean).join(' · ') || 'Aventureiro da Guilda' : '';
 ---
-<AdminLayout profile={gate.profile} admin={admin} active="membros" title={fresh ? 'Pré-cadastrar membro' : name || 'Membro não encontrado'} lead={fresh ? 'O membro entra com o e-mail Google ou, com o celular preenchido, pelo Telegram. No primeiro login, a conta é ligada a este cadastro.' : undefined} crumbs={[{ label: 'Membros', href: `${admin}/membros` }]} tabs={tabs} quiet={!!member} denied={gate.denied}>
+<AdminLayout profile={gate.profile} admin={admin} active="membros" title={fresh ? 'Pré-cadastrar membro' : name || 'Membro não encontrado'} lead={fresh ? 'Cadastre o celular para o login pelo Telegram. O e-mail é opcional e pode ser acrescentado pelo membro depois.' : undefined} crumbs={[{ label: 'Membros', href: `${admin}/membros` }]} tabs={tabs} quiet={!!member} denied={gate.denied}>
   {member && (
       <section slot="intro" class="ad-profile" aria-label={`Ficha de ${name}`}>
         <span class="ad-portrait" style={`--tint:${emblem.tint}`} aria-hidden="true">

@@ -222,6 +222,18 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   astro.stderr.on('data', data => logs.push(String(data)));
   await ready(site + '/api/entries', astro);
   const request = (path, pb, options = {}) => fetch(site + path, { redirect: 'manual', ...options, headers: { origin: site, ...(pb ? { cookie: `dc_auth=${pb.authStore.token}` } : {}), ...options.headers } });
+  await t.test('cada personagem antigo abre uma ficha local; Galdrim e Aurin permanecem sem link', async () => {
+    const home = await (await request('/')).text();
+    for (const slug of ['bron','troah','kavartu','tiamat','aldabonero','baldur','lusa']) {
+      assert.match(home, new RegExp(`href="/personagens/${slug}"`));
+      const page = await request(`/personagens/${slug}`);
+      assert.equal(page.status, 200);
+      assert.match(await page.text(), /Interpretado por/);
+    }
+    assert.match(home, /galdrim-coming-soon\.png/);
+    assert.match(home, /aurin-coming-soon\.png/);
+    assert.doesNotMatch(home, /href="\/personagens\/(galdrim|aurin)"/);
+  });
   const form = data => { const f = new FormData(); for (const [key, value] of Object.entries(data)) f.set(key, value); return f; };
   await t.test('Astro consulta o backend e mantém sessões de dois usuários separadas', async () => {
     for (const route of ['/', '/podcast', '/guilda', `/t/${entry.id}`]) {
@@ -302,15 +314,39 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(edit.status, 200);
     const profile = await request('/api/portal/profile', a, { method: 'POST', body: form({ display_name: 'Bron', character_name: 'Bárbaro', bio: 'Minha ficha', avatar: new File([png], 'avatar.png', { type: 'image/png' }) }) });
     assert.equal(profile.status, 200);
-    const invite = await request('/api/portal/member', admin, { method: 'POST', body: form({ email: 'http-invite@example.test', display_name: 'Convite HTTP', slug: 'convite-http', role: 'teleouvinte', status: 'active' }) });
+    const invite = await request('/api/portal/member', admin, { method: 'POST', body: form({ email: 'http-invite@example.test', phone: '031 98765-4321', display_name: 'Convite HTTP', slug: 'convite-http', role: 'teleouvinte', status: 'active', support_months_prior: '14' }) });
     assert.equal(invite.status, 200, JSON.stringify(await invite.json()));
     // Editing a member never needs the login email, which PocketBase hides from admins.
     const invited = await admin.collection('dc_profiles').getFirstListItem(`slug = 'convite-http'`);
-    const promote = await request('/api/portal/member', admin, { method: 'POST', body: form({ id: invited.id, display_name: 'Convite HTTP', slug: 'convite-http', role: 'guilder', status: 'active', level: '3' }) });
+    const promote = await request('/api/portal/member', admin, { method: 'POST', body: form({ id: invited.id, phone: '031 98765-4321', display_name: 'Convite HTTP', slug: 'convite-http', role: 'guilder', status: 'active', level: '3', support_months_prior: '14' }) });
     assert.equal(promote.status, 200, JSON.stringify(await promote.json()));
     const promoted = await admin.collection('dc_profiles').getOne(invited.id);
     assert.deepEqual([promoted.role, promoted.level], ['guilder', 3]);
     assert.equal((await root.collection('dc_profiles').getOne(invited.id)).email, 'http-invite@example.test');
+    assert.equal(promoted.support_months, 14);
+    const noEmail = await request('/api/portal/member', admin, { method: 'POST', body: form({ phone: '+55 21 98765-4321', display_name: 'Sem e-mail', slug: 'sem-email', role: 'teleouvinte', status: 'active' }) });
+    assert.equal(noEmail.status, 200, JSON.stringify(await noEmail.json()));
+    const withoutContact = await root.collection('dc_profiles').getFirstListItem(`slug = 'sem-email'`);
+    assert.match(withoutContact.email, /@noemail\.invalid$/);
+    const rosterBefore = await (await request('/membros/admin/membros', admin)).text();
+    assert.match(rosterBefore, /Sem e-mail/);
+    assert.match(rosterBefore, /Apoio: 1 ano e 2 meses/);
+    await root.collection('dc_profiles').update(withoutContact.id, { password, passwordConfirm: password });
+    const noEmailMember = client(backend);
+    await noEmailMember.collection('dc_profiles').authWithPassword(withoutContact.email, password);
+    const added = await request('/api/portal/profile', noEmailMember, { method: 'POST', body: form({ display_name: 'Sem e-mail', email: 'agora@example.test' }) });
+    assert.equal(added.status, 200, JSON.stringify(await added.json()));
+    const contactSaved = await root.collection('dc_profiles').getOne(withoutContact.id);
+    assert.equal(contactSaved.email, withoutContact.email);
+    assert.equal(contactSaved.contact_email, 'agora@example.test');
+    await assert.rejects(noEmailMember.collection('dc_profiles').update(withoutContact.id, { contact_email: 'outro@example.test' }));
+    await assert.rejects(noEmailMember.send('/api/dc/admin/email-status'));
+    const emailStatus = await admin.send('/api/dc/admin/email-status');
+    assert.equal(emailStatus.values[withoutContact.id], true);
+    assert.equal(emailStatus.values[invited.id], true);
+    const adminMember = await (await request(`/membros/admin/membros/${invited.id}`, admin)).text();
+    assert.match(adminMember, /Habilitar edição deste membro/);
+    assert.match(adminMember, /data-ad-edit-fields[^>]*inert/);
   });
   await t.test('quadro de quests no Astro: quiz sem gabarito antes da entrega e XP pelo formulário', async () => {
     const board = await (await request('/membros/quests', b)).text();
@@ -404,8 +440,8 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     const ok = await verify(code);
     assert.equal(ok.status, 303); assert.equal(ok.headers.get('location'), '/membros/ficha');
     const sessionCookie = ok.headers.getSetCookie().find(value => value.startsWith('dc_auth='));
-    assert.match(sessionCookie, /Max-Age=2592000/);
-    assert.equal((await root.collections.getOne('dc_profiles')).authToken.duration, 2592000);
+    assert.match(sessionCookie, /Max-Age=34560000/);
+    assert.equal((await root.collections.getOne('dc_profiles')).authToken.duration, 94670856);
     const session = sessionCookie.split(';')[0];
     assert.match(await (await request('/membros/ficha', null, { headers: { cookie: session } })).text(), /Membro 3/);
     assert.match((await verify(code)).headers.get('location'), /erro=codigo/);
