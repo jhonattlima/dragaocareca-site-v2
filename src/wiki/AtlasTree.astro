@@ -17,7 +17,7 @@ const pointUrl = (map: string, name: string) => `${map}?local=${encodeURICompone
       <div class="wiki-index-children">
         <a class="wiki-index-map-link" href={CONTINENT_MAP} aria-current={path === CONTINENT_MAP ? 'page' : undefined}>Ver mapa de Verídia ↗</a>
         {verdianLandmarks.map(place => place.href === PODQUEST_MAP ? (
-          <details class="wiki-index-branch" open={inPodquest || world}>
+          <details class="wiki-index-branch" open={inPodquest}>
             <summary><span class="wiki-index-arrow" aria-hidden="true">›</span>Podquest</summary>
             <div class="wiki-index-children">
               <a class="wiki-index-map-link" href={PODQUEST_MAP} aria-current={path === PODQUEST_MAP ? 'page' : undefined}>Ver mapa de Podquest ↗</a>
@@ -27,7 +27,7 @@ const pointUrl = (map: string, name: string) => `${map}?local=${encodeURICompone
         ) : <a href={pointUrl(CONTINENT_MAP, place.name)}><span>{place.name}</span><small>Em breve</small></a>)}
       </div>
     </details>
-    <details class="wiki-index-branch" open={inIce || world}>
+    <details class="wiki-index-branch" open={inIce}>
       <summary><span class="wiki-index-arrow" aria-hidden="true">›</span>Nivária</summary>
       <div class="wiki-index-children">
         <a class="wiki-index-map-link" href={ICE_CONTINENT_MAP} aria-current={path === ICE_CONTINENT_MAP ? 'page' : undefined}>Ver mapa de Nivária ↗</a>
