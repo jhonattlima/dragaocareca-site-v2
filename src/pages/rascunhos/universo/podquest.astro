@@ -1,0 +1,51 @@
+---
+import WikiLayout from '../../../wiki/WikiLayout.astro';
+import { WIKI_BASE, podquestLandmarks } from '../../../wiki/data';
+---
+<WikiLayout title="Mapa de Podquest · Prévia" description="Mapa conceitual de Podquest com a Guilda do Dragão Careca e lugares medievais em breve.">
+  <div class="wiki-city-map" aria-label="Mapa conceitual de Podquest">
+    <img class="wiki-city-art" src="/wiki/podquest-map.svg" alt="Ilustração conceitual de Podquest, com muralhas, ruas, casas, praça, castelo e rio" width="1000" height="700" />
+    <div class="wiki-animated-fog" aria-hidden="true"></div>
+    <header class="wiki-city-heading"><a href={WIKI_BASE}>← Mapa do mundo</a><p>Atlas do Dragão Careca · Em teste</p><h1>Podquest</h1><small>Cidade medieval ilustrativa. Só a Guilda tem conteúdo confirmado nesta prévia.</small></header>
+    {podquestLandmarks.map(place => (
+      <button type="button" class:list={['wiki-city-pin', place.status === 'available' && 'wiki-city-pin-available']} style={`--x:${place.x}%;--y:${place.y}%`}
+        data-city-pin data-name={place.name} data-category={place.category} data-status={place.status}
+        data-image={'image' in place ? place.image : ''} data-href={'href' in place ? place.href : ''}
+        aria-label={`${place.name}, ${place.category}. ${place.status === 'soon' ? 'Em breve' : 'Abrir detalhes'}`}>
+        <span class="wiki-city-pin-symbol" aria-hidden="true">{place.symbol}</span>
+        <span class="wiki-city-pin-tooltip"><strong>{place.name}</strong><small>{place.category} · {place.status === 'soon' ? 'Em breve' : 'Explorar'}</small></span>
+      </button>
+    ))}
+    <p class="wiki-city-caption">Mapa provisório: posição e aparência dos lugares ainda não são oficiais.</p>
+  </div>
+  <dialog class="wiki-dialog" data-city-dialog aria-labelledby="city-dialog-title">
+    <button type="button" class="wiki-dialog-close" data-city-close aria-label="Fechar detalhes">×</button>
+    <img data-city-image src="/wiki/guilda.svg" alt="" width="800" height="450" hidden />
+    <div class="wiki-dialog-content"><p class="wiki-kicker" data-city-category></p><h2 id="city-dialog-title" data-city-title></h2><p data-city-lead></p><a class="wiki-more" data-city-more href="#">Saiba mais <span aria-hidden="true">↗</span></a><span class="wiki-coming" data-city-soon hidden>Em breve</span></div>
+  </dialog>
+</WikiLayout>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-city-dialog]');
+  document.querySelectorAll<HTMLButtonElement>('[data-city-pin]').forEach(pin => pin.addEventListener('click', () => {
+    if (!dialog) return;
+    const title = dialog.querySelector<HTMLElement>('[data-city-title]');
+    const category = dialog.querySelector<HTMLElement>('[data-city-category]');
+    const lead = dialog.querySelector<HTMLElement>('[data-city-lead]');
+    const image = dialog.querySelector<HTMLImageElement>('[data-city-image]');
+    const more = dialog.querySelector<HTMLAnchorElement>('[data-city-more]');
+    const soon = dialog.querySelector<HTMLElement>('[data-city-soon]');
+    if (!title || !category || !lead || !image || !more || !soon) return;
+    const available = pin.dataset.status === 'available';
+    title.textContent = pin.dataset.name ?? '';
+    category.textContent = pin.dataset.category ?? '';
+    lead.textContent = available ? 'A sede da Guilda do Dragão Careca fica dentro de Podquest.' : 'Este lugar é apenas uma sugestão para a cidade. Seus detalhes ainda serão definidos.';
+    image.hidden = !available;
+    if (available) { image.src = pin.dataset.image ?? ''; image.alt = `Ilustração conceitual de ${pin.dataset.name ?? ''}`; more.href = pin.dataset.href ?? '#'; }
+    more.hidden = !available;
+    soon.hidden = available;
+    dialog.showModal();
+  }));
+  dialog?.querySelector('[data-city-close]')?.addEventListener('click', () => dialog.close());
+  dialog?.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+</script>

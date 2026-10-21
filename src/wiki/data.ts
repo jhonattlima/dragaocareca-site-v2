@@ -17,6 +17,7 @@ export type WikiPlace = {
 };
 
 export const WIKI_BASE = '/rascunhos/universo';
+export const PODQUEST_MAP = `${WIKI_BASE}/podquest`;
 export const placeUrl = (slug: string) => `${WIKI_BASE}/lugares/${slug}`;
 
 export const wikiPlaces: WikiPlace[] = [
@@ -37,7 +38,7 @@ export const wikiPlaces: WikiPlace[] = [
     image: '/wiki/guilda.svg',
     paragraphs: [
       'A introdução do RPG apresenta a Guilda como ponto de encontro de aventureiros vindos de diferentes lugares. A descrição detalhada da construção e da planta ainda será definida pela equipe.',
-      'No plano da wiki, este local será a porta para a futura planta interativa da sede. O mapa de teste mostra apenas a ligação entre Podquest e a Guilda.',
+      'No plano da wiki, este local será a porta para a futura planta interativa da sede. No mapa provisório de Podquest, a Guilda é o único lugar com conteúdo baseado nos documentos recebidos.',
     ],
     stories: [{
       title: 'A missão do telhado', kind: 'Premissa da aventura',
@@ -47,3 +48,19 @@ export const wikiPlaces: WikiPlace[] = [
 ];
 
 export const wikiPlace = (slug: string | undefined) => wikiPlaces.find(place => place.slug === slug);
+
+// Generic landmarks are only map placeholders, not established Dragão Careca lore.
+export const podquestLandmarks = [
+  { name: 'Guilda do Dragão Careca', category: 'Sede da Guilda', x: 57, y: 56, symbol: 'DC', status: 'available', image: '/wiki/guilda.svg', href: placeUrl('guilda-do-dragao-careca') },
+  { name: 'Praça central', category: 'Praça', x: 47, y: 42, symbol: '✦', status: 'soon' },
+  { name: 'Mercado', category: 'Comércio', x: 34, y: 48, symbol: '⚖', status: 'soon' },
+  { name: 'Castelo', category: 'Fortificação', x: 74, y: 29, symbol: '♜', status: 'soon' },
+  { name: 'Templo', category: 'Religião', x: 46, y: 25, symbol: '✚', status: 'soon' },
+  { name: 'Taverna', category: 'Hospedaria', x: 30, y: 65, symbol: '♜', status: 'soon' },
+  { name: 'Ferreiro', category: 'Ofício', x: 69, y: 63, symbol: '⚒', status: 'soon' },
+  { name: 'Biblioteca', category: 'Conhecimento', x: 60, y: 36, symbol: '✒', status: 'soon' },
+  { name: 'Estábulos', category: 'Serviços', x: 22, y: 36, symbol: '♞', status: 'soon' },
+  { name: 'Porto fluvial', category: 'Transporte', x: 79, y: 78, symbol: '⚓', status: 'soon' },
+  { name: 'Alquimista', category: 'Ofício', x: 40, y: 77, symbol: '⚗', status: 'soon' },
+  { name: 'Portão da cidade', category: 'Muralha', x: 15, y: 53, symbol: '⌂', status: 'soon' },
+] as const;

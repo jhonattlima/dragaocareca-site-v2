@@ -1,7 +1,7 @@
 ---
 import WikiLayout from '../../../wiki/WikiLayout.astro';
 import PlaceIcon from '../../../wiki/PlaceIcon.astro';
-import { placeUrl, wikiPlaces } from '../../../wiki/data';
+import { PODQUEST_MAP, wikiPlaces } from '../../../wiki/data';
 ---
 <WikiLayout title="Mapa do universo · Prévia" description="Explore o mapa em teste do universo Dragão Careca.">
   <div class="wiki-map" data-wiki-map aria-label="Mapa ilustrativo com Podquest e a Guilda do Dragão Careca">
@@ -22,49 +22,16 @@ import { placeUrl, wikiPlaces } from '../../../wiki/data';
       <rect width="1000" height="620" fill="#182528" fill-opacity=".93" mask="url(#wiki-fog-mask)"/>
       <rect width="1000" height="620" filter="url(#wiki-clouds)" opacity=".22"/>
     </svg>
+    <div class="wiki-animated-fog" aria-hidden="true"></div>
     <header class="wiki-atlas-title"><p>Atlas do Dragão Careca <span>· Em teste</span></p><h1>Terras conhecidas</h1><small>Toque em um lugar para explorar</small></header>
     <div class="wiki-compass" aria-hidden="true"><span>N</span>✦</div>
-    {wikiPlaces.map(place => (
-      <button type="button" class:list={['wiki-pin', `wiki-pin-${place.icon}`]} style={`--x:${place.x}%;--y:${place.y}%`}
-        data-wiki-pin data-name={place.name} data-category={place.category} data-lead={place.lead} data-image={place.image} data-href={placeUrl(place.slug)}
-        aria-label={`${place.name}, ${place.category}. Abrir detalhes`}>
+    {wikiPlaces.filter(place => !place.parent).map(place => (
+      <a href={PODQUEST_MAP} class:list={['wiki-pin', `wiki-pin-${place.icon}`]} style={`--x:${place.x}%;--y:${place.y}%`}
+        aria-label={`Abrir o mapa de ${place.name}, ${place.category}`}>
         <span class="wiki-pin-symbol"><PlaceIcon kind={place.icon} size={29}/></span>
         <span class="wiki-pin-tooltip"><strong>{place.name}</strong><small>{place.category}</small></span>
-      </button>
+      </a>
     ))}
     <p class="wiki-map-caption">A névoa cobre os lugares que ainda não foram descritos.</p>
   </div>
-  <dialog class="wiki-dialog" data-wiki-dialog aria-labelledby="wiki-dialog-title">
-    <button type="button" class="wiki-dialog-close" data-wiki-close aria-label="Fechar detalhes">×</button>
-    <img data-wiki-image src="/wiki/podquest.svg" alt="" width="800" height="450" />
-    <div class="wiki-dialog-content"><p class="wiki-kicker" data-wiki-category></p><h2 id="wiki-dialog-title" data-wiki-title></h2><p data-wiki-lead></p><small>Ilustração conceitual</small><a class="wiki-more" data-wiki-more href="#">Saiba mais <span aria-hidden="true">↗</span></a></div>
-  </dialog>
 </WikiLayout>
-
-<script>
-  function initWikiMap() {
-    const map = document.querySelector<HTMLElement>('[data-wiki-map]');
-    const dialog = document.querySelector<HTMLDialogElement>('[data-wiki-dialog]');
-    if (!map || !dialog || map.dataset.ready) return;
-    map.dataset.ready = 'true';
-    map.querySelectorAll<HTMLButtonElement>('[data-wiki-pin]').forEach(pin => pin.addEventListener('click', () => {
-      const title = dialog.querySelector<HTMLElement>('[data-wiki-title]');
-      const category = dialog.querySelector<HTMLElement>('[data-wiki-category]');
-      const lead = dialog.querySelector<HTMLElement>('[data-wiki-lead]');
-      const image = dialog.querySelector<HTMLImageElement>('[data-wiki-image]');
-      const more = dialog.querySelector<HTMLAnchorElement>('[data-wiki-more]');
-      if (!title || !category || !lead || !image || !more) return;
-      title.textContent = pin.dataset.name ?? '';
-      category.textContent = pin.dataset.category ?? '';
-      lead.textContent = pin.dataset.lead ?? '';
-      image.src = pin.dataset.image ?? '';
-      image.alt = `Ilustração conceitual de ${pin.dataset.name ?? 'local'}`;
-      more.href = pin.dataset.href ?? '#';
-      dialog.showModal();
-    }));
-    dialog.querySelector('[data-wiki-close]')?.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  }
-  initWikiMap();
-  document.addEventListener('astro:after-swap', initWikiMap);
-</script>

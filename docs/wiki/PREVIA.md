@@ -8,7 +8,9 @@ A versão de teste fica em `/rascunhos/universo`. Ela tem layout próprio, sem c
 - `RPG do DC/CONTINENTES.docx`: hierarquia de lugares, com Podquest como cidade e a Guilda como local. Os nomes de continente e região e seus parágrafos de preenchimento não entram na wiki.
 - As planilhas de personagens e `Sistema.docx` foram examinados como contexto, mas não são histórias de lugares. Seus dados não são publicados nesta prévia.
 
-O mapa e as imagens de Podquest e da Guilda são ilustrações conceituais de navegação, não cartografia ou aparência canônica. A posição dos ícones, o formato do território e as fachadas precisam da aprovação da equipe antes de virarem referência oficial.
+O mapa do mundo mostra Podquest. Clicar no ícone abre `/rascunhos/universo/podquest`, um mapa ilustrativo da cidade. A Guilda fica dentro dela; os outros pontos (praça, mercado, castelo, templo, taverna, ferreiro, biblioteca, estábulos, porto, alquimista e portão) são sugestões genéricas com aviso `Em breve`, sem páginas ou histórias inventadas. A posição dos ícones, o formato do território e as fachadas não são cânone.
+
+A névoa em `public/wiki/fog-loop.gif` é um GIF leve em looping, usado sobre os dois mapas. O CSS deixa os marcadores acima da névoa e apresenta uma alternativa estática quando o visitante prefere movimento reduzido.
 
 ## Acrescentar lugares
 
