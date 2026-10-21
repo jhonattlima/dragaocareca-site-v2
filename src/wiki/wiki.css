@@ -6,16 +6,26 @@ html, body { margin: 0; min-height: 100%; }
 .wiki-body :focus-visible { outline: 3px solid #fff0aa; outline-offset: 4px; }
 .wiki-skip { position: fixed; z-index: 30; left: 12px; top: -80px; padding: 10px 16px; background: #f3dfb5; color: #211b15; }
 .wiki-skip:focus { top: 12px; }
+.wiki-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .wiki-flags { position: fixed; z-index: 15; top: 0; left: clamp(12px, 3vw, 42px); display: flex; gap: 12px; align-items: flex-start; }
 .wiki-flag { display: grid; justify-items: center; align-content: center; gap: 2px; width: clamp(102px, 10vw, 142px); height: 90px; padding: 8px 8px 22px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); box-shadow: inset 0 0 0 2px #f0d18d; background: linear-gradient(140deg, #7d221b, #401914); color: #f8e6b5; font: 700 12px/1.18 var(--wiki-title); text-align: center; text-decoration: none; transition: height .18s, filter .18s; }
 .wiki-flag:hover { height: 99px; filter: brightness(1.2); }
 .wiki-flag-guild { background: linear-gradient(140deg, #416c52, #1d4135); }
 .wiki-flag-mark { font: 28px/1 var(--wiki-title); }
-.wiki-map { position: relative; isolation: isolate; width: 100%; min-height: 100svh; height: 100svh; overflow: hidden; background: #182729; }
+.wiki-map { position: relative; isolation: isolate; display: grid; place-items: center; width: 100%; min-height: 100svh; height: 100svh; overflow: hidden; background: #182729; }
+.wiki-continent-canvas { position: relative; isolation: isolate; width: min(100vw, 150svh); aspect-ratio: 3 / 2; }
+.wiki-world-map { position: relative; isolation: isolate; display: grid; place-items: center; width: 100%; height: 100svh; overflow: hidden; background: #0f2026; }
+.wiki-world-depth { position: absolute; inset: 0; background: radial-gradient(ellipse at 25% 35%, #314d50 0, transparent 38%), radial-gradient(ellipse at 72% 69%, #283e43 0, transparent 44%), #11232a; opacity: .7; }
+.wiki-world-map .wiki-animated-fog { opacity: .7; }
+.wiki-world-zoom, .wiki-zoom-out { display: inline-flex; align-items: center; gap: 9px; padding: 10px 16px; border: 1px solid #dcc58d; border-radius: 30px; background: rgba(26,39,39,.82); color: #f8e8bf; font: 700 12px/1.2 var(--wiki-title); text-decoration: none; box-shadow: 0 7px 20px rgba(0,0,0,.35); }
+.wiki-world-zoom { position: relative; z-index: 4; }
+.wiki-zoom-out { position: absolute; z-index: 8; top: 104px; left: clamp(13px,3vw,42px); }
+.wiki-world-zoom:hover, .wiki-zoom-out:hover { background: #36534d; }
+.wiki-world-zoom span, .wiki-zoom-out span { font: 700 24px/1 var(--wiki-title); }
 .wiki-animated-fog { position: absolute; z-index: 2; inset: 0; pointer-events: none; background: url('/wiki/fog-loop.gif') center / cover repeat; mix-blend-mode: screen; opacity: .36; }
-.wiki-terrain { display: block; width: 100%; height: 100%; }
-.wiki-map::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 53% 49%, transparent 14%, rgba(12,25,28,.52) 86%), repeating-linear-gradient(100deg, transparent 0 58px, rgba(219,225,216,.025) 60px 120px); }
-.wiki-atlas-title { position: absolute; z-index: 3; top: clamp(100px, 17vh, 170px); left: clamp(22px, 6vw, 100px); max-width: min(390px, 43vw); text-shadow: 0 3px 18px #09191a; }
+.wiki-terrain { display: block; width: 100%; height: 100%; object-fit: cover; }
+.wiki-continent-canvas::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 53% 46%, transparent 8%, rgba(12,25,28,.42) 42%, rgba(12,25,28,.86) 95%), repeating-linear-gradient(100deg, transparent 0 58px, rgba(219,225,216,.025) 60px 120px); }
+.wiki-atlas-title { position: absolute; z-index: 3; top: clamp(165px, 24vh, 210px); left: clamp(22px, 6vw, 100px); max-width: min(390px, 43vw); text-shadow: 0 3px 18px #09191a; }
 .wiki-atlas-title p { margin: 0 0 10px; color: #e4c991; font: 700 12px/1.3 var(--wiki-title); letter-spacing: .17em; text-transform: uppercase; }
 .wiki-atlas-title p span { color: #b6c3b6; }
 .wiki-atlas-title h1 { margin: 0 0 9px; color: #f6e6ba; font: 900 clamp(31px, 4.4vw, 64px)/1.04 var(--wiki-title); text-wrap: balance; }
@@ -34,7 +44,7 @@ html, body { margin: 0; min-height: 100%; }
 .wiki-map-caption { position: absolute; z-index: 3; left: clamp(16px, 3vw, 40px); bottom: clamp(16px, 3vw, 35px); max-width: 30ch; margin: 0; color: #e9e5d1; font: 600 15px/1.2 var(--wiki-body); text-shadow: 0 2px 8px #071a1c; }
 .wiki-dialog { position: fixed; width: min(510px, calc(100% - 28px)); max-height: min(90vh, 760px); padding: 0; border: 2px solid #d3a348; border-radius: 15px; overflow: auto; background: #f1e3c2; color: #2b1b0e; box-shadow: 0 30px 90px rgba(0,0,0,.65); }
 .wiki-dialog::backdrop { background: rgba(8,10,11,.73); backdrop-filter: blur(4px); }
-.wiki-dialog > img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.wiki-dialog > img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: radial-gradient(ellipse at center, #8eaa92, #344f49); }
 .wiki-dialog [hidden] { display: none !important; }
 .wiki-dialog-content { padding: 24px 30px 30px; }
 .wiki-kicker { display: block; margin: 0 0 9px; color: #e8c26b; font: 700 12px/1.3 var(--wiki-title); letter-spacing: .14em; text-transform: uppercase; }
@@ -74,10 +84,12 @@ html, body { margin: 0; min-height: 100%; }
 .wiki-place-side a { color: #f2d486; font: 700 15px var(--wiki-title); text-decoration: none; }
 .wiki-place-side a:hover { text-decoration: underline; }
 .wiki-place-side p:last-child { margin: 10px 0 0; color: #d0bb94; font-size: 16px; line-height: 1.35; }
-.wiki-city-map { position: relative; isolation: isolate; width: 100%; height: 100svh; min-height: 650px; overflow: hidden; background: #58736a; }
-.wiki-city-art { display: block; width: 100%; height: 100%; object-fit: fill; }
-.wiki-city-map::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset 0 0 130px 38px rgba(20,38,39,.72); }
-.wiki-city-heading { position: absolute; z-index: 3; top: 99px; left: clamp(18px, 3vw, 42px); width: min(260px, 28vw); padding: 10px 15px; border: 1px solid rgba(227,202,148,.55); border-radius: 9px; background: rgba(25,37,34,.86); box-shadow: 0 10px 35px rgba(0,0,0,.3); text-shadow: 0 2px 7px #111; }
+.wiki-city-map { position: relative; isolation: isolate; display: grid; place-items: center; width: 100%; min-height: 100svh; overflow: hidden; background: radial-gradient(ellipse at center, #668077, #182e32 85%); }
+.wiki-city-canvas { position: relative; isolation: isolate; width: min(100vw, 150svh); aspect-ratio: 3 / 2; box-shadow: 0 0 85px 20px rgba(10,25,27,.5); }
+.wiki-city-art { display: block; width: 100%; height: 100%; object-fit: contain; }
+.wiki-city-layer { position: absolute; z-index: 1; left: var(--x); top: var(--y); width: var(--w); height: auto; translate: -50% -50%; pointer-events: none; }
+.wiki-city-fog { opacity: .17; }
+.wiki-city-heading { position: absolute; z-index: 5; top: 165px; left: clamp(18px, 3vw, 42px); width: min(260px, 25vw); padding: 10px 15px; border: 1px solid rgba(227,202,148,.55); border-radius: 9px; background: rgba(25,37,34,.86); box-shadow: 0 10px 35px rgba(0,0,0,.3); text-shadow: 0 2px 7px #111; }
 .wiki-city-heading a { color: #f6df9e; font: 700 12px var(--wiki-title); text-decoration: none; }
 .wiki-city-heading a:hover { text-decoration: underline; }
 .wiki-city-heading p { margin: 6px 0 2px; color: #d7c38f; font: 700 10px var(--wiki-title); letter-spacing: .09em; text-transform: uppercase; }
@@ -93,9 +105,10 @@ html, body { margin: 0; min-height: 100%; }
 .wiki-city-pin-tooltip small { color: #dec899; font: 600 12px/1.2 var(--wiki-body); }
 .wiki-city-pin:hover .wiki-city-pin-tooltip, .wiki-city-pin:focus-visible .wiki-city-pin-tooltip { opacity: 1; visibility: visible; translate: -50% 0; }
 .wiki-city-caption { position: absolute; z-index: 3; right: 20px; bottom: 14px; max-width: 31ch; padding: 7px 11px; border-radius: 5px; background: rgba(26,38,34,.75); color: #f4e5ba; font: 600 14px/1.2 var(--wiki-body); text-align: right; }
+.wiki-city-mobile-hint { display: none; }
 .wiki-coming { display: inline-block; padding: 8px 16px; border-radius: 30px; background: #5d5140; color: #fff0cc; font: 700 13px var(--wiki-title); }
-@media (max-width: 750px) { .wiki-atlas-title { top: 120px; left: 25px; max-width: 58vw; } .wiki-place-hero, .wiki-place-grid { display: block; } .wiki-place-hero img { margin-bottom: 24px; } .wiki-place-side { margin-top: 25px; } }
-@media (max-width: 750px) { .wiki-city-map { min-height: 760px; } .wiki-city-heading { top: 90px; width: 245px; padding: 12px; } .wiki-city-heading small { display: none; } .wiki-city-pin { width: 42px; height: 42px; } .wiki-city-pin-symbol { width: 31px; height: 31px; font-size: 16px; } .wiki-city-pin-available .wiki-city-pin-symbol { width: 39px; height: 39px; font-size: 11px; } .wiki-city-pin-tooltip { display: none; } }
-@media (max-width: 540px) { .wiki-flags { left: 8px; gap: 5px; } .wiki-flag { width: 91px; height: 76px; font-size: 10px; padding-bottom: 17px; } .wiki-flag:hover { height: 80px; } .wiki-flag-mark { font-size: 23px; } .wiki-compass { top: 18px; right: 16px; } .wiki-atlas-title { top: 107px; left: 18px; max-width: 72vw; } .wiki-atlas-title h1 { font-size: 30px; } .wiki-atlas-title p { font-size: 10px; } .wiki-atlas-title small { font-size: 14px; } .wiki-pin { width: 58px; height: 58px; } .wiki-pin-symbol { width: 47px; height: 47px; } .wiki-pin-guild .wiki-pin-symbol { width: 42px; height: 42px; } .wiki-pin-tooltip { display: none; } .wiki-map-caption { left: 15px; bottom: 16px; font-size: 13px; } .wiki-place-page { padding-top: 100px; } .wiki-wrap { width: calc(100% - 28px); } .wiki-place-hero h1 { font-size: 31px; } .wiki-place-hero p:last-child { font-size: 18px; } .wiki-dialog-content { padding: 20px 23px 25px; } }
+@media (max-width: 750px) { .wiki-map { justify-items: start; align-content: center; overflow: auto; scrollbar-color: #b69b65 #273b3c; } .wiki-continent-canvas { width: max(100vw, 110svh); max-width: none; } .wiki-atlas-title { position: fixed; top: auto; bottom: 12px; left: 12px; max-width: 70vw; padding: 8px 10px; border-radius: 6px; background: rgba(25,37,34,.82); } .wiki-atlas-title h1 { font-size: 24px; } .wiki-atlas-title small, .wiki-map-caption { display: none; } .wiki-map .wiki-zoom-out { position: fixed; top: 83px; } .wiki-place-hero, .wiki-place-grid { display: block; } .wiki-place-hero img { margin-bottom: 24px; } .wiki-place-side { margin-top: 25px; } }
+@media (max-width: 750px) { .wiki-city-map { justify-items: start; align-content: center; height: 100svh; min-height: 0; overflow: auto; scrollbar-color: #b69b65 #273b3c; } .wiki-city-canvas { width: max(100vw, 110svh); max-width: none; box-shadow: none; } .wiki-city-heading { position: fixed; top: auto; bottom: 12px; left: 12px; width: 180px; padding: 8px 10px; } .wiki-city-heading p, .wiki-city-heading small, .wiki-city-caption { display: none; } .wiki-city-heading h1 { font-size: 22px; } .wiki-city-mobile-hint { position: fixed; z-index: 5; right: 12px; bottom: 12px; display: block; max-width: 130px; margin: 0; padding: 7px 9px; border-radius: 6px; background: rgba(25,37,34,.86); color: #f4e5ba; font: 600 12px/1.2 var(--wiki-body); text-align: right; } .wiki-city-pin { width: 42px; height: 42px; } .wiki-city-pin-symbol { width: 31px; height: 31px; font-size: 16px; } .wiki-city-pin-available .wiki-city-pin-symbol { width: 39px; height: 39px; font-size: 11px; } .wiki-city-pin-tooltip { display: none; } .wiki-city-map .wiki-zoom-out { position: fixed; top: 83px; font-size: 10px; padding: 6px 10px; } }
+@media (max-width: 540px) { .wiki-flags { left: 8px; gap: 5px; } .wiki-flag { width: 91px; height: 76px; font-size: 10px; padding-bottom: 17px; } .wiki-flag:hover { height: 80px; } .wiki-flag-mark { font-size: 23px; } .wiki-compass { top: 18px; right: 16px; } .wiki-atlas-title { top: 145px; left: 18px; max-width: 72vw; } .wiki-atlas-title h1 { font-size: 30px; } .wiki-atlas-title p { font-size: 10px; } .wiki-atlas-title small { font-size: 14px; } .wiki-pin { width: 58px; height: 58px; } .wiki-pin-symbol { width: 47px; height: 47px; } .wiki-pin-guild .wiki-pin-symbol { width: 42px; height: 42px; } .wiki-pin-tooltip { display: none; } .wiki-map-caption { left: 15px; bottom: 16px; font-size: 13px; } .wiki-place-page { padding-top: 100px; } .wiki-wrap { width: calc(100% - 28px); } .wiki-place-hero h1 { font-size: 31px; } .wiki-place-hero p:last-child { font-size: 18px; } .wiki-dialog-content { padding: 20px 23px 25px; } }
 @media (prefers-reduced-motion: reduce) { .wiki-flag, .wiki-pin-symbol, .wiki-pin-tooltip { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .wiki-animated-fog { background-image: none; background-color: rgba(198,205,194,.12); mix-blend-mode: normal; } .wiki-city-pin-symbol, .wiki-city-pin-tooltip { transition: none; } }

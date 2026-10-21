@@ -1,7 +1,7 @@
 ---
 import WikiLayout from '../../../../wiki/WikiLayout.astro';
 import PlaceIcon from '../../../../wiki/PlaceIcon.astro';
-import { WIKI_BASE, PODQUEST_MAP, wikiPlace, wikiPlaces, placeUrl } from '../../../../wiki/data';
+import { WIKI_BASE, CONTINENT_MAP, PODQUEST_MAP, wikiPlace, wikiPlaces, placeUrl } from '../../../../wiki/data';
 
 const place = wikiPlace(Astro.params.slug);
 if (!place) return Astro.redirect(WIKI_BASE, 302);
@@ -11,7 +11,7 @@ const children = wikiPlaces.filter(item => item.parent === place.slug);
 <WikiLayout title={`${place.name} · Wiki em teste`} description={place.lead}>
   <div class="wiki-page wiki-place-page">
     <div class="wiki-wrap">
-      <nav class="wiki-breadcrumb" aria-label="Localização"><a href={WIKI_BASE}>Mapa</a><span aria-hidden="true">/</span>{parent && <><a href={parent.slug === 'podquest' ? PODQUEST_MAP : placeUrl(parent.slug)}>{parent.name}</a><span aria-hidden="true">/</span></>}<span aria-current="page">{place.name}</span></nav>
+      <nav class="wiki-breadcrumb" aria-label="Localização"><a href={WIKI_BASE}>Mundo</a><span aria-hidden="true">/</span><a href={CONTINENT_MAP}>Continente</a><span aria-hidden="true">/</span>{parent && <><a href={parent.slug === 'podquest' ? PODQUEST_MAP : placeUrl(parent.slug)}>{parent.name}</a><span aria-hidden="true">/</span></>}<span aria-current="page">{place.name}</span></nav>
       <header class="wiki-place-hero">
         <img src={place.image} alt={`Ilustração conceitual de ${place.name}`} width="800" height="450" />
         <div><p class="wiki-kicker">{place.category} · Wiki em teste</p><h1>{place.name}</h1><p>{place.lead}</p></div>
@@ -28,7 +28,7 @@ const children = wikiPlaces.filter(item => item.parent === place.slug);
         </article>
         <aside class="wiki-place-side" aria-label="Navegação da wiki">
           <p class="wiki-kicker">Continue explorando</p>
-          <a href={WIKI_BASE}>← Voltar ao mapa</a>
+          <a href={place.slug === 'podquest' ? CONTINENT_MAP : PODQUEST_MAP}>← Voltar ao mapa</a>
           {parent && <a href={parent.slug === 'podquest' ? PODQUEST_MAP : placeUrl(parent.slug)}>↑ Mapa de {parent.name}</a>}
           <p>Novos lugares e histórias serão acrescentados quando a equipe definir seus nomes e detalhes.</p>
         </aside>

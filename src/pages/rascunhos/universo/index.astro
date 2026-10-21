@@ -1,37 +1,12 @@
 ---
 import WikiLayout from '../../../wiki/WikiLayout.astro';
-import PlaceIcon from '../../../wiki/PlaceIcon.astro';
-import { PODQUEST_MAP, wikiPlaces } from '../../../wiki/data';
+import { CONTINENT_MAP } from '../../../wiki/data';
 ---
-<WikiLayout title="Mapa do universo · Prévia" description="Explore o mapa em teste do universo Dragão Careca.">
-  <div class="wiki-map" data-wiki-map aria-label="Mapa ilustrativo com Podquest e a Guilda do Dragão Careca">
-    <svg class="wiki-terrain" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="wiki-sea"><stop stop-color="#406069"/><stop offset="1" stop-color="#11252f"/></radialGradient>
-        <linearGradient id="wiki-land" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#c8b581"/><stop offset=".55" stop-color="#ae996b"/><stop offset="1" stop-color="#846f4d"/></linearGradient>
-        <radialGradient id="wiki-clear"><stop offset="0" stop-color="#000"/><stop offset=".45" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
-        <mask id="wiki-fog-mask"><rect width="1000" height="620" fill="#fff"/><circle cx="550" cy="310" r="172" fill="url(#wiki-clear)"/></mask>
-        <filter id="wiki-clouds"><feTurbulence type="fractalNoise" baseFrequency=".009 .018" numOctaves="4" seed="8"/><feColorMatrix type="saturate" values="0"/></filter>
-      </defs>
-      <rect width="1000" height="620" fill="url(#wiki-sea)"/>
-      <path d="M248 32 340 54 378 32 499 69 552 43 652 104 720 98 789 160 755 208 818 279 764 343 796 433 713 473 653 560 570 547 510 590 414 555 328 575 258 507 192 488 177 402 116 340 152 259 124 181 181 145Z" fill="url(#wiki-land)" stroke="#e8d4a0" stroke-width="6"/>
-      <path d="M235 173q105 83 211 123t156 159M329 496q38-114 156-190t218-104" fill="none" stroke="#756342" stroke-width="8" stroke-opacity=".35" stroke-linecap="round" stroke-dasharray="2 18"/>
-      <path d="m283 219 61-65 47 58 35-31 43 43m185 216 49-93 58 67" fill="none" stroke="#6b695c" stroke-width="11" stroke-linejoin="round" stroke-opacity=".48"/>
-      <path d="M600 105q-50 87-35 150t-57 146q-25 35-40 101" fill="none" stroke="#648f95" stroke-width="15" stroke-linecap="round" stroke-opacity=".65"/>
-      <g fill="#3e5d45" opacity=".72"><path d="m220 346 8-24 8 24h-5v15h-7v-15zm25 25 8-24 8 24h-5v15h-7v-15zm25-12 8-24 8 24h-5v15h-7v-15zm458-94 8-24 8 24h-5v15h-7v-15zm-30 21 8-24 8 24h-5v15h-7v-15z"/></g>
-      <rect width="1000" height="620" fill="#182528" fill-opacity=".93" mask="url(#wiki-fog-mask)"/>
-      <rect width="1000" height="620" filter="url(#wiki-clouds)" opacity=".22"/>
-    </svg>
+<WikiLayout title="Mundo encoberto · Prévia" description="Mapa do mundo do Dragão Careca ainda coberto por névoa.">
+  <div class="wiki-world-map" aria-label="Mapa do mundo ainda encoberto por névoa">
+    <div class="wiki-world-depth" aria-hidden="true"></div>
     <div class="wiki-animated-fog" aria-hidden="true"></div>
-    <header class="wiki-atlas-title"><p>Atlas do Dragão Careca <span>· Em teste</span></p><h1>Terras conhecidas</h1><small>Toque em um lugar para explorar</small></header>
-    <div class="wiki-compass" aria-hidden="true"><span>N</span>✦</div>
-    {wikiPlaces.filter(place => !place.parent).map(place => (
-      <a href={PODQUEST_MAP} class:list={['wiki-pin', `wiki-pin-${place.icon}`]} style={`--x:${place.x}%;--y:${place.y}%`}
-        aria-label={`Abrir o mapa de ${place.name}, ${place.category}`}>
-        <span class="wiki-pin-symbol"><PlaceIcon kind={place.icon} size={29}/></span>
-        <span class="wiki-pin-tooltip"><strong>{place.name}</strong><small>{place.category}</small></span>
-      </a>
-    ))}
-    <p class="wiki-map-caption">A névoa cobre os lugares que ainda não foram descritos.</p>
+    <h1 class="wiki-visually-hidden">Mundo do Dragão Careca</h1>
+    <a class="wiki-world-zoom" href={CONTINENT_MAP}><span aria-hidden="true">＋</span>Aproximar para o continente</a>
   </div>
 </WikiLayout>
