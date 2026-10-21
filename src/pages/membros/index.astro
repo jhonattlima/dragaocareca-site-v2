@@ -1,5 +1,6 @@
 ---
 import GuildLayout from '../../guild/GuildLayout.astro';
+import MedalMark from '../../guild/MedalMark.astro';
 import Glyph from '../../site/Glyph.astro';
 import { guildSession } from '../../guild/app';
 import { durationLabel, medalName, medalSteps, roleNames, totalSupportMonths, type Film, type FilmSession, type SupportPeriod } from '../../portal/domain';
@@ -52,7 +53,7 @@ const feats = awards.data?.length ?? 0;
   <div class="ga-page salao-body">
     <div class="salao-stats ga-paper">
       <a class="salao-stat" href={`${base}/medalhas`}>
-        <img src="/guild/medalha-ovo.webp" alt="" width="126" height="124" loading="lazy"/>
+        <MedalMark months={steps.filter(value => value <= months).at(-1) ?? 1} size={96}/>
         <span>
           <strong>{durationLabel(months)}</strong>
           <small>{months >= 120 ? 'Trilha completa: Dragão Ancião Lendário.' : <>Próxima medalha: <br/>{medalName(next)} em {durationLabel(Math.max(0, next - months))}.</>}</small>

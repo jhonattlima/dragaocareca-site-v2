@@ -15,7 +15,7 @@ export function durationLabel(months: number) {
   return [years ? `${years} ${years === 1 ? 'ano' : 'anos'}` : '', rest || !years ? `${rest} ${rest === 1 ? 'mês' : 'meses'}` : ''].filter(Boolean).join(' e ');
 }
 export function medalName(months: number) {
-  return ({ 1: 'Ovo de Dragão', 2: 'Filhote', 3: 'Dragonete', 6: 'Dragão Jovem', 12: 'Dragão', 24: 'Dragão Veterano', 36: 'Dragão Guardião', 48: 'Dragão Nobre', 60: 'Dragão Ancião', 72: 'Dragão Épico', 96: 'Dragão Lendário', 120: 'Dragão Ancião Lendário' } as Record<number, string>)[months] ?? 'Dragão Ancião Lendário';
+  return ({ 1: 'Ovo de Dragão', 2: 'Ovo de Bronze', 3: 'Ovo de Prata', 6: 'Ovo de Ouro', 12: 'Dragão Filhote', 24: 'Dragão Jovem', 36: 'Dragão Guardião', 48: 'Dragão Nobre', 60: 'Dragão Ancião', 72: 'Dragão Épico', 96: 'Dragão Lendário', 120: 'Dragão Ancião Lendário' } as Record<number, string>)[months] ?? 'Dragão Ancião Lendário';
 }
 // CommonJS shared with PocketBase hooks: use the default export so Vite never relies on stale named-export detection.
 import rules from '@guilda/rules';

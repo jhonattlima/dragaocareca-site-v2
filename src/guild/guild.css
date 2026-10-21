@@ -125,7 +125,9 @@ body.guild-app {
 .salao-stat { position: relative; display: flex; align-items: center; gap: 18px; padding: 6px 22px; color: inherit; text-decoration: none; }
 .salao-stat + .salao-stat::before { content: ''; position: absolute; left: 0; top: 10%; bottom: 10%; width: 1px; background: linear-gradient(transparent, rgba(90, 60, 25, 0.5), transparent); }
 .salao-stat img { flex: none; width: 96px; height: auto; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); transition: transform 0.2s; }
+.salao-stat .medal-mark { flex: none; width: 96px; height: 96px; transition: transform 0.2s; }
 .salao-stat:hover img { transform: scale(1.05) rotate(-2deg); }
+.salao-stat:hover .medal-mark { transform: scale(1.05) rotate(-2deg); }
 .salao-stat strong { display: block; font: 700 30px/1.05 var(--title); text-transform: uppercase; color: var(--ga-ink); }
 .salao-stat b { display: block; font: 700 17px/1.2 var(--title); letter-spacing: 0.03em; text-transform: uppercase; color: var(--ga-ink); }
 .salao-stat small { display: block; margin-top: 4px; font-size: 17px; line-height: 1.35; color: var(--ga-ink-soft); }
@@ -360,6 +362,7 @@ body.guild-app {
   .salao-copy { max-width: 450px; }
   .salao-stat { gap: 12px; padding: 6px 14px; }
   .salao-stat img { width: 68px; }
+  .salao-stat .medal-mark { width: 68px; height: 68px; }
   .salao-stat strong { font-size: 24px; }
   .salao-stat b { font-size: 15px; }
   .salao-stat small { font-size: 15px; }
@@ -388,6 +391,7 @@ body.guild-app {
   .salao-stat { padding: 12px 14px; }
   .salao-stat + .salao-stat::before { left: 10%; right: 10%; top: 0; bottom: auto; width: auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(90, 60, 25, 0.5), transparent); }
   .salao-stat img { width: 76px; }
+  .salao-stat .medal-mark { width: 76px; height: 76px; }
   .salao-stat strong { font-size: 26px; }
   .mesa-head { gap: 14px; }
   .mesa-motto { display: none; }
