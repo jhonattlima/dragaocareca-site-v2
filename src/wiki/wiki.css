@@ -33,10 +33,11 @@ html, body { margin: 0; min-height: 100%; }
 .wiki-compass { position: absolute; z-index: 3; top: 27px; right: 35px; display: grid; justify-items: center; color: #e5d6a6; font: 700 28px/1 var(--wiki-title); text-shadow: 0 2px 8px #08171a; }
 .wiki-compass span { font-size: 13px; }
 .wiki-pin { position: absolute; z-index: 4; left: var(--x); top: var(--y); translate: -50% -50%; display: grid; place-items: center; width: 72px; height: 72px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff0be; cursor: pointer; }
+.wiki-pin:hover, .wiki-pin:focus-visible { z-index: 12; }
 .wiki-pin-symbol { display: grid; place-items: center; width: 57px; height: 57px; border: 3px solid #f6dc8a; border-radius: 50%; background: radial-gradient(circle at 35% 25%, #a03725, #5a1b14 65%); box-shadow: 0 0 0 5px rgba(34,20,10,.6), 0 0 35px rgba(255,226,164,.5), 0 8px 20px rgba(0,0,0,.55); transition: transform .2s, box-shadow .2s; }
 .wiki-pin-guild .wiki-pin-symbol { width: 49px; height: 49px; background: radial-gradient(circle at 35% 25%, #476f55, #214334 65%); }
 .wiki-pin:hover .wiki-pin-symbol, .wiki-pin:focus-visible .wiki-pin-symbol { transform: scale(1.12); box-shadow: 0 0 0 5px rgba(34,20,10,.6), 0 0 0 9px rgba(246,220,138,.45), 0 8px 20px rgba(0,0,0,.55); }
-.wiki-pin-tooltip { position: absolute; bottom: calc(100% + 5px); left: 50%; translate: -50% 5px; width: max-content; min-width: 130px; max-width: 220px; padding: 8px 14px; border: 1px solid #c49a50; border-radius: 8px; background: #26170e; box-shadow: 0 9px 24px rgba(0,0,0,.45); color: #f2dfb6; text-align: center; opacity: 0; visibility: hidden; transition: opacity .18s, translate .18s, visibility .18s; pointer-events: none; }
+.wiki-pin-tooltip { position: absolute; z-index: 1; bottom: calc(100% + 5px); left: 50%; translate: -50% 5px; width: max-content; min-width: 130px; max-width: 220px; padding: 8px 14px; border: 1px solid #c49a50; border-radius: 8px; background: #26170e; box-shadow: 0 9px 24px rgba(0,0,0,.45); color: #f2dfb6; text-align: center; opacity: 0; visibility: hidden; transition: opacity .18s, translate .18s, visibility .18s; pointer-events: none; }
 .wiki-pin-tooltip strong, .wiki-pin-tooltip small { display: block; }
 .wiki-pin-tooltip strong { font: 700 13px/1.35 var(--wiki-title); }
 .wiki-pin-tooltip small { margin-top: 2px; color: #d6ae63; font: 600 12px/1.35 var(--wiki-body); }
@@ -96,10 +97,11 @@ html, body { margin: 0; min-height: 100%; }
 .wiki-city-heading h1 { margin: 0; font: 900 clamp(24px, 3vw, 38px)/1.1 var(--wiki-title); color: #f8e6b4; }
 .wiki-city-heading small { display: block; margin-top: 3px; font: 600 13px/1.15 var(--wiki-body); color: #ede2c9; }
 .wiki-city-pin { position: absolute; z-index: 4; left: var(--x); top: var(--y); translate: -50% -50%; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; color: #f7e8bb; }
+.wiki-city-pin:hover, .wiki-city-pin:focus-visible { z-index: 12; }
 .wiki-city-pin-symbol { display: grid; place-items: center; width: 36px; height: 36px; border: 2px solid #ead2a0; border-radius: 50%; background: #4a4436; box-shadow: 0 0 0 4px rgba(38,44,39,.55), 0 4px 13px rgba(0,0,0,.5); font: 700 19px/1 var(--wiki-title); transition: transform .18s; }
 .wiki-city-pin-available .wiki-city-pin-symbol { width: 47px; height: 47px; background: #7f241d; border-color: #ffe7a3; color: #fff3c7; font-size: 14px; box-shadow: 0 0 0 5px rgba(48,26,19,.75), 0 0 25px #ffd885; }
 .wiki-city-pin:hover .wiki-city-pin-symbol, .wiki-city-pin:focus-visible .wiki-city-pin-symbol { transform: scale(1.2); }
-.wiki-city-pin-tooltip { position: absolute; bottom: calc(100% + 5px); left: 50%; translate: -50% 5px; width: max-content; max-width: 180px; padding: 6px 10px; border: 1px solid #e3c88f; border-radius: 6px; background: #282923; box-shadow: 0 6px 18px #15211e; opacity: 0; visibility: hidden; pointer-events: none; text-align: center; transition: opacity .15s, translate .15s; }
+.wiki-city-pin-tooltip { position: absolute; z-index: 1; bottom: calc(100% + 5px); left: 50%; translate: -50% 5px; width: max-content; max-width: 180px; padding: 6px 10px; border: 1px solid #e3c88f; border-radius: 6px; background: #282923; box-shadow: 0 6px 18px #15211e; opacity: 0; visibility: hidden; pointer-events: none; text-align: center; transition: opacity .15s, translate .15s; }
 .wiki-city-pin-tooltip strong, .wiki-city-pin-tooltip small { display: block; }
 .wiki-city-pin-tooltip strong { font: 700 12px/1.3 var(--wiki-title); }
 .wiki-city-pin-tooltip small { color: #dec899; font: 600 12px/1.2 var(--wiki-body); }
