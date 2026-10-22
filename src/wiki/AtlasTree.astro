@@ -7,7 +7,7 @@ const inIce = path.includes('continente-gelado');
 const inDouravia = path.includes('douravia');
 const inBrumaria = path.includes('brumaria');
 const inPirate = path.includes('arquipelago-pirata');
-const inPodquest = path.includes('podquest') || path.includes('/lugares/');
+const inPodquest = path.includes('podquest') || path.includes('/lugares/') || path.includes('/contos/');
 const inVerdia = !inIce && (world || path.includes('continente') || inPodquest);
 const pointUrl = (map: string, name: string) => `${map}?local=${encodeURIComponent(name)}`;
 ---

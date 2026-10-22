@@ -6,7 +6,7 @@ import EpisodeCard from '../site/EpisodeCard.astro';
 import { listEpisodes, getEpisode, formatDate, type Episode } from '../lib/episodes';
 import { campaignsFrom } from '../lib/rpg';
 import { LANDSCAPE, LANDSCAPE_SMALL, partyArt } from '../lib/art';
-import { PARTY, PLATFORMS, PODCAST_EMAIL, PODCAST_SPOTIFY } from '../lib/podcast';
+import { PARTY, UPCOMING, PLATFORMS, PODCAST_EMAIL, PODCAST_SPOTIFY } from '../lib/podcast';
 import { hostLinks } from '../guild/host';
 import HostBadge from '../site/HostBadge.astro';
 
@@ -26,10 +26,7 @@ const roman = ['I', 'II', 'III', 'IV', 'V'];
 const letterKinds = ['Causo', 'Pergunta', 'Confissão', 'Teoria', 'Desabafo', 'Outro'];
 const LETTER_MAX = 1500;
 const embers = Array.from({ length: 14 }, (_, i) => ({ left: (i * 53) % 100, delay: (i * 0.7) % 9, drift: ((i % 5) - 2) * 30 }));
-const upcoming = [
-  { key: 'galdrim', name: 'Galdrim', title: 'O Elfo Mago de Gelo', image: '/site/party/galdrim-coming-soon.png' },
-  { key: 'aurin', name: 'Aurin', title: 'O Halfling Feiticeiro do Tempo', image: '/site/party/aurin-coming-soon.png' },
-];
+const showcase = [...UPCOMING, ...PARTY];
 ---
 <SiteLayout>
   <section class="hero" aria-labelledby="hero-title">
@@ -93,25 +90,24 @@ const upcoming = [
         <h2 class="section-title" id="party-title">Os aventureiros da mesa</h2>
         <p class="section-lead">Cada integrante do podcast tem sua ficha, sua classe e seus defeitos de caráter. Toque em um deles para ver a ficha completa.</p>
       </div>
-      <div class="party-upcoming">
-        {upcoming.map(hero => (
-          <div class="hero-card hero-card-upcoming" data-hero={hero.key}>
-            <span class="hero-frame"><img src={hero.image} alt="" width="1096" height="1435" loading="lazy" decoding="async"/>{hero.key === 'galdrim' && <HostBadge class="card-host-badge"/>}</span>
-            <h3>{hero.name}</h3>
-            <span class="hero-class">{hero.title}</span>
-            <span class="hero-coming-soon">Em breve</span>
-          </div>
-        ))}
+      <div class="party-carousel-controls" aria-label="Controles dos aventureiros">
+        <button type="button" data-party-previous aria-label="Aventureiro anterior">‹</button>
+        <span>Arraste para conhecer a mesa</span>
+        <button type="button" data-party-next aria-label="Próximo aventureiro">›</button>
       </div>
-      <div class="party">
-        {PARTY.map(hero => (
-          <a class="hero-card" href={`/personagens/${hero.key}`}>
-            <span class="hero-frame"><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 860px) 70vw, 280px" alt="" width="480" height="628" loading="lazy" decoding="async"/>{['bron', 'tiamat', 'troah'].includes(hero.key) && <HostBadge class="card-host-badge"/>}</span>
-            <h3>{hero.name}</h3>
-            <span class="hero-class">{hero.title}</span>
-            <p class="hero-line">{hero.line}</p>
-            <span class="hero-sheet">Ver ficha ↗</span>
-          </a>
+      <div class="party" data-party-carousel role="region" aria-roledescription="carrossel" aria-label="Aventureiros da mesa" tabindex="0">
+        {[0, 1, 2].map(copy => (
+          <div class="party-carousel-group" data-party-group={copy} aria-hidden={copy !== 1 ? 'true' : undefined}>
+            {showcase.map(hero => {
+              const coming = UPCOMING.some(item => item.key === hero.key);
+              return <a class:list={['hero-card', coming && 'hero-card-upcoming']} data-hero={hero.key} href={`/personagens/${hero.key}`} tabindex={copy === 1 ? undefined : -1}>
+                <span class="hero-frame"><img src={coming ? `/site/party/${hero.key}-coming-soon.png` : partyArt(hero.key).src} srcset={coming ? undefined : partyArt(hero.key).srcset} sizes="(max-width: 860px) 48vw, 220px" alt="" width={coming ? 1096 : 480} height={coming ? 1435 : 628} loading="lazy" decoding="async"/></span>
+                <h3>{hero.name}</h3>
+                <span class="hero-class">{hero.title}</span>
+                <span class="hero-sheet">Ver ficha ↗</span>
+              </a>;
+            })}
+          </div>
         ))}
       </div>
     </div>
@@ -329,4 +325,62 @@ const upcoming = [
       button.textContent = 'Não deu para copiar';
     }
   });
+</script>
+
+<script>
+  function initPartyCarousel() {
+    const viewport = document.querySelector<HTMLElement>('[data-party-carousel]');
+    if (!viewport || viewport.dataset.ready) return;
+    viewport.dataset.ready = 'true';
+    const groups = [...viewport.querySelectorAll<HTMLElement>('[data-party-group]')];
+    const groupWidth = () => groups[1]?.getBoundingClientRect().width ?? 0;
+    const center = () => { viewport.scrollLeft = groupWidth(); };
+    requestAnimationFrame(center);
+    let wrapping = false;
+    viewport.addEventListener('scroll', () => {
+      if (wrapping) return;
+      const width = groupWidth();
+      if (!width) return;
+      const shift = viewport.scrollLeft < width * .5 ? width : viewport.scrollLeft > width * 1.5 ? -width : 0;
+      if (!shift) return;
+      wrapping = true;
+      viewport.style.scrollBehavior = 'auto';
+      viewport.scrollLeft += shift;
+      requestAnimationFrame(() => { viewport.style.scrollBehavior = ''; wrapping = false; });
+    }, { passive: true });
+    let start: { x: number; left: number; id: number; moved: boolean } | null = null;
+    let suppressClick = false;
+    viewport.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      start = { x: event.clientX, left: viewport.scrollLeft, id: event.pointerId, moved: false };
+    });
+    viewport.addEventListener('pointermove', event => {
+      if (!start || event.pointerId !== start.id) return;
+      const distance = event.clientX - start.x;
+      if (!start.moved && Math.abs(distance) > 6) {
+        start.moved = true;
+        viewport.setPointerCapture(event.pointerId);
+        viewport.classList.add('is-dragging');
+      }
+      if (start.moved) { viewport.scrollLeft = start.left - distance; suppressClick = true; }
+    });
+    const stop = () => {
+      start = null;
+      viewport.classList.remove('is-dragging');
+      window.setTimeout(() => { suppressClick = false; }, 0);
+    };
+    viewport.addEventListener('pointerup', stop);
+    viewport.addEventListener('pointercancel', stop);
+    viewport.addEventListener('click', event => { if (suppressClick) { event.preventDefault(); event.stopPropagation(); } }, true);
+    for (const [direction, selector] of [[-1, '[data-party-previous]'], [1, '[data-party-next]']] as const) {
+      document.querySelector<HTMLButtonElement>(selector)?.addEventListener('click', () => {
+        const card = viewport.querySelector<HTMLElement>('.hero-card');
+        viewport.scrollBy({ left: direction * ((card?.getBoundingClientRect().width ?? 190) + 18), behavior: 'smooth' });
+      });
+    }
+    window.addEventListener('resize', center);
+  }
+  document.addEventListener('astro:page-load', initPartyCarousel);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPartyCarousel, { once: true });
+  else initPartyCarousel();
 </script>

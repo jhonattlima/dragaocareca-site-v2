@@ -222,9 +222,9 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   astro.stderr.on('data', data => logs.push(String(data)));
   await ready(site + '/api/entries', astro);
   const request = (path, pb, options = {}) => fetch(site + path, { redirect: 'manual', ...options, headers: { origin: site, ...(pb ? { cookie: `dc_auth=${pb.authStore.token}` } : {}), ...options.headers } });
-  await t.test('cada personagem antigo abre uma ficha local; Galdrim e Aurin permanecem sem link', async () => {
+  await t.test('todos os nove personagens do carrossel abrem fichas locais, inclusive as silhuetas', async () => {
     const home = await (await request('/')).text();
-    for (const slug of ['bron','troah','kavartu','tiamat','aldabonero','baldur','lusa']) {
+    for (const slug of ['bron','troah','kavartu','tiamat','aldabonero','baldur','lusa','galdrim','aurin']) {
       assert.match(home, new RegExp(`href="/personagens/${slug}"`));
       const page = await request(`/personagens/${slug}`);
       assert.equal(page.status, 200);
@@ -232,7 +232,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     }
     assert.match(home, /galdrim-coming-soon\.png/);
     assert.match(home, /aurin-coming-soon\.png/);
-    assert.doesNotMatch(home, /href="\/personagens\/(galdrim|aurin)"/);
+    assert.match(home, /data-party-carousel/);
   });
   const form = data => { const f = new FormData(); for (const [key, value] of Object.entries(data)) f.set(key, value); return f; };
   await t.test('Astro consulta o backend e mantém sessões de dois usuários separadas', async () => {
@@ -302,6 +302,16 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(world, /href="\/wiki\/continente"/);
     assert.match(world, /href="\/wiki\/continente-gelado"/);
     assert.match(world, /href="\/wiki\/podquest\?local=Ferreiro"/);
+    const city = await (await request('/wiki/podquest')).text();
+    assert.match(city, /guilda-v2\.png/);
+    const hall = await (await request('/wiki/lugares/guilda-do-dragao-careca')).text();
+    assert.match(hall, /guilda-v2\.png/);
+    assert.match(hall, /href="\/membros\/quests"/);
+    assert.match(hall, /href="\/membros\/filmao"/);
+    assert.match(hall, /href="\/wiki\/contos\/uma-noite-na-guilda" target="_blank"/);
+    const tale = await (await request('/wiki/contos/uma-noite-na-guilda')).text();
+    assert.match(tale, /Onde isso aconteceu\?/);
+    assert.match(tale, /href="\/wiki\/podquest\?local=Guilda%20do%20Drag%C3%A3o%20Careca"/);
   });
   await t.test('o app Guilda DC só é instalável pelo host da Guilda', async () => {
     const onHost = (host, route) => new Promise((resolve, reject) => httpGet({ host: '127.0.0.1', port: appPort, path: route, headers: { host } }, res => { let body = ''; res.on('data', chunk => body += chunk); res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body })); }).on('error', reject));

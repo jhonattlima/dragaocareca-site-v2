@@ -21,6 +21,11 @@ export const PLATFORMS: Platform[] = [
 
 export type Hero = { key: string; name: string; title: string; player: string; line: string };
 
+export const UPCOMING: Hero[] = [
+  { key: 'galdrim', name: 'Galdrim', title: 'O Elfo Mago de Gelo', player: 'Gabriel Moraes', line: 'Ficha em preparação.' },
+  { key: 'aurin', name: 'Aurin', title: 'O Halfling Feiticeiro do Tempo', player: 'Diogo Truylio', line: 'Ficha em preparação.' },
+];
+
 // The party as presented on the official site, left to right.
 export const PARTY: Hero[] = [
   { key: 'bron', name: 'Bron', title: 'O Bárbaro', player: 'Eric Farias', line: 'Resolve primeiro, pergunta depois.' },

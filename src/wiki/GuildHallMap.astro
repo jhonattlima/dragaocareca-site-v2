@@ -1,0 +1,100 @@
+---
+import { hostLinks } from '../guild/host';
+import { guildHallPoints } from './guildHall';
+const { guildBase } = hostLinks(Astro);
+---
+<section class="wiki-hall" id="mapa-sede" aria-labelledby="hall-map-title">
+  <div class="wiki-hall-head"><div><p class="wiki-kicker">Explore a sede</p><h2 id="hall-map-title">Mapa da Guilda</h2></div><div class="wiki-hall-controls" role="group" aria-label="Zoom do mapa"><button type="button" data-hall-zoom="out" aria-label="Diminuir zoom">−</button><button type="button" data-hall-zoom="fit" aria-label="Ver sede inteira">Enquadrar</button><button type="button" data-hall-zoom="in" aria-label="Aumentar zoom">+</button></div></div>
+  <div class="wiki-hall-viewport" data-hall-map tabindex="0" aria-label="Mapa da sede; arraste para mover, use os botões ou pinça para ampliar">
+    <div class="wiki-hall-stage" data-hall-stage>
+      <img src="/wiki/landmarks/guilda-v2.png" alt="Vista aérea da sede da Guilda: pátio com mural ao centro e cinema ao ar livre à direita" width="1536" height="1024" draggable="false" />
+      {guildHallPoints.map(point => <a class="wiki-hall-marker" href={`${guildBase}${point.path}`} style={`--x:${point.x}%;--y:${point.y}%`} data-hall-marker={point.id} aria-label={`${point.name}: ${point.description}`} title={`${point.name} · ${point.description}`}><span aria-hidden="true">{point.symbol}</span><strong>{point.name}</strong></a>)}
+    </div>
+  </div>
+  <p class="wiki-hall-help">Arraste para explorar. No celular, use dois dedos para ampliar.</p>
+</section>
+
+<script>
+  function initHallMap() {
+    const viewport = document.querySelector<HTMLElement>('[data-hall-map]');
+    const stage = viewport?.querySelector<HTMLElement>('[data-hall-stage]');
+    if (!viewport || !stage || viewport.dataset.ready) return;
+    viewport.dataset.ready = 'true';
+    const imageWidth = 1536, imageHeight = 1024;
+    let scale = 1, x = 0, y = 0;
+    let minScale = .2;
+    const pointers = new Map<number, { x: number; y: number }>();
+    let pinch: { distance: number; scale: number; imageX: number; imageY: number } | null = null;
+    const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+    const paint = () => {
+      const width = viewport.clientWidth, height = viewport.clientHeight;
+      const shownWidth = imageWidth * scale, shownHeight = imageHeight * scale;
+      x = shownWidth <= width ? (width - shownWidth) / 2 : clamp(x, width - shownWidth - 12, 12);
+      y = shownHeight <= height ? (height - shownHeight) / 2 : clamp(y, height - shownHeight - 12, 12);
+      stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+      stage.querySelectorAll<HTMLElement>('[data-hall-marker]').forEach(marker => { marker.style.transform = `translate(-50%, -50%) scale(${1 / scale})`; });
+    };
+    const fit = () => { minScale = Math.min((viewport.clientWidth - 28) / imageWidth, (viewport.clientHeight - 28) / imageHeight); scale = minScale; x = 0; y = 0; paint(); };
+    const zoomAt = (next: number, clientX: number, clientY: number) => {
+      const rect = viewport.getBoundingClientRect();
+      const localX = clientX - rect.left, localY = clientY - rect.top;
+      const imageX = (localX - x) / scale, imageY = (localY - y) / scale;
+      scale = clamp(next, minScale, Math.max(2, minScale * 6));
+      x = localX - imageX * scale; y = localY - imageY * scale;
+      paint();
+    };
+    const pair = () => [...pointers.values()];
+    const distance = (a: {x:number;y:number}, b: {x:number;y:number}) => Math.hypot(a.x - b.x, a.y - b.y);
+    const beginPinch = () => {
+      const [a,b] = pair(); if (!a || !b) return;
+      const rect = viewport.getBoundingClientRect();
+      const midX = (a.x+b.x)/2 - rect.left, midY = (a.y+b.y)/2 - rect.top;
+      pinch = { distance: Math.max(1,distance(a,b)), scale, imageX: (midX-x)/scale, imageY: (midY-y)/scale };
+    };
+    viewport.addEventListener('pointerdown', event => {
+      if ((event.target as Element).closest('[data-hall-marker]')) return;
+      pointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
+      viewport.setPointerCapture(event.pointerId);
+      viewport.classList.add('is-dragging');
+      if (pointers.size === 2) beginPinch();
+    });
+    viewport.addEventListener('pointermove', event => {
+      const previous = pointers.get(event.pointerId); if (!previous) return;
+      pointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
+      if (pointers.size >= 2) {
+        if (!pinch) beginPinch();
+        const [a,b] = pair(); if (!a || !b || !pinch) return;
+        const rect = viewport.getBoundingClientRect();
+        const midX = (a.x+b.x)/2 - rect.left, midY = (a.y+b.y)/2 - rect.top;
+        scale = clamp(pinch.scale * distance(a,b)/pinch.distance, minScale, Math.max(2, minScale * 6));
+        x = midX - pinch.imageX*scale; y = midY - pinch.imageY*scale;
+      } else { x += event.clientX-previous.x; y += event.clientY-previous.y; }
+      paint();
+    });
+    const endPointer = (event: PointerEvent) => { pointers.delete(event.pointerId); pinch = null; if (pointers.size === 1) { viewport.classList.add('is-dragging'); } else viewport.classList.remove('is-dragging'); };
+    viewport.addEventListener('pointerup', endPointer);
+    viewport.addEventListener('pointercancel', endPointer);
+    viewport.addEventListener('wheel', event => { event.preventDefault(); zoomAt(scale * (event.deltaY < 0 ? 1.12 : 1/1.12), event.clientX, event.clientY); }, { passive: false });
+    viewport.addEventListener('keydown', event => {
+      const delta = 35;
+      if (event.key === 'ArrowLeft') x += delta;
+      else if (event.key === 'ArrowRight') x -= delta;
+      else if (event.key === 'ArrowUp') y += delta;
+      else if (event.key === 'ArrowDown') y -= delta;
+      else if (event.key === '+' || event.key === '=') zoomAt(scale*1.2, viewport.getBoundingClientRect().left+viewport.clientWidth/2, viewport.getBoundingClientRect().top+viewport.clientHeight/2);
+      else if (event.key === '-') zoomAt(scale/1.2, viewport.getBoundingClientRect().left+viewport.clientWidth/2, viewport.getBoundingClientRect().top+viewport.clientHeight/2);
+      else return;
+      event.preventDefault(); paint();
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-hall-zoom]').forEach(button => button.addEventListener('click', () => {
+      if (button.dataset.hallZoom === 'fit') { fit(); return; }
+      const rect = viewport.getBoundingClientRect();
+      zoomAt(scale * (button.dataset.hallZoom === 'in' ? 1.3 : 1/1.3), rect.left + rect.width/2, rect.top + rect.height/2);
+    }));
+    new ResizeObserver(fit).observe(viewport);
+    fit();
+  }
+  document.addEventListener('astro:page-load', initHallMap);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHallMap, {once:true});
+  else initHallMap();
+</script>

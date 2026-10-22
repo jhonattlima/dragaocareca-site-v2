@@ -121,13 +121,18 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
         try {
           const response = await fetch('/api/quests/status', { credentials: 'same-origin', cache: 'no-store' });
           if (!response.ok) throw new Error('status indisponível');
-          const result = await response.json() as { state: 'pending' | 'done' | 'error'; pending: number };
+          const result = await response.json() as { state: 'pending' | 'done' | 'locked' | 'error'; pending: number };
           if (result.state === 'pending' && result.pending > 0) {
             beacon.className = 'quest-beacon is-pending';
             beacon.setAttribute('aria-label', `${result.pending} ${result.pending === 1 ? 'missão pendente' : 'missões pendentes'}. Abrir Missões`);
-          } else {
+          } else if (result.state === 'done') {
             beacon.className = 'quest-beacon is-done';
             beacon.setAttribute('aria-label', 'Nenhuma missão pendente. Abrir Missões');
+          } else if (result.state === 'locked') {
+            beacon.className = 'quest-beacon is-locked';
+            beacon.setAttribute('aria-label', 'Missões disponíveis após a aprovação da conta. Abrir Missões');
+          } else {
+            throw new Error('status inválido');
           }
         } catch {
           beacon.className = 'quest-beacon is-error';

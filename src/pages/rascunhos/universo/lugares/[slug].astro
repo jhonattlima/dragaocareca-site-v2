@@ -2,29 +2,33 @@
 import WikiLayout from '../../../../wiki/WikiLayout.astro';
 import PlaceIcon from '../../../../wiki/PlaceIcon.astro';
 import { WIKI_BASE, CONTINENT_MAP, PODQUEST_MAP, wikiPlace, wikiPlaces, placeUrl } from '../../../../wiki/data';
+import { storiesForPlace, storyUrl } from '../../../../wiki/stories';
+import GuildHallMap from '../../../../wiki/GuildHallMap.astro';
 
 const place = wikiPlace(Astro.params.slug);
 if (!place) return Astro.redirect(WIKI_BASE, 302);
 const parent = place.parent ? wikiPlace(place.parent) : null;
 const children = wikiPlaces.filter(item => item.parent === place.slug);
+const stories = storiesForPlace(place.slug);
 ---
 <WikiLayout title={`${place.name} · Wiki em teste`} description={place.lead}>
   <div class="wiki-page wiki-place-page">
     <div class="wiki-wrap">
       <nav class="wiki-breadcrumb" aria-label="Localização"><a href={WIKI_BASE}>Mundo</a><span aria-hidden="true">/</span><a href={CONTINENT_MAP}>Verídia</a><span aria-hidden="true">/</span>{parent && <><a href={parent.slug === 'podquest' ? PODQUEST_MAP : placeUrl(parent.slug)}>{parent.name}</a><span aria-hidden="true">/</span></>}<span aria-current="page">{place.name}</span></nav>
-      <header class="wiki-place-hero">
-        <img src={place.image} alt={`Ilustração conceitual de ${place.name}`} width="800" height="450" />
-        <div><p class="wiki-kicker">{place.category} · Wiki em teste</p><h1>{place.name}</h1><p>{place.lead}</p></div>
+      <header class:list={['wiki-place-hero', place.slug === 'guilda-do-dragao-careca' && 'is-guild']}>
+        <img src={place.image} alt={`Ilustração conceitual de ${place.name}`} width={place.slug === 'guilda-do-dragao-careca' ? 1536 : 800} height={place.slug === 'guilda-do-dragao-careca' ? 1024 : 450} />
+        <div><p class="wiki-kicker">{place.category} · Wiki em teste</p><h1>{place.name}</h1><p>{place.lead}</p>{stories.length > 0 && <a class="wiki-more" href="#contos-do-local">Ver contos do local <span aria-hidden="true">↘</span></a>}</div>
       </header>
+      {place.slug === 'guilda-do-dragao-careca' && <GuildHallMap />}
       <div class="wiki-place-grid">
         <article class="wiki-paper">
           <h2>Sobre este lugar</h2>
           {place.paragraphs.map(paragraph => <p>{paragraph}</p>)}
           {children.length > 0 && <section aria-labelledby="wiki-nearby-title"><h3 id="wiki-nearby-title">Lugares aqui</h3><div class="wiki-related">{children.map(child => <a href={placeUrl(child.slug)}><PlaceIcon kind={child.icon} size={25}/><span>{child.name}<small>{child.category}</small></span><b aria-hidden="true">↗</b></a>)}</div></section>}
-          <section aria-labelledby="wiki-stories-title">
-            <h3 id="wiki-stories-title">Histórias e acontecimentos</h3>
-            {place.stories.length ? place.stories.map(story => <div class="wiki-story"><span>{story.kind}</span><h4>{story.title}</h4><p>{story.summary}</p></div>) : <p>Ainda não há uma história completa associada diretamente a este lugar no material recebido.</p>}
-          </section>
+          {stories.length > 0 && <section id="contos-do-local" aria-labelledby="wiki-stories-title">
+            <h3 id="wiki-stories-title">Contos deste lugar</h3>
+            {stories.map(story => <div class="wiki-story"><span>{story.author} · {story.date.split('-').reverse().join('/')}</span><h4>{story.title}</h4><a href={storyUrl(story.slug)} target="_blank" rel="noopener noreferrer">Ler conto em nova aba ↗</a></div>)}
+          </section>}
         </article>
         <aside class="wiki-place-side" aria-label="Navegação da wiki">
           <p class="wiki-kicker">Continue explorando</p>

@@ -300,8 +300,10 @@ body.guild-app {
 .roster-pages { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 28px; color: #d8c39a; font: 700 13px var(--title); }
 .roster-pages a { color: #f5d27d; text-decoration: none; }
 .roster-pages a:hover { text-decoration: underline; }
-.quest-beacon { position: fixed; z-index: 19; right: max(22px, env(safe-area-inset-right)); bottom: 22px; display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid #a28c64; border-radius: 50%; background: #423929; color: #e5d7ba; box-shadow: 0 7px 18px #0008; font: 900 27px/1 var(--title); text-decoration: none; transition: width .2s, height .2s, background .2s, box-shadow .2s; }
-.quest-beacon.is-pending { width: 60px; height: 60px; border-color: #ffe2a0; background: #a86b26; color: #281707; box-shadow: 0 0 0 5px #e6b65a44, 0 0 28px #e6b65aaa, 0 8px 20px #0009; }
+.quest-beacon { position: fixed; z-index: 19; right: max(20px, env(safe-area-inset-right)); bottom: 20px; display: grid; place-items: center; width: 54px; height: 60px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: #99938b; font: 900 50px/1 var(--title); text-decoration: none; transition: transform .2s, color .2s, text-shadow .2s; }
+.quest-beacon span { display: block; line-height: 1; }
+.quest-beacon.is-pending { color: #ffe184; text-shadow: 0 0 9px #f8c65dbb, 0 0 24px #ffc04b88; }
+.quest-beacon.is-loading, .quest-beacon.is-error, .quest-beacon.is-locked, .quest-beacon.is-done { color: #99938b; text-shadow: none; }
 .quest-beacon:hover { transform: translateY(-2px); }
 .quest-beacon:focus-visible { outline: 3px solid #fff2bc; outline-offset: 3px; }
 @media (max-width: 800px) { .quest-beacon { right: 15px; bottom: calc(90px + env(safe-area-inset-bottom)); } }

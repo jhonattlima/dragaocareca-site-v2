@@ -31,8 +31,9 @@ export async function questLogs(db: PortalRepository | null, profile: Profile) {
 // What the hook checks before paying a task, mirrored here only to show "ready" on the board.
 export async function taskProgress(db: PortalRepository | null, profile: Profile) {
   const sheet = Boolean(profile.character_name?.trim() && profile.species?.trim() && profile.class_name?.trim());
-  const top5 = db ? Boolean((await db.list('dc_entries', { where: { owner: profile.id }, limit: 1 })).data?.length) : false;
-  return { sheet, top5 };
+  const entries = db ? await db.list('dc_entries', { where: { owner: profile.id }, limit: 1 }) : null;
+  const top5 = Boolean(entries?.data?.length);
+  return { sheet, top5, error: Boolean(entries?.error) };
 }
 
 export function questState(quest: import('@guilda/rules/quests.js').Quest, logs: QuestLog[], tasks: { sheet: boolean; top5: boolean }): QuestState {

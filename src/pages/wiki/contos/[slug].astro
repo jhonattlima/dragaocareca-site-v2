@@ -1,0 +1,27 @@
+---
+import WikiLayout from '../../../wiki/WikiLayout.astro';
+import { CONTINENT_MAP, PODQUEST_MAP, WIKI_BASE, placeUrl, wikiPlace } from '../../../wiki/data';
+import { storyForSlug } from '../../../wiki/stories';
+
+const story = storyForSlug(Astro.params.slug);
+if (!story) return Astro.redirect(WIKI_BASE, 302);
+const place = wikiPlace(story.placeSlug);
+if (!place) return Astro.redirect(WIKI_BASE, 302);
+const mapUrl = place.parent === 'podquest'
+  ? `${PODQUEST_MAP}?local=${encodeURIComponent(place.name)}`
+  : `${CONTINENT_MAP}?local=${encodeURIComponent(place.name)}`;
+---
+<WikiLayout title={`${story.title} · Conto`} description={`Conto de ${story.author} associado a ${place.name}.`}>
+  <div class="wiki-place-page wiki-tale-page">
+    <div class="wiki-wrap wiki-tale-wrap">
+      <nav class="wiki-breadcrumb" aria-label="Localização"><a href={WIKI_BASE}>Mundo</a><span aria-hidden="true">/</span><a href={CONTINENT_MAP}>Verídia</a><span aria-hidden="true">/</span><a href={PODQUEST_MAP}>Podquest</a><span aria-hidden="true">/</span><a href={placeUrl(place.slug)}>{place.name}</a><span aria-hidden="true">/</span><span aria-current="page">{story.title}</span></nav>
+      <article class="wiki-paper wiki-tale">
+        <p class="wiki-kicker">Conto da Guilda</p>
+        <h1>{story.title}</h1>
+        <p class="wiki-tale-credit">{story.author} · <time datetime={story.date}>{story.date.split('-').reverse().join('/')}</time></p>
+        <div class="wiki-tale-text">{story.paragraphs.map(paragraph => <p>{paragraph}</p>)}</div>
+        <div class="wiki-tale-actions"><a class="wiki-more" href={mapUrl}>Onde isso aconteceu? <span aria-hidden="true">↗</span></a><a href={`${placeUrl(place.slug)}#contos-do-local`}>Voltar aos contos do local</a></div>
+      </article>
+    </div>
+  </div>
+</WikiLayout>

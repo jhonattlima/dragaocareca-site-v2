@@ -2,19 +2,18 @@
 import SiteLayout from '../../site/SiteLayout.astro';
 import Glyph from '../../site/Glyph.astro';
 import { partyArt } from '../../lib/art';
-import { PARTY } from '../../lib/podcast';
-import HostBadge from '../../site/HostBadge.astro';
+import { PARTY, UPCOMING } from '../../lib/podcast';
 
-const hero = PARTY.find(item => item.key === Astro.params.slug);
+const hero = [...UPCOMING, ...PARTY].find(item => item.key === Astro.params.slug);
 if (!hero) return Astro.redirect('/#party', 302);
-const art = partyArt(hero.key);
+const coming = UPCOMING.some(item => item.key === hero.key);
+const art = coming ? { src: `/site/party/${hero.key}-coming-soon.png`, srcset: undefined } : partyArt(hero.key);
 ---
 <SiteLayout title={`${hero.name} · ${hero.title}`} description={`Conheça ${hero.name}, ${hero.title}, personagem de ${hero.player} no Dragão Careca.`}>
   <section class="dark band character-profile" aria-labelledby="character-name">
     <div class="wrap character-profile-grid">
-      <div class="character-profile-art">
-        <img src={art.src} srcset={art.srcset} sizes="(max-width: 800px) 80vw, 450px" width="480" height="628" alt={`Arte de ${hero.name}`} />
-        {['bron', 'tiamat', 'troah'].includes(hero.key) && <HostBadge class="profile-host-badge"/>}
+      <div class:list={['character-profile-art', coming && 'is-silhouette']}>
+        <img src={art.src} srcset={art.srcset} sizes="(max-width: 800px) 80vw, 450px" width={coming ? 1096 : 480} height={coming ? 1435 : 628} alt={`Arte de ${hero.name}`} />
       </div>
       <div class="character-profile-copy">
         <p class="eyebrow">A party do Dragão Careca</p>
