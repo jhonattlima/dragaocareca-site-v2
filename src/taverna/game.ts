@@ -3,6 +3,7 @@ import { Callbacks, type Room } from '@colyseus/sdk';
 import { FIRST_MAP, mapImage, MAPS, TILE } from '../../taverna/shared/map.ts';
 import { compileMaps, DIRS, findPath, isDir, RUN_MS, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../../taverna/shared/sprites.ts';
+import type { ChatKind, ChatLine } from '../../taverna/shared/chat.ts';
 
 // The Taverna in the browser: the painting of the map the player is on, the avatars of the members on
 // that map, and the player's own avatar moved at once by the same rules the server applies
@@ -24,6 +25,7 @@ export type TavernHooks = {
   sheet: string | null; // a sprite sheet in public/taverna/sprites to try on the player's own avatar
   onArea(name: string): void;
   onCount(count: number): void;
+  onMap(id: string): void; // the map on screen changed
 };
 
 const KEY_DIRS: Record<string, Dir> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
@@ -43,6 +45,9 @@ const SIT: Partial<Record<Dir, { frame: string; drop: number }>> = { down: { fra
 const SHEETS_PATH = '/taverna/sprites';
 // Avatars stand a little below the middle of their cell, so the feet look planted on it.
 const spot = (x: number, y: number) => ({ x: center(x), y: y * TILE + TILE * 0.7 });
+// Balloons and gestures float above every avatar.
+const OVERLAY_DEPTH = 100_000;
+const BUBBLE = { width: 180, font: 'Crimson Pro, Georgia, serif' };
 
 // One member on the map: their character walking (or sitting, stopped on a seat), a ring in their
 // emblem's color at the feet (gold around the player's own) and their name above.
@@ -51,6 +56,8 @@ class Avatar {
   private readonly body: Phaser.GameObjects.Sprite;
   private readonly ground: Phaser.GameObjects.Graphics;
   private readonly label: Phaser.GameObjects.Text;
+  private readonly overlay: Phaser.GameObjects.Container; // follows the avatar, above everyone
+  private bubble?: Phaser.GameObjects.Container;
   private dir: Dir = 'down';
   private seat: Dir | null = null; // the way the seat it stands on faces
   private scale = 1;
@@ -70,6 +77,7 @@ class Avatar {
     }).setOrigin(0.5, 1);
     const at = spot(traveler.x, traveler.y);
     this.root = scene.add.container(at.x, at.y, [this.ground, this.body, this.label]).setDepth(at.y);
+    this.overlay = scene.add.container(at.x, at.y).setDepth(OVERLAY_DEPTH);
     this.dir = isDir(traveler.dir) ? traveler.dir : 'down';
     this.resize(scale);
   }
@@ -168,9 +176,38 @@ class Avatar {
     this.walk?.stop();
     this.gone = true;
     this.root.setVisible(false);
+    this.bubble?.destroy();
+    this.bubble = undefined;
   }
 
-  destroy() { this.rest?.remove(); this.walk?.stop(); this.root.destroy(); }
+  // What floats above the avatar goes where it is, every frame.
+  sync() {
+    this.overlay.setPosition(this.root.x, this.root.y).setVisible(this.root.visible).setAlpha(this.root.alpha);
+  }
+
+  // A balloon over the head with what the member said, for a few seconds (longer for longer lines).
+  say(text: string, kind: ChatKind) {
+    this.bubble?.destroy();
+    const words = this.scene.add.text(0, 0, kind === 'dado' ? `🎲 ${text}` : text, {
+      fontFamily: BUBBLE.font, fontSize: '15px', color: '#2a1a0c', align: 'center', resolution: 2,
+      wordWrap: { width: BUBBLE.width, useAdvancedWrap: true },
+    }).setOrigin(0.5, 1);
+    const width = words.width + 18, height = words.height + 10, bottom = -SHEET.head * this.scale - 22;
+    words.setY(bottom - 5);
+    const frame = this.scene.add.graphics()
+      .fillStyle(kind === 'dado' ? 0xf6e2b0 : 0xfff6e0, 0.97).lineStyle(1.5, 0x7a5326, 0.9)
+      .fillRoundedRect(-width / 2, bottom - height, width, height, 8).strokeRoundedRect(-width / 2, bottom - height, width, height, 8)
+      .fillTriangle(-6, bottom - 1, 6, bottom - 1, 0, bottom + 7).lineBetween(-6, bottom, 0, bottom + 7).lineBetween(6, bottom, 0, bottom + 7);
+    const bubble = this.bubble = this.scene.add.container(0, 0, [frame, words]).setScale(0.6).setAlpha(0);
+    this.overlay.add(bubble);
+    this.scene.tweens.add({ targets: bubble, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
+    this.scene.tweens.add({
+      targets: bubble, alpha: 0, delay: Math.min(10_000, 3500 + text.length * 60), duration: 400,
+      onComplete: () => { bubble.destroy(); if (this.bubble === bubble) this.bubble = undefined; },
+    });
+  }
+
+  destroy() { this.rest?.remove(); this.walk?.stop(); this.root.destroy(); this.overlay.destroy(); }
 }
 
 class TavernScene extends Phaser.Scene {
@@ -217,6 +254,8 @@ class TavernScene extends Phaser.Scene {
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => this.walkTowards(pointer));
     this.listen();
+    // Lines said on the map on screen show over the speaker's head.
+    this.room.onMessage('chat', (line: ChatLine) => { if (line.map === this.here) this.avatars.get(line.sessionId)?.say(line.text, line.kind); });
   }
 
   // Walking cycles through a step with one leg, standing, a step with the other and standing again: two
@@ -320,6 +359,7 @@ class TavernScene extends Phaser.Scene {
     this.fitZoom();
     this.showArea();
     this.prefetch(map);
+    this.hooks.onMap(id);
   }
 
   private listen() {
@@ -383,6 +423,7 @@ class TavernScene extends Phaser.Scene {
   }
 
   update(time: number) {
+    for (const avatar of this.avatars.values()) avatar.sync();
     if (!this.pos || this.going || time < this.nextStepAt) return;
     // A quick tap can start and end between two frames, so it counts even when the key is already up.
     let dir = this.held() ?? this.tapped;

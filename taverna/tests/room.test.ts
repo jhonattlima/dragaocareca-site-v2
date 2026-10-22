@@ -6,6 +6,7 @@ import { createTavernServer } from '../src/server.ts';
 import { FIRST_MAP, MAPS } from '../shared/map.ts';
 import { compileMaps, DIRS, findPath, STEP_MS, type Dir } from '../shared/movement.ts';
 import { REPLACED } from '../shared/protocol.ts';
+import type { ChatLine } from '../shared/chat.ts';
 import { signTicket } from '../shared/ticket.ts';
 
 const maps = compileMaps(MAPS);
@@ -39,6 +40,7 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
   const url = `http://127.0.0.1:${port}`;
   const join = async (id: string, name: string) => {
     const room = await new Client(url).joinOrCreate('taverna', { ticket: signTicket(traveler(id, name), secret) });
+    room.onMessage('*', () => {});
     rooms.push(room);
     return room;
   };
@@ -67,6 +69,30 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
     bron.send('step', { dir: 'up', seq: 3 });
     await until(() => me(bron).seq === 3 && !me(bron).run, 'Bron volta a andar');
     assert.equal(me(bron).y, start.y - 1);
+  });
+
+  await t.test('chat: a fala chega limpa a todos, fica no histórico, tem limite de ritmo e /rolar rola no servidor', async () => {
+    const heard: ChatLine[] = [];
+    lusa.onMessage('chat', (line: ChatLine) => heard.push(line));
+    bron.send('chat', { text: `  oi\u0007   pessoal \u202e!  ${'x'.repeat(300)}` });
+    bron.send('chat', { text: '   ' });
+    bron.send('chat', { text: 42 });
+    bron.send('chat', null);
+    bron.send('chat', { text: '/rolar 2d6+3' });
+    await until(() => heard.length === 2, 'Lusa ouve a fala e a rolagem');
+    assert.ok(heard[0].text.startsWith('oi pessoal ! xxx') && [...heard[0].text].length === 200, heard[0].text);
+    assert.deepEqual([heard[0].name, heard[0].map, heard[0].kind, heard[0].sessionId], ['Bron', me(bron).map, 'fala', bron.sessionId]);
+    const [total, a, b] = heard[1].text.match(/^rolou 2d6\+3: (\d+) \((\d) \+ (\d) \+ 3\)$/)?.slice(1).map(Number) ?? [];
+    assert.equal(heard[1].kind, 'dado');
+    assert.ok(total === a + b + 3 && a >= 1 && b <= 6, heard[1].text);
+    const history = new Promise<ChatLine[]>(resolve => lusa.onMessage('history', resolve));
+    lusa.send('sync');
+    assert.deepEqual((await history).map(line => line.id), heard.map(line => line.id));
+    // Ten lines at once: the burst goes through and the rest is dropped.
+    const before = heard.length;
+    for (let i = 0; i < 10; i++) bron.send('chat', { text: `linha ${i}` });
+    await new Promise(resolve => setTimeout(resolve, 300));
+    assert.ok(heard.length - before <= 4 && heard.length - before >= 2, `passaram ${heard.length - before}`);
   });
 
   await t.test('parede: o passo é confirmado sem mover, e passos repetidos ou fora de ordem são ignorados', async () => {

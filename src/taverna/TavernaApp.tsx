@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Room } from '@colyseus/sdk';
 import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
+import type { ChatLine } from '../../taverna/shared/chat.ts';
+import Chat from './Chat';
 import type { Tavern } from './game';
 
 type Status =
@@ -10,6 +12,11 @@ type Status =
   | { kind: 'left'; message: string };
 
 type Props = { tints: Record<string, string>; loginHref: string };
+
+// Lines the page keeps on screen.
+const KEEP_LINES = 100;
+const typing = () => { const el = document.activeElement as HTMLElement | null; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName)); };
+const narrow = () => window.matchMedia('(max-width: 960px)').matches;
 
 // ?boneco=<name> in the address tries a sprite sheet from public/taverna/sprites (npm run taverna:sprite)
 // on the player's own avatar, in this window only.
@@ -25,7 +32,15 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const [dropped, setDropped] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [running, setRunning] = useState(false);
+  const [lines, setLines] = useState<ChatLine[]>([]);
+  const [here, setHere] = useState('');
+  const [chatOpen, setChatOpen] = useState(() => !narrow());
+  const [unread, setUnread] = useState(0);
   const tavern = useRef<Tavern | null>(null);
+  const roomRef = useRef<Room | null>(null);
+  const chatInput = useRef<HTMLInputElement>(null);
+  const chatOpenRef = useRef(chatOpen);
+  chatOpenRef.current = chatOpen;
 
   useEffect(() => {
     let cancelled = false;
@@ -42,6 +57,14 @@ export default function TavernaApp({ tints, loginHref }: Props) {
         if (cancelled) return;
         room = await new Client(body.server).joinOrCreate(ROOM, { ticket: body.ticket });
         if (cancelled || !stage.current) { void room.leave(); return; }
+        roomRef.current = room;
+        setLines([]);
+        room.onMessage('history', (history: ChatLine[]) => setLines(history.slice(-KEEP_LINES)));
+        room.onMessage('chat', (line: ChatLine) => {
+          setLines(list => [...list, line].slice(-KEEP_LINES));
+          if (!chatOpenRef.current && line.sessionId !== room?.sessionId) setUnread(count => count + 1);
+        });
+        room.send('sync');
         // Eight tries back off over about 21 s, just past the RECONNECT_SECONDS the room keeps the avatar.
         room.reconnection.maxRetries = 8;
         room.onDrop(() => setDropped(true));
@@ -53,7 +76,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
           setDropped(false);
           setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
         });
-        game = tavern.current = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount });
+        game = tavern.current = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount, onMap: setHere });
         setRunning(false);
         setStatus({ kind: 'ready' });
       } catch {
@@ -63,13 +86,28 @@ export default function TavernaApp({ tints, loginHref }: Props) {
     return () => {
       cancelled = true;
       game?.destroy();
-      tavern.current = null;
+      tavern.current = roomRef.current = null;
       if (room?.connection.isOpen) void room.leave();
     };
   }, [attempt, tints]);
 
+  // Enter on the map opens the conversation.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || typing() || !tavern.current) return;
+      event.preventDefault();
+      setChatOpen(true);
+      setUnread(0);
+      requestAnimationFrame(() => chatInput.current?.focus());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const retry = () => setAttempt(value => value + 1);
   const toggleRun = () => setRunning(on => { tavern.current?.setRunning(!on); return !on; });
+  const toggleChat = () => { setChatOpen(open => !open); setUnread(0); };
+  const send = (text: string) => roomRef.current?.send('chat', { text });
   return (
     <div className="taverna">
       <div className="taverna-stage" ref={stage} />
@@ -79,11 +117,11 @@ export default function TavernaApp({ tints, loginHref }: Props) {
             <strong>{area || 'Sede da Guilda'}</strong>
             <span>{count === 1 ? 'Só você na sede' : `${count} aventureiros na sede`}</span>
           </div>
-          <p className="taverna-help">
-            <span className="for-keys">Ande com as setas ou WASD (Shift corre), ou clique no mapa. Os círculos dourados são portas.</span>
-            <span className="for-touch">Toque no mapa para andar. Círculos dourados são portas.</span>
-          </p>
+          {chatOpen && <Chat lines={lines} here={here} tints={tints} input={chatInput} onSend={send} />}
           <div className="taverna-bar" role="toolbar" aria-label="Ações na Taverna">
+            <button type="button" className={chatOpen ? 'is-on' : ''} aria-pressed={chatOpen} onClick={toggleChat} title="Conversa (Enter)">
+              <span aria-hidden="true">💬</span> Conversa{unread > 0 && <em className="taverna-badge">{unread}</em>}
+            </button>
             <button type="button" className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)">
               <span aria-hidden="true">🏃</span> Correr
             </button>

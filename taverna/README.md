@@ -1,8 +1,7 @@
 # Taverna (fase 0)
 
 A sede da Guilda como mapa compartilhado: cada membro vira um avatar e anda pela sede junto com quem
-estiver online, no estilo do Gather. Esta fase é a prova técnica. Por enquanto não tem chat, áudio,
-vídeo nem proximidade, e a página fica fora do menu: `/membros/taverna` (ou `/taverna` no domínio da
+estiver online, no estilo do Gather. Esta fase é a prova técnica, e a página fica fora do menu: `/membros/taverna` (ou `/taverna` no domínio da
 Guilda).
 
 ## Como as peças conversam
@@ -46,6 +45,15 @@ módulo em `shared/map.ts` e ponha uma porta de ida e uma de volta.
 O teste `tests/rules.test.ts` confere que toda porta leva a chão livre de um mapa com porta de volta, que
 entrada e saída combinam desse jeito e que, a partir do portão, dá para chegar a todo ladrilho livre (e a
 todo assento) de todos os mapas.
+
+## O que dá para fazer na sede
+
+- **Andar e correr:** setas ou WASD, ou clique no mapa; Shift (ou o botão Correr) corre.
+- **Conversar:** Enter abre a conversa. A fala vai para a sede inteira, aparece num balão em cima de
+  quem falou para quem está no mesmo ambiente e entra no histórico ao lado, que guarda as últimas 40
+  linhas para quem chega. `/rolar 2d6+3` (ou `/r`, ou só `/rolar` para um d20) rola dados: quem sorteia
+  é o servidor. O servidor limpa o texto, corta em 200 caracteres e segura quem manda muitas linhas
+  seguidas (5 de uma vez, depois uma a cada 1,2 s). As mensagens ficam só na memória do servidor.
 
 ## Rodar no computador
 

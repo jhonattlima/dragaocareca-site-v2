@@ -1,4 +1,6 @@
+import { randomInt } from 'node:crypto';
 import { ErrorCode, Room, ServerError, type Client, type Deferred, type Delayed } from '@colyseus/core';
+import { CHAT_HISTORY, cleanText, diceCommand, roll, rollText, type ChatKind, type ChatLine } from '../shared/chat.ts';
 import { FIRST_MAP, MAPS } from '../shared/map.ts';
 import { compileMaps, isDir, RUN_MS, step, STEP_BURST, type Place } from '../shared/movement.ts';
 import { RECONNECT_SECONDS, REPLACED, type StepMessage } from '../shared/protocol.ts';
@@ -22,11 +24,17 @@ type TavernClient = Client<{ auth: Ticket }>;
 type Located = Place & { map: string };
 // Steps refill like a bucket: STEP_BURST at most, one more every RUN_MS (running is the fastest pace).
 type Pace = { tokens: number; at: number };
+// The other messages a member sends refill the same way, each kind at its own pace.
+const LIMITS = { chat: { burst: 5, ms: 1200 } } satisfies Record<string, { burst: number; ms: number }>;
+type Limited = keyof typeof LIMITS;
 
 export class TavernRoom extends Room<{ state: TavernState; client: TavernClient }> {
   maxClients = 60;
   state = new TavernState();
   private paces = new Map<string, Pace>();
+  private limits = new Map<string, Pace>(); // keyed by kind and session
+  private history: ChatLine[] = [];
+  private lineId = 0;
   // Sessions closed because the member opened the Taverna elsewhere: gone at once, no reconnection.
   private replaced = new Set<string>();
   // Sessions that dropped without leaving, held for a reconnection for RECONNECT_SECONDS. A reload drops
@@ -42,6 +50,9 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
 
   onCreate() {
     this.onMessage('step', (client: TavernClient, message: Partial<Record<keyof StepMessage, unknown>>) => this.walk(client, message));
+    this.onMessage('chat', (client: TavernClient, message: { text?: unknown } | null) => this.chat(client, message?.text));
+    // A browser that has set up its handlers asks for what happened before it arrived.
+    this.onMessage('sync', (client: TavernClient) => client.send('history', this.history));
   }
 
   // A member who is already in the room (another window, a reload) takes over that avatar's place;
@@ -100,6 +111,33 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     traveler.seq = seq;
   }
 
+  // A line said in the chat, or the dice rolled with /rolar.
+  private chat(client: TavernClient, value: unknown) {
+    const traveler = this.state.travelers.get(client.sessionId), text = cleanText(value);
+    if (!traveler || !text || !this.allow(client.sessionId, 'chat')) return;
+    const dice = diceCommand(text);
+    if (dice) this.say(client.sessionId, traveler, 'dado', rollText(dice, roll(dice, sides => randomInt(1, sides + 1))));
+    else this.say(client.sessionId, traveler, 'fala', text);
+  }
+
+  private say(sessionId: string, traveler: Traveler, kind: ChatKind, text: string) {
+    const line: ChatLine = { id: ++this.lineId, sessionId, name: traveler.name, emblem: traveler.emblem, map: traveler.map, kind, text, at: Date.now() };
+    this.history.push(line);
+    if (this.history.length > CHAT_HISTORY) this.history.shift();
+    this.broadcast('chat', line);
+  }
+
+  private allow(sessionId: string, kind: Limited) {
+    const { burst, ms } = LIMITS[kind], key = `${kind}:${sessionId}`, now = Date.now();
+    const pace = this.limits.get(key) ?? { tokens: burst, at: now };
+    pace.tokens = Math.min(burst, pace.tokens + (now - pace.at) / ms);
+    pace.at = now;
+    this.limits.set(key, pace);
+    if (pace.tokens < 1) return false;
+    pace.tokens -= 1;
+    return true;
+  }
+
   // The room's clock times the wait, so a wait given up early leaves no timer running.
   onDrop(client: TavernClient) {
     const { sessionId } = client;
@@ -128,5 +166,6 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   private forget(sessionId: string) {
     this.state.travelers.delete(sessionId);
     this.paces.delete(sessionId);
+    for (const kind of Object.keys(LIMITS)) this.limits.delete(`${kind}:${sessionId}`);
   }
 }

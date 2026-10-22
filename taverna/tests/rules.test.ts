@@ -5,6 +5,7 @@ import { FIRST_MAP, MAPS, mapImage } from '../shared/map.ts';
 import { compileMaps, DIRS, findPath, step, type Dir, type Step } from '../shared/movement.ts';
 import { readTicket, signTicket, tavernSecret } from '../shared/ticket.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../shared/sprites.ts';
+import { cleanText, diceCommand, parseDice, roll, rollText } from '../shared/chat.ts';
 
 const maps = compileMaps(MAPS);
 const chegada = maps[FIRST_MAP];
@@ -119,6 +120,23 @@ test('bonecos: cada personagem da lista tem a folha e o atlas, e o nome escolhe 
     for (const file of [`${name}.png`, `${name}.json`]) assert.ok(existsSync(new URL(`../../public/taverna/sprites/${file}`, import.meta.url)), `falta ${file}`);
   }
   assert.deepEqual(['Molina', 'Galdrim', ' gáldrim ', 'Bron', ''].map(sheetFor), ['molina', 'galdrim', 'galdrim', PROVISIONAL_SHEET, PROVISIONAL_SHEET]);
+});
+
+test('chat: limpa o texto e entende os dados', () => {
+  assert.equal(cleanText('  olá\n\tmundo  \u202e! '), 'olá mundo !');
+  assert.equal(cleanText(42), '');
+  assert.equal(cleanText('🐉'.repeat(5), 3), '🐉🐉🐉');
+  assert.deepEqual(['d20', '2d6+3', '1d8 - 1', '21d6', 'd1', 'd101', 'abc', '2d'].map(parseDice), [
+    { count: 1, sides: 20, bonus: 0 }, { count: 2, sides: 6, bonus: 3 }, { count: 1, sides: 8, bonus: -1 }, null, null, null, null, null,
+  ]);
+  assert.deepEqual(['/rolar', '/r 2d6', '/ROLAR d4+1', '/rolar banana', 'rolar d20', '/rolarx'].map(diceCommand), [
+    { count: 1, sides: 20, bonus: 0 }, { count: 2, sides: 6, bonus: 0 }, { count: 1, sides: 4, bonus: 1 }, null, null, null,
+  ]);
+  const fixed = (...faces: number[]) => () => faces.shift()!;
+  assert.equal(rollText(parseDice('2d6+3')!, roll(parseDice('2d6+3')!, fixed(4, 3))), 'rolou 2d6+3: 10 (4 + 3 + 3)');
+  assert.equal(rollText(parseDice('1d8-1')!, roll(parseDice('1d8-1')!, fixed(5))), 'rolou 1d8-1: 4 (5 − 1)');
+  assert.equal(rollText(parseDice('d20')!, roll(parseDice('d20')!, fixed(20))), 'rolou 1d20: 20 · 20 natural!');
+  assert.equal(rollText(parseDice('d20')!, roll(parseDice('d20')!, fixed(7))), 'rolou 1d20: 7');
 });
 
 test('ingresso: assinado vale uma vez por um minuto e não aceita adulteração', () => {

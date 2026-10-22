@@ -1,0 +1,59 @@
+import { useEffect, useRef, type RefObject } from 'react';
+import { CHAT_MAX, cleanText, type ChatLine } from '../../taverna/shared/chat.ts';
+import { MAPS } from '../../taverna/shared/map.ts';
+
+type Props = {
+  lines: ChatLine[];
+  here: string; // the map the player is on: lines said elsewhere say where
+  tints: Record<string, string>;
+  input: RefObject<HTMLInputElement | null>;
+  onSend(text: string): void;
+};
+
+// The headquarters' conversation: everything said anywhere in it, newest at the bottom. Enter (on the
+// map) opens the box, Enter sends and goes back to walking, Esc goes back without sending.
+export default function Chat({ lines, here, tints, input, onSend }: Props) {
+  const log = useRef<HTMLOListElement>(null);
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines]);
+
+  return (
+    <section className="taverna-chat" aria-label="Conversa da sede">
+      <ol ref={log} className="taverna-chat-log" aria-live="polite">
+        {lines.length === 0 && (
+          <li className="is-tip">
+            <span className="for-keys">Setas ou WASD andam, Shift corre e Enter abre a conversa. Os círculos dourados são portas.</span>
+            <span className="for-touch">Toque no mapa para andar. Os círculos dourados são portas.</span>
+          </li>
+        )}
+        {lines.map(line => (
+          <li key={line.id} className={line.kind === 'dado' ? 'is-roll' : ''}>
+            <b style={{ color: tints[line.emblem] ?? undefined }}>{line.name}</b>
+            {line.map !== here && <small> · {MAPS[line.map]?.name ?? 'sede'}</small>}{' '}
+            {line.kind === 'dado' && <span aria-hidden="true">🎲 </span>}
+            {line.text}
+          </li>
+        ))}
+      </ol>
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          const text = cleanText(input.current?.value);
+          if (text) onSend(text);
+          if (input.current) input.current.value = '';
+          input.current?.blur();
+        }}
+      >
+        <input
+          ref={input}
+          type="text"
+          maxLength={CHAT_MAX}
+          enterKeyHint="send"
+          autoComplete="off"
+          aria-label="Mensagem"
+          placeholder="Diga algo… (/rolar 1d20 rola dados)"
+          onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.value = ''; event.currentTarget.blur(); } }}
+        />
+      </form>
+    </section>
+  );
+}

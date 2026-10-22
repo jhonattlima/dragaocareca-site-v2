@@ -7,17 +7,28 @@
 .taverna-hud { position: absolute; top: 74px; left: 16px; display: grid; gap: 2px; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 6px; background: var(--ga-panel); box-shadow: inset 0 0 0 1px var(--ga-line), 0 6px 18px rgba(0, 0, 0, 0.45); pointer-events: none; }
 .taverna-hud strong { font: 600 16px/1.3 var(--title); letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-soft); }
 .taverna-hud span { font-size: 15px; color: var(--cream-soft); }
-.taverna-help { position: absolute; left: 50%; bottom: 66px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 6px 14px; border-radius: 999px; background: rgba(18, 11, 6, 0.78); color: var(--cream-soft); font-size: 14px; text-align: center; pointer-events: none; }
-.taverna-help .for-touch { display: none; }
+.taverna .for-touch { display: none; }
 @media (hover: none) and (pointer: coarse) {
-  .taverna-help .for-keys { display: none; }
-  .taverna-help .for-touch { display: inline; }
+  .taverna .for-keys { display: none; }
+  .taverna .for-touch { display: inline; }
 }
-.taverna-bar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: rgba(18, 11, 6, 0.85); box-shadow: inset 0 0 0 1px var(--ga-line), 0 6px 18px rgba(0, 0, 0, 0.45); }
+.taverna-bar { position: absolute; left: 16px; bottom: 14px; display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: rgba(18, 11, 6, 0.85); box-shadow: inset 0 0 0 1px var(--ga-line), 0 6px 18px rgba(0, 0, 0, 0.45); }
 .taverna-bar button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--cream-soft); font: 600 14px/1 var(--title); letter-spacing: 0.03em; cursor: pointer; }
 .taverna-bar button:hover { background: rgba(242, 193, 78, 0.12); color: var(--gold-soft); }
 .taverna-bar button.is-on { background: rgba(242, 193, 78, 0.22); color: var(--gold-soft); box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.6); }
 .taverna-bar button:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 2px; }
+.taverna-badge { min-width: 18px; padding: 2px 5px; border-radius: 999px; background: #b3261e; color: #fff; font: 700 11px/1 system-ui, sans-serif; font-style: normal; }
+.taverna-chat { position: absolute; left: 16px; bottom: 66px; display: grid; width: min(360px, calc(100% - 32px)); border-radius: 8px; background: rgba(18, 11, 6, 0.82); box-shadow: inset 0 0 0 1px var(--ga-line), 0 6px 18px rgba(0, 0, 0, 0.45); }
+.taverna-chat-log { max-height: 210px; margin: 0; padding: 10px 12px 4px; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
+.taverna-chat-log li { margin: 0 0 5px; color: var(--cream-soft); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.taverna-chat-log b { color: var(--gold-soft); font-weight: 700; }
+.taverna-chat-log small { color: rgba(239, 224, 189, 0.55); font-size: 12px; }
+.taverna-chat-log .is-roll { color: #f6e2b0; font-style: italic; }
+.taverna-chat-log .is-tip { color: rgba(239, 224, 189, 0.7); font-size: 14px; }
+.taverna-chat form { padding: 6px 8px 8px; }
+.taverna-chat input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: 6px; background: rgba(255, 246, 224, 0.1); box-shadow: inset 0 0 0 1px var(--ga-line); color: #fff6e0; font: 15px/1.2 'Crimson Pro', Georgia, serif; }
+.taverna-chat input::placeholder { color: rgba(239, 224, 189, 0.5); }
+.taverna-chat input:focus { outline: 2px solid var(--gold-soft); outline-offset: 0; }
 .taverna-banner { position: absolute; top: 74px; right: 16px; margin: 0; padding: 8px 14px; border-radius: 6px; background: #5e170f; color: #fff1d0; font-size: 15px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
 .taverna-veil { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; background: radial-gradient(ellipse at center, rgba(44, 29, 18, 0.9), rgba(18, 11, 6, 0.97)); }
 .taverna-veil p { max-width: 34ch; margin: 0; font: 600 19px/1.4 var(--title); letter-spacing: 0.03em; color: #efe0bd; }
@@ -28,7 +39,8 @@
   .taverna-hud { top: 10px; left: 10px; padding: 8px 12px; }
   .taverna-hud strong { font-size: 14px; }
   .taverna-hud span { font-size: 14px; }
-  .taverna-help { left: 10px; bottom: 60px; transform: none; max-width: calc(100% - 20px); font-size: 13px; text-align: left; }
-  .taverna-bar { left: 10px; bottom: 10px; transform: none; max-width: calc(100% - 20px); overflow-x: auto; }
+  .taverna-bar { left: 10px; bottom: 10px; max-width: calc(100% - 20px); overflow-x: auto; }
+  .taverna-chat { left: 10px; bottom: 60px; width: calc(100% - 20px); }
+  .taverna-chat-log { max-height: 28svh; }
   .taverna-banner { top: auto; right: 10px; bottom: 52px; }
 }
