@@ -18,6 +18,10 @@ npm run taverna:sprite -- bron
 Para ver no jogo, abra a Taverna com `?boneco=bron` no endereço (por exemplo
 `/membros/taverna?boneco=bron`).
 
+Só a folha (`public/taverna/sprites/<nome>.png` e `.json`) vai para o git. As 16 imagens originais pesam
+uns 24 MB por boneco e ficam fora do repositório: guarde-as em outro lugar, porque é delas que a folha
+sai de novo se um dia o formato mudar.
+
 ## Ordem de geração
 
 1. Gere primeiro a **frente parado** (`frente-parado.png`) a partir da imagem original do personagem.
