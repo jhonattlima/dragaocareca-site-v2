@@ -22,7 +22,8 @@
     "pb:import": "node scripts/import-top5.mjs",
     "taverna:install": "npm ci --prefix taverna",
     "taverna:dev": "npm run dev --prefix taverna",
-    "taverna:test": "npm run check --prefix taverna && npm test --prefix taverna"
+    "taverna:test": "npm run check --prefix taverna && npm test --prefix taverna",
+    "taverna:demo": "npm run build && node scripts/taverna-demo.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.6",

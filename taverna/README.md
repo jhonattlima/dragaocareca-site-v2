@@ -31,6 +31,20 @@ O servidor usa Node 22.18 ou mais novo (roda o TypeScript direto, sem build).
 npm run taverna:install
 ```
 
+### Demonstração com dois membros
+
+O jeito mais rápido de ver a Taverna funcionando, sem mexer nos seus dados nem no `.env`:
+
+```bash
+npm run taverna:demo
+```
+
+O comando compila o site e sobe um PocketBase temporário com dois membros de teste (Bron e Lusa), o site e
+a Taverna. No fim ele mostra dois links: abra cada um numa janela própria, lado a lado (numa aba escondida
+o navegador pausa o jogo). `Ctrl+C` desliga tudo e apaga o banco temporário.
+
+### Com a sua conta
+
 Coloque no `.env` da raiz um `TAVERNA_SECRET` com pelo menos 32 caracteres (veja `.env.example`). Depois,
 com o PocketBase e o site rodando como de costume:
 
