@@ -1,68 +1,91 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SEDE } from '../shared/map.ts';
-import { compileMap, DIRS, findPath, step, type Dir, type Step } from '../shared/movement.ts';
+import { existsSync } from 'node:fs';
+import { FIRST_MAP, MAPS, mapImage } from '../shared/map.ts';
+import { compileMaps, DIRS, findPath, step, type Dir, type Step } from '../shared/movement.ts';
 import { readTicket, signTicket, tavernSecret } from '../shared/ticket.ts';
 
-const map = compileMap(SEDE);
+const maps = compileMaps(MAPS);
+const chegada = maps[FIRST_MAP];
 const secret = 'segredo-de-teste-com-mais-de-32-caracteres';
 const member = { id: 'abc123', name: 'Bron', species: 'Draconato', className: 'Bardo', emblem: 'trovador', level: 3 };
-const walk = (from: { x: number; y: number }, dirs: Dir[]) => dirs.reduce<Step>((at, dir) => step(map, at, dir), { ...from, dir: 'up', moved: false, portal: null });
+// Walks a list of steps from a cell, following doors into other maps.
+const walk = (from: { map?: string; x: number; y: number }, dirs: Dir[]) =>
+  dirs.reduce<Step>((at, dir) => step(maps[at.map], at, dir), { map: FIRST_MAP, ...from, dir: 'up', moved: false, portal: null });
+const doorCells = (id: string) => new Set(maps[id].portals.flatMap(portal => portal.from.map(spot => `${spot.x},${spot.y}`)));
 
-test('mapa: todas as linhas têm a mesma largura e os pontos especiais são andáveis', () => {
-  assert.ok(SEDE.grid.every(row => row.length === SEDE.width));
-  for (const spot of [...SEDE.spawns, ...SEDE.portals.flatMap(portal => [...portal.from, portal.to])]) assert.ok(map.walkable(spot.x, spot.y), `${spot.x},${spot.y}`);
-  for (const key of new Set(SEDE.grid.join('').replaceAll('#', ''))) assert.ok(SEDE.areas[key], `área ${key} sem nome`);
+test('mapas: 48 × 32 ladrilhos, com pintura, e portas que levam a chão livre de outro mapa', () => {
+  for (const map of Object.values(maps)) {
+    assert.equal(map.grid.length, 32, map.id);
+    assert.ok(map.grid.every(row => row.length === 48), `${map.id}: linhas de larguras diferentes`);
+    assert.ok(existsSync(new URL(`../../public${mapImage(map.id)}`, import.meta.url)), `${map.id}: falta a pintura`);
+    for (const key of new Set(map.grid.join('').replaceAll('#', ''))) assert.ok(map.areaName(...cellOf(map.grid, key)), `${map.id}: área ${key} sem nome`);
+    for (const portal of map.portals) {
+      for (const spot of portal.from) assert.ok(map.walkable(spot.x, spot.y), `${map.id}: porta ${portal.name} em ${spot.x},${spot.y} fora do chão`);
+      const there = maps[portal.to.map];
+      assert.ok(there, `${map.id}: porta para ${portal.to.map}, que não existe`);
+      assert.equal(portal.name, there.name, `${map.id}: a porta leva o nome do lugar aonde leva`);
+      assert.ok(there.walkable(portal.to.x, portal.to.y) && !there.portalAt(portal.to.x, portal.to.y), `${map.id} → ${there.id}: chega fora do chão ou em cima de outra porta`);
+      assert.ok(there.portals.some(back => back.to.map === map.id), `${there.id} não tem porta de volta para ${map.id}`);
+    }
+  }
+  for (const spot of chegada.spawns ?? []) assert.ok(chegada.walkable(spot.x, spot.y) && !chegada.portalAt(spot.x, spot.y), `chegada em ${spot.x},${spot.y}`);
+  assert.ok(chegada.spawns?.length);
 });
 
-test('mapa: do portão dá para chegar a todo ladrilho andável, contando os portais', () => {
-  const seen = new Set<string>(), todo = [SEDE.spawns[0]];
-  seen.add(`${todo[0].x},${todo[0].y}`);
+test('mapas: do portão dá para chegar a todo ladrilho andável de todos os mapas, passando pelas portas', () => {
+  const start = chegada.spawns![0];
+  const seen = new Set([`${FIRST_MAP}:${start.x},${start.y}`]), todo = [{ map: FIRST_MAP, ...start }];
   while (todo.length) {
     const at = todo.pop()!;
     for (const dir of Object.keys(DIRS) as Dir[]) {
-      const next = step(map, at, dir);
-      if (next.moved && !seen.has(`${next.x},${next.y}`)) { seen.add(`${next.x},${next.y}`); todo.push(next); }
+      const next = step(maps[at.map], at, dir), key = `${next.map}:${next.x},${next.y}`;
+      if (next.moved && !seen.has(key)) { seen.add(key); todo.push(next); }
     }
   }
-  const walkable = SEDE.grid.flatMap((row, y) => [...row].flatMap((cell, x) => (cell === '#' ? [] : [`${x},${y}`])));
-  // Portal cells themselves are never stood on: stepping there lands you elsewhere.
-  const portals = new Set(SEDE.portals.flatMap(portal => portal.from.map(spot => `${spot.x},${spot.y}`)));
-  assert.deepEqual(walkable.filter(cell => !seen.has(cell) && !portals.has(cell)), []);
+  // Door cells themselves are never stood on: stepping there lands you elsewhere.
+  for (const map of Object.values(maps)) {
+    const doors = doorCells(map.id);
+    const missed = map.grid.flatMap((row, y) => [...row].flatMap((cell, x) => (cell === '#' || doors.has(`${x},${y}`) || seen.has(`${map.id}:${x},${y}`) ? [] : [`${x},${y}`])));
+    assert.deepEqual(missed, [], `${map.id}: ladrilhos que não dá para alcançar`);
+  }
 });
 
-test('passo: parede só vira o rosto, chão anda, portal leva ao destino', () => {
-  assert.deepEqual(step(map, { x: 19, y: 28 }, 'left'), { x: 19, y: 28, dir: 'left', moved: false, portal: null });
-  assert.deepEqual(step(map, { x: 19, y: 28 }, 'up'), { x: 19, y: 27, dir: 'up', moved: true, portal: null });
-  const inside = walk({ x: 19, y: 23 }, ['up', 'up']);
-  assert.deepEqual([inside.x, inside.y, inside.dir], [17, 15, 'up']);
-  assert.equal(inside.portal?.name, 'Porta da sede');
-  assert.deepEqual([map.area(17, 15), map.area(19, 28), map.area(0, 0), map.area(-1, 5)], ['p', 'e', '', '']);
+test('passo: parede só vira o rosto, chão anda, porta leva ao outro mapa e de volta', () => {
+  assert.deepEqual(step(chegada, { x: 20, y: 29 }, 'left'), { map: FIRST_MAP, x: 20, y: 29, dir: 'left', moved: false, portal: null });
+  assert.deepEqual(step(chegada, { x: 20, y: 29 }, 'up'), { map: FIRST_MAP, x: 20, y: 28, dir: 'up', moved: true, portal: null });
+  const inside = walk({ x: 21, y: 18 }, ['up', 'up']);
+  assert.deepEqual([inside.map, inside.x, inside.y, inside.dir], ['hall', 24, 22, 'up']);
+  assert.equal(inside.portal?.name, 'Hall de boas-vindas');
+  const out = walk(inside, ['down', 'down']);
+  assert.deepEqual([out.map, out.x, out.y, out.dir], [FIRST_MAP, 21, 18, 'down']);
+  assert.deepEqual([chegada.areaName(21, 18), chegada.areaName(9, 8), chegada.areaName(0, 0), chegada.areaName(-1, 5)], ['Entrada da sede', 'Horta e poço', '', '']);
+  assert.equal(maps.hall.areaName(24, 22), 'Hall de boas-vindas');
 });
 
-test('caminho: leva ao destino desviando de portais e para perto quando não dá para chegar', () => {
-  const to = { x: 30, y: 24 };
-  const path = findPath(map, { x: 19, y: 28 }, to);
-  const end = walk({ x: 19, y: 28 }, path);
-  assert.deepEqual([end.x, end.y], [to.x, to.y]);
-  assert.ok(!path.some((_, i) => walk({ x: 19, y: 28 }, path.slice(0, i + 1)).portal), 'não atravessa portais no caminho');
-  const door = walk({ x: 19, y: 28 }, findPath(map, { x: 19, y: 28 }, { x: 20, y: 21 }));
-  assert.equal(door.portal?.name, 'Porta da sede', 'clicar no portal usa o portal');
-  // A click on the roof: the walk ends as close to it as the paths outside allow (portals not taken).
-  const roof = { x: 14, y: 18 }, distance = (x: number, y: number) => Math.abs(x - roof.x) + Math.abs(y - roof.y);
-  const end2 = walk({ x: 19, y: 28 }, findPath(map, { x: 19, y: 28 }, roof));
-  const outside = new Set(['19,28']), todo = [{ x: 19, y: 28 }];
+test('caminho: leva ao destino desviando de portas e para perto quando não dá para chegar', () => {
+  const from = { x: 20, y: 29 }, to = { x: 40, y: 19 };
+  const path = findPath(chegada, from, to);
+  const end = walk(from, path);
+  assert.deepEqual([end.map, end.x, end.y], [FIRST_MAP, to.x, to.y]);
+  assert.ok(!path.some((_, i) => walk(from, path.slice(0, i + 1)).portal), 'não atravessa portas no caminho');
+  const door = walk(from, findPath(chegada, from, { x: 21, y: 16 }));
+  assert.equal(door.map, 'hall', 'clicar na porta entra por ela');
+  // A click on a roof: the walk ends as close to it as the paths outside allow (doors not taken).
+  const roof = { x: 14, y: 10 }, distance = (x: number, y: number) => Math.abs(x - roof.x) + Math.abs(y - roof.y);
+  const end2 = walk(from, findPath(chegada, from, roof));
+  const outside = new Set([`${from.x},${from.y}`]), todo = [from];
   while (todo.length) {
     const at = todo.pop()!;
     for (const d of Object.values(DIRS)) {
       const x = at.x + d.x, y = at.y + d.y;
-      if (map.walkable(x, y) && !map.portalAt(x, y) && !outside.has(`${x},${y}`)) { outside.add(`${x},${y}`); todo.push({ x, y }); }
+      if (chegada.walkable(x, y) && !chegada.portalAt(x, y) && !outside.has(`${x},${y}`)) { outside.add(`${x},${y}`); todo.push({ x, y }); }
     }
   }
   const closest = Math.min(...[...outside].map(cell => distance(...(cell.split(',').map(Number) as [number, number]))));
   assert.equal(end2.portal, null);
   assert.equal(distance(end2.x, end2.y), closest);
-  assert.deepEqual(findPath(map, { x: 19, y: 28 }, { x: 19, y: 28 }), []);
+  assert.deepEqual(findPath(chegada, from, from), []);
 });
 
 test('ingresso: assinado vale uma vez por um minuto e não aceita adulteração', () => {
@@ -78,3 +101,9 @@ test('ingresso: assinado vale uma vez por um minuto e não aceita adulteração'
   assert.equal(tavernSecret('curto'), null);
   assert.equal(tavernSecret(` ${secret} `), secret);
 });
+
+// The first cell holding `key` in a grid.
+function cellOf(grid: string[], key: string): [number, number] {
+  const y = grid.findIndex(row => row.includes(key));
+  return [grid[y].indexOf(key), y];
+}

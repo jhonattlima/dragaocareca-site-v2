@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { Client, CloseCode, type Room } from '@colyseus/sdk';
 import { createTavernServer } from '../src/server.ts';
+import { FIRST_MAP, MAPS } from '../shared/map.ts';
+import { compileMaps, DIRS, findPath, STEP_MS, type Dir } from '../shared/movement.ts';
 import { REPLACED } from '../shared/protocol.ts';
 import { signTicket } from '../shared/ticket.ts';
 
+const maps = compileMaps(MAPS);
 const secret = 'segredo-de-teste-com-mais-de-32-caracteres';
 process.env.TAVERNA_SECRET = secret;
 const traveler = (id: string, name: string) => ({ id, name, species: 'Draconato', className: 'Bardo', emblem: 'trovador', level: 2 });
@@ -23,6 +26,7 @@ async function until(check: () => boolean, label: string) {
   assert.fail(`não aconteceu: ${label}`);
 }
 const me = (room: Room) => room.state.travelers.get(room.sessionId);
+const placeOf = (room: Room) => { const { map, x, y, dir } = me(room); return { map, x, y, dir }; };
 // leave() waits for the close, which never comes for a room the server already closed.
 const close = (room: Room) => (room.connection.isOpen ? room.leave() : Promise.resolve());
 
@@ -47,6 +51,7 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
   await until(() => bron.state.travelers.size === 2 && lusa.state.travelers.size === 2, 'os dois na sala');
   const start = { ...me(bron) };
   assert.equal(lusa.state.travelers.get(bron.sessionId).name, 'Bron');
+  assert.deepEqual([start.map, me(lusa).map], [FIRST_MAP, FIRST_MAP], 'todo mundo chega pelo portão');
   assert.notDeepEqual([start.x, start.y], [me(lusa).x, me(lusa).y], 'cada um nasce num ponto livre');
 
   await t.test('um passo de um aparece para o outro e confirma o número do passo', async () => {
@@ -57,7 +62,8 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
 
   await t.test('parede: o passo é confirmado sem mover, e passos repetidos ou fora de ordem são ignorados', async () => {
     const before = { ...me(bron) };
-    bron.send('step', { dir: before.x === 19 ? 'left' : 'right', seq: 2 });
+    const wall = (Object.keys(DIRS) as Dir[]).find(dir => !maps[before.map].walkable(before.x + DIRS[dir].x, before.y + DIRS[dir].y));
+    bron.send('step', { dir: wall, seq: 2 });
     await until(() => me(bron).seq === 2, 'passo 2 confirmado');
     assert.deepEqual([me(bron).x, me(bron).y], [before.x, before.y]);
     bron.send('step', { dir: 'down', seq: 2 });
@@ -69,13 +75,31 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
   });
 
   await t.test('quem dispara passos rápido demais anda no ritmo do servidor', async () => {
-    // From the gate path, twelve steps up at once would cross the plaza and the door into the courtyard.
+    // From the gate path, twelve steps up at once would cross the yard and go through the door.
     const from = { ...me(lusa) };
     for (let seq = 1; seq <= 12; seq++) lusa.send('step', { dir: 'up', seq });
     await until(() => me(lusa).seq === 12, 'todos os passos confirmados');
     const walked = from.y - me(lusa).y;
     assert.equal(me(lusa).x, from.x);
     assert.ok(walked >= 1 && walked <= 5, `andou ${walked} ladrilhos de uma rajada`);
+  });
+
+  await t.test('a porta leva ao hall, os outros veem a troca de mapa, e a porta do hall traz de volta', async () => {
+    const door = { x: 21, y: 16 };
+    let seq = me(bron).seq;
+    for (const dir of findPath(maps[FIRST_MAP], me(bron), door)) {
+      bron.send('step', { dir, seq: ++seq });
+      await new Promise(resolve => setTimeout(resolve, STEP_MS + 10));
+    }
+    await until(() => me(bron).seq === seq, 'passos até a porta confirmados');
+    assert.deepEqual(placeOf(bron), MAPS[FIRST_MAP].portals[0].to);
+    await until(() => lusa.state.travelers.get(bron.sessionId).map === 'hall', 'Lusa vê Bron entrar no hall');
+    for (const dir of ['down', 'down'] as Dir[]) {
+      bron.send('step', { dir, seq: ++seq });
+      await new Promise(resolve => setTimeout(resolve, STEP_MS + 10));
+    }
+    await until(() => me(bron).seq === seq, 'passos de volta confirmados');
+    assert.deepEqual(placeOf(bron), { map: FIRST_MAP, x: 21, y: 18, dir: 'down' });
   });
 
   await t.test('ingresso inválido, vencido ou repetido não entra', async () => {
@@ -87,10 +111,13 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
     await assert.rejects(new Client(url).joinOrCreate('taverna', { ticket: once }));
   });
 
-  await t.test('abrir em outra janela tira a janela antiga e o avatar não fica duplicado', async () => {
+  await t.test('abrir em outra janela tira a janela antiga, o avatar não fica duplicado e continua onde estava', async () => {
     const left = new Promise<number>(resolve => bron.onLeave(code => resolve(code)));
-    await join('m1', 'Bron');
+    const place = placeOf(bron);
+    const again = await join('m1', 'Bron');
     assert.equal(await left, REPLACED);
+    await until(() => me(again) !== undefined, 'a janela nova recebe o avatar');
+    assert.deepEqual(placeOf(again), place);
     await until(() => names() === 'Bron,Lusa,Uma vez', `Lusa vê só um Bron (vê ${names()})`);
     await new Promise(resolve => setTimeout(resolve, 200));
     assert.equal(names(), 'Bron,Lusa,Uma vez');
@@ -117,8 +144,10 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
     await dropped;
     await new Promise(resolve => setTimeout(resolve, 100));
     assert.equal(names(), 'Bron,Lusa,Uma vez', 'o avatar espera a reconexão');
+    const place = { ...lusa.state.travelers.get(old.sessionId) };
     const back = await join('m1', 'Bron');
     await until(() => lusa.state.travelers.has(back.sessionId), 'Lusa vê o Bron que voltou');
+    assert.deepEqual(placeOf(back), { map: place.map, x: place.x, y: place.y, dir: place.dir }, 'volta para onde estava');
     assert.equal(names(), 'Bron,Lusa,Uma vez', 'Lusa vê só um Bron');
     assert.ok(!lusa.state.travelers.has(old.sessionId), 'o avatar antigo saiu');
   });

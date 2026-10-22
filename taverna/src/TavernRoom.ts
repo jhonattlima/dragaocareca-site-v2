@@ -1,11 +1,11 @@
 import { ErrorCode, Room, ServerError, type Client, type Deferred, type Delayed } from '@colyseus/core';
-import { SEDE } from '../shared/map.ts';
-import { compileMap, isDir, step, STEP_BURST, STEP_MS } from '../shared/movement.ts';
+import { FIRST_MAP, MAPS } from '../shared/map.ts';
+import { compileMaps, isDir, step, STEP_BURST, STEP_MS, type Place } from '../shared/movement.ts';
 import { RECONNECT_SECONDS, REPLACED, type StepMessage } from '../shared/protocol.ts';
 import { readTicket, tavernSecret, type Ticket } from '../shared/ticket.ts';
 import { TavernState, Traveler } from './state.ts';
 
-const map = compileMap(SEDE);
+const maps = compileMaps(MAPS);
 
 // Nonces of tickets already used, until they expire. Process-wide, so a ticket cannot be reused in a
 // fresh room either.
@@ -19,6 +19,7 @@ function claimNonce(ticket: Ticket) {
 }
 
 type TavernClient = Client<{ auth: Ticket }>;
+type Located = Place & { map: string };
 // Steps refill like a bucket: STEP_BURST at most, one more every STEP_MS.
 type Pace = { tokens: number; at: number };
 
@@ -43,42 +44,57 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     this.onMessage('step', (client: TavernClient, message: Partial<Record<keyof StepMessage, unknown>>) => this.walk(client, message));
   }
 
+  // A member who is already in the room (another window, a reload) takes over that avatar's place;
+  // anyone else arrives at the first map's gate.
   onJoin(client: TavernClient) {
     const member = client.auth;
     if (!member) return;
+    let place = this.arrival();
     for (const other of this.clients) {
       if (other === client || other.auth?.id !== member.id) continue;
       this.replaced.add(other.sessionId);
-      this.forget(other.sessionId);
+      place = this.takeOver(other.sessionId) ?? place;
       other.leave(REPLACED, 'A Taverna foi aberta em outra janela.');
     }
     for (const sessionId of this.waiting.keys()) {
       if (this.state.travelers.get(sessionId)?.memberId !== member.id) continue;
-      this.forget(sessionId);
+      place = this.takeOver(sessionId) ?? place;
       this.stopWaiting(sessionId)?.reject();
     }
-    const taken = new Set([...this.state.travelers.values()].map(traveler => `${traveler.x},${traveler.y}`));
-    const spawn = map.spawns.find(spot => !taken.has(`${spot.x},${spot.y}`)) ?? map.spawns[Math.floor(Math.random() * map.spawns.length)];
     this.state.travelers.set(client.sessionId, new Traveler({
       memberId: member.id, name: member.name, species: member.species, className: member.className, emblem: member.emblem, level: member.level,
-      x: spawn.x, y: spawn.y, dir: 'up', seq: 0,
+      ...place, seq: 0,
     }));
     this.paces.set(client.sessionId, { tokens: STEP_BURST, at: Date.now() });
+  }
+
+  // Removes the member's old avatar and tells where it stood.
+  private takeOver(sessionId: string): Located | null {
+    const old = this.state.travelers.get(sessionId);
+    this.forget(sessionId);
+    return old && isDir(old.dir) && maps[old.map] ? { map: old.map, x: old.x, y: old.y, dir: old.dir } : null;
+  }
+
+  private arrival(): Located {
+    const { spawns = [] } = maps[FIRST_MAP];
+    const taken = new Set([...this.state.travelers.values()].filter(traveler => traveler.map === FIRST_MAP).map(traveler => `${traveler.x},${traveler.y}`));
+    const spawn = spawns.find(spot => !taken.has(`${spot.x},${spot.y}`)) ?? spawns[Math.floor(Math.random() * spawns.length)];
+    return { map: FIRST_MAP, x: spawn.x, y: spawn.y, dir: 'up' };
   }
 
   // A step is applied with the same rules the browser predicts with; the step number is acknowledged
   // even when the step is refused, so the browser knows to fall back to the server's position.
   private walk(client: TavernClient, message: Partial<Record<keyof StepMessage, unknown>>) {
     const traveler = this.state.travelers.get(client.sessionId), pace = this.paces.get(client.sessionId);
-    const seq = message?.seq;
-    if (!traveler || !pace || !isDir(message?.dir) || typeof seq !== 'number' || !Number.isInteger(seq) || seq <= traveler.seq || seq > 0x7fffffff) return;
+    const map = maps[traveler?.map ?? ''], seq = message?.seq;
+    if (!traveler || !pace || !map || !isDir(message?.dir) || typeof seq !== 'number' || !Number.isInteger(seq) || seq <= traveler.seq || seq > 0x7fffffff) return;
     const now = Date.now();
     pace.tokens = Math.min(STEP_BURST, pace.tokens + (now - pace.at) / STEP_MS);
     pace.at = now;
     if (pace.tokens >= 1) {
       pace.tokens -= 1;
       const next = step(map, traveler, message.dir);
-      traveler.x = next.x; traveler.y = next.y; traveler.dir = next.dir;
+      traveler.map = next.map; traveler.x = next.x; traveler.y = next.y; traveler.dir = next.dir;
     }
     traveler.seq = seq;
   }

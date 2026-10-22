@@ -1,5 +1,5 @@
 // Movement rules of the Taverna, run by the room server (the authority) and by the browser (to move the
-// player's own avatar at once, before the server answers). Pure functions over a compiled map.
+// player's own avatar at once, before the server answers). Pure functions over compiled maps.
 import type { MapDefinition, Portal, Spot } from './map.ts';
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
@@ -15,7 +15,7 @@ export type Place = Spot & { dir: Dir };
 export type TavernMap = ReturnType<typeof compileMap>;
 
 export function compileMap(definition: MapDefinition) {
-  const { width, height, grid } = definition;
+  const { grid } = definition, width = grid[0].length, height = grid.length;
   const portals = new Map<number, Portal>();
   for (const portal of definition.portals) for (const spot of portal.from) portals.set(spot.y * width + spot.x, portal);
   const inside = (x: number, y: number) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < width && y < height;
@@ -23,21 +23,28 @@ export function compileMap(definition: MapDefinition) {
   const area = (x: number, y: number) => (inside(x, y) && grid[y][x] !== '#' ? grid[y][x] : '');
   return {
     ...definition,
+    width,
+    height,
     area,
+    // What the player is told about where they stand: the area's name, or the room's.
+    areaName: (x: number, y: number) => (area(x, y) ? (definition.areas?.[area(x, y)] ?? definition.name) : ''),
     walkable: (x: number, y: number) => area(x, y) !== '',
     portalAt: (x: number, y: number): Portal | null => (inside(x, y) ? (portals.get(y * width + x) ?? null) : null),
   };
 }
 
-export type Step = Place & { moved: boolean; portal: Portal | null };
+export const compileMaps = (definitions: Record<string, MapDefinition>): Record<string, TavernMap> =>
+  Object.fromEntries(Object.entries(definitions).map(([id, definition]) => [id, compileMap(definition)]));
+
+export type Step = Place & { map: string; moved: boolean; portal: Portal | null };
 
 // One step towards `dir`: always turns to face it, moves when the cell ahead is walkable, and follows a
-// portal found there.
+// portal found there, which may lead to another map.
 export function step(map: TavernMap, from: Spot, dir: Dir): Step {
   const x = from.x + DIRS[dir].x, y = from.y + DIRS[dir].y;
-  if (!map.walkable(x, y)) return { x: from.x, y: from.y, dir, moved: false, portal: null };
+  if (!map.walkable(x, y)) return { map: map.id, x: from.x, y: from.y, dir, moved: false, portal: null };
   const portal = map.portalAt(x, y);
-  return portal ? { ...portal.to, moved: true, portal } : { x, y, dir, moved: true, portal: null };
+  return portal ? { ...portal.to, moved: true, portal } : { map: map.id, x, y, dir, moved: true, portal: null };
 }
 
 // The directions that walk from `from` to `to` (a click or tap on the map). Portals along the way are

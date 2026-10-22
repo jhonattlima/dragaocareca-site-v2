@@ -1,7 +1,8 @@
 import { schema, t, type SchemaType } from '@colyseus/schema';
 
-// What every browser in the room sees about each traveler. Positions are grid cells; `seq` is the last
-// step the server has applied for that traveler, which the traveler's own browser uses to reconcile.
+// What every browser in the room sees about each traveler. `map` is the map they are on (an id from
+// taverna/shared/map.ts) and positions are its grid cells; `seq` is the last step the server has applied
+// for that traveler, which the traveler's own browser uses to reconcile.
 export const Traveler = schema({
   memberId: t.string(),
   name: t.string(),
@@ -9,6 +10,7 @@ export const Traveler = schema({
   className: t.string(),
   emblem: t.string(),
   level: t.uint8(),
+  map: t.string(),
   x: t.uint8(),
   y: t.uint8(),
   dir: t.string(),

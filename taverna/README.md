@@ -12,16 +12,30 @@ Guilda).
    membro (nome do personagem, espécie, classe, emblema, nível). O ingresso vale por 60 segundos e só
    pode ser usado uma vez.
 3. O navegador entra na sala `taverna` deste servidor (Colyseus) levando o ingresso. O servidor confere a
-   assinatura e coloca o avatar num ponto livre do portão.
+   assinatura e coloca o avatar num ponto livre do portão, no mapa de chegada.
 4. Cada passo é um pedido (`step`, com direção e número). O servidor aplica as mesmas regras do
    navegador (`shared/movement.ts`): paredes, portas e um ritmo máximo de um ladrilho a cada 160 ms.
    O navegador anda na hora e corrige a posição se o servidor recusar um passo.
-5. Quem abre a Taverna numa segunda janela tira a primeira, para o avatar não aparecer duplicado.
+5. Quem abre a Taverna numa segunda janela tira a primeira, para o avatar não aparecer duplicado. A janela
+   nova, ou a página recarregada, continua de onde o avatar estava.
 
-O mapa provisório (`shared/map.ts`) é uma grade de 48×32 ladrilhos de 32 px desenhada por cima da arte da
-sede (`public/wiki/landmarks/guilda-v2.png`): `#` é bloqueado, as letras dizem a área. As portas ligam a
-entrada ao pátio fechado e o gramado ao cinema. O teste `tests/rules.test.ts` garante que todo ladrilho
-livre é alcançável a partir do portão.
+## Mapas
+
+A sede tem 20 mapas: a chegada, do lado de fora, e 19 ambientes internos (hall, galeria, taverna,
+biblioteca, quartos e os outros). Cada um é uma pintura de 1536 × 1024 px em
+`public/taverna/mapas/<id>.webp` e uma grade de 48 × 32 ladrilhos de 32 px em `shared/maps/<id>.ts`: `#` é
+bloqueado e qualquer outro caractere é chão. Na chegada as letras dizem a área (horta, cinema,
+estábulos); nos ambientes internos o chão é `.` e a área é o próprio ambiente. As pinturas originais, em
+PNG de uns 3 MB cada, ficam fora do repositório; o WebP sai delas com qualidade 85.
+
+As portas (`portals`) ficam na grade de cada mapa: pisar num dos ladrilhos de `from` leva a `to`, que diz o
+mapa, o ladrilho e para onde o avatar fica virado. O navegador escurece a tela, troca a pintura e clareia
+de novo, e só mostra quem está no mesmo mapa. Enquanto o jogador está num mapa, as pinturas dos ambientes
+vizinhos já vão carregando. Para acrescentar um ambiente, crie a pintura e o módulo da grade, registre o
+módulo em `shared/map.ts` e ponha uma porta de ida e uma de volta.
+
+O teste `tests/rules.test.ts` confere que toda porta leva a chão livre de um mapa com porta de volta e que,
+a partir do portão, dá para chegar a todo ladrilho livre de todos os mapas.
 
 ## Rodar no computador
 
@@ -73,8 +87,10 @@ site não muda.
 
 ## Limites desta fase
 
-- Uma sala só, com até 60 pessoas, guardada na memória: reiniciar o servidor tira todo mundo (o navegador
-  mostra o aviso e um botão para voltar).
+- Uma sala só para os 20 mapas, com até 60 pessoas, guardada na memória: reiniciar o servidor tira todo
+  mundo (o navegador mostra o aviso e um botão para voltar).
+- As grades foram marcadas por cima das pinturas e ainda podem deixar passar por um móvel ou bloquear um
+  canto que parece livre; é só trocar o caractere na grade do mapa.
 - Todo mundo usa o mesmo boneco provisório. Os de verdade saem de 16 imagens por personagem, como explica
   `arte/README.md`; por enquanto `?boneco=<nome>` no endereço troca o boneco só para quem abriu o link.
 - Uma janela por membro.

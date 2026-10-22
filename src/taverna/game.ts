@@ -1,17 +1,21 @@
 import Phaser from 'phaser';
 import { Callbacks, type Room } from '@colyseus/sdk';
-import { SEDE, TILE } from '../../taverna/shared/map.ts';
-import { compileMap, findPath, isDir, step, STEP_MS, type Dir, type Place } from '../../taverna/shared/movement.ts';
+import { FIRST_MAP, mapImage, MAPS, TILE } from '../../taverna/shared/map.ts';
+import { compileMaps, DIRS, findPath, isDir, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
 
-// The Taverna in the browser: the headquarters' painting, one avatar per member in the room, and the
-// player's own avatar moved at once by the same rules the server applies (taverna/shared/movement.ts).
-// When the server's answer disagrees (a refused step), the avatar goes back to where the server says.
+// The Taverna in the browser: the painting of the map the player is on, the avatars of the members on
+// that map, and the player's own avatar moved at once by the same rules the server applies
+// (taverna/shared/movement.ts). When the server's answer disagrees (a refused step), the avatar goes back
+// to where the server says. A door to another map fades the screen out and the next map in.
 
-const map = compileMap(SEDE);
-const WORLD = { width: map.width * TILE, height: map.height * TILE };
+const maps = compileMaps(MAPS);
 const center = (cell: number) => cell * TILE + TILE / 2;
+const mapKey = (id: string) => `mapa-${id}`;
+// The fade between maps goes through the page's dark brown.
+const FADE = { ms: 200, red: 13, green: 9, blue: 5 };
 
-export type TravelerState = { memberId: string; name: string; species: string; className: string; emblem: string; level: number; x: number; y: number; dir: string; seq: number };
+export type TravelerState = { memberId: string; name: string; species: string; className: string; emblem: string; level: number; map: string; x: number; y: number; dir: string; seq: number };
+type Located = Place & { map: string };
 export type TavernHooks = {
   tints: Record<string, string>; // emblem key → color, from the character sheet
   sheet: string | null; // a sprite sheet in public/taverna/sprites to try; the provisional one stands in without it
@@ -42,6 +46,7 @@ class Avatar {
   private dir: Dir = 'down';
   private walk?: Phaser.Tweens.Tween;
   private rest?: Phaser.Time.TimerEvent;
+  private gone = false; // off the map on screen, or on the way out through a door
 
   constructor(private readonly scene: Phaser.Scene, sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>) {
     const emblem = colorOf(tints[traveler.emblem], 0xe9c06a);
@@ -81,13 +86,43 @@ class Avatar {
     });
   }
 
-  jump(x: number, y: number, dir = this.dir) {
+  get shown() { return !this.gone; }
+
+  // Stands on the cell at once.
+  place(x: number, y: number, dir = this.dir) {
     this.rest?.remove();
     this.walk?.stop();
     const to = spot(x, y);
+    this.gone = false;
     this.face(dir);
-    this.root.setPosition(to.x, to.y).setDepth(to.y).setAlpha(0.2);
+    this.root.setPosition(to.x, to.y).setDepth(to.y).setAlpha(1).setVisible(true);
+  }
+
+  // Appears on the cell, fading in.
+  jump(x: number, y: number, dir = this.dir) {
+    this.place(x, y, dir);
+    this.root.setAlpha(0.2);
     this.scene.tweens.add({ targets: this.root, alpha: 1, duration: 260 });
+  }
+
+  // Walks on into the doorway ahead, fading out, and leaves the map on screen.
+  vanish() {
+    if (this.gone) return;
+    this.gone = true;
+    this.rest?.remove();
+    this.walk?.stop();
+    this.body.play(`andar-${SIDES[this.dir]}`, true);
+    this.walk = this.scene.tweens.add({
+      targets: this.root, x: this.root.x + DIRS[this.dir].x * TILE, y: this.root.y + DIRS[this.dir].y * TILE, alpha: 0, duration: STEP_MS * 2,
+      onComplete: () => this.root.setVisible(false),
+    });
+  }
+
+  hide() {
+    this.rest?.remove();
+    this.walk?.stop();
+    this.gone = true;
+    this.root.setVisible(false);
   }
 
   destroy() { this.rest?.remove(); this.walk?.stop(); this.root.destroy(); }
@@ -95,8 +130,13 @@ class Avatar {
 
 class TavernScene extends Phaser.Scene {
   private avatars = new Map<string, Avatar>();
+  private travelers = new Map<string, TravelerState>();
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
-  private pos: Place | null = null; // the player's own cell, predicted ahead of the server
+  private pos: Located | null = null; // the player's own place, predicted ahead of the server
+  private here = ''; // the map on screen
+  private going = ''; // the map the screen is fading to, while it does
+  private background!: Phaser.GameObjects.Image;
+  private doors: Phaser.GameObjects.GameObject[] = [];
   private seq = 0;
   private tapped: Dir | null = null;
   private pending: { seq: number; dir: Dir }[] = [];
@@ -108,15 +148,15 @@ class TavernScene extends Phaser.Scene {
 
   constructor(private readonly room: Room, private readonly hooks: TavernHooks) { super('taverna'); }
 
+  // Newcomers arrive on the first map; the rooms behind its doors load once it is on screen.
   preload() {
-    this.load.image('sede', SEDE.image);
+    this.load.image(mapKey(FIRST_MAP), mapImage(FIRST_MAP));
     for (const name of new Set([PROVISIONAL_SHEET, this.hooks.sheet ?? PROVISIONAL_SHEET])) this.load.atlas(name, `${SHEETS}/${name}.png`, `${SHEETS}/${name}.json`);
   }
 
   create() {
-    this.cameras.main.setBackgroundColor('#0d0905').setBounds(0, 0, WORLD.width, WORLD.height);
-    this.add.image(0, 0, 'sede').setOrigin(0).setDepth(-10);
-    this.drawPortals();
+    this.cameras.main.setBackgroundColor('#0d0905');
+    this.background = this.add.image(0, 0, mapKey(FIRST_MAP)).setOrigin(0).setDepth(-10).setVisible(false);
     this.makeWalks();
     this.fitZoom();
     this.scale.on('resize', this.fitZoom, this);
@@ -147,21 +187,81 @@ class TavernScene extends Phaser.Scene {
 
   // The painting fills the view; around 1000 × 700 px of it shows on a desktop, a bit closer on phones.
   private fitZoom() {
-    const { width, height } = this.scale;
-    const cover = Math.max(width / WORLD.width, height / WORLD.height);
+    const { width, height } = this.scale, map = maps[this.here] ?? maps[FIRST_MAP];
+    const cover = Math.max(width / (map.width * TILE), height / (map.height * TILE));
     this.cameras.main.setZoom(Math.max(cover, Phaser.Math.Clamp(Math.min(width / 1000, height / 700), 0.8, 1.6)));
   }
 
-  private drawPortals() {
+  // Golden rings on the door cells, with the name of the room behind the door above them.
+  private drawDoors(map: TavernMap) {
+    this.tweens.killTweensOf(this.doors);
+    for (const item of this.doors) item.destroy();
+    this.doors = [];
     for (const portal of map.portals) {
       const ring = this.add.graphics().setDepth(-5);
       for (const spot of portal.from) ring.lineStyle(2, 0xffe3a6, 0.9).strokeCircle(center(spot.x), center(spot.y), 10).fillStyle(0xf2c14e, 0.25).fillCircle(center(spot.x), center(spot.y), 10);
       this.tweens.add({ targets: ring, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      const first = portal.from[0];
-      this.add.text(center(first.x) + (portal.from.length - 1) * TILE / 2, first.y * TILE - 2, portal.name, {
+      const xs = portal.from.map(spot => spot.x), top = Math.min(...portal.from.map(spot => spot.y));
+      const label = this.add.text((Math.min(...xs) + Math.max(...xs) + 1) * TILE / 2, top * TILE - 2, portal.name, {
         fontFamily: 'Cinzel, serif', fontSize: '10px', fontStyle: '700', color: '#ffe3a6', stroke: '#1a0f07', strokeThickness: 3, resolution: 2,
       }).setOrigin(0.5, 1).setDepth(-4);
+      this.doors.push(ring, label);
     }
+  }
+
+  // Resolves once the map's painting is in (or failed to load: the map then shows without it).
+  private loadMap(id: string) {
+    const key = mapKey(id);
+    if (this.textures.exists(key)) return Promise.resolve();
+    return new Promise<void>(resolve => {
+      const done = () => { this.load.off(`filecomplete-image-${key}`, done).off(Phaser.Loader.Events.FILE_LOAD_ERROR, failed); resolve(); };
+      const failed = (file: Phaser.Loader.File) => { if (file.key === key) done(); };
+      this.load.on(`filecomplete-image-${key}`, done).on(Phaser.Loader.Events.FILE_LOAD_ERROR, failed);
+      this.load.image(key, mapImage(id));
+      if (!this.load.isLoading()) this.load.start();
+    });
+  }
+
+  // The rooms behind the doors start loading as soon as the player is on a map, so walking through one
+  // rarely waits.
+  private prefetch(map: TavernMap) {
+    for (const { to } of map.portals) if (!this.textures.exists(mapKey(to.map))) this.load.image(mapKey(to.map), mapImage(to.map));
+    if (!this.load.isLoading()) this.load.start();
+  }
+
+  // Fades out (unless nothing is on screen yet), waits for the map's painting and fades the map in. A
+  // newer trip started meanwhile wins.
+  private goTo(id: string) {
+    this.going = id;
+    this.tapped = null;
+    const camera = this.cameras.main, fading = this.here !== '';
+    if (fading) camera.fadeOut(FADE.ms, FADE.red, FADE.green, FADE.blue);
+    void Promise.all([this.loadMap(id), fading && new Promise(resolve => this.time.delayedCall(FADE.ms, resolve))]).then(() => {
+      if (this.going !== id) return;
+      this.going = '';
+      this.showMap(id);
+      camera.fadeIn(FADE.ms * 1.5, FADE.red, FADE.green, FADE.blue);
+    });
+  }
+
+  private showMap(id: string) {
+    const map = maps[id], key = mapKey(id);
+    this.here = id;
+    this.background.setVisible(this.textures.exists(key));
+    if (this.textures.exists(key)) this.background.setTexture(key);
+    this.cameras.main.setBounds(0, 0, map.width * TILE, map.height * TILE);
+    this.drawDoors(map);
+    this.clearTarget();
+    for (const [sessionId, avatar] of this.avatars) {
+      const at = sessionId === this.room.sessionId ? this.pos : this.travelers.get(sessionId);
+      if (at?.map === id) avatar.place(at.x, at.y, isDir(at.dir) ? at.dir : 'down');
+      else avatar.hide();
+    }
+    const me = this.avatars.get(this.room.sessionId);
+    if (me) this.cameras.main.centerOn(me.root.x, me.root.y);
+    this.fitZoom();
+    this.showArea();
+    this.prefetch(map);
   }
 
   private listen() {
@@ -173,33 +273,44 @@ class TavernScene extends Phaser.Scene {
       const avatar = new Avatar(this, this.sheet, traveler, mine, this.hooks.tints);
       this.avatars.get(sessionId)?.destroy();
       this.avatars.set(sessionId, avatar);
+      this.travelers.set(sessionId, traveler);
+      if (traveler.map !== this.here) avatar.hide();
       if (mine) {
-        this.pos = { x: traveler.x, y: traveler.y, dir: isDir(traveler.dir) ? traveler.dir : 'up' };
+        this.pos = { map: traveler.map, x: traveler.x, y: traveler.y, dir: isDir(traveler.dir) ? traveler.dir : 'up' };
         this.cameras.main.startFollow(avatar.root, false, 0.12, 0.12);
-        this.showArea();
+        this.goTo(traveler.map);
       }
-      $.onChange(traveler, () => (mine ? this.reconcile(traveler) : avatar.moveTo(traveler.x, traveler.y, isDir(traveler.dir) ? traveler.dir : 'down')));
+      $.onChange(traveler, () => (mine ? this.reconcile(traveler) : this.follow(avatar, traveler)));
       this.hooks.onCount(this.avatars.size);
     });
     $.onRemove('travelers', (_value, key) => {
       this.avatars.get(String(key))?.destroy();
       this.avatars.delete(String(key));
+      this.travelers.delete(String(key));
       this.hooks.onCount(this.avatars.size);
     });
+  }
+
+  // Another member walks around this map, out through one of its doors or in through one.
+  private follow(avatar: Avatar, traveler: TravelerState) {
+    const dir = isDir(traveler.dir) ? traveler.dir : 'down';
+    if (traveler.map !== this.here) avatar.vanish();
+    else if (!avatar.shown) avatar.jump(traveler.x, traveler.y, dir);
+    else avatar.moveTo(traveler.x, traveler.y, dir);
   }
 
   // Replays the steps the server has not confirmed yet on top of its confirmed position. Usually that
   // lands where the avatar already is; when it doesn't (a step refused), the avatar is put right.
   private reconcile(server: TravelerState) {
     this.pending = this.pending.filter(item => item.seq > server.seq);
-    let at: Place = { x: server.x, y: server.y, dir: isDir(server.dir) ? server.dir : 'down' };
-    for (const item of this.pending) at = step(map, at, item.dir);
-    if (!this.pos || at.x !== this.pos.x || at.y !== this.pos.y) {
-      this.pos = at;
-      this.path = [];
-      this.avatars.get(this.room.sessionId)?.jump(at.x, at.y, at.dir);
-      this.showArea();
-    }
+    let at: Located = { map: server.map, x: server.x, y: server.y, dir: isDir(server.dir) ? server.dir : 'down' };
+    for (const item of this.pending) if (maps[at.map]) at = step(maps[at.map], at, item.dir);
+    if (this.pos && at.map === this.pos.map && at.x === this.pos.x && at.y === this.pos.y) return;
+    this.pos = at;
+    this.path = [];
+    if (at.map !== this.here || this.going) this.goTo(at.map);
+    else this.avatars.get(this.room.sessionId)?.jump(at.x, at.y, at.dir);
+    this.showArea();
   }
 
   private held(): Dir | null {
@@ -213,28 +324,35 @@ class TavernScene extends Phaser.Scene {
   }
 
   update(time: number) {
-    if (!this.pos || time < this.nextStepAt) return;
+    if (!this.pos || this.going || time < this.nextStepAt) return;
     // A quick tap can start and end between two frames, so it counts even when the key is already up.
     let dir = this.held() ?? this.tapped;
     this.tapped = null;
     if (dir) this.clearTarget();
     else dir = this.path.shift() ?? null;
     if (!dir) return this.clearTarget();
-    const next = step(map, this.pos, dir);
+    const from = this.pos, next = step(maps[from.map], from, dir);
     this.pending.push({ seq: ++this.seq, dir });
     this.room.send('step', { dir, seq: this.seq });
     this.nextStepAt = time + STEP_MS;
     this.pos = next;
     const me = this.avatars.get(this.room.sessionId);
-    if (next.portal) { me?.jump(next.x, next.y, next.dir); this.path = []; }
-    else me?.moveTo(next.x, next.y, next.dir);
+    if (next.map !== from.map) {
+      // Into the doorway while the screen fades to the next map.
+      me?.moveTo(from.x + DIRS[dir].x, from.y + DIRS[dir].y, dir);
+      this.path = [];
+      this.goTo(next.map);
+    } else if (next.portal) {
+      me?.jump(next.x, next.y, next.dir);
+      this.path = [];
+    } else me?.moveTo(next.x, next.y, next.dir);
     this.showArea();
   }
 
   // A click or tap walks there along the paths (a tap on a roof walks to the nearest reachable spot).
   private walkTowards(pointer: Phaser.Input.Pointer) {
-    if (!this.pos || pointer.getDistance() > 12) return;
-    const cell = { x: Math.floor(pointer.worldX / TILE), y: Math.floor(pointer.worldY / TILE) };
+    if (!this.pos || this.going || pointer.getDistance() > 12) return;
+    const map = maps[this.pos.map], cell = { x: Math.floor(pointer.worldX / TILE), y: Math.floor(pointer.worldY / TILE) };
     this.path = findPath(map, this.pos, cell);
     this.clearTarget();
     if (!this.path.length) return;
@@ -247,8 +365,10 @@ class TavernScene extends Phaser.Scene {
 
   private clearTarget() { this.target?.destroy(); this.target = undefined; }
 
+  // The area (or the room) the player stands in, once its map is on screen.
   private showArea() {
-    const name = this.pos ? (map.areas[map.area(this.pos.x, this.pos.y)] ?? '') : '';
+    if (!this.pos || this.pos.map !== this.here) return;
+    const name = maps[this.pos.map].areaName(this.pos.x, this.pos.y);
     if (name !== this.area) { this.area = name; this.hooks.onArea(name); }
   }
 }
