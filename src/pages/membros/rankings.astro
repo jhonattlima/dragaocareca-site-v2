@@ -1,0 +1,90 @@
+---
+import GuildLayout from '../../guild/GuildLayout.astro';
+import Glyph from '../../site/Glyph.astro';
+import { guildSession } from '../../guild/app';
+import { RANKINGS, displayName, featsByMember, rankMembers } from '../../guild/rankings';
+import { safeImage, type Profile } from '../../portal/domain';
+import { emblemOf } from '../../lib/sheet';
+import { listEntries } from '../../lib/store';
+import { rankGames } from '../../lib/ranking';
+
+const { session, profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+const db = session.db;
+const empty = { data: [], error: null };
+const [members, awards, entries] = await Promise.all([
+  db ? db.list<Profile>('dc_members_public', { fields: 'id,display_name,slug,character_name,avatar,emblem,xp,level,support_months,is_host' }) : empty,
+  db ? db.list<{ profile_id: string; name: string; rarity: string }>('dc_member_achievements_public', { fields: 'profile_id,name,rarity' }) : empty,
+  listEntries().catch(() => null),
+]);
+const data = { feats: featsByMember(awards.data) };
+const games = entries ? rankGames(entries).slice(0, 5) : [];
+const boards = RANKINGS.map(ranking => ranking.kind === 'members' ? { ...rankMembers(ranking, members.data as Profile[], data, profile.id), kind: ranking.kind } : { ranking, kind: ranking.kind });
+const failed = Boolean(members.error);
+const place = (position: number) => position === 1 ? 'is-gold' : position === 2 ? 'is-silver' : position === 3 ? 'is-bronze' : '';
+---
+<GuildLayout title="Rankings" profile={profile} section="rankings">
+  <div class="ga-page">
+    <header class="ga-head">
+      <p class="eyebrow">Quem mais brilha no salão</p>
+      <h1>Rankings da Guilda</h1>
+      <p>Os cinco primeiros de cada quadro. Os números saem das fichas, do quadro de quests e das listas de Top 5.</p>
+    </header>
+    <nav class="rank-jump" aria-label="Quadros de ranking">
+      {RANKINGS.map(ranking => <a href={`#${ranking.key}`}>{ranking.title}</a>)}
+    </nav>
+    {failed ? <p class="ga-error">Não foi possível carregar os rankings agora. Tente novamente em instantes.</p> : (
+      <div class="rank-boards">
+        {boards.map(board => (
+          <section class="rank-board ga-paper" id={board.ranking.key} aria-labelledby={`rank-${board.ranking.key}`}>
+            <header class="rank-head">
+              {board.kind === 'members'
+                ? <img src={board.ranking.art} alt="" width="84" height="84" loading="lazy"/>
+                : <span class="rank-head-glyph" aria-hidden="true"><Glyph name="gamepad" size={40}/></span>}
+              <div>
+                <p>{board.ranking.eyebrow}</p>
+                <h2 id={`rank-${board.ranking.key}`}>{board.ranking.title}</h2>
+                <small>{board.ranking.description}</small>
+              </div>
+            </header>
+            {board.kind === 'members' ? (board.top.length ? (
+              <ol class="rank-list">
+                {board.top.map(row => {
+                  const image = safeImage(row.member.avatar_url);
+                  const emblem = emblemOf(row.member.emblem);
+                  return (
+                    <li class:list={['rank-row', place(row.position), { 'is-me': row.member.id === profile.id }]}>
+                      <span class="rank-place"><span class="sr-only">{row.position}º lugar: </span><span aria-hidden="true">{row.position}</span></span>
+                      <a class="rank-who" href={`${base}/aventureiros/${row.member.slug}`}>
+                        <span class="rank-avatar" style={`--tint:${emblem.tint}`}>{image ? <img src={image} alt="" width="44" height="44" loading="lazy"/> : <svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={emblem.path}/>}</span>
+                        <span class="rank-name"><strong>{displayName(row.member)}</strong>{(row.detail || row.member.id === profile.id) && <small>{row.member.id === profile.id && <em>Você</em>}{row.member.id === profile.id && row.detail && ' · '}{row.detail}</small>}</span>
+                      </a>
+                      <span class="rank-value">{board.ranking.value(row.score)}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : <p class="rank-empty">{board.ranking.empty}</p>) : (games.length ? (
+              <ol class="rank-list">
+                {games.map((item, index) => (
+                  <li class:list={['rank-row', place(index + 1)]}>
+                    <span class="rank-place"><span class="sr-only">{index + 1}º lugar: </span><span aria-hidden="true">{index + 1}</span></span>
+                    <span class="rank-who">
+                      <span class="rank-cover"><span aria-hidden="true">{item.game.name.replace(/^the\s+/i, '').slice(0, 1)}</span>{item.game.image && <img src={item.game.image} alt="" width="44" height="58" loading="lazy" onerror="this.remove()"/>}</span>
+                      <span class="rank-name"><strong>{item.game.name}</strong><small>{item.score} {item.score === 1 ? 'ponto' : 'pontos'}{item.game.year ? ` · ${item.game.year}` : ''}</small></span>
+                    </span>
+                    <span class="rank-value">{item.mentions} {item.mentions === 1 ? 'lista' : 'listas'}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : <p class="rank-empty">{entries ? board.ranking.empty : 'Não foi possível carregar as listas de Top 5 agora.'}</p>)}
+            {board.kind === 'members' && board.eligible && !board.top.some(row => row.member.id === profile.id) && (
+              <p class="rank-me">{board.me ? <>Você está em <strong>{board.me.position}º</strong> · {board.ranking.value(board.me.score)}</> : 'Você ainda não aparece neste quadro.'}</p>
+            )}
+            <a class="rank-more" href={`${base}${board.ranking.link.path}`}>{board.ranking.link.label} <Glyph name="arrow" size={16}/></a>
+          </section>
+        ))}
+      </div>
+    )}
+  </div>
+</GuildLayout>

@@ -71,7 +71,7 @@ body.guild-app {
 .ga-head p:not(.eyebrow) { margin: 0; max-width: 62ch; font-size: 19px; color: var(--cream-soft); }
 .ga-head .eyebrow { margin-bottom: 10px; }
 .ga-crumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; font: 700 12px var(--title); letter-spacing: 0.18em; text-transform: uppercase; color: var(--cream-soft); }
-.ga-crumbs a { color: var(--gold-soft); text-decoration: none; }
+.ga-crumbs a { margin: -12px 0; padding: 12px 0; color: var(--gold-soft); text-decoration: none; }
 .ga-section { margin-top: 44px; }
 .ga-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 16px; }
 .ga-section-head h2 { margin: 0; font: 900 22px var(--display); color: var(--gold-soft); }
@@ -112,7 +112,7 @@ body.guild-app {
 .salao-copy h1::after { content: ''; position: absolute; left: 0; bottom: 0; width: min(430px, 80%); height: 12px; background: center / 100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 14' preserveAspectRatio='none'%3E%3Cpath d='M3 8.5C70 3.5 190 2 398 4.5l-3 3.2C240 6.6 120 8.6 6 13z' fill='%23a42d1d'/%3E%3C/svg%3E"); }
 .salao-copy > p:not(.eyebrow) { max-width: 36ch; margin: 0 0 30px; font-size: 21px; line-height: 1.45; color: #e6d6b4; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }
 .salao-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
-.salao-edit { color: #e6d5b2; font-size: 18px; text-underline-offset: 4px; }
+.salao-edit { display: inline-block; padding: 8px 0; color: #e6d5b2; font-size: 18px; text-underline-offset: 4px; }
 .salao-edit:hover { color: var(--gold-soft); }
 .ga-scroll-btn { display: inline-flex; align-items: center; gap: 14px; padding: 18px 30px 17px; color: var(--ga-ink); background: var(--ga-paper); box-shadow: inset 0 0 14px rgba(120, 72, 22, 0.22); font: 700 17px var(--title); letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none; clip-path: polygon(2% 6%, 18% 0, 40% 5%, 63% 1%, 86% 6%, 99% 0, 100% 48%, 98% 100%, 76% 94%, 52% 100%, 30% 95%, 9% 100%, 0 92%, 1% 45%); filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45)); transition: transform 0.15s, filter 0.15s; }
 .ga-scroll-btn:hover { transform: translateY(-2px); filter: brightness(1.06) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45)); }
@@ -291,6 +291,7 @@ body.guild-app {
 .adventurer strong { font: 700 18px/1.2 var(--title); color: #fff1d0; overflow-wrap: anywhere; }
 .adventurer span { font-size: 16px; font-style: italic; color: var(--cream-soft); }
 .adventurer small { font: 700 11px var(--title); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-deep); }
+.roster-links { display: flex; flex-wrap: wrap; gap: 10px; }
 .roster-search { max-width: 620px; margin: 0 0 14px; }
 .roster-search label { display: block; margin-bottom: 7px; color: #efd4a0; font: 700 12px var(--title); letter-spacing: .08em; text-transform: uppercase; }
 .roster-search div { display: flex; min-width: 0; border: 1px solid #9c7138; border-radius: 9px; overflow: hidden; background: #f3e4c4; }
@@ -307,6 +308,8 @@ body.guild-app {
 .quest-beacon:hover { transform: translateY(-2px); }
 .quest-beacon:focus-visible { outline: 3px solid #fff2bc; outline-offset: 3px; }
 @media (max-width: 800px) { .quest-beacon { right: 15px; bottom: calc(90px + env(safe-area-inset-bottom)); } }
+/* The character forge is a focused form with its own sticky bar: the beacon would sit on Salvar or on the tabs. */
+.guild-app:has(.forge-save) .quest-beacon { display: none; }
 @media (prefers-reduced-motion: reduce) { .quest-beacon { transition: none; } }
 
 /* Filmão */
@@ -532,7 +535,7 @@ body.guild-app {
 .pod-ep-excerpt { display: -webkit-box; overflow: hidden; margin: 0; font-size: 16px; line-height: 1.4; color: var(--ga-ink-soft); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .pod-ep-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 6px; }
 .pod-ep-actions .play { padding: 8px 16px; font-size: 13px; }
-.pod-ep-actions .quest-link { display: inline-flex; align-items: center; gap: 4px; }
+.pod-ep-actions .quest-link { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; }
 .pod-more { margin: 24px 0 0; text-align: center; }
 .pod-more .ga-btn { display: inline-block; margin: 0; }
 @media (max-width: 560px) {
@@ -543,3 +546,61 @@ body.guild-app {
 }
 .ad-edit-fields[inert] { opacity: .7; }
 .ad-edit-lock { margin-bottom: 12px; }
+
+/* Rankings: one parchment board per ranking, the top five on each, and where the viewer stands. */
+.rank-jump { display: flex; gap: 8px; margin: -8px 0 22px; overflow-x: auto; scrollbar-width: none; }
+.rank-jump::-webkit-scrollbar { display: none; }
+.rank-jump a { flex: none; padding: 8px 14px; border: 1px solid rgba(242, 193, 78, 0.35); border-radius: 999px; color: var(--gold-soft); background: rgba(20, 12, 7, 0.4); font: 700 12px var(--title); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; }
+.rank-jump a:hover { border-color: var(--gold); color: #fff1d0; }
+.rank-boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(370px, 100%), 1fr)); gap: 22px; align-items: start; }
+.rank-board { display: grid; gap: 14px; padding: 20px 22px 18px; border-radius: 6px; scroll-margin-top: 90px; box-shadow: var(--ga-paper-edge), 0 10px 24px rgba(0, 0, 0, 0.35); }
+.rank-head { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(90, 60, 25, 0.28); }
+.rank-head img { flex: none; width: 84px; height: 84px; object-fit: cover; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
+.rank-head-glyph { display: grid; flex: none; place-items: center; width: 84px; height: 84px; color: #7a4a14; }
+.rank-head-glyph svg { width: 52px; height: 52px; }
+.rank-head p { margin: 0 0 2px; font: 700 11px var(--title); letter-spacing: 0.16em; text-transform: uppercase; color: #9a6418; }
+.rank-head h2 { margin: 0; font: 700 25px/1.1 var(--title); text-transform: uppercase; color: var(--ga-ink); }
+.rank-head small { display: block; margin-top: 3px; font-size: 16px; line-height: 1.3; color: var(--ga-ink-soft); }
+.rank-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rank-row { --medal: #8a6a3e; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; }
+.rank-row:nth-child(odd) { background: rgba(120, 72, 22, 0.07); }
+.rank-row.is-gold { --medal: #c8922f; background: linear-gradient(90deg, rgba(242, 193, 78, 0.32), rgba(242, 193, 78, 0.06)); }
+.rank-row.is-silver { --medal: #8f8a82; }
+.rank-row.is-bronze { --medal: #a5622c; }
+.rank-row.is-me { box-shadow: inset 0 0 0 2px #7c2117; }
+.rank-place { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff6dc; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--medal) 70%, #fff), var(--medal) 70%); box-shadow: 0 0 0 2px rgba(43, 27, 14, 0.55), 0 2px 4px rgba(0, 0, 0, 0.3); font: 900 15px/1 var(--title); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
+.rank-row:not(.is-gold):not(.is-silver):not(.is-bronze) .rank-place { color: var(--ga-ink); background: transparent; box-shadow: inset 0 0 0 2px rgba(90, 60, 25, 0.4); text-shadow: none; }
+.rank-who { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+a.rank-who:hover strong { color: #7c2117; text-decoration: underline; text-underline-offset: 3px; }
+.rank-avatar { display: grid; flex: none; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; color: #4a2f14; background: radial-gradient(ellipse at 50% 30%, #fbf3e0, var(--tint, #e6cf9a)); box-shadow: 0 0 0 2px #c8922f, 0 0 0 4px #2a1a0f; }
+.rank-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.rank-avatar svg { width: 62%; }
+.rank-cover { position: relative; display: grid; flex: none; place-items: center; width: 44px; height: 58px; overflow: hidden; border-radius: 4px; color: #f6e3b8; background: linear-gradient(160deg, #634020, #2a1a0f); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); font: 700 20px var(--title); }
+.rank-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rank-name { display: grid; min-width: 0; }
+/* A name may take two lines rather than lose its end. */
+.rank-name strong { display: -webkit-box; overflow: hidden; font: 700 17px/1.2 var(--title); color: var(--ga-ink); overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.rank-name em { font: 700 12px var(--title); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; color: #7c2117; }
+.rank-name small { overflow: hidden; font-size: 15px; line-height: 1.25; color: var(--ga-ink-soft); text-overflow: ellipsis; white-space: nowrap; }
+.rank-value { max-width: 7.5em; font: 700 16px/1.15 var(--title); color: #5e170f; text-align: right; text-wrap: balance; }
+.rank-row.is-gold .rank-name strong { font-size: 19px; }
+.rank-empty { margin: 0; padding: 18px 8px; font-style: italic; text-align: center; color: var(--ga-ink-soft); }
+.rank-me { margin: 0; padding: 9px 12px; border-radius: 6px; background: rgba(124, 33, 23, 0.1); font-size: 16px; color: var(--ga-ink); }
+.rank-me strong { font-family: var(--title); color: #7c2117; }
+.rank-more { display: inline-flex; align-items: center; gap: 6px; justify-self: end; min-height: 40px; margin: -10px 0 -8px; color: #7a4a14; font: 700 13px var(--title); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+.rank-more:hover { color: #7c2117; }
+@media (max-width: 560px) {
+  .rank-jump { margin: -12px -16px 18px; padding: 0 16px; }
+  .rank-board { padding: 16px 12px 14px; }
+  .rank-head { gap: 10px; }
+  .rank-head img, .rank-head-glyph { width: 64px; height: 64px; }
+  .rank-head h2 { font-size: 21px; }
+  .rank-head small { font-size: 15px; }
+  .rank-row { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; padding: 6px; }
+  .rank-place { width: 28px; height: 28px; font-size: 13px; }
+  .rank-avatar { width: 38px; height: 38px; }
+  .rank-cover { width: 38px; height: 50px; }
+  .rank-name strong, .rank-row.is-gold .rank-name strong { font-size: 15px; }
+  .rank-name small { font-size: 14px; }
+  .rank-value { font-size: 14px; }
+}

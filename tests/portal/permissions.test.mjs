@@ -243,7 +243,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
       assert.match(result.headers.get('vary'), /Cookie/);
     }
     // The members' app is its own area: every page needs a login and the public site only links to its door.
-    for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos', '/membros/quests', '/membros/quests/campanhas', '/membros/mesas', '/membros/episodios']) {
+    for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos', '/membros/rankings', '/membros/quests', '/membros/quests/campanhas', '/membros/mesas', '/membros/episodios']) {
       const closed = await request(route);
       assert.equal(closed.status, 302, route); assert.equal(closed.headers.get('location'), `/login?next=${encodeURIComponent(route)}`);
       const open = await request(route, a);
@@ -286,6 +286,10 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(await first.text(), /Membro 1/); assert.match(await second.text(), /Membro 2/);
     const directory = await (await request('/membros/aventureiros?q=Membro+2', a)).text();
     assert.match(directory, /Membros da Guilda/); assert.match(directory, /Membro 2/); assert.match(directory, /1 membro encontrado/);
+    // Rankings: member a earned 75 XP on the quest board; b has none yet and is told where they stand.
+    const ranks = await (await request('/membros/rankings', a)).text();
+    assert.match(ranks, /Rankings da Guilda/); assert.match(ranks, /75 XP/); assert.match(ranks, /href="\/membros\/top5"/);
+    assert.match(await (await request('/membros/rankings', b)).text(), /Você ainda não aparece neste quadro/);
   });
   await t.test('a wiki abre em /wiki e lista os lugares do atlas', async () => {
     assert.match(await (await request('/')).text(), /href="\/wiki"/);
