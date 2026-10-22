@@ -10,6 +10,4 @@ const port = Number(process.env.PORT || 2567);
 const server = createTavernServer();
 await server.listen(port, process.env.HOST || '0.0.0.0');
 console.log(`[taverna] ouvindo na porta ${port}`);
-const stop = () => { void server.gracefullyShutdown(); };
-process.once('SIGTERM', stop);
-process.once('SIGINT', stop);
+// Colyseus itself shuts the rooms down gracefully on SIGINT and SIGTERM.

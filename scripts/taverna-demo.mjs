@@ -34,7 +34,9 @@ async function ready(url) {
 const directory = await mkdtemp(path.join(tmpdir(), 'taverna-demo-'));
 const children = [];
 let door;
-const run = (command, args, options) => { const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'inherit'], ...options }); children.push(child); return child; };
+// Each child gets its own process group, so the terminal's Ctrl+C reaches only this script, which then
+// stops every child once.
+const run = (command, args, options) => { const child = spawn(command, args, { stdio: ['ignore', 'ignore', 'inherit'], detached: true, ...options }); children.push(child); return child; };
 async function stop(code = 0) {
   for (const child of children) child.kill('SIGTERM');
   door?.close();
