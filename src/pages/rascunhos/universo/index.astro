@@ -1,45 +1,38 @@
 ---
 import WikiLayout from '../../../wiki/WikiLayout.astro';
-import { pirateArchipelago, worldContinents } from '../../../wiki/data';
+import MapViewer from '../../../wiki/MapViewer.astro';
+import { WORLD, pirateArchipelago, worldContinents } from '../../../wiki/data';
 const regions = [...worldContinents, pirateArchipelago];
+// Each known land clears the mist around itself; a soft clearing over the middle keeps the seas between them readable.
+const pieceHeight = (width: number) => width * WORLD.width * 2 / 3 / WORLD.height;
+const fog = [
+  { x: 50, y: 50, rx: 34, ry: 40 },
+  ...regions.map(region => ({ x: region.x, y: region.y, rx: region.width * .85, ry: pieceHeight(region.width) * .95 })),
+];
+// Names in the mist hint that the atlas goes on; they are not places yet. Phones show the whole height of the
+// world, so there the names sit farther out (phoneY) to stay clear of the coasts.
+const unknown = [
+  { x: 30, y: 21, phoneY: 17, text: 'Mares não navegados' },
+  { x: 70, y: 21, phoneY: 16, text: 'Terras encobertas' },
+  { x: 30, y: 80, phoneY: 84, text: 'Além da névoa' },
+  { x: 58, y: 80, phoneY: 85, text: 'Terras encobertas' },
+];
 ---
-<WikiLayout title="Mapa-múndi · Prévia" description="Atlas em teste com continentes e arquipélago sobre um oceano explorável.">
-  <div class="wiki-world-map" data-world-map aria-label="Mapa-múndi arrastável; deslize para explorar os continentes" tabindex="0">
-    <div class="wiki-world-canvas">
-      <div class="wiki-world-ocean" aria-hidden="true"></div>
-      {regions.map(region => <img class="wiki-world-piece" src={region.image} alt="" aria-hidden="true" draggable="false" style={`--x:${region.x}%;--y:${region.y}%;--w:${region.width}%`} />)}
+<WikiLayout title="Mapa-múndi · Prévia" description="Atlas em teste com continentes e arquipélago num mar cercado de névoa, à espera de novas terras.">
+  <MapViewer width={WORLD.width} height={WORLD.height} label="Mapa-múndi" start="fit" zoom={1.55} coverCap={1.2} fog={fog} slack={0.2} class="wiki-world-viewer">
+    <div class="wiki-world-ocean" aria-hidden="true"></div>
+    {regions.map(region => <img class="wiki-world-piece" src={region.image} alt="" aria-hidden="true" draggable="false" style={`--x:${region.x}%;--y:${region.y}%;--w:${region.width}%`} />)}
+    <Fragment slot="markers">
       {regions.map(region => (
-        <a href={region.href} class:list={['wiki-world-continent', `is-${region.tone}`]} style={`--x:${region.x}%;--y:${region.y}%`} aria-label={`Aproximar para ${region.name}, ${region.category}`}>
+        <a href={region.href} class:list={['wiki-world-continent', `is-${region.tone}`]} style={`--x:${region.x}%;--y:${region.y}%`} data-map-marker data-name={region.name} aria-label={`Aproximar para ${region.name}, ${region.category}`}>
           <span class="wiki-world-continent-symbol" aria-hidden="true">{region.tone === 'ice' ? '❄' : region.tone === 'pirate' ? '⚓' : '✦'}</span>
           <span><strong>{region.name}</strong><small>{region.category}</small></span>
         </a>
       ))}
-    </div>
-    <div class="wiki-world-overlay"><p>Atlas do Dragão Careca · Em teste</p><h1>Mapa-múndi</h1><small>Arraste para explorar os continentes.</small></div>
-  </div>
+      {unknown.map(label => <span class="wiki-world-unknown" style={`--x:${label.x}%;--y:${label.y}%;--phone-y:${label.phoneY}%`} data-map-marker aria-hidden="true">{label.text}</span>)}
+    </Fragment>
+    <Fragment slot="overlay">
+      <div class="wiki-world-overlay"><p>Atlas do Dragão Careca · Em teste</p><h1>Mapa-múndi</h1><small>O mundo conhecido. Além da névoa, terras ainda por descobrir.</small></div>
+    </Fragment>
+  </MapViewer>
 </WikiLayout>
-
-<script>
-  const map = document.querySelector<HTMLElement>('[data-world-map]');
-  if (map) {
-    // Begin at Verídia. Native touch scrolling and keyboard scrolling remain available.
-    map.scrollLeft = window.matchMedia('(max-width: 750px)').matches ? 280 : 170;
-    map.scrollTop = 100;
-    let start: { x: number; y: number; left: number; top: number } | null = null;
-    map.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'touch' || (event.target as Element).closest('a, button')) return;
-      start = { x: event.clientX, y: event.clientY, left: map.scrollLeft, top: map.scrollTop };
-      map.setPointerCapture(event.pointerId);
-      map.classList.add('is-dragging');
-    });
-    map.addEventListener('pointermove', event => {
-      if (!start) return;
-      map.scrollLeft = start.left - (event.clientX - start.x);
-      map.scrollTop = start.top - (event.clientY - start.y);
-    });
-    const stop = () => { start = null; map.classList.remove('is-dragging'); };
-    map.addEventListener('pointerup', stop);
-    map.addEventListener('pointercancel', stop);
-    map.addEventListener('lostpointercapture', stop);
-  }
-</script>

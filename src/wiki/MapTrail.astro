@@ -1,0 +1,12 @@
+---
+// "Você está aqui": every level above the current map, each one a link. The − steps out one level (zoom out).
+interface Props { trail: { label: string; href?: string }[] }
+const { trail } = Astro.props;
+const up = [...trail].reverse().find(item => item.href);
+---
+<nav class="wiki-trail" aria-label="Você está aqui">
+  {up && <a class="wiki-trail-up" href={up.href} aria-label={`Tirar zoom: voltar para ${up.label}`} title={`Tirar zoom · ${up.label}`}>−</a>}
+  <ol>
+    {trail.map(item => <li>{item.href ? <a href={item.href}>{item.label}</a> : <span aria-current="location">{item.label}</span>}</li>)}
+  </ol>
+</nav>
