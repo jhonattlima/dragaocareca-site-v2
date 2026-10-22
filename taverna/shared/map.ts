@@ -30,11 +30,17 @@ export type Spot = { x: number; y: number };
 // Stepping onto any `from` cell lands the traveler on `to`, on that map, facing `dir`.
 export type Portal = { name: string; from: Spot[]; to: Spot & { map: string; dir: Dir } };
 
+// Something on the map a member can use: standing on or next to its `area` (a rectangle of cells), Space
+// or E does what its `kind` says (taverna/shared/things.ts). `id` is unique in the whole headquarters.
+export type ThingKind = 'mural' | 'dados' | 'dardos' | 'tela';
+export type Thing = { id: string; kind: ThingKind; name: string; area: Spot & { w: number; h: number } };
+
 // `grid` has one character per cell: '#' blocks, anything else is walkable. 'v' and '^' are seats (a
 // bench, a chair), facing the viewer and with the back to the viewer. A map split into areas names them in
 // `areas`, one letter each; on the others every walkable cell is just the room. Only the first map has
 // `spawns`, where newcomers arrive. `scale` is how big the characters are drawn: 1, the sprite's own size,
-// fits the furniture of the rooms inside; the grounds outside are painted from farther away.
+// fits the furniture of the rooms inside; the grounds outside are painted from farther away. `things` are
+// what can be used there.
 export type MapDefinition = {
   id: string;
   name: string;
@@ -43,6 +49,7 @@ export type MapDefinition = {
   portals: Portal[];
   spawns?: Spot[];
   scale?: number;
+  things?: Thing[];
 };
 
 export const FIRST_MAP = chegada.id;

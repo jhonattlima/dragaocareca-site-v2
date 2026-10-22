@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { Callbacks, type Room } from '@colyseus/sdk';
-import { FIRST_MAP, mapImage, MAPS, TILE } from '../../taverna/shared/map.ts';
+import { FIRST_MAP, mapImage, MAPS, TILE, type Thing } from '../../taverna/shared/map.ts';
 import { compileMaps, DIRS, findPath, isDir, RUN_MS, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../../taverna/shared/sprites.ts';
 import type { ChatKind, ChatLine } from '../../taverna/shared/chat.ts';
@@ -27,6 +27,8 @@ export type TavernHooks = {
   onArea(name: string): void;
   onCount(count: number): void;
   onMap(id: string): void; // the map on screen changed
+  onThing(thing: Thing | null): void; // the thing the player stands by, if any
+  onUse(thing: Thing): void; // Space or E by it
 };
 
 const KEY_DIRS: Record<string, Dir> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
@@ -51,6 +53,7 @@ const OVERLAY_DEPTH = 100_000;
 // Dancing faces each side in turn.
 const DANCE: Dir[] = ['down', 'right', 'up', 'left', 'down', 'left', 'up', 'right', 'down'];
 const BUBBLE = { width: 180, font: 'Crimson Pro, Georgia, serif' };
+const BUBBLE_ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ' };
 
 // One member on the map: their character walking (or sitting, stopped on a seat), a ring in their
 // emblem's color at the feet (gold around the player's own) and their name above.
@@ -194,14 +197,14 @@ class Avatar {
   // A balloon over the head with what the member said, for a few seconds (longer for longer lines).
   say(text: string, kind: ChatKind) {
     this.bubble?.destroy();
-    const words = this.scene.add.text(0, 0, kind === 'dado' ? `🎲 ${text}` : text, {
+    const words = this.scene.add.text(0, 0, `${BUBBLE_ICONS[kind]}${text}`, {
       fontFamily: BUBBLE.font, fontSize: '15px', color: '#2a1a0c', align: 'center', resolution: 2,
       wordWrap: { width: BUBBLE.width, useAdvancedWrap: true },
     }).setOrigin(0.5, 1);
     const width = words.width + 18, height = words.height + 10, bottom = -SHEET.head * this.scale - 22;
     words.setY(bottom - 5);
     const frame = this.scene.add.graphics()
-      .fillStyle(kind === 'dado' ? 0xf6e2b0 : 0xfff6e0, 0.97).lineStyle(1.5, 0x7a5326, 0.9)
+      .fillStyle(kind === 'fala' ? 0xfff6e0 : 0xf6e2b0, 0.97).lineStyle(1.5, 0x7a5326, 0.9)
       .fillRoundedRect(-width / 2, bottom - height, width, height, 8).strokeRoundedRect(-width / 2, bottom - height, width, height, 8)
       .fillTriangle(-6, bottom - 1, 6, bottom - 1, 0, bottom + 7).lineBetween(-6, bottom, 0, bottom + 7).lineBetween(6, bottom, 0, bottom + 7);
     const bubble = this.bubble = this.scene.add.container(0, 0, [frame, words]).setScale(0.6).setAlpha(0);
@@ -261,6 +264,8 @@ class TavernScene extends Phaser.Scene {
   private going = ''; // the map the screen is fading to, while it does
   private background!: Phaser.GameObjects.Image;
   private doors: Phaser.GameObjects.GameObject[] = [];
+  private marks = new Map<string, Phaser.GameObjects.Text>(); // the names over the things, shown up close
+  private near: Thing | null = null;
   private seq = 0;
   private tapped: Dir | null = null;
   private pending: { seq: number; dir: Dir }[] = [];
@@ -288,6 +293,11 @@ class TavernScene extends Phaser.Scene {
     const keyboard = this.input.keyboard!;
     this.keys = keyboard.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D', shift: 'SHIFT' }, false) as typeof this.keys;
     keyboard.on('keydown', (event: KeyboardEvent) => {
+      if ((event.code === 'Space' || event.code === 'KeyE') && this.near && !typing()) {
+        event.preventDefault();
+        if (!event.repeat) this.hooks.onUse(this.near);
+        return;
+      }
       const gesture = GESTURE_KEYS[Number(event.code.match(/^(?:Digit|Numpad)([1-8])$/)?.[1]) - 1];
       if (gesture && !typing() && !event.repeat) return this.gesture(gesture);
       const dir = KEY_DIRS[event.code];
@@ -298,7 +308,11 @@ class TavernScene extends Phaser.Scene {
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => this.walkTowards(pointer));
     this.listen();
     // Lines said and gestures made on the map on screen show over the member's head.
-    this.room.onMessage('chat', (line: ChatLine) => { if (line.map === this.here) this.avatars.get(line.sessionId)?.say(line.text, line.kind); });
+    this.room.onMessage('chat', (line: ChatLine) => {
+      if (line.map !== this.here) return;
+      if (line.kind === 'dardo') this.dart(line.sessionId);
+      this.avatars.get(line.sessionId)?.say(line.text, line.kind);
+    });
     this.room.onMessage('gesture', (event: GestureEvent) => { if (event.map === this.here) this.avatars.get(event.sessionId)?.gesture(event.gesture); });
   }
 
@@ -349,6 +363,18 @@ class TavernScene extends Phaser.Scene {
         fontFamily: 'Cinzel, serif', fontSize: '10px', fontStyle: '700', color: '#ffe3a6', stroke: '#1a0f07', strokeThickness: 3, resolution: 2,
       }).setOrigin(0.5, 1).setDepth(-4);
       this.doors.push(ring, label);
+    }
+    // A twinkle over each thing that can be used; its name shows when the player is next to it.
+    this.marks.clear();
+    for (const thing of map.things ?? []) {
+      const x = (thing.area.x + thing.area.w / 2) * TILE, y = thing.area.y * TILE + 4;
+      const star = this.add.text(x, y, '✦', { fontSize: '16px', color: '#ffe3a6', stroke: '#1a0f07', strokeThickness: 3, resolution: 2 }).setOrigin(0.5).setDepth(-4);
+      this.tweens.add({ targets: star, alpha: 0.25, scale: 0.7, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const label = this.add.text(x, y - 12, thing.name, {
+        fontFamily: 'Cinzel, serif', fontSize: '11px', fontStyle: '700', color: '#ffe3a6', stroke: '#1a0f07', strokeThickness: 3, resolution: 2,
+      }).setOrigin(0.5, 1).setDepth(OVERLAY_DEPTH - 1).setVisible(false);
+      this.marks.set(thing.id, label);
+      this.doors.push(star, label);
     }
   }
 
@@ -516,9 +542,36 @@ class TavernScene extends Phaser.Scene {
 
   // The area (or the room) the player stands in, once its map is on screen.
   private showArea() {
-    if (!this.pos || this.pos.map !== this.here) return;
+    if (!this.pos || this.pos.map !== this.here) return this.showThing(null);
     const name = maps[this.pos.map].areaName(this.pos.x, this.pos.y);
     if (name !== this.area) { this.area = name; this.hooks.onArea(name); }
+    this.showThing(maps[this.pos.map].thingAt(this.pos.x, this.pos.y));
+  }
+
+  // The thing the player is next to: its name lights up and the page offers to use it.
+  private showThing(thing: Thing | null) {
+    if (thing?.id === this.near?.id) return;
+    if (this.near) this.marks.get(this.near.id)?.setVisible(false);
+    this.near = thing;
+    if (thing) this.marks.get(thing.id)?.setVisible(true);
+    this.hooks.onThing(thing);
+  }
+
+  // A dart flies from the thrower to the board.
+  private dart(sessionId: string) {
+    const board = maps[this.here]?.things?.find(thing => thing.kind === 'dardos'), from = this.avatars.get(sessionId)?.root;
+    if (!board || !from) return;
+    const to = { x: (board.area.x + board.area.w / 2) * TILE + Phaser.Math.Between(-10, 10), y: (board.area.y + 1.2) * TILE + Phaser.Math.Between(-8, 8) };
+    const dart = this.add.graphics({ x: from.x, y: from.y - 40 }).setDepth(OVERLAY_DEPTH - 2);
+    dart.lineStyle(2, 0x5a3a1a, 1).lineBetween(-7, 0, 5, 0).fillStyle(0xb3261e, 1).fillTriangle(-9, -3, -9, 3, -5, 0).fillStyle(0xd9d9d9, 1).fillTriangle(5, -1.5, 5, 1.5, 9, 0);
+    dart.setRotation(Math.atan2(to.y - dart.y, to.x - dart.x));
+    this.tweens.add({
+      targets: dart, x: to.x, y: to.y, duration: 380, ease: 'Quad.easeIn',
+      onComplete: () => {
+        this.tweens.add({ targets: dart, scale: 1.3, duration: 80, yoyo: true });
+        this.tweens.add({ targets: dart, alpha: 0, delay: 1800, duration: 400, onComplete: () => dart.destroy() });
+      },
+    });
   }
 }
 

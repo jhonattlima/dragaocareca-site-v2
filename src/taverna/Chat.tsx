@@ -1,6 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { CHAT_MAX, cleanText, type ChatLine } from '../../taverna/shared/chat.ts';
+import { CHAT_MAX, cleanText, type ChatKind, type ChatLine } from '../../taverna/shared/chat.ts';
 import { MAPS } from '../../taverna/shared/map.ts';
+
+const ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ' };
 
 type Props = {
   lines: ChatLine[];
@@ -26,10 +28,10 @@ export default function Chat({ lines, here, tints, input, onSend }: Props) {
           </li>
         )}
         {lines.map(line => (
-          <li key={line.id} className={line.kind === 'dado' ? 'is-roll' : ''}>
+          <li key={line.id} className={line.kind === 'fala' ? '' : 'is-roll'}>
             <b style={{ color: tints[line.emblem] ?? undefined }}>{line.name}</b>
             {line.map !== here && <small> · {MAPS[line.map]?.name ?? 'sede'}</small>}{' '}
-            {line.kind === 'dado' && <span aria-hidden="true">🎲 </span>}
+            {ICONS[line.kind] && <span aria-hidden="true">{ICONS[line.kind]}</span>}
             {line.text}
           </li>
         ))}

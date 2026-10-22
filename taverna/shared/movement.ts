@@ -1,6 +1,6 @@
 // Movement rules of the Taverna, run by the room server (the authority) and by the browser (to move the
 // player's own avatar at once, before the server answers). Pure functions over compiled maps.
-import type { MapDefinition, Portal, Spot } from './map.ts';
+import type { MapDefinition, Portal, Spot, Thing } from './map.ts';
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
 export const DIRS: Record<Dir, Spot> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
@@ -38,10 +38,14 @@ export function compileMap(definition: MapDefinition) {
     }
     return '';
   };
+  // What can be used from a cell: a thing whose area is at most a cell away.
+  const thingAt = (x: number, y: number): Thing | null =>
+    definition.things?.find(({ area: a }) => x >= a.x - 1 && x <= a.x + a.w && y >= a.y - 1 && y <= a.y + a.h) ?? null;
   return {
     ...definition,
     width,
     height,
+    thingAt,
     area,
     seat,
     // What the player is told about where they stand: the area's name, or the room's.

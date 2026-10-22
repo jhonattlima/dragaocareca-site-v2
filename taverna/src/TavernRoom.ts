@@ -1,7 +1,9 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { ErrorCode, Room, ServerError, type Client, type Deferred, type Delayed } from '@colyseus/core';
 import { CHAT_HISTORY, cleanText, diceCommand, roll, rollText, type ChatKind, type ChatLine } from '../shared/chat.ts';
 import { isGesture, type GestureEvent } from '../shared/gestures.ts';
+import { NOTE_MAX, NOTES_KEPT, TABLE_DICE, throwDart, type Note } from '../shared/things.ts';
+import { load, save } from './store.ts';
 import { FIRST_MAP, MAPS } from '../shared/map.ts';
 import { compileMaps, isDir, RUN_MS, step, STEP_BURST, type Place } from '../shared/movement.ts';
 import { RECONNECT_SECONDS, REPLACED, type StepMessage } from '../shared/protocol.ts';
@@ -26,7 +28,7 @@ type Located = Place & { map: string };
 // Steps refill like a bucket: STEP_BURST at most, one more every RUN_MS (running is the fastest pace).
 type Pace = { tokens: number; at: number };
 // The other messages a member sends refill the same way, each kind at its own pace.
-const LIMITS = { chat: { burst: 5, ms: 1200 }, gesture: { burst: 3, ms: 800 } } satisfies Record<string, { burst: number; ms: number }>;
+const LIMITS = { chat: { burst: 5, ms: 1200 }, gesture: { burst: 3, ms: 800 }, use: { burst: 2, ms: 1500 }, pin: { burst: 3, ms: 10_000 } } satisfies Record<string, { burst: number; ms: number }>;
 type Limited = keyof typeof LIMITS;
 
 export class TavernRoom extends Room<{ state: TavernState; client: TavernClient }> {
@@ -36,6 +38,8 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   private limits = new Map<string, Pace>(); // keyed by kind and session
   private history: ChatLine[] = [];
   private lineId = 0;
+  // The notes on each board, by the board's thing id. They survive a restart when TAVERNA_DATA is set.
+  private boards = new Map<string, Note[]>(Object.entries(load<Record<string, Note[]>>('murais', {})));
   // Sessions closed because the member opened the Taverna elsewhere: gone at once, no reconnection.
   private replaced = new Set<string>();
   // Sessions that dropped without leaving, held for a reconnection for RECONNECT_SECONDS. A reload drops
@@ -53,8 +57,14 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     this.onMessage('step', (client: TavernClient, message: Partial<Record<keyof StepMessage, unknown>>) => this.walk(client, message));
     this.onMessage('chat', (client: TavernClient, message: { text?: unknown } | null) => this.chat(client, message?.text));
     this.onMessage('gesture', (client: TavernClient, message: { gesture?: unknown } | null) => this.gesture(client, message?.gesture));
+    this.onMessage('use', (client: TavernClient, message: { thing?: unknown; sides?: unknown } | null) => this.use(client, message));
+    this.onMessage('pin', (client: TavernClient, message: { thing?: unknown; text?: unknown } | null) => this.pin(client, message));
+    this.onMessage('unpin', (client: TavernClient, message: { thing?: unknown; note?: unknown } | null) => this.unpin(client, message));
     // A browser that has set up its handlers asks for what happened before it arrived.
-    this.onMessage('sync', (client: TavernClient) => client.send('history', this.history));
+    this.onMessage('sync', (client: TavernClient) => {
+      client.send('history', this.history);
+      client.send('boards', Object.fromEntries(this.boards));
+    });
   }
 
   // A member who is already in the room (another window, a reload) takes over that avatar's place;
@@ -126,6 +136,51 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     const traveler = this.state.travelers.get(client.sessionId);
     if (!traveler || !isGesture(gesture) || !this.allow(client.sessionId, 'gesture')) return;
     this.broadcast('gesture', { sessionId: client.sessionId, map: traveler.map, gesture } satisfies GestureEvent);
+  }
+
+  // The thing the traveler stands by, if it is the one the browser names.
+  private thingFor(client: TavernClient, id: unknown) {
+    const traveler = this.state.travelers.get(client.sessionId);
+    const thing = traveler ? maps[traveler.map]?.thingAt(traveler.x, traveler.y) : null;
+    return traveler && thing && thing.id === id ? { traveler, thing } : null;
+  }
+
+  // Space by the dice table rolls a die (a d20 unless another of the table's is asked for); by the
+  // dartboard it throws a dart. Either way everyone hears how it went.
+  private use(client: TavernClient, message: { thing?: unknown; sides?: unknown } | null) {
+    const found = this.thingFor(client, message?.thing);
+    if (!found || !this.allow(client.sessionId, 'use')) return;
+    const { traveler, thing } = found;
+    if (thing.kind === 'dados') {
+      const dice = { count: 1, sides: TABLE_DICE.includes(message?.sides as number) ? message?.sides as number : 20, bonus: 0 };
+      this.say(client.sessionId, traveler, 'dado', rollText(dice, roll(dice, sides => randomInt(1, sides + 1))));
+    } else if (thing.kind === 'dardos') {
+      this.say(client.sessionId, traveler, 'dardo', throwDart(() => randomInt(0, 1_000_000) / 1_000_000).text);
+    }
+  }
+
+  private pin(client: TavernClient, message: { thing?: unknown; text?: unknown } | null) {
+    const found = this.thingFor(client, message?.thing), text = cleanText(message?.text, NOTE_MAX);
+    if (!found || found.thing.kind !== 'mural' || !text || !client.auth || !this.allow(client.sessionId, 'pin')) return;
+    const { traveler, thing } = found, notes = this.boards.get(thing.id) ?? [];
+    notes.push({ id: randomUUID(), memberId: client.auth.id, name: traveler.name, emblem: traveler.emblem, text, at: Date.now() });
+    this.boards.set(thing.id, notes.slice(-NOTES_KEPT));
+    this.boardsChanged();
+  }
+
+  // Only the author takes a note down, from anywhere.
+  private unpin(client: TavernClient, message: { thing?: unknown; note?: unknown } | null) {
+    const notes = this.boards.get(String(message?.thing)) ?? [];
+    const index = notes.findIndex(note => note.id === message?.note && note.memberId === client.auth?.id);
+    if (index < 0) return;
+    notes.splice(index, 1);
+    this.boardsChanged();
+  }
+
+  private boardsChanged() {
+    const boards = Object.fromEntries(this.boards);
+    this.broadcast('boards', boards);
+    save('murais', () => boards);
   }
 
   private say(sessionId: string, traveler: Traveler, kind: ChatKind, text: string) {

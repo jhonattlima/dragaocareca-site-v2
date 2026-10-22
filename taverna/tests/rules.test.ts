@@ -6,6 +6,7 @@ import { compileMaps, DIRS, findPath, step, type Dir, type Step } from '../share
 import { readTicket, signTicket, tavernSecret } from '../shared/ticket.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../shared/sprites.ts';
 import { cleanText, diceCommand, parseDice, roll, rollText } from '../shared/chat.ts';
+import { throwDart } from '../shared/things.ts';
 
 const maps = compileMaps(MAPS);
 const chegada = maps[FIRST_MAP];
@@ -120,6 +121,19 @@ test('bonecos: cada personagem da lista tem a folha e o atlas, e o nome escolhe 
     for (const file of [`${name}.png`, `${name}.json`]) assert.ok(existsSync(new URL(`../../public/taverna/sprites/${file}`, import.meta.url)), `falta ${file}`);
   }
   assert.deepEqual(['Molina', 'Galdrim', ' gáldrim ', 'Bron', ''].map(sheetFor), ['molina', 'galdrim', 'galdrim', PROVISIONAL_SHEET, PROVISIONAL_SHEET]);
+});
+
+test('coisas: cada uma tem nome único e dá para usar de um ladrilho alcançável ao lado dela', () => {
+  const things = Object.values(maps).flatMap(map => (map.things ?? []).map(thing => ({ map, thing })));
+  assert.equal(new Set(things.map(({ thing }) => thing.id)).size, things.length);
+  for (const { map, thing } of things) {
+    const doors = doorCells(map.id), { x, y, w, h } = thing.area;
+    const cells = Array.from({ length: (w + 2) * (h + 2) }, (_, i) => ({ x: x - 1 + (i % (w + 2)), y: y - 1 + Math.floor(i / (w + 2)) }));
+    assert.ok(cells.some(cell => map.walkable(cell.x, cell.y) && !doors.has(`${cell.x},${cell.y}`)), `${map.id}: ${thing.name} sem lugar para ficar`);
+  }
+  assert.deepEqual([maps.hall.thingAt(8, 9)?.id, maps.hall.thingAt(8, 11), maps.jogos.thingAt(6, 7)?.id, maps.jogos.thingAt(23, 4)?.id], ['livro-de-recados', null, 'mesa-de-dados', 'alvo-de-dardos']);
+  const darts = (...values: number[]) => throwDart(() => values.shift()!);
+  assert.deepEqual([darts(0.01), darts(0.1), darts(0.2), darts(0.5, 0.99, 0.05), darts(0.5, 0, 0.2), darts(0.5, 0.5, 0.9)].map(dart => dart.points), [0, 50, 25, 60, 2, 11]);
 });
 
 test('chat: limpa o texto e entende os dados', () => {

@@ -3,6 +3,9 @@ import type { Room } from '@colyseus/sdk';
 import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
 import type { ChatLine } from '../../taverna/shared/chat.ts';
 import { GESTURE_KEYS, GESTURES } from '../../taverna/shared/gestures.ts';
+import type { Thing } from '../../taverna/shared/map.ts';
+import { TABLE_DICE, THING_ACTIONS, type Boards } from '../../taverna/shared/things.ts';
+import BoardDialog from './BoardDialog';
 import Chat from './Chat';
 import type { Tavern } from './game';
 
@@ -38,6 +41,9 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const [chatOpen, setChatOpen] = useState(() => !narrow());
   const [unread, setUnread] = useState(0);
   const [gesturesOpen, setGesturesOpen] = useState(false);
+  const [near, setNear] = useState<Thing | null>(null);
+  const [boards, setBoards] = useState<Boards>({});
+  const [board, setBoard] = useState<Thing | null>(null); // the board open on screen
   const tavern = useRef<Tavern | null>(null);
   const roomRef = useRef<Room | null>(null);
   const chatInput = useRef<HTMLInputElement>(null);
@@ -66,6 +72,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
           setLines(list => [...list, line].slice(-KEEP_LINES));
           if (!chatOpenRef.current && line.sessionId !== room?.sessionId) setUnread(count => count + 1);
         });
+        room.onMessage('boards', (value: Boards) => setBoards(value));
         room.send('sync');
         // Eight tries back off over about 21 s, just past the RECONNECT_SECONDS the room keeps the avatar.
         room.reconnection.maxRetries = 8;
@@ -78,7 +85,10 @@ export default function TavernaApp({ tints, loginHref }: Props) {
           setDropped(false);
           setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
         });
-        game = tavern.current = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount, onMap: setHere });
+        game = tavern.current = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount, onMap: setHere,
+          onThing: thing => { setNear(thing); setBoard(open => (open && open.id === thing?.id ? open : null)); },
+          onUse: thing => use(thing),
+        });
         setRunning(false);
         setStatus({ kind: 'ready' });
       } catch {
@@ -110,6 +120,12 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const toggleRun = () => setRunning(on => { tavern.current?.setRunning(!on); return !on; });
   const toggleChat = () => { setChatOpen(open => !open); setUnread(0); };
   const send = (text: string) => roomRef.current?.send('chat', { text });
+  // Space (or a click on the offer) next to a thing: a board opens, the dice roll, the dart flies.
+  const use = (thing: Thing, sides?: number) => {
+    if (thing.kind === 'mural') setBoard(thing);
+    else roomRef.current?.send('use', { thing: thing.id, sides });
+  };
+  const memberId = () => (roomRef.current?.state as { travelers?: Map<string, { memberId: string }> } | undefined)?.travelers?.get(roomRef.current!.sessionId)?.memberId ?? '';
   // Toolbar buttons don't keep the focus after a click, so the keys go back to the map at once.
   const keepFocus = (event: ReactPointerEvent) => event.preventDefault();
   return (
@@ -122,6 +138,22 @@ export default function TavernaApp({ tints, loginHref }: Props) {
             <span>{count === 1 ? 'Só você na sede' : `${count} aventureiros na sede`}</span>
           </div>
           {chatOpen && <Chat lines={lines} here={here} tints={tints} input={chatInput} onSend={send} />}
+          {near && !board && (
+            <div className="taverna-use" role="group" aria-label={near.name}>
+              <button type="button" onPointerDown={keepFocus} onClick={() => use(near)}>
+                <kbd className="for-keys">Espaço</kbd> {near.kind === 'dados' ? 'Rolar 1d20' : THING_ACTIONS[near.kind]}
+              </button>
+              {near.kind === 'dados' && TABLE_DICE.filter(sides => sides !== 20).map(sides => (
+                <button key={sides} type="button" onPointerDown={keepFocus} onClick={() => use(near, sides)}>d{sides}</button>
+              ))}
+            </div>
+          )}
+          {board && (
+            <BoardDialog board={board} notes={boards[board.id] ?? []} me={memberId()} tints={tints}
+              onPin={text => roomRef.current?.send('pin', { thing: board.id, text })}
+              onUnpin={note => roomRef.current?.send('unpin', { thing: board.id, note })}
+              onClose={() => setBoard(null)} />
+          )}
           {gesturesOpen && (
             <div className="taverna-gestures" role="menu" aria-label="Gestos" onKeyDown={event => { if (event.key === 'Escape') setGesturesOpen(false); }}>
               {GESTURE_KEYS.map((key, index) => (

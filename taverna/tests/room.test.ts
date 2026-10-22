@@ -4,10 +4,11 @@ import { createServer } from 'node:net';
 import { Client, CloseCode, type Room } from '@colyseus/sdk';
 import { createTavernServer } from '../src/server.ts';
 import { FIRST_MAP, MAPS } from '../shared/map.ts';
-import { compileMaps, DIRS, findPath, STEP_MS, type Dir } from '../shared/movement.ts';
+import { compileMaps, DIRS, findPath, RUN_MS, step, STEP_MS, type Dir } from '../shared/movement.ts';
 import { REPLACED } from '../shared/protocol.ts';
 import type { ChatLine } from '../shared/chat.ts';
 import type { GestureEvent } from '../shared/gestures.ts';
+import type { Boards } from '../shared/things.ts';
 import { signTicket } from '../shared/ticket.ts';
 
 const maps = compileMaps(MAPS);
@@ -28,11 +29,28 @@ async function until(check: () => boolean, label: string) {
   assert.fail(`não aconteceu: ${label}`);
 }
 const me = (room: Room) => room.state.travelers.get(room.sessionId);
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+type At = { map: string; x: number; y: number };
+// The directions from one place to another, through doors when needed (breadth-first over every map).
+function route(from: At, to: At): Dir[] {
+  const key = (at: At) => `${at.map}:${at.x},${at.y}`;
+  const came = new Map<string, { prev: string; dir: Dir }>([[key(from), { prev: '', dir: 'up' }]]);
+  const queue = [from];
+  for (let i = 0; i < queue.length && !came.has(key(to)); i++) {
+    for (const dir of Object.keys(DIRS) as Dir[]) {
+      const next = step(maps[queue[i].map], queue[i], dir);
+      if (next.moved && !came.has(key(next))) { came.set(key(next), { prev: key(queue[i]), dir }); queue.push(next); }
+    }
+  }
+  const dirs: Dir[] = [];
+  for (let at = key(to); came.get(at)?.prev; at = came.get(at)!.prev) dirs.unshift(came.get(at)!.dir);
+  return dirs;
+}
 const placeOf = (room: Room) => { const { map, x, y, dir } = me(room); return { map, x, y, dir }; };
 // leave() waits for the close, which never comes for a room the server already closed.
 const close = (room: Room) => (room.connection.isOpen ? room.leave() : Promise.resolve());
 
-test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 20000 }, async t => {
+test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 40000 }, async t => {
   const port = await freePort();
   const server = createTavernServer();
   await server.listen(port, '127.0.0.1');
@@ -149,6 +167,30 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
     }
     await until(() => me(bron).seq === seq, 'passos de volta confirmados');
     assert.deepEqual(placeOf(bron), { map: FIRST_MAP, x: 21, y: 18, dir: 'down' });
+  });
+
+  await t.test('livro de recados: ao lado dele dá para deixar recado, só o autor tira, e longe dele nada acontece', async () => {
+    const boards: Boards[] = [], heard: ChatLine[] = [];
+    lusa.onMessage('boards', (value: Boards) => boards.push(value));
+    lusa.onMessage('chat', (line: ChatLine) => heard.push(line));
+    bron.send('pin', { thing: 'livro-de-recados', text: 'de longe' });
+    bron.send('use', { thing: 'mesa-de-dados' });
+    let seq = me(bron).seq;
+    for (const dir of route(placeOf(bron), { map: 'hall', x: 8, y: 9 })) { bron.send('step', { dir, seq: ++seq, run: true }); await sleep(RUN_MS + 15); }
+    await until(() => me(bron).seq === seq, 'Bron chega ao balcão do hall');
+    assert.deepEqual([me(bron).map, me(bron).x, me(bron).y], ['hall', 8, 9]);
+    bron.send('pin', { thing: 'mesa-de-dados', text: 'mesa errada' });
+    bron.send('pin', { thing: 'livro-de-recados', text: '  Sessão na sexta, 20h!  ' });
+    await until(() => boards.length === 1, 'Lusa vê o recado');
+    const [note, ...others] = boards[0]['livro-de-recados'];
+    assert.deepEqual([note.name, note.memberId, note.text, others.length], ['Bron', 'm1', 'Sessão na sexta, 20h!', 0]);
+    lusa.send('unpin', { thing: 'livro-de-recados', note: note.id });
+    await sleep(150);
+    assert.equal(boards.length, 1, 'Lusa não tira o recado do Bron');
+    bron.send('unpin', { thing: 'livro-de-recados', note: note.id });
+    await until(() => boards.length === 2, 'o recado sai');
+    assert.deepEqual(boards[1]['livro-de-recados'], []);
+    assert.equal(heard.length, 0, 'de longe a mesa de dados não rola');
   });
 
   await t.test('ingresso inválido, vencido ou repetido não entra', async () => {

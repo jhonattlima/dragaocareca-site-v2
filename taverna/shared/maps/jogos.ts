@@ -38,6 +38,10 @@ export default {
     '################################################',
     '################################################',
   ],
+  things: [
+    { id: 'mesa-de-dados', kind: 'dados', name: 'Mesa de dados', area: { x: 7, y: 7, w: 3, h: 3 } },
+    { id: 'alvo-de-dardos', kind: 'dardos', name: 'Alvo de dardos', area: { x: 22, y: 1, w: 4, h: 3 } },
+  ],
   portals: [
     { name: 'Sala de música e histórias', from: [{ x: 45, y: 14 }, { x: 45, y: 15 }, { x: 45, y: 16 }], to: { map: 'musica', x: 4, y: 15, dir: 'right' } },
   ],

@@ -57,6 +57,16 @@ todo assento) de todos os mapas.
 - **Gestos:** as teclas 1 a 8 ou o botão Gestos: acenar, brindar, rir, aplaudir, amei, dançar, pensar e
   susto (`shared/gestures.ts`). Quem está no mesmo ambiente vê o emoji subir sobre a cabeça; parado, o
   boneco acena com a pose da folha, gira dançando ou dá um pulinho.
+- **Usar as coisas da sede:** um ✦ piscando marca o que dá para usar. Ao lado dele, o nome acende e
+  Espaço (ou E, ou o botão que aparece) usa:
+  - **Livro de recados**, no balcão do hall: abre os recados da Guilda. Quem está ao lado deixa um
+    (até 280 caracteres) e só o autor tira o seu. O livro guarda os 40 mais novos.
+  - **Mesa de dados**, na sala de jogos: rola um d20, ou o dado escolhido no botão (d4 a d100).
+  - **Alvo de dardos**, na sala de jogos: o dardo voa até o alvo e o servidor diz quantos pontos fez.
+
+  As coisas ficam em `things`, no módulo de cada mapa (`shared/map.ts` explica). Com `TAVERNA_DATA`
+  apontando para uma pasta, os recados sobrevivem a um reinício do servidor (`murais.json`); sem ela,
+  ficam só na memória.
 
 ## Rodar no computador
 
@@ -102,6 +112,8 @@ npm run taverna:test
 - Aponte um domínio, por exemplo `taverna.dragaocareca.com`, para o serviço `taverna`, porta 2567. O
   Traefik já passa WebSocket.
 - Defina `TAVERNA_URL` com esse endereço (`https://taverna.dragaocareca.com`).
+- Para os recados não sumirem a cada deploy, monte um volume e aponte `TAVERNA_DATA` para ele (por
+  exemplo `/data`).
 
 Sem `TAVERNA_SECRET` ou `TAVERNA_URL`, a página mostra que a Taverna ainda não foi aberta, e o resto do
 site não muda.

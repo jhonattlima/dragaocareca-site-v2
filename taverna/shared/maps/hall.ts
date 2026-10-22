@@ -38,6 +38,9 @@ export default {
     '######################.....#####################',
     '################################################',
   ],
+  things: [
+    { id: 'livro-de-recados', kind: 'mural', name: 'Livro de recados', area: { x: 5, y: 5, w: 8, h: 4 } },
+  ],
   portals: [
     { name: 'Chegada da Guilda', from: [{ x: 22, y: 30 }, { x: 23, y: 30 }, { x: 24, y: 30 }, { x: 25, y: 30 }, { x: 26, y: 30 }], to: { map: 'chegada', x: 21, y: 18, dir: 'down' } },
     { name: 'Galeria central', from: [{ x: 22, y: 1 }, { x: 23, y: 1 }, { x: 24, y: 1 }, { x: 25, y: 1 }, { x: 26, y: 1 }], to: { map: 'galeria', x: 24, y: 28, dir: 'up' } },
