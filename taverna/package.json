@@ -1,0 +1,27 @@
+{
+  "name": "taverna-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Servidor de tempo real da Taverna: posição dos membros na sede da Guilda.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "dev": "node --env-file-if-exists=../.env --watch src/main.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "0.18.5",
+    "@types/node": "22.20.5",
+    "typescript": "6.0.3"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.18.18",
+    "@colyseus/schema": "5.0.36",
+    "@colyseus/ws-transport": "0.18.4",
+    "express": "5.2.1"
+  }
+}

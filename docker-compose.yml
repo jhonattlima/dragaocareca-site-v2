@@ -44,6 +44,9 @@ services:
       GAMEBRAIN_API_KEY: ${GAMEBRAIN_API_KEY:-}
       POCKETBASE_URL: http://pocketbase:8090
       PORTAL_ENABLED: ${PORTAL_ENABLED:-true}
+      # Taverna: o site assina o ingresso; TAVERNA_URL é o endereço público do serviço taverna.
+      TAVERNA_SECRET: ${TAVERNA_SECRET:-}
+      TAVERNA_URL: ${TAVERNA_URL:-}
     depends_on:
       pocketbase:
         condition: service_healthy
@@ -67,6 +70,18 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+  # Taverna (fase 0): a sede da Guilda como mapa compartilhado. Só sobe com COMPOSE_PROFILES=taverna e
+  # TAVERNA_SECRET definido. No Dokploy, aponte um domínio (ex.: taverna.dragaocareca.com) para a porta 2567
+  # e use esse endereço em TAVERNA_URL. Ver taverna/README.md.
+  taverna:
+    profiles: [taverna]
+    build:
+      context: ./taverna
+    restart: unless-stopped
+    environment:
+      TAVERNA_SECRET: ${TAVERNA_SECRET:-}
+    expose:
+      - "2567"
 
 volumes:
   pocketbase_data:

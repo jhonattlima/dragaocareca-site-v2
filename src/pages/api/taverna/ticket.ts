@@ -1,0 +1,33 @@
+import type { APIRoute } from 'astro';
+import { contextSession, privateHeaders } from '../../../portal/server';
+import { signTicket, tavernSecret } from '../../../../taverna/shared/ticket.ts';
+
+// Where browsers find the Taverna's server: TAVERNA_URL in production, the same host on port 2567 in dev.
+function tavernUrl(url: URL) {
+  const configured = process.env.TAVERNA_URL?.trim().replace(/\/$/, '');
+  if (configured) return configured;
+  return import.meta.env.DEV ? `${url.protocol}//${url.hostname}:2567` : '';
+}
+
+function reply(status: number, body: object) {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  privateHeaders(headers);
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+// A one-minute entry ticket for the signed-in member, signed with TAVERNA_SECRET (see taverna/shared/ticket.ts).
+export const GET: APIRoute = async context => {
+  const secret = tavernSecret(), server = tavernUrl(context.url);
+  if (!secret || !server) return reply(503, { error: 'A Taverna ainda não foi aberta neste servidor.' });
+  const { profile, error } = await contextSession(context);
+  if (!profile) return reply(error ? 503 : 401, { error: error ?? 'Entre na Guilda para abrir a Taverna.' });
+  const ticket = signTicket({
+    id: profile.id,
+    name: profile.character_name || profile.display_name,
+    species: profile.species ?? '',
+    className: profile.class_name ?? '',
+    emblem: profile.emblem ?? '',
+    level: profile.level ?? 0,
+  }, secret);
+  return reply(200, { ticket, server });
+};

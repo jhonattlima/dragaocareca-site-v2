@@ -5,6 +5,7 @@
 .env.*
 !.env.example
 node_modules
+taverna/node_modules
 dist
 data/entries.json
 data/entries.json.tmp

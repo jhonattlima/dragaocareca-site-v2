@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Room } from '@colyseus/sdk';
+import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
+
+type Status =
+  | { kind: 'loading' }
+  | { kind: 'ready' }
+  | { kind: 'error'; message: string; login?: boolean }
+  | { kind: 'left'; message: string };
+
+type Props = { tints: Record<string, string>; loginHref: string };
+
+// Opens the Taverna: asks the site for an entry ticket, joins the room and starts the map. Phaser and
+// the Colyseus client load only here, so the rest of the Guild doesn't carry them.
+export default function TavernaApp({ tints, loginHref }: Props) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<Status>({ kind: 'loading' });
+  const [area, setArea] = useState('');
+  const [count, setCount] = useState(0);
+  const [dropped, setDropped] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    let room: Room | null = null;
+    let game: { destroy(removeCanvas: boolean): void } | null = null;
+    setStatus({ kind: 'loading' });
+    (async () => {
+      try {
+        const response = await fetch('/api/taverna/ticket', { cache: 'no-store' });
+        const body = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!response.ok) return setStatus({ kind: 'error', message: body.error ?? 'Não deu para abrir a Taverna agora.', login: response.status === 401 });
+        const [{ Client }, { startTavern }] = await Promise.all([import('@colyseus/sdk'), import('./game'), document.fonts?.load('700 11px Cinzel').catch(() => null)]);
+        if (cancelled) return;
+        room = await new Client(body.server).joinOrCreate(ROOM, { ticket: body.ticket });
+        if (cancelled || !stage.current) { void room.leave(); return; }
+        // Eight tries back off over about 21 s, just past the RECONNECT_SECONDS the room keeps the avatar.
+        room.reconnection.maxRetries = 8;
+        room.onDrop(() => setDropped(true));
+        room.onReconnect(() => setDropped(false));
+        room.onLeave(code => {
+          if (cancelled) return;
+          game?.destroy(true);
+          game = null;
+          setDropped(false);
+          setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
+        });
+        game = startTavern(stage.current, room, { tints, onArea: setArea, onCount: setCount });
+        setStatus({ kind: 'ready' });
+      } catch {
+        if (!cancelled) setStatus({ kind: 'error', message: 'Não deu para entrar na Taverna agora. Tente de novo em instantes.' });
+      }
+    })();
+    return () => {
+      cancelled = true;
+      game?.destroy(true);
+      if (room?.connection.isOpen) void room.leave();
+    };
+  }, [attempt, tints]);
+
+  const retry = () => setAttempt(value => value + 1);
+  return (
+    <div className="taverna">
+      <div className="taverna-stage" ref={stage} />
+      {status.kind === 'ready' && (
+        <>
+          <div className="taverna-hud" aria-live="polite">
+            <strong>{area || 'Sede da Guilda'}</strong>
+            <span>{count === 1 ? 'Só você na sede' : `${count} aventureiros na sede`}</span>
+          </div>
+          <p className="taverna-help">
+            <span className="for-keys">Ande com as setas ou WASD, ou clique no mapa. Os círculos dourados são portas.</span>
+            <span className="for-touch">Toque no mapa para andar. Círculos dourados são portas.</span>
+          </p>
+        </>
+      )}
+      {dropped && <p className="taverna-banner" role="status">Conexão instável. Reconectando…</p>}
+      {status.kind !== 'ready' && (
+        <div className="taverna-veil" role={status.kind === 'loading' ? 'status' : 'alert'}>
+          {status.kind === 'loading' && <p>Abrindo os portões da sede…</p>}
+          {status.kind === 'error' && (
+            <>
+              <p>{status.message}</p>
+              {status.login ? <a className="ga-btn is-red" href={loginHref}>Entrar de novo</a> : <button type="button" className="ga-btn is-red" onClick={retry}>Tentar de novo</button>}
+            </>
+          )}
+          {status.kind === 'left' && (
+            <>
+              <p>{status.message}</p>
+              <button type="button" className="ga-btn is-red" onClick={retry}>Voltar para a Taverna</button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

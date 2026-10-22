@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:net';
+import { Client, type Room } from '@colyseus/sdk';
+import { createTavernServer } from '../src/server.ts';
+import { REPLACED } from '../shared/protocol.ts';
+import { signTicket } from '../shared/ticket.ts';
+
+const secret = 'segredo-de-teste-com-mais-de-32-caracteres';
+process.env.TAVERNA_SECRET = secret;
+const traveler = (id: string, name: string) => ({ id, name, species: 'Draconato', className: 'Bardo', emblem: 'trovador', level: 2 });
+
+async function freePort() {
+  const server = createServer();
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as { port: number };
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
+// Waits until `check` holds for the room's state (patches arrive every 50 ms).
+async function until(check: () => boolean, label: string) {
+  for (let i = 0; i < 100; i++) { if (check()) return; await new Promise(resolve => setTimeout(resolve, 20)); }
+  assert.fail(`não aconteceu: ${label}`);
+}
+const me = (room: Room) => room.state.travelers.get(room.sessionId);
+// leave() waits for the close, which never comes for a room the server already closed.
+const close = (room: Room) => (room.connection.isOpen ? room.leave() : Promise.resolve());
+
+test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 20000 }, async t => {
+  const port = await freePort();
+  const server = createTavernServer();
+  await server.listen(port, '127.0.0.1');
+  const rooms: Room[] = [];
+  t.after(async () => { await Promise.all(rooms.map(close)); await server.gracefullyShutdown(false); });
+  const url = `http://127.0.0.1:${port}`;
+  const join = async (id: string, name: string) => {
+    const room = await new Client(url).joinOrCreate('taverna', { ticket: signTicket(traveler(id, name), secret) });
+    rooms.push(room);
+    return room;
+  };
+
+  const health = await fetch(`${url}/saude`);
+  assert.equal(health.status, 200);
+
+  const bron = await join('m1', 'Bron'), lusa = await join('m2', 'Lusa');
+  await until(() => bron.state.travelers.size === 2 && lusa.state.travelers.size === 2, 'os dois na sala');
+  const start = { ...me(bron) };
+  assert.equal(lusa.state.travelers.get(bron.sessionId).name, 'Bron');
+  assert.notDeepEqual([start.x, start.y], [me(lusa).x, me(lusa).y], 'cada um nasce num ponto livre');
+
+  await t.test('um passo de um aparece para o outro e confirma o número do passo', async () => {
+    bron.send('step', { dir: 'up', seq: 1 });
+    await until(() => lusa.state.travelers.get(bron.sessionId).y === start.y - 1, 'Lusa vê Bron subir');
+    assert.equal(me(bron).seq, 1);
+  });
+
+  await t.test('parede: o passo é confirmado sem mover, e passos repetidos ou fora de ordem são ignorados', async () => {
+    const before = { ...me(bron) };
+    bron.send('step', { dir: before.x === 19 ? 'left' : 'right', seq: 2 });
+    await until(() => me(bron).seq === 2, 'passo 2 confirmado');
+    assert.deepEqual([me(bron).x, me(bron).y], [before.x, before.y]);
+    bron.send('step', { dir: 'down', seq: 2 });
+    bron.send('step', { dir: 'sideways', seq: 9 });
+    bron.send('step', { dir: 'down', seq: 1.5 });
+    bron.send('step', { dir: 'up', seq: 3 });
+    await until(() => me(bron).seq === 3, 'passo 3 confirmado');
+    assert.equal(me(bron).y, before.y - 1, 'só o passo 3 contou');
+  });
+
+  await t.test('quem dispara passos rápido demais anda no ritmo do servidor', async () => {
+    // From the gate path, twelve steps up at once would cross the plaza and the door into the courtyard.
+    const from = { ...me(lusa) };
+    for (let seq = 1; seq <= 12; seq++) lusa.send('step', { dir: 'up', seq });
+    await until(() => me(lusa).seq === 12, 'todos os passos confirmados');
+    const walked = from.y - me(lusa).y;
+    assert.equal(me(lusa).x, from.x);
+    assert.ok(walked >= 1 && walked <= 5, `andou ${walked} ladrilhos de uma rajada`);
+  });
+
+  await t.test('ingresso inválido, vencido ou repetido não entra', async () => {
+    await assert.rejects(new Client(url).joinOrCreate('taverna', { ticket: 'qualquer.coisa' }));
+    await assert.rejects(new Client(url).joinOrCreate('taverna', {}));
+    await assert.rejects(new Client(url).joinOrCreate('taverna', { ticket: signTicket(traveler('m3', 'Velho'), secret, Date.now() - 61_000) }));
+    const once = signTicket(traveler('m4', 'Uma vez'), secret);
+    rooms.push(await new Client(url).joinOrCreate('taverna', { ticket: once }));
+    await assert.rejects(new Client(url).joinOrCreate('taverna', { ticket: once }));
+  });
+
+  await t.test('abrir em outra janela tira a janela antiga e o avatar não fica duplicado', async () => {
+    const left = new Promise<number>(resolve => bron.onLeave(code => resolve(code)));
+    await join('m1', 'Bron');
+    assert.equal(await left, REPLACED);
+    const names = () => [...lusa.state.travelers.values()].map(item => item.name).sort().join();
+    await until(() => names() === 'Bron,Lusa,Uma vez', `Lusa vê só um Bron (vê ${names()})`);
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.equal(names(), 'Bron,Lusa,Uma vez');
+  });
+});
