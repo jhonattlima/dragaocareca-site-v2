@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { FIRST_MAP, MAPS, mapImage } from '../shared/map.ts';
 import { compileMaps, DIRS, findPath, step, type Dir, type Step } from '../shared/movement.ts';
 import { readTicket, signTicket, tavernSecret } from '../shared/ticket.ts';
+import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../shared/sprites.ts';
 
 const maps = compileMaps(MAPS);
 const chegada = maps[FIRST_MAP];
@@ -86,6 +87,13 @@ test('caminho: leva ao destino desviando de portas e para perto quando não dá 
   assert.equal(end2.portal, null);
   assert.equal(distance(end2.x, end2.y), closest);
   assert.deepEqual(findPath(chegada, from, from), []);
+});
+
+test('bonecos: cada personagem da lista tem a folha e o atlas, e o nome escolhe o boneco', () => {
+  for (const name of [PROVISIONAL_SHEET, ...SHEETS]) {
+    for (const file of [`${name}.png`, `${name}.json`]) assert.ok(existsSync(new URL(`../../public/taverna/sprites/${file}`, import.meta.url)), `falta ${file}`);
+  }
+  assert.deepEqual(['Molina', 'Galdrim', ' gáldrim ', 'Bron', ''].map(sheetFor), ['molina', 'galdrim', 'galdrim', PROVISIONAL_SHEET, PROVISIONAL_SHEET]);
 });
 
 test('ingresso: assinado vale uma vez por um minuto e não aceita adulteração', () => {

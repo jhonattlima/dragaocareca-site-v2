@@ -15,8 +15,10 @@ folha de sprites que o jogo usa:
 npm run taverna:sprite -- bron
 ```
 
-Para ver no jogo, abra a Taverna com `?boneco=bron` no endereço (por exemplo
-`/membros/taverna?boneco=bron`).
+Para experimentar no jogo, abra a Taverna com `?boneco=bron` no endereço (por exemplo
+`/membros/taverna?boneco=bron`): o seu avatar troca de boneco, só na sua janela. Para o personagem Bron
+andar com ele para todo mundo, acrescente `'bron'` à lista `SHEETS` em `taverna/shared/sprites.ts`. O
+nome da pasta é o nome do personagem em minúsculas, sem acentos e com hífen no lugar dos espaços.
 
 Só a folha (`public/taverna/sprites/<nome>.png` e `.json`) vai para o git. As 16 imagens originais pesam
 uns 24 MB por boneco e ficam fora do repositório: guarde-as em outro lugar, porque é delas que a folha

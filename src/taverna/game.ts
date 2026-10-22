@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Callbacks, type Room } from '@colyseus/sdk';
 import { FIRST_MAP, mapImage, MAPS, TILE } from '../../taverna/shared/map.ts';
 import { compileMaps, DIRS, findPath, isDir, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
+import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../../taverna/shared/sprites.ts';
 
 // The Taverna in the browser: the painting of the map the player is on, the avatars of the members on
 // that map, and the player's own avatar moved at once by the same rules the server applies
@@ -18,7 +19,7 @@ export type TravelerState = { memberId: string; name: string; species: string; c
 type Located = Place & { map: string };
 export type TavernHooks = {
   tints: Record<string, string>; // emblem key → color, from the character sheet
-  sheet: string | null; // a sprite sheet in public/taverna/sprites to try; the provisional one stands in without it
+  sheet: string | null; // a sprite sheet in public/taverna/sprites to try on the player's own avatar
   onArea(name: string): void;
   onCount(count: number): void;
 };
@@ -33,8 +34,7 @@ const colorOf = (hex: string | undefined, fallback: number) => (hex && /^#[0-9a-
 // the map, with the feet on the frame's baseline.
 const SIDES: Record<Dir, string> = { down: 'frente', up: 'costas', left: 'esquerda', right: 'direita' };
 const SHEET = { scale: 0.5, feet: 92 / 96, height: 42 };
-const SHEETS = '/taverna/sprites';
-const PROVISIONAL_SHEET = 'provisorio';
+const SHEETS_PATH = '/taverna/sprites';
 // Avatars stand a little below the middle of their cell, so the feet look planted on it.
 const spot = (x: number, y: number) => ({ x: center(x), y: y * TILE + TILE * 0.7 });
 
@@ -48,7 +48,7 @@ class Avatar {
   private rest?: Phaser.Time.TimerEvent;
   private gone = false; // off the map on screen, or on the way out through a door
 
-  constructor(private readonly scene: Phaser.Scene, sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>) {
+  constructor(private readonly scene: Phaser.Scene, private readonly sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>) {
     const emblem = colorOf(tints[traveler.emblem], 0xe9c06a);
     const ground = scene.add.graphics().fillStyle(0x000000, 0.3).fillEllipse(0, 0, 26, 9).lineStyle(2, emblem, 0.9).strokeEllipse(0, 0, 26, 9);
     if (mine) ground.lineStyle(2, 0xf2c14e, 0.95).strokeEllipse(0, 0, 34, 13);
@@ -78,7 +78,7 @@ class Avatar {
     if (cells < 0.01) return this.face(dir);
     if (cells > 3) return this.jump(x, y, dir);
     this.dir = dir;
-    this.body.play(`andar-${SIDES[dir]}`, true);
+    this.body.play(`${this.sheet}:andar-${SIDES[dir]}`, true);
     this.walk = this.scene.tweens.add({
       targets: this.root, x: to.x, y: to.y, duration: STEP_MS * cells, ease: 'Linear',
       onUpdate: () => this.root.setDepth(this.root.y),
@@ -111,7 +111,7 @@ class Avatar {
     this.gone = true;
     this.rest?.remove();
     this.walk?.stop();
-    this.body.play(`andar-${SIDES[this.dir]}`, true);
+    this.body.play(`${this.sheet}:andar-${SIDES[this.dir]}`, true);
     this.walk = this.scene.tweens.add({
       targets: this.root, x: this.root.x + DIRS[this.dir].x * TILE, y: this.root.y + DIRS[this.dir].y * TILE, alpha: 0, duration: STEP_MS * 2,
       onComplete: () => this.root.setVisible(false),
@@ -144,14 +144,14 @@ class TavernScene extends Phaser.Scene {
   private nextStepAt = 0;
   private area = '';
   private target?: Phaser.GameObjects.Graphics;
-  private sheet = PROVISIONAL_SHEET;
 
   constructor(private readonly room: Room, private readonly hooks: TavernHooks) { super('taverna'); }
 
-  // Newcomers arrive on the first map; the rooms behind its doors load once it is on screen.
+  // Newcomers arrive on the first map; the rooms behind its doors load once it is on screen. The
+  // characters' sheets are few and small, so all of them load up front.
   preload() {
     this.load.image(mapKey(FIRST_MAP), mapImage(FIRST_MAP));
-    for (const name of new Set([PROVISIONAL_SHEET, this.hooks.sheet ?? PROVISIONAL_SHEET])) this.load.atlas(name, `${SHEETS}/${name}.png`, `${SHEETS}/${name}.json`);
+    for (const name of this.sheets()) this.load.atlas(name, `${SHEETS_PATH}/${name}.png`, `${SHEETS_PATH}/${name}.json`);
   }
 
   create() {
@@ -176,13 +176,24 @@ class TavernScene extends Phaser.Scene {
   // Walking cycles through a step with one leg, standing, a step with the other and standing again: two
   // poses per step.
   private makeWalks() {
-    if (this.hooks.sheet && this.textures.exists(this.hooks.sheet)) this.sheet = this.hooks.sheet;
-    for (const side of Object.values(SIDES)) {
-      this.anims.create({
-        key: `andar-${side}`, repeat: -1, frameRate: 2000 / STEP_MS,
-        frames: ['passo-1', 'parado', 'passo-2', 'parado'].map(pose => ({ key: this.sheet, frame: `${side}-${pose}` })),
-      });
+    for (const sheet of this.sheets()) {
+      if (!this.textures.exists(sheet)) continue;
+      for (const side of Object.values(SIDES)) {
+        this.anims.create({
+          key: `${sheet}:andar-${side}`, repeat: -1, frameRate: 2000 / STEP_MS,
+          frames: ['passo-1', 'parado', 'passo-2', 'parado'].map(pose => ({ key: sheet, frame: `${side}-${pose}` })),
+        });
+      }
     }
+  }
+
+  private sheets() { return new Set([PROVISIONAL_SHEET, ...SHEETS, this.hooks.sheet ?? PROVISIONAL_SHEET]); }
+
+  // Each character walks as their own sheet; ?boneco= tries another one on the player's own avatar. A
+  // sheet that failed to load leaves the provisional one.
+  private sheetOf(traveler: TravelerState, mine: boolean) {
+    const sheet = (mine && this.hooks.sheet) || sheetFor(traveler.name);
+    return this.textures.exists(sheet) ? sheet : PROVISIONAL_SHEET;
   }
 
   // The painting fills the view; around 1000 × 700 px of it shows on a desktop, a bit closer on phones.
@@ -270,7 +281,7 @@ class TavernScene extends Phaser.Scene {
     $.onAdd('travelers', (value, key) => {
       const traveler = value as TravelerState, sessionId = String(key);
       const mine = sessionId === this.room.sessionId;
-      const avatar = new Avatar(this, this.sheet, traveler, mine, this.hooks.tints);
+      const avatar = new Avatar(this, this.sheetOf(traveler, mine), traveler, mine, this.hooks.tints);
       this.avatars.get(sessionId)?.destroy();
       this.avatars.set(sessionId, avatar);
       this.travelers.set(sessionId, traveler);

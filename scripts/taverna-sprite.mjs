@@ -7,6 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { projectRoot } from './pocketbase.mjs';
+import { SHEETS } from '../taverna/shared/sprites.ts';
 
 // Frames are drawn at twice the size they show on the map (32 × 48 world pixels, a tile and a half tall).
 export const FRAME = { width: 64, height: 96, baseline: 92, figure: 84 };
@@ -121,6 +122,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     for (const note of notes) console.log(`  · ${note}`);
     if (extras.length) console.log(`  · ainda sem os extras: ${extras.join(', ')}`);
     console.log(`Para ver no jogo: /membros/taverna?boneco=${name}`);
+    if (!SHEETS.includes(name)) console.log(`Para o personagem ${name} andar com ela para todo mundo, acrescente '${name}' em taverna/shared/sprites.ts.`);
   } catch (error) {
     console.error(error.message);
     process.exit(1);

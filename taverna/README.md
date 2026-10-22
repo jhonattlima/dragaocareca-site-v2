@@ -53,7 +53,7 @@ O jeito mais rápido de ver a Taverna funcionando, sem mexer nos seus dados nem 
 npm run taverna:demo
 ```
 
-O comando compila o site e sobe um PocketBase temporário com dois membros de teste (Galdrim e Lusa), o
+O comando compila o site e sobe um PocketBase temporário com dois membros de teste (Galdrim e Molina), o
 site e a Taverna. No fim ele mostra dois links: abra cada um numa janela própria, lado a lado (numa aba
 escondida o navegador pausa o jogo). `Ctrl+C` desliga tudo e apaga o banco temporário.
 
@@ -91,6 +91,8 @@ site não muda.
   mundo (o navegador mostra o aviso e um botão para voltar).
 - As grades foram marcadas por cima das pinturas e ainda podem deixar passar por um móvel ou bloquear um
   canto que parece livre; é só trocar o caractere na grade do mapa.
-- Todo mundo usa o mesmo boneco provisório. Os de verdade saem de 16 imagens por personagem, como explica
-  `arte/README.md`; por enquanto `?boneco=<nome>` no endereço troca o boneco só para quem abriu o link.
+- Só Galdrim e Molina têm boneco próprio; o resto da Guilda anda com o provisório. Cada boneco sai de 16
+  imagens, como explica `arte/README.md`, e vale para o personagem cujo nome está em
+  `shared/sprites.ts` (sem diferença de maiúsculas nem acentos). `?boneco=<nome>` no endereço experimenta
+  outro boneco no seu próprio avatar, só na sua janela.
 - Uma janela por membro.

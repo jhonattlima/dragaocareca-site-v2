@@ -10,7 +10,8 @@ type Status =
 
 type Props = { tints: Record<string, string>; loginHref: string };
 
-// ?boneco=<name> in the address tries a sprite sheet from public/taverna/sprites (npm run taverna:sprite).
+// ?boneco=<name> in the address tries a sprite sheet from public/taverna/sprites (npm run taverna:sprite)
+// on the player's own avatar, in this window only.
 const askedSheet = () => new URLSearchParams(location.search).get('boneco')?.match(/^[a-z0-9-]+$/)?.[0] ?? null;
 
 // Opens the Taverna: asks the site for an entry ticket, joins the room and starts the map. Phaser and
