@@ -6,6 +6,7 @@
 !.env.example
 node_modules
 taverna/node_modules
+taverna/arte
 dist
 data/entries.json
 data/entries.json.tmp

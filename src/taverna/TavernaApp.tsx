@@ -10,6 +10,9 @@ type Status =
 
 type Props = { tints: Record<string, string>; loginHref: string };
 
+// ?boneco=<name> in the address tries a sprite sheet from public/taverna/sprites (npm run taverna:sprite).
+const askedSheet = () => new URLSearchParams(location.search).get('boneco')?.match(/^[a-z0-9-]+$/)?.[0] ?? null;
+
 // Opens the Taverna: asks the site for an entry ticket, joins the room and starts the map. Phaser and
 // the Colyseus client load only here, so the rest of the Guild doesn't carry them.
 export default function TavernaApp({ tints, loginHref }: Props) {
@@ -46,7 +49,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
           setDropped(false);
           setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
         });
-        game = startTavern(stage.current, room, { tints, onArea: setArea, onCount: setCount });
+        game = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount });
         setStatus({ kind: 'ready' });
       } catch {
         if (!cancelled) setStatus({ kind: 'error', message: 'Não deu para entrar na Taverna agora. Tente de novo em instantes.' });

@@ -75,5 +75,6 @@ site não muda.
 
 - Uma sala só, com até 60 pessoas, guardada na memória: reiniciar o servidor tira todo mundo (o navegador
   mostra o aviso e um botão para voltar).
-- Avatares provisórios: um círculo na cor do emblema, com um detalhe da espécie.
+- Todo mundo usa o mesmo boneco provisório. Os de verdade saem de 16 imagens por personagem, como explica
+  `arte/README.md`; por enquanto `?boneco=<nome>` no endereço troca o boneco só para quem abriu o link.
 - Uma janela por membro.
