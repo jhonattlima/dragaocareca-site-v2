@@ -7,5 +7,6 @@ export const REPLACED = 4100;
 // How long the room keeps a dropped member's avatar while their browser tries to reconnect.
 export const RECONNECT_SECONDS = 20;
 
-// One step towards `dir`. `seq` grows by one per step, so the browser can tell which steps the server applied.
-export type StepMessage = { dir: Dir; seq: number };
+// One step towards `dir`. `seq` grows by one per step, so the browser can tell which steps the server
+// applied; `run` says the traveler is running, so the others see them run too.
+export type StepMessage = { dir: Dir; seq: number; run?: boolean };

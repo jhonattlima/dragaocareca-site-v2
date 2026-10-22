@@ -1,6 +1,6 @@
 import { ErrorCode, Room, ServerError, type Client, type Deferred, type Delayed } from '@colyseus/core';
 import { FIRST_MAP, MAPS } from '../shared/map.ts';
-import { compileMaps, isDir, step, STEP_BURST, STEP_MS, type Place } from '../shared/movement.ts';
+import { compileMaps, isDir, RUN_MS, step, STEP_BURST, type Place } from '../shared/movement.ts';
 import { RECONNECT_SECONDS, REPLACED, type StepMessage } from '../shared/protocol.ts';
 import { readTicket, tavernSecret, type Ticket } from '../shared/ticket.ts';
 import { TavernState, Traveler } from './state.ts';
@@ -20,7 +20,7 @@ function claimNonce(ticket: Ticket) {
 
 type TavernClient = Client<{ auth: Ticket }>;
 type Located = Place & { map: string };
-// Steps refill like a bucket: STEP_BURST at most, one more every STEP_MS.
+// Steps refill like a bucket: STEP_BURST at most, one more every RUN_MS (running is the fastest pace).
 type Pace = { tokens: number; at: number };
 
 export class TavernRoom extends Room<{ state: TavernState; client: TavernClient }> {
@@ -63,7 +63,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     }
     this.state.travelers.set(client.sessionId, new Traveler({
       memberId: member.id, name: member.name, species: member.species, className: member.className, emblem: member.emblem, level: member.level,
-      ...place, seq: 0,
+      ...place, seq: 0, run: false,
     }));
     this.paces.set(client.sessionId, { tokens: STEP_BURST, at: Date.now() });
   }
@@ -89,12 +89,13 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     const map = maps[traveler?.map ?? ''], seq = message?.seq;
     if (!traveler || !pace || !map || !isDir(message?.dir) || typeof seq !== 'number' || !Number.isInteger(seq) || seq <= traveler.seq || seq > 0x7fffffff) return;
     const now = Date.now();
-    pace.tokens = Math.min(STEP_BURST, pace.tokens + (now - pace.at) / STEP_MS);
+    pace.tokens = Math.min(STEP_BURST, pace.tokens + (now - pace.at) / RUN_MS);
     pace.at = now;
     if (pace.tokens >= 1) {
       pace.tokens -= 1;
       const next = step(map, traveler, message.dir);
       traveler.map = next.map; traveler.x = next.x; traveler.y = next.y; traveler.dir = next.dir;
+      traveler.run = message.run === true;
     }
     traveler.seq = seq;
   }

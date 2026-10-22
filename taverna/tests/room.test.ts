@@ -58,20 +58,29 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
     bron.send('step', { dir: 'up', seq: 1 });
     await until(() => lusa.state.travelers.get(bron.sessionId).y === start.y - 1, 'Lusa vê Bron subir');
     assert.equal(me(bron).seq, 1);
+    assert.equal(lusa.state.travelers.get(bron.sessionId).run, false);
+  });
+
+  await t.test('quem corre aparece correndo para os outros', async () => {
+    bron.send('step', { dir: 'down', seq: 2, run: true });
+    await until(() => lusa.state.travelers.get(bron.sessionId).run === true, 'Lusa vê Bron correr');
+    bron.send('step', { dir: 'up', seq: 3 });
+    await until(() => me(bron).seq === 3 && !me(bron).run, 'Bron volta a andar');
+    assert.equal(me(bron).y, start.y - 1);
   });
 
   await t.test('parede: o passo é confirmado sem mover, e passos repetidos ou fora de ordem são ignorados', async () => {
     const before = { ...me(bron) };
     const wall = (Object.keys(DIRS) as Dir[]).find(dir => !maps[before.map].walkable(before.x + DIRS[dir].x, before.y + DIRS[dir].y));
-    bron.send('step', { dir: wall, seq: 2 });
-    await until(() => me(bron).seq === 2, 'passo 2 confirmado');
+    bron.send('step', { dir: wall, seq: 4 });
+    await until(() => me(bron).seq === 4, 'passo 4 confirmado');
     assert.deepEqual([me(bron).x, me(bron).y], [before.x, before.y]);
-    bron.send('step', { dir: 'down', seq: 2 });
+    bron.send('step', { dir: 'down', seq: 4 });
     bron.send('step', { dir: 'sideways', seq: 9 });
-    bron.send('step', { dir: 'down', seq: 1.5 });
-    bron.send('step', { dir: 'up', seq: 3 });
-    await until(() => me(bron).seq === 3, 'passo 3 confirmado');
-    assert.equal(me(bron).y, before.y - 1, 'só o passo 3 contou');
+    bron.send('step', { dir: 'down', seq: 3.5 });
+    bron.send('step', { dir: 'up', seq: 5 });
+    await until(() => me(bron).seq === 5, 'passo 5 confirmado');
+    assert.equal(me(bron).y, before.y - 1, 'só o passo 5 contou');
   });
 
   await t.test('quem dispara passos rápido demais anda no ritmo do servidor', async () => {

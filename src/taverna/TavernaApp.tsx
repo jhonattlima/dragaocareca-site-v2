@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Room } from '@colyseus/sdk';
 import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
+import type { Tavern } from './game';
 
 type Status =
   | { kind: 'loading' }
@@ -23,11 +24,13 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const [count, setCount] = useState(0);
   const [dropped, setDropped] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [running, setRunning] = useState(false);
+  const tavern = useRef<Tavern | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     let room: Room | null = null;
-    let game: { destroy(removeCanvas: boolean): void } | null = null;
+    let game: Tavern | null = null;
     setStatus({ kind: 'loading' });
     (async () => {
       try {
@@ -45,12 +48,13 @@ export default function TavernaApp({ tints, loginHref }: Props) {
         room.onReconnect(() => setDropped(false));
         room.onLeave(code => {
           if (cancelled) return;
-          game?.destroy(true);
-          game = null;
+          game?.destroy();
+          game = tavern.current = null;
           setDropped(false);
           setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
         });
-        game = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount });
+        game = tavern.current = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount });
+        setRunning(false);
         setStatus({ kind: 'ready' });
       } catch {
         if (!cancelled) setStatus({ kind: 'error', message: 'Não deu para entrar na Taverna agora. Tente de novo em instantes.' });
@@ -58,12 +62,14 @@ export default function TavernaApp({ tints, loginHref }: Props) {
     })();
     return () => {
       cancelled = true;
-      game?.destroy(true);
+      game?.destroy();
+      tavern.current = null;
       if (room?.connection.isOpen) void room.leave();
     };
   }, [attempt, tints]);
 
   const retry = () => setAttempt(value => value + 1);
+  const toggleRun = () => setRunning(on => { tavern.current?.setRunning(!on); return !on; });
   return (
     <div className="taverna">
       <div className="taverna-stage" ref={stage} />
@@ -74,9 +80,14 @@ export default function TavernaApp({ tints, loginHref }: Props) {
             <span>{count === 1 ? 'Só você na sede' : `${count} aventureiros na sede`}</span>
           </div>
           <p className="taverna-help">
-            <span className="for-keys">Ande com as setas ou WASD, ou clique no mapa. Os círculos dourados são portas.</span>
+            <span className="for-keys">Ande com as setas ou WASD (Shift corre), ou clique no mapa. Os círculos dourados são portas.</span>
             <span className="for-touch">Toque no mapa para andar. Círculos dourados são portas.</span>
           </p>
+          <div className="taverna-bar" role="toolbar" aria-label="Ações na Taverna">
+            <button type="button" className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)">
+              <span aria-hidden="true">🏃</span> Correr
+            </button>
+          </div>
         </>
       )}
       {dropped && <p className="taverna-banner" role="status">Conexão instável. Reconectando…</p>}

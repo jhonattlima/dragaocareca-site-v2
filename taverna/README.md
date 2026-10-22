@@ -14,8 +14,9 @@ Guilda).
 3. O navegador entra na sala `taverna` deste servidor (Colyseus) levando o ingresso. O servidor confere a
    assinatura e coloca o avatar num ponto livre do portão, no mapa de chegada.
 4. Cada passo é um pedido (`step`, com direção e número). O servidor aplica as mesmas regras do
-   navegador (`shared/movement.ts`): paredes, portas e um ritmo máximo de um ladrilho a cada 160 ms.
-   O navegador anda na hora e corrige a posição se o servidor recusar um passo.
+   navegador (`shared/movement.ts`): paredes, portas e um ritmo máximo de um ladrilho a cada 160 ms
+   andando, ou 100 ms correndo (Shift, ou o botão Correr no celular). O navegador anda na hora e corrige
+   a posição se o servidor recusar um passo.
 5. Quem abre a Taverna numa segunda janela tira a primeira, para o avatar não aparecer duplicado. A janela
    nova, ou a página recarregada, continua de onde o avatar estava.
 

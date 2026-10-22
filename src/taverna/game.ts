@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Callbacks, type Room } from '@colyseus/sdk';
 import { FIRST_MAP, mapImage, MAPS, TILE } from '../../taverna/shared/map.ts';
-import { compileMaps, DIRS, findPath, isDir, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
+import { compileMaps, DIRS, findPath, isDir, RUN_MS, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../../taverna/shared/sprites.ts';
 
 // The Taverna in the browser: the painting of the map the player is on, the avatars of the members on
@@ -17,7 +17,7 @@ const scaleOf = (id: string) => maps[id]?.scale ?? 1;
 // The fade between maps goes through the page's dark brown.
 const FADE = { ms: 200, red: 13, green: 9, blue: 5 };
 
-export type TravelerState = { memberId: string; name: string; species: string; className: string; emblem: string; level: number; map: string; x: number; y: number; dir: string; seq: number };
+export type TravelerState = { memberId: string; name: string; species: string; className: string; emblem: string; level: number; map: string; x: number; y: number; dir: string; seq: number; run: boolean };
 type Located = Place & { map: string };
 export type TavernHooks = {
   tints: Record<string, string>; // emblem key → color, from the character sheet
@@ -95,28 +95,38 @@ class Avatar {
     else this.body.stop().setFrame(`${SIDES[this.dir]}-parado`).setY(2);
   }
 
-  private stride() {
+  // Running plays the same stride faster.
+  private stride(run = false) {
     this.body.play(`${this.sheet}:andar-${SIDES[this.dir]}`, true).setY(2);
+    this.body.anims.timeScale = run ? STEP_MS / RUN_MS : 1;
   }
 
-  // Walks to the cell in one step's time; farther away than a few cells (a portal) it jumps. The walk
-  // keeps going while steps keep coming and settles a step after the last one, sitting down when it
-  // ends on a seat.
-  moveTo(x: number, y: number, dir: Dir, seat: Dir | null) {
+  // Walks (or runs) to the cell in one step's time; farther away than a few cells (a portal) it jumps.
+  // The walk keeps going while steps keep coming and settles a step after the last one, sitting down
+  // when it ends on a seat. Running kicks up a little dust.
+  moveTo(x: number, y: number, dir: Dir, seat: Dir | null, run = false) {
     this.rest?.remove();
     this.walk?.stop();
-    const to = spot(x, y);
+    const to = spot(x, y), pace = run ? RUN_MS : STEP_MS;
     const cells = (Math.abs(to.x - this.root.x) + Math.abs(to.y - this.root.y)) / TILE;
     this.seat = seat;
     if (cells < 0.01) return this.face(dir);
     if (cells > 3) return this.jump(x, y, dir, seat);
     this.dir = dir;
-    this.stride();
+    this.stride(run);
+    if (run) this.puff();
     this.walk = this.scene.tweens.add({
-      targets: this.root, x: to.x, y: to.y, duration: STEP_MS * cells, ease: 'Linear',
+      targets: this.root, x: to.x, y: to.y, duration: pace * cells, ease: 'Linear',
       onUpdate: () => this.root.setDepth(this.root.y),
-      onComplete: () => { this.rest = this.scene.time.delayedCall(STEP_MS, () => this.face(this.dir)); },
+      onComplete: () => { this.rest = this.scene.time.delayedCall(pace, () => this.face(this.dir)); },
     });
+  }
+
+  // A puff of dust left behind at the feet.
+  private puff() {
+    const dust = this.scene.add.graphics({ x: this.root.x - DIRS[this.dir].x * 6, y: this.root.y + 2 }).setDepth(this.root.y - 1);
+    dust.fillStyle(0xd9c3a0, 0.55).fillCircle(-5, 0, 4 * this.scale).fillCircle(4, -2, 3 * this.scale).fillCircle(0, 2, 3 * this.scale);
+    this.scene.tweens.add({ targets: dust, alpha: 0, scale: 2, y: dust.y - 6, duration: 380, ease: 'Quad.easeOut', onComplete: () => dust.destroy() });
   }
 
   get shown() { return !this.gone; }
@@ -166,7 +176,8 @@ class Avatar {
 class TavernScene extends Phaser.Scene {
   private avatars = new Map<string, Avatar>();
   private travelers = new Map<string, TravelerState>();
-  private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
+  private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'shift', Phaser.Input.Keyboard.Key>;
+  running = false; // the run button, for phones; Shift runs while held
   private pos: Located | null = null; // the player's own place, predicted ahead of the server
   private here = ''; // the map on screen
   private going = ''; // the map the screen is fading to, while it does
@@ -197,7 +208,7 @@ class TavernScene extends Phaser.Scene {
     this.scale.on('resize', this.fitZoom, this);
     // No key capture: the rest of the page (the help balloon, for one) still gets W, A, S, D and the arrows.
     const keyboard = this.input.keyboard!;
-    this.keys = keyboard.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D' }, false) as typeof this.keys;
+    this.keys = keyboard.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D', shift: 'SHIFT' }, false) as typeof this.keys;
     keyboard.on('keydown', (event: KeyboardEvent) => {
       const dir = KEY_DIRS[event.code];
       if (!dir || typing()) return;
@@ -344,7 +355,7 @@ class TavernScene extends Phaser.Scene {
     const dir = isDir(traveler.dir) ? traveler.dir : 'down';
     if (traveler.map !== this.here) avatar.vanish();
     else if (!avatar.shown) avatar.jump(traveler.x, traveler.y, dir, seatAt(traveler));
-    else avatar.moveTo(traveler.x, traveler.y, dir, seatAt(traveler));
+    else avatar.moveTo(traveler.x, traveler.y, dir, seatAt(traveler), traveler.run);
   }
 
   // Replays the steps the server has not confirmed yet on top of its confirmed position. Usually that
@@ -379,10 +390,10 @@ class TavernScene extends Phaser.Scene {
     if (dir) this.clearTarget();
     else dir = this.path.shift() ?? null;
     if (!dir) return this.clearTarget();
-    const from = this.pos, next = step(maps[from.map], from, dir);
+    const from = this.pos, next = step(maps[from.map], from, dir), run = this.running || this.keys.shift.isDown;
     this.pending.push({ seq: ++this.seq, dir });
-    this.room.send('step', { dir, seq: this.seq });
-    this.nextStepAt = time + STEP_MS;
+    this.room.send('step', { dir, seq: this.seq, run });
+    this.nextStepAt = time + (run ? RUN_MS : STEP_MS);
     this.pos = next;
     const me = this.avatars.get(this.room.sessionId);
     if (next.map !== from.map) {
@@ -393,7 +404,7 @@ class TavernScene extends Phaser.Scene {
     } else if (next.portal) {
       me?.jump(next.x, next.y, next.dir, seatAt(next));
       this.path = [];
-    } else me?.moveTo(next.x, next.y, next.dir, seatAt(next));
+    } else me?.moveTo(next.x, next.y, next.dir, seatAt(next), run);
     this.showArea();
   }
 
@@ -421,14 +432,22 @@ class TavernScene extends Phaser.Scene {
   }
 }
 
-export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks) {
-  return new Phaser.Game({
+// What the page around the map can do to it.
+export type Tavern = { destroy(): void; setRunning(on: boolean): void };
+
+export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks): Tavern {
+  const scene = new TavernScene(room, hooks);
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
     backgroundColor: '#0d0905',
     scale: { mode: Phaser.Scale.RESIZE, width: parent.clientWidth, height: parent.clientHeight },
-    scene: new TavernScene(room, hooks),
+    scene,
     banner: false,
     audio: { noAudio: true },
   });
+  return {
+    destroy: () => game.destroy(true),
+    setRunning: on => { scene.running = on; },
+  };
 }

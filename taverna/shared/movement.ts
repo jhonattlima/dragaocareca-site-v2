@@ -6,9 +6,11 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 export const DIRS: Record<Dir, Spot> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 export const isDir = (value: unknown): value is Dir => typeof value === 'string' && Object.hasOwn(DIRS, value);
 
-// One cell per STEP_MS while walking. The server lets a short burst through (network jitter bunches
-// messages together) and refuses anything faster than that on average.
+// One cell per STEP_MS while walking and per RUN_MS while running (Shift held, or the run button). The
+// server lets a short burst through (network jitter bunches messages together) and refuses anything
+// faster than running on average.
 export const STEP_MS = 160;
+export const RUN_MS = 100;
 export const STEP_BURST = 4;
 
 export type Place = Spot & { dir: Dir };
