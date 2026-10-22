@@ -1,4 +1,4 @@
-import { ErrorCode, Room, ServerError, type Client } from '@colyseus/core';
+import { ErrorCode, Room, ServerError, type Client, type Deferred, type Delayed } from '@colyseus/core';
 import { SEDE } from '../shared/map.ts';
 import { compileMap, isDir, step, STEP_BURST, STEP_MS } from '../shared/movement.ts';
 import { RECONNECT_SECONDS, REPLACED, type StepMessage } from '../shared/protocol.ts';
@@ -6,8 +6,6 @@ import { readTicket, tavernSecret, type Ticket } from '../shared/ticket.ts';
 import { TavernState, Traveler } from './state.ts';
 
 const map = compileMap(SEDE);
-
-// How long a dropped connection keeps its place before the avatar leaves.
 
 // Nonces of tickets already used, until they expire. Process-wide, so a ticket cannot be reused in a
 // fresh room either.
@@ -30,6 +28,9 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   private paces = new Map<string, Pace>();
   // Sessions closed because the member opened the Taverna elsewhere: gone at once, no reconnection.
   private replaced = new Set<string>();
+  // Sessions that dropped without leaving, held for a reconnection for RECONNECT_SECONDS. A reload drops
+  // the page's connection this way and comes back in a new one, which gives up on the old at once.
+  private waiting = new Map<string, { reconnection: Deferred<Client>; timeout: Delayed }>();
 
   onAuth(_client: TavernClient, options: { ticket?: unknown }) {
     const secret = tavernSecret();
@@ -48,8 +49,13 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     for (const other of this.clients) {
       if (other === client || other.auth?.id !== member.id) continue;
       this.replaced.add(other.sessionId);
-      this.forget(other);
+      this.forget(other.sessionId);
       other.leave(REPLACED, 'A Taverna foi aberta em outra janela.');
+    }
+    for (const sessionId of this.waiting.keys()) {
+      if (this.state.travelers.get(sessionId)?.memberId !== member.id) continue;
+      this.forget(sessionId);
+      this.stopWaiting(sessionId)?.reject();
     }
     const taken = new Set([...this.state.travelers.values()].map(traveler => `${traveler.x},${traveler.y}`));
     const spawn = map.spawns.find(spot => !taken.has(`${spot.x},${spot.y}`)) ?? map.spawns[Math.floor(Math.random() * map.spawns.length)];
@@ -77,17 +83,33 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     traveler.seq = seq;
   }
 
+  // The room's clock times the wait, so a wait given up early leaves no timer running.
   onDrop(client: TavernClient) {
-    if (!this.replaced.has(client.sessionId)) this.allowReconnection(client, RECONNECT_SECONDS);
+    const { sessionId } = client;
+    if (this.replaced.has(sessionId)) return;
+    const reconnection = this.allowReconnection(client, 'manual');
+    this.waiting.set(sessionId, { reconnection, timeout: this.clock.setTimeout(() => this.stopWaiting(sessionId)?.reject(), RECONNECT_SECONDS * 1000) });
+  }
+
+  onReconnect(client: TavernClient) {
+    this.stopWaiting(client.sessionId);
   }
 
   onLeave(client: TavernClient) {
     this.replaced.delete(client.sessionId);
-    this.forget(client);
+    this.stopWaiting(client.sessionId);
+    this.forget(client.sessionId);
   }
 
-  private forget(client: TavernClient) {
-    this.state.travelers.delete(client.sessionId);
-    this.paces.delete(client.sessionId);
+  private stopWaiting(sessionId: string) {
+    const wait = this.waiting.get(sessionId);
+    wait?.timeout.clear();
+    this.waiting.delete(sessionId);
+    return wait?.reconnection;
+  }
+
+  private forget(sessionId: string) {
+    this.state.travelers.delete(sessionId);
+    this.paces.delete(sessionId);
   }
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
-import { Client, type Room } from '@colyseus/sdk';
+import { Client, CloseCode, type Room } from '@colyseus/sdk';
 import { createTavernServer } from '../src/server.ts';
 import { REPLACED } from '../shared/protocol.ts';
 import { signTicket } from '../shared/ticket.ts';
@@ -43,6 +43,7 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
   assert.equal(health.status, 200);
 
   const bron = await join('m1', 'Bron'), lusa = await join('m2', 'Lusa');
+  const names = () => [...lusa.state.travelers.values()].map(item => item.name).sort().join();
   await until(() => bron.state.travelers.size === 2 && lusa.state.travelers.size === 2, 'os dois na sala');
   const start = { ...me(bron) };
   assert.equal(lusa.state.travelers.get(bron.sessionId).name, 'Bron');
@@ -90,9 +91,35 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
     const left = new Promise<number>(resolve => bron.onLeave(code => resolve(code)));
     await join('m1', 'Bron');
     assert.equal(await left, REPLACED);
-    const names = () => [...lusa.state.travelers.values()].map(item => item.name).sort().join();
     await until(() => names() === 'Bron,Lusa,Uma vez', `Lusa vê só um Bron (vê ${names()})`);
     await new Promise(resolve => setTimeout(resolve, 200));
     assert.equal(names(), 'Bron,Lusa,Uma vez');
+  });
+
+  await t.test('uma queda de conexão volta para o mesmo avatar, no mesmo lugar', async () => {
+    const before = { ...me(lusa) };
+    // The client only reconnects rooms joined a few seconds ago or more; this one is younger.
+    lusa.reconnection.minUptime = 0;
+    const back = new Promise(resolve => lusa.onReconnect(() => resolve(undefined)));
+    lusa.connection.close(CloseCode.MAY_TRY_RECONNECT);
+    await back;
+    await until(() => me(lusa) !== undefined, 'Lusa de volta na sala');
+    assert.deepEqual([me(lusa).x, me(lusa).y], [before.x, before.y]);
+    assert.equal(names(), 'Bron,Lusa,Uma vez');
+  });
+
+  await t.test('recarregar a página não deixa o avatar antigo esperando a reconexão', async () => {
+    // A reload drops the old connection without a goodbye, so the room holds that avatar for a
+    // reconnection; the member coming back in a new connection takes its place at once.
+    const old = rooms.at(-1)!;
+    const dropped = new Promise(resolve => old.onLeave(resolve));
+    old.connection.close(1000);
+    await dropped;
+    await new Promise(resolve => setTimeout(resolve, 100));
+    assert.equal(names(), 'Bron,Lusa,Uma vez', 'o avatar espera a reconexão');
+    const back = await join('m1', 'Bron');
+    await until(() => lusa.state.travelers.has(back.sessionId), 'Lusa vê o Bron que voltou');
+    assert.equal(names(), 'Bron,Lusa,Uma vez', 'Lusa vê só um Bron');
+    assert.ok(!lusa.state.travelers.has(old.sessionId), 'o avatar antigo saiu');
   });
 });
