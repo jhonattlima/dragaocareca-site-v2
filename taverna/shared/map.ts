@@ -30,9 +30,11 @@ export type Spot = { x: number; y: number };
 // Stepping onto any `from` cell lands the traveler on `to`, on that map, facing `dir`.
 export type Portal = { name: string; from: Spot[]; to: Spot & { map: string; dir: Dir } };
 
-// `grid` has one character per cell: '#' blocks, anything else is walkable. A map split into areas names
-// them in `areas`, one letter each; on the others every walkable cell is just the room. Only the first map
-// has `spawns`, where newcomers arrive.
+// `grid` has one character per cell: '#' blocks, anything else is walkable. 'v' and '^' are seats (a
+// bench, a chair), facing the viewer and with the back to the viewer. A map split into areas names them in
+// `areas`, one letter each; on the others every walkable cell is just the room. Only the first map has
+// `spawns`, where newcomers arrive. `scale` is how big the characters are drawn: 1, the sprite's own size,
+// fits the furniture of the rooms inside; the grounds outside are painted from farther away.
 export type MapDefinition = {
   id: string;
   name: string;
@@ -40,6 +42,7 @@ export type MapDefinition = {
   areas?: Record<string, string>;
   portals: Portal[];
   spawns?: Spot[];
+  scale?: number;
 };
 
 export const FIRST_MAP = chegada.id;

@@ -28,14 +28,23 @@ bloqueado e qualquer outro caractere é chão. Na chegada as letras dizem a áre
 estábulos); nos ambientes internos o chão é `.` e a área é o próprio ambiente. As pinturas originais, em
 PNG de uns 3 MB cada, ficam fora do repositório; o WebP sai delas com qualidade 85.
 
+Um ladrilho só bloqueia quando o móvel ocupa a parte de baixo dele, onde ficam os pés do boneco: assim dá
+para encostar no balcão, na mesa ou na parede. `v` e `^` são assentos (bancos, cadeiras, poltronas): andam
+como chão e, parado num deles, o boneco senta, de frente para quem olha (`v`) ou de costas (`^`). Dentro
+da sede os bonecos aparecem no tamanho da folha (64 × 96 px), na escala dos móveis; a chegada, pintada
+de mais longe, diz `scale: 0.6` no módulo.
+
 As portas (`portals`) ficam na grade de cada mapa: pisar num dos ladrilhos de `from` leva a `to`, que diz o
-mapa, o ladrilho e para onde o avatar fica virado. O navegador escurece a tela, troca a pintura e clareia
+mapa, o ladrilho e para onde o avatar fica virado. Quem sai por uma porta à esquerda entra pela porta da
+direita do outro mapa, dois ladrilhos para dentro, ainda andando para a esquerda; dando meia-volta, sai
+por onde entrou. O navegador escurece a tela, troca a pintura e clareia
 de novo, e só mostra quem está no mesmo mapa. Enquanto o jogador está num mapa, as pinturas dos ambientes
 vizinhos já vão carregando. Para acrescentar um ambiente, crie a pintura e o módulo da grade, registre o
 módulo em `shared/map.ts` e ponha uma porta de ida e uma de volta.
 
-O teste `tests/rules.test.ts` confere que toda porta leva a chão livre de um mapa com porta de volta e que,
-a partir do portão, dá para chegar a todo ladrilho livre de todos os mapas.
+O teste `tests/rules.test.ts` confere que toda porta leva a chão livre de um mapa com porta de volta, que
+entrada e saída combinam desse jeito e que, a partir do portão, dá para chegar a todo ladrilho livre (e a
+todo assento) de todos os mapas.
 
 ## Rodar no computador
 

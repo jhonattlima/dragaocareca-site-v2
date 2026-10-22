@@ -14,6 +14,10 @@ export const STEP_BURST = 4;
 export type Place = Spot & { dir: Dir };
 export type TavernMap = ReturnType<typeof compileMap>;
 
+// Seat cells and the way a traveler sitting there faces. They are walked over like floor; a traveler who
+// stops on one sits down.
+const SEATS: Record<string, Dir> = { v: 'down', '^': 'up' };
+
 export function compileMap(definition: MapDefinition) {
   const { grid } = definition, width = grid[0].length, height = grid.length;
   const portals = new Map<number, Portal>();
@@ -21,13 +25,25 @@ export function compileMap(definition: MapDefinition) {
   const inside = (x: number, y: number) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < width && y < height;
   // The area key of a walkable cell ('' when blocked or off the map).
   const area = (x: number, y: number) => (inside(x, y) && grid[y][x] !== '#' ? grid[y][x] : '');
+  const seat = (x: number, y: number): Dir | null => SEATS[area(x, y)] ?? null;
+  // A seat is part of the area beside it: the first cell around that is floor.
+  const around = (x: number, y: number) => {
+    for (let reach = 1; reach <= 3; reach++) {
+      for (const d of Object.values(DIRS)) {
+        const X = x + d.x * reach, Y = y + d.y * reach;
+        if (area(X, Y) && !seat(X, Y)) return area(X, Y);
+      }
+    }
+    return '';
+  };
   return {
     ...definition,
     width,
     height,
     area,
+    seat,
     // What the player is told about where they stand: the area's name, or the room's.
-    areaName: (x: number, y: number) => (area(x, y) ? (definition.areas?.[area(x, y)] ?? definition.name) : ''),
+    areaName: (x: number, y: number) => (area(x, y) ? (definition.areas?.[seat(x, y) ? around(x, y) : area(x, y)] ?? definition.name) : ''),
     walkable: (x: number, y: number) => area(x, y) !== '',
     portalAt: (x: number, y: number): Portal | null => (inside(x, y) ? (portals.get(y * width + x) ?? null) : null),
   };

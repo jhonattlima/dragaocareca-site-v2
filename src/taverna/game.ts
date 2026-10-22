@@ -12,6 +12,8 @@ import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../../taverna/shared/sprite
 const maps = compileMaps(MAPS);
 const center = (cell: number) => cell * TILE + TILE / 2;
 const mapKey = (id: string) => `mapa-${id}`;
+const seatAt = (at: { map: string; x: number; y: number }) => maps[at.map]?.seat(at.x, at.y) ?? null;
+const scaleOf = (id: string) => maps[id]?.scale ?? 1;
 // The fade between maps goes through the page's dark brown.
 const FADE = { ms: 200, red: 13, green: 9, blue: 5 };
 
@@ -30,55 +32,86 @@ const typing = () => { const el = document.activeElement as HTMLElement | null; 
 const colorOf = (hex: string | undefined, fallback: number) => (hex && /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : fallback);
 
 // Poses in a character's sprite sheet (scripts/taverna-sprite.mjs, taverna/arte/README.md): one side per
-// direction, each standing still and mid-stride with either leg. Sheets are drawn at twice their size on
-// the map, with the feet on the frame's baseline.
+// direction, each standing still and mid-stride with either leg, and sitting facing the viewer or with the
+// back to the viewer. Frames are 64 × 96 px with the feet on the baseline and the head about 84 px above
+// it, drawn at the map's `scale`.
 const SIDES: Record<Dir, string> = { down: 'frente', up: 'costas', left: 'esquerda', right: 'direita' };
-const SHEET = { scale: 0.5, feet: 92 / 96, height: 42 };
+const SHEET = { feet: 92 / 96, head: 84 };
+// Sitting, the body goes down onto the bench: the hips of the pose facing the viewer sit higher in the
+// frame than those of the pose seen from behind.
+const SIT: Partial<Record<Dir, { frame: string; drop: number }>> = { down: { frame: 'sentado-frente', drop: 12 }, up: { frame: 'sentado-costas', drop: 6 } };
 const SHEETS_PATH = '/taverna/sprites';
 // Avatars stand a little below the middle of their cell, so the feet look planted on it.
 const spot = (x: number, y: number) => ({ x: center(x), y: y * TILE + TILE * 0.7 });
 
-// One member on the map: their character walking, a ring in their emblem's color at the feet (gold
-// around the player's own) and their name above.
+// One member on the map: their character walking (or sitting, stopped on a seat), a ring in their
+// emblem's color at the feet (gold around the player's own) and their name above.
 class Avatar {
   readonly root: Phaser.GameObjects.Container;
   private readonly body: Phaser.GameObjects.Sprite;
+  private readonly ground: Phaser.GameObjects.Graphics;
+  private readonly label: Phaser.GameObjects.Text;
   private dir: Dir = 'down';
+  private seat: Dir | null = null; // the way the seat it stands on faces
+  private scale = 1;
   private walk?: Phaser.Tweens.Tween;
   private rest?: Phaser.Time.TimerEvent;
   private gone = false; // off the map on screen, or on the way out through a door
 
-  constructor(private readonly scene: Phaser.Scene, private readonly sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>) {
+  constructor(private readonly scene: Phaser.Scene, private readonly sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>, scale: number) {
     const emblem = colorOf(tints[traveler.emblem], 0xe9c06a);
-    const ground = scene.add.graphics().fillStyle(0x000000, 0.3).fillEllipse(0, 0, 26, 9).lineStyle(2, emblem, 0.9).strokeEllipse(0, 0, 26, 9);
-    if (mine) ground.lineStyle(2, 0xf2c14e, 0.95).strokeEllipse(0, 0, 34, 13);
-    this.body = scene.add.sprite(0, 2, sheet, 'frente-parado').setScale(SHEET.scale).setOrigin(0.5, SHEET.feet);
+    this.ground = scene.add.graphics().fillStyle(0x000000, 0.3).fillEllipse(0, 0, 40, 14).lineStyle(2, emblem, 0.9).strokeEllipse(0, 0, 40, 14);
+    if (mine) this.ground.lineStyle(2, 0xf2c14e, 0.95).strokeEllipse(0, 0, 52, 20);
+    this.body = scene.add.sprite(0, 2, sheet, 'frente-parado').setOrigin(0.5, SHEET.feet);
     if (traveler.species === 'Fantasma') this.body.setAlpha(0.65);
-    const label = scene.add.text(0, -SHEET.height - 2, traveler.name, {
+    this.label = scene.add.text(0, 0, traveler.name, {
       fontFamily: 'Cinzel, serif', fontSize: '11px', fontStyle: '700', color: mine ? '#ffe3a6' : '#fff6e0',
       stroke: '#1a0f07', strokeThickness: 3, resolution: 2,
     }).setOrigin(0.5, 1);
     const at = spot(traveler.x, traveler.y);
-    this.root = scene.add.container(at.x, at.y, [ground, this.body, label]).setDepth(at.y);
-    this.face(isDir(traveler.dir) ? traveler.dir : 'down');
+    this.root = scene.add.container(at.x, at.y, [this.ground, this.body, this.label]).setDepth(at.y);
+    this.dir = isDir(traveler.dir) ? traveler.dir : 'down';
+    this.resize(scale);
+  }
+
+  // The size characters are drawn at on the map on screen. The ring stays big enough to see outside.
+  resize(scale: number) {
+    this.scale = scale;
+    this.body.setScale(scale);
+    this.ground.setScale(Math.max(scale, 0.65));
+    this.label.setY(-SHEET.head * scale - 4);
+    this.stand();
   }
 
   face(dir: Dir) {
     this.dir = dir;
-    this.body.stop().setFrame(`${SIDES[dir]}-parado`);
+    this.stand();
+  }
+
+  // Still: sitting when on a seat (and the sheet has the pose), standing towards `dir` otherwise.
+  private stand() {
+    const sit = this.seat && SIT[this.seat];
+    if (sit && this.body.texture.has(sit.frame)) this.body.stop().setFrame(sit.frame).setY(2 + sit.drop * this.scale);
+    else this.body.stop().setFrame(`${SIDES[this.dir]}-parado`).setY(2);
+  }
+
+  private stride() {
+    this.body.play(`${this.sheet}:andar-${SIDES[this.dir]}`, true).setY(2);
   }
 
   // Walks to the cell in one step's time; farther away than a few cells (a portal) it jumps. The walk
-  // keeps going while steps keep coming and settles into standing a step after the last one.
-  moveTo(x: number, y: number, dir: Dir) {
+  // keeps going while steps keep coming and settles a step after the last one, sitting down when it
+  // ends on a seat.
+  moveTo(x: number, y: number, dir: Dir, seat: Dir | null) {
     this.rest?.remove();
     this.walk?.stop();
     const to = spot(x, y);
     const cells = (Math.abs(to.x - this.root.x) + Math.abs(to.y - this.root.y)) / TILE;
+    this.seat = seat;
     if (cells < 0.01) return this.face(dir);
-    if (cells > 3) return this.jump(x, y, dir);
+    if (cells > 3) return this.jump(x, y, dir, seat);
     this.dir = dir;
-    this.body.play(`${this.sheet}:andar-${SIDES[dir]}`, true);
+    this.stride();
     this.walk = this.scene.tweens.add({
       targets: this.root, x: to.x, y: to.y, duration: STEP_MS * cells, ease: 'Linear',
       onUpdate: () => this.root.setDepth(this.root.y),
@@ -88,19 +121,20 @@ class Avatar {
 
   get shown() { return !this.gone; }
 
-  // Stands on the cell at once.
-  place(x: number, y: number, dir = this.dir) {
+  // Stands (or sits) on the cell at once.
+  place(x: number, y: number, dir: Dir, seat: Dir | null) {
     this.rest?.remove();
     this.walk?.stop();
     const to = spot(x, y);
     this.gone = false;
+    this.seat = seat;
     this.face(dir);
     this.root.setPosition(to.x, to.y).setDepth(to.y).setAlpha(1).setVisible(true);
   }
 
   // Appears on the cell, fading in.
-  jump(x: number, y: number, dir = this.dir) {
-    this.place(x, y, dir);
+  jump(x: number, y: number, dir: Dir, seat: Dir | null) {
+    this.place(x, y, dir, seat);
     this.root.setAlpha(0.2);
     this.scene.tweens.add({ targets: this.root, alpha: 1, duration: 260 });
   }
@@ -111,7 +145,8 @@ class Avatar {
     this.gone = true;
     this.rest?.remove();
     this.walk?.stop();
-    this.body.play(`${this.sheet}:andar-${SIDES[this.dir]}`, true);
+    this.seat = null;
+    this.stride();
     this.walk = this.scene.tweens.add({
       targets: this.root, x: this.root.x + DIRS[this.dir].x * TILE, y: this.root.y + DIRS[this.dir].y * TILE, alpha: 0, duration: STEP_MS * 2,
       onComplete: () => this.root.setVisible(false),
@@ -265,7 +300,8 @@ class TavernScene extends Phaser.Scene {
     this.clearTarget();
     for (const [sessionId, avatar] of this.avatars) {
       const at = sessionId === this.room.sessionId ? this.pos : this.travelers.get(sessionId);
-      if (at?.map === id) avatar.place(at.x, at.y, isDir(at.dir) ? at.dir : 'down');
+      avatar.resize(scaleOf(id));
+      if (at?.map === id) avatar.place(at.x, at.y, isDir(at.dir) ? at.dir : 'down', seatAt(at));
       else avatar.hide();
     }
     const me = this.avatars.get(this.room.sessionId);
@@ -281,11 +317,12 @@ class TavernScene extends Phaser.Scene {
     $.onAdd('travelers', (value, key) => {
       const traveler = value as TravelerState, sessionId = String(key);
       const mine = sessionId === this.room.sessionId;
-      const avatar = new Avatar(this, this.sheetOf(traveler, mine), traveler, mine, this.hooks.tints);
+      const avatar = new Avatar(this, this.sheetOf(traveler, mine), traveler, mine, this.hooks.tints, scaleOf(this.here || traveler.map));
       this.avatars.get(sessionId)?.destroy();
       this.avatars.set(sessionId, avatar);
       this.travelers.set(sessionId, traveler);
       if (traveler.map !== this.here) avatar.hide();
+      else avatar.place(traveler.x, traveler.y, isDir(traveler.dir) ? traveler.dir : 'down', seatAt(traveler));
       if (mine) {
         this.pos = { map: traveler.map, x: traveler.x, y: traveler.y, dir: isDir(traveler.dir) ? traveler.dir : 'up' };
         this.cameras.main.startFollow(avatar.root, false, 0.12, 0.12);
@@ -306,8 +343,8 @@ class TavernScene extends Phaser.Scene {
   private follow(avatar: Avatar, traveler: TravelerState) {
     const dir = isDir(traveler.dir) ? traveler.dir : 'down';
     if (traveler.map !== this.here) avatar.vanish();
-    else if (!avatar.shown) avatar.jump(traveler.x, traveler.y, dir);
-    else avatar.moveTo(traveler.x, traveler.y, dir);
+    else if (!avatar.shown) avatar.jump(traveler.x, traveler.y, dir, seatAt(traveler));
+    else avatar.moveTo(traveler.x, traveler.y, dir, seatAt(traveler));
   }
 
   // Replays the steps the server has not confirmed yet on top of its confirmed position. Usually that
@@ -320,7 +357,7 @@ class TavernScene extends Phaser.Scene {
     this.pos = at;
     this.path = [];
     if (at.map !== this.here || this.going) this.goTo(at.map);
-    else this.avatars.get(this.room.sessionId)?.jump(at.x, at.y, at.dir);
+    else this.avatars.get(this.room.sessionId)?.jump(at.x, at.y, at.dir, seatAt(at));
     this.showArea();
   }
 
@@ -350,13 +387,13 @@ class TavernScene extends Phaser.Scene {
     const me = this.avatars.get(this.room.sessionId);
     if (next.map !== from.map) {
       // Into the doorway while the screen fades to the next map.
-      me?.moveTo(from.x + DIRS[dir].x, from.y + DIRS[dir].y, dir);
+      me?.moveTo(from.x + DIRS[dir].x, from.y + DIRS[dir].y, dir, null);
       this.path = [];
       this.goTo(next.map);
     } else if (next.portal) {
-      me?.jump(next.x, next.y, next.dir);
+      me?.jump(next.x, next.y, next.dir, seatAt(next));
       this.path = [];
-    } else me?.moveTo(next.x, next.y, next.dir);
+    } else me?.moveTo(next.x, next.y, next.dir, seatAt(next));
     this.showArea();
   }
 

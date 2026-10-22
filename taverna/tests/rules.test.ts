@@ -14,6 +14,7 @@ const member = { id: 'abc123', name: 'Bron', species: 'Draconato', className: 'B
 const walk = (from: { map?: string; x: number; y: number }, dirs: Dir[]) =>
   dirs.reduce<Step>((at, dir) => step(maps[at.map], at, dir), { map: FIRST_MAP, ...from, dir: 'up', moved: false, portal: null });
 const doorCells = (id: string) => new Set(maps[id].portals.flatMap(portal => portal.from.map(spot => `${spot.x},${spot.y}`)));
+const OPPOSITE: Record<Dir, Dir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
 test('mapas: 48 × 32 ladrilhos, com pintura, e portas que levam a chão livre de outro mapa', () => {
   for (const map of Object.values(maps)) {
@@ -52,11 +53,35 @@ test('mapas: do portão dá para chegar a todo ladrilho andável de todos os map
   }
 });
 
+test('portas: quem atravessa uma porta segue andando para o mesmo lado e, dando meia-volta, volta por onde veio', () => {
+  for (const map of Object.values(maps)) {
+    for (const portal of map.portals) {
+      const there = maps[portal.to.map], { dir } = portal.to, label = `${map.id} → ${there.id}`;
+      for (const spot of portal.from) assert.ok(!map.walkable(spot.x + DIRS[dir].x, spot.y + DIRS[dir].y), `${label}: a porta não fica no fim do caminho para ${dir}`);
+      assert.ok(step(there, portal.to, dir).moved, `${label}: quem continua andando para ${dir} dá de cara na parede`);
+      let back: Step = { ...portal.to, moved: false, portal: null };
+      for (let i = 0; i < 3 && back.map === there.id; i++) back = step(there, back, OPPOSITE[dir]);
+      assert.equal(back.map, map.id, `${label}: meia-volta não leva de volta`);
+      assert.ok(portal.from.some(spot => Math.abs(spot.x - back.x) + Math.abs(spot.y - back.y) <= 2), `${label}: volta longe da porta por onde saiu`);
+    }
+  }
+});
+
+test('assentos: andam-se como chão, sentam virado para o lado do banco e ficam na área ao redor', () => {
+  const refeitorio = maps.refeitorio;
+  assert.deepEqual([refeitorio.seat(10, 5), refeitorio.seat(10, 10), refeitorio.seat(10, 12), refeitorio.seat(10, 7)], ['down', 'up', null, null]);
+  assert.ok(refeitorio.walkable(10, 5) && refeitorio.walkable(10, 10) && !refeitorio.walkable(10, 7), 'banco andável, mesa não');
+  assert.equal(refeitorio.areaName(10, 5), 'Refeitório');
+  assert.deepEqual([chegada.seat(17, 17), chegada.areaName(17, 17)], ['down', 'Entrada da sede']);
+  const seats = Object.values(maps).reduce((sum, map) => sum + map.grid.join('').replace(/[^v^]/g, '').length, 0);
+  assert.ok(seats > 100, `só ${seats} assentos`);
+});
+
 test('passo: parede só vira o rosto, chão anda, porta leva ao outro mapa e de volta', () => {
   assert.deepEqual(step(chegada, { x: 20, y: 29 }, 'left'), { map: FIRST_MAP, x: 20, y: 29, dir: 'left', moved: false, portal: null });
   assert.deepEqual(step(chegada, { x: 20, y: 29 }, 'up'), { map: FIRST_MAP, x: 20, y: 28, dir: 'up', moved: true, portal: null });
   const inside = walk({ x: 21, y: 18 }, ['up', 'up']);
-  assert.deepEqual([inside.map, inside.x, inside.y, inside.dir], ['hall', 24, 22, 'up']);
+  assert.deepEqual([inside.map, inside.x, inside.y, inside.dir], ['hall', 24, 28, 'up']);
   assert.equal(inside.portal?.name, 'Hall de boas-vindas');
   const out = walk(inside, ['down', 'down']);
   assert.deepEqual([out.map, out.x, out.y, out.dir], [FIRST_MAP, 21, 18, 'down']);
