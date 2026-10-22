@@ -12,6 +12,8 @@ ENV HOST=0.0.0.0 \
     NODE_ENV=production
 
 EXPOSE 2567
+# Where the notes on the boards are kept (TAVERNA_DATA), on a volume of its own.
+RUN mkdir -p /data && chown node:node /data
 USER node
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \

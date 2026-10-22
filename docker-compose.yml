@@ -80,9 +80,13 @@ services:
     restart: unless-stopped
     environment:
       TAVERNA_SECRET: ${TAVERNA_SECRET:-}
+      TAVERNA_DATA: /data
+    volumes:
+      - taverna_sede:/data
     expose:
       - "2567"
 
 volumes:
   pocketbase_data:
   taverna_data:
+  taverna_sede:

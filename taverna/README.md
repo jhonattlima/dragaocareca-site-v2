@@ -112,8 +112,8 @@ npm run taverna:test
 - Aponte um domínio, por exemplo `taverna.dragaocareca.com`, para o serviço `taverna`, porta 2567. O
   Traefik já passa WebSocket.
 - Defina `TAVERNA_URL` com esse endereço (`https://taverna.dragaocareca.com`).
-- Para os recados não sumirem a cada deploy, monte um volume e aponte `TAVERNA_DATA` para ele (por
-  exemplo `/data`).
+- Os recados ficam no volume `taverna_sede` (`TAVERNA_DATA=/data`, já no `docker-compose.yml`). O
+  volume `taverna_data`, mais antigo, é de outra coisa e continua intocado.
 
 Sem `TAVERNA_SECRET` ou `TAVERNA_URL`, a página mostra que a Taverna ainda não foi aberta, e o resto do
 site não muda.
