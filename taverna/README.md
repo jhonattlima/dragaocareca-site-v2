@@ -39,9 +39,9 @@ O jeito mais rápido de ver a Taverna funcionando, sem mexer nos seus dados nem 
 npm run taverna:demo
 ```
 
-O comando compila o site e sobe um PocketBase temporário com dois membros de teste (Bron e Lusa), o site e
-a Taverna. No fim ele mostra dois links: abra cada um numa janela própria, lado a lado (numa aba escondida
-o navegador pausa o jogo). `Ctrl+C` desliga tudo e apaga o banco temporário.
+O comando compila o site e sobe um PocketBase temporário com dois membros de teste (Galdrim e Lusa), o
+site e a Taverna. No fim ele mostra dois links: abra cada um numa janela própria, lado a lado (numa aba
+escondida o navegador pausa o jogo). `Ctrl+C` desliga tudo e apaga o banco temporário.
 
 ### Com a sua conta
 

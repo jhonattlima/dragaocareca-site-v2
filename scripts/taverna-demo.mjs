@@ -1,5 +1,5 @@
 // Tries the Taverna with two members without touching the real data: a temporary PocketBase with two test
-// members (Bron and Lusa), the built site and the Taverna server, plus a door that signs each one in.
+// members (Galdrim and Lusa), the built site and the Taverna server, plus a door that signs each one in.
 // Ctrl+C stops everything and erases the temporary database. Run with `npm run taverna:demo` (builds first).
 import { spawn, execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -14,7 +14,7 @@ import { binaryPath, backendArgs, projectRoot } from './pocketbase.mjs';
 
 const execute = promisify(execFile);
 const members = [
-  { email: 'bron@example.test', display_name: 'Teste Um', character_name: 'Bron', slug: 'teste-um', species: 'Draconato', class_name: 'Bardo', emblem: 'trovador', level: 3 },
+  { email: 'galdrim@example.test', display_name: 'Teste Um', character_name: 'Galdrim', slug: 'teste-um', species: 'Elfo', class_name: 'Mago', emblem: 'arcano', level: 3 },
   { email: 'lusa@example.test', display_name: 'Teste Dois', character_name: 'Lusa', slug: 'teste-dois', species: 'Elfo', class_name: 'Patrulheira', emblem: 'silvestre', level: 5 },
 ];
 
@@ -91,8 +91,8 @@ try {
 
   console.log(`
 Pronto! Abra cada link numa janela própria, lado a lado:
-  Bron: http://127.0.0.1:${doorPort}/entrar/0
-  Lusa: http://guilda.localhost:${doorPort}/entrar/1
+  Galdrim: http://127.0.0.1:${doorPort}/entrar/0
+  Lusa:    http://guilda.localhost:${doorPort}/entrar/1
 
 Para desligar tudo: Ctrl+C.`);
 } catch (error) {
