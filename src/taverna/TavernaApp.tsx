@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Room } from '@colyseus/sdk';
 import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
 import type { ChatLine } from '../../taverna/shared/chat.ts';
+import { GESTURE_KEYS, GESTURES } from '../../taverna/shared/gestures.ts';
 import Chat from './Chat';
 import type { Tavern } from './game';
 
@@ -36,6 +37,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const [here, setHere] = useState('');
   const [chatOpen, setChatOpen] = useState(() => !narrow());
   const [unread, setUnread] = useState(0);
+  const [gesturesOpen, setGesturesOpen] = useState(false);
   const tavern = useRef<Tavern | null>(null);
   const roomRef = useRef<Room | null>(null);
   const chatInput = useRef<HTMLInputElement>(null);
@@ -108,9 +110,11 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const toggleRun = () => setRunning(on => { tavern.current?.setRunning(!on); return !on; });
   const toggleChat = () => { setChatOpen(open => !open); setUnread(0); };
   const send = (text: string) => roomRef.current?.send('chat', { text });
+  // Toolbar buttons don't keep the focus after a click, so the keys go back to the map at once.
+  const keepFocus = (event: ReactPointerEvent) => event.preventDefault();
   return (
     <div className="taverna">
-      <div className="taverna-stage" ref={stage} />
+      <div className="taverna-stage" ref={stage} onPointerDown={() => setGesturesOpen(false)} />
       {status.kind === 'ready' && (
         <>
           <div className="taverna-hud" aria-live="polite">
@@ -118,11 +122,25 @@ export default function TavernaApp({ tints, loginHref }: Props) {
             <span>{count === 1 ? 'Só você na sede' : `${count} aventureiros na sede`}</span>
           </div>
           {chatOpen && <Chat lines={lines} here={here} tints={tints} input={chatInput} onSend={send} />}
+          {gesturesOpen && (
+            <div className="taverna-gestures" role="menu" aria-label="Gestos" onKeyDown={event => { if (event.key === 'Escape') setGesturesOpen(false); }}>
+              {GESTURE_KEYS.map((key, index) => (
+                <button key={key} type="button" role="menuitem" onPointerDown={keepFocus} onClick={() => { tavern.current?.gesture(key); setGesturesOpen(false); }} title={`${GESTURES[key].label} (tecla ${index + 1})`}>
+                  <span aria-hidden="true">{GESTURES[key].emoji}</span>
+                  {GESTURES[key].label}
+                  <kbd className="for-keys">{index + 1}</kbd>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="taverna-bar" role="toolbar" aria-label="Ações na Taverna">
-            <button type="button" className={chatOpen ? 'is-on' : ''} aria-pressed={chatOpen} onClick={toggleChat} title="Conversa (Enter)">
+            <button type="button" onPointerDown={keepFocus} className={chatOpen ? 'is-on' : ''} aria-pressed={chatOpen} onClick={toggleChat} title="Conversa (Enter)">
               <span aria-hidden="true">💬</span> Conversa{unread > 0 && <em className="taverna-badge">{unread}</em>}
             </button>
-            <button type="button" className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)">
+            <button type="button" onPointerDown={keepFocus} className={gesturesOpen ? 'is-on' : ''} aria-expanded={gesturesOpen} onClick={() => setGesturesOpen(open => !open)} title="Gestos (teclas 1 a 8)">
+              <span aria-hidden="true">👋</span> Gestos
+            </button>
+            <button type="button" onPointerDown={keepFocus} className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)">
               <span aria-hidden="true">🏃</span> Correr
             </button>
           </div>

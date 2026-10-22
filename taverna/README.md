@@ -54,6 +54,9 @@ todo assento) de todos os mapas.
   linhas para quem chega. `/rolar 2d6+3` (ou `/r`, ou só `/rolar` para um d20) rola dados: quem sorteia
   é o servidor. O servidor limpa o texto, corta em 200 caracteres e segura quem manda muitas linhas
   seguidas (5 de uma vez, depois uma a cada 1,2 s). As mensagens ficam só na memória do servidor.
+- **Gestos:** as teclas 1 a 8 ou o botão Gestos: acenar, brindar, rir, aplaudir, amei, dançar, pensar e
+  susto (`shared/gestures.ts`). Quem está no mesmo ambiente vê o emoji subir sobre a cabeça; parado, o
+  boneco acena com a pose da folha, gira dançando ou dá um pulinho.
 
 ## Rodar no computador
 

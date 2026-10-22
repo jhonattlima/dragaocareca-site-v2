@@ -7,6 +7,7 @@ import { FIRST_MAP, MAPS } from '../shared/map.ts';
 import { compileMaps, DIRS, findPath, STEP_MS, type Dir } from '../shared/movement.ts';
 import { REPLACED } from '../shared/protocol.ts';
 import type { ChatLine } from '../shared/chat.ts';
+import type { GestureEvent } from '../shared/gestures.ts';
 import { signTicket } from '../shared/ticket.ts';
 
 const maps = compileMaps(MAPS);
@@ -93,6 +94,19 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 2
     for (let i = 0; i < 10; i++) bron.send('chat', { text: `linha ${i}` });
     await new Promise(resolve => setTimeout(resolve, 300));
     assert.ok(heard.length - before <= 4 && heard.length - before >= 2, `passaram ${heard.length - before}`);
+  });
+
+  await t.test('gestos: só os da lista, com limite de ritmo, chegam a todos dizendo o mapa', async () => {
+    const seen: GestureEvent[] = [];
+    lusa.onMessage('gesture', (event: GestureEvent) => seen.push(event));
+    bron.send('gesture', { gesture: 'voar' });
+    bron.send('gesture', { gesture: 'acenar' });
+    bron.send('gesture', null);
+    for (let i = 0; i < 5; i++) bron.send('gesture', { gesture: 'dancar' });
+    await until(() => seen.length >= 3, 'Lusa vê os gestos');
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.deepEqual(seen.map(event => event.gesture), ['acenar', 'dancar', 'dancar']);
+    assert.deepEqual([seen[0].sessionId, seen[0].map], [bron.sessionId, me(bron).map]);
   });
 
   await t.test('parede: o passo é confirmado sem mover, e passos repetidos ou fora de ordem são ignorados', async () => {

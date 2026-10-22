@@ -4,6 +4,7 @@ import { FIRST_MAP, mapImage, MAPS, TILE } from '../../taverna/shared/map.ts';
 import { compileMaps, DIRS, findPath, isDir, RUN_MS, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../../taverna/shared/sprites.ts';
 import type { ChatKind, ChatLine } from '../../taverna/shared/chat.ts';
+import { GESTURE_KEYS, GESTURES, type Gesture, type GestureEvent } from '../../taverna/shared/gestures.ts';
 
 // The Taverna in the browser: the painting of the map the player is on, the avatars of the members on
 // that map, and the player's own avatar moved at once by the same rules the server applies
@@ -47,6 +48,8 @@ const SHEETS_PATH = '/taverna/sprites';
 const spot = (x: number, y: number) => ({ x: center(x), y: y * TILE + TILE * 0.7 });
 // Balloons and gestures float above every avatar.
 const OVERLAY_DEPTH = 100_000;
+// Dancing faces each side in turn.
+const DANCE: Dir[] = ['down', 'right', 'up', 'left', 'down', 'left', 'up', 'right', 'down'];
 const BUBBLE = { width: 180, font: 'Crimson Pro, Georgia, serif' };
 
 // One member on the map: their character walking (or sitting, stopped on a seat), a ring in their
@@ -58,6 +61,7 @@ class Avatar {
   private readonly label: Phaser.GameObjects.Text;
   private readonly overlay: Phaser.GameObjects.Container; // follows the avatar, above everyone
   private bubble?: Phaser.GameObjects.Container;
+  private acting?: Phaser.Time.TimerEvent; // a gesture moving the body
   private dir: Dir = 'down';
   private seat: Dir | null = null; // the way the seat it stands on faces
   private scale = 1;
@@ -115,6 +119,7 @@ class Avatar {
   moveTo(x: number, y: number, dir: Dir, seat: Dir | null, run = false) {
     this.rest?.remove();
     this.walk?.stop();
+    this.still();
     const to = spot(x, y), pace = run ? RUN_MS : STEP_MS;
     const cells = (Math.abs(to.x - this.root.x) + Math.abs(to.y - this.root.y)) / TILE;
     this.seat = seat;
@@ -143,6 +148,7 @@ class Avatar {
   place(x: number, y: number, dir: Dir, seat: Dir | null) {
     this.rest?.remove();
     this.walk?.stop();
+    this.still();
     const to = spot(x, y);
     this.gone = false;
     this.seat = seat;
@@ -207,7 +213,42 @@ class Avatar {
     });
   }
 
-  destroy() { this.rest?.remove(); this.walk?.stop(); this.root.destroy(); this.overlay.destroy(); }
+  // The emoji floats up over the head. Standing still, the body joins in: waving raises the hand (when
+  // the sheet has the pose), dancing turns to each side with little hops, the others hop or jump.
+  gesture(gesture: Gesture) {
+    const emoji = this.scene.add.text(14, -SHEET.head * this.scale - 18, GESTURES[gesture].emoji, { fontSize: '26px', resolution: 2 }).setOrigin(0.5, 1).setScale(0.3);
+    this.overlay.add(emoji);
+    this.scene.tweens.add({ targets: emoji, scale: 1, duration: 220, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: emoji, y: emoji.y - 34, alpha: 0, delay: 900, duration: 900, ease: 'Quad.easeIn', onComplete: () => emoji.destroy() });
+    if (this.walk?.isPlaying() || this.gone) return;
+    this.still();
+    const base = this.body.y, hop = (height: number, times: number, ms = 150) =>
+      this.scene.tweens.add({ targets: this.body, y: base - height * this.scale, duration: ms, yoyo: true, repeat: times - 1, ease: 'Quad.easeOut' });
+    if (this.seat) { hop(3, 2); return; }
+    if (gesture === 'acenar' && this.body.texture.has('acenar-1')) {
+      this.body.play(`${this.sheet}:acenar`);
+      this.acting = this.scene.time.delayedCall(1500, () => this.still());
+    } else if (gesture === 'dancar') {
+      let turn = 0;
+      hop(5, DANCE.length, 110);
+      this.acting = this.scene.time.addEvent({
+        delay: 220, repeat: DANCE.length - 1,
+        callback: () => { this.body.setFrame(`${SIDES[DANCE[turn++]]}-${turn % 2 ? 'passo-1' : 'passo-2'}`); if (turn === DANCE.length) this.still(); },
+      });
+    } else if (gesture === 'susto') hop(14, 1, 120);
+    else if (gesture !== 'pensar') hop(6, 2);
+  }
+
+  // Back to standing (or sitting) after a gesture.
+  private still() {
+    if (!this.acting && !this.scene.tweens.isTweening(this.body)) return;
+    this.acting?.remove();
+    this.acting = undefined;
+    this.scene.tweens.killTweensOf(this.body);
+    this.stand();
+  }
+
+  destroy() { this.rest?.remove(); this.walk?.stop(); this.acting?.remove(); this.root.destroy(); this.overlay.destroy(); }
 }
 
 class TavernScene extends Phaser.Scene {
@@ -247,6 +288,8 @@ class TavernScene extends Phaser.Scene {
     const keyboard = this.input.keyboard!;
     this.keys = keyboard.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D', shift: 'SHIFT' }, false) as typeof this.keys;
     keyboard.on('keydown', (event: KeyboardEvent) => {
+      const gesture = GESTURE_KEYS[Number(event.code.match(/^(?:Digit|Numpad)([1-8])$/)?.[1]) - 1];
+      if (gesture && !typing() && !event.repeat) return this.gesture(gesture);
       const dir = KEY_DIRS[event.code];
       if (!dir || typing()) return;
       if (event.code.startsWith('Arrow')) event.preventDefault();
@@ -254,8 +297,9 @@ class TavernScene extends Phaser.Scene {
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => this.walkTowards(pointer));
     this.listen();
-    // Lines said on the map on screen show over the speaker's head.
+    // Lines said and gestures made on the map on screen show over the member's head.
     this.room.onMessage('chat', (line: ChatLine) => { if (line.map === this.here) this.avatars.get(line.sessionId)?.say(line.text, line.kind); });
+    this.room.onMessage('gesture', (event: GestureEvent) => { if (event.map === this.here) this.avatars.get(event.sessionId)?.gesture(event.gesture); });
   }
 
   // Walking cycles through a step with one leg, standing, a step with the other and standing again: two
@@ -268,6 +312,9 @@ class TavernScene extends Phaser.Scene {
           key: `${sheet}:andar-${side}`, repeat: -1, frameRate: 2000 / STEP_MS,
           frames: ['passo-1', 'parado', 'passo-2', 'parado'].map(pose => ({ key: sheet, frame: `${side}-${pose}` })),
         });
+      }
+      if (this.textures.get(sheet).has('acenar-1')) {
+        this.anims.create({ key: `${sheet}:acenar`, repeat: 3, frameRate: 6, frames: [{ key: sheet, frame: 'acenar-1' }, { key: sheet, frame: 'acenar-2' }] });
       }
     }
   }
@@ -449,6 +496,8 @@ class TavernScene extends Phaser.Scene {
     this.showArea();
   }
 
+  gesture(gesture: Gesture) { this.room.send('gesture', { gesture }); }
+
   // A click or tap walks there along the paths (a tap on a roof walks to the nearest reachable spot).
   private walkTowards(pointer: Phaser.Input.Pointer) {
     if (!this.pos || this.going || pointer.getDistance() > 12) return;
@@ -474,7 +523,7 @@ class TavernScene extends Phaser.Scene {
 }
 
 // What the page around the map can do to it.
-export type Tavern = { destroy(): void; setRunning(on: boolean): void };
+export type Tavern = { destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void };
 
 export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks): Tavern {
   const scene = new TavernScene(room, hooks);
@@ -490,5 +539,6 @@ export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks)
   return {
     destroy: () => game.destroy(true),
     setRunning: on => { scene.running = on; },
+    gesture: gesture => scene.gesture(gesture),
   };
 }

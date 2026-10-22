@@ -17,6 +17,11 @@
 .taverna-bar button:hover { background: rgba(242, 193, 78, 0.12); color: var(--gold-soft); }
 .taverna-bar button.is-on { background: rgba(242, 193, 78, 0.22); color: var(--gold-soft); box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.6); }
 .taverna-bar button:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 2px; }
+.taverna-gestures { position: absolute; left: 16px; bottom: 66px; z-index: 2; display: grid; grid-template-columns: repeat(4, auto); gap: 4px; padding: 6px; border-radius: 10px; background: rgba(18, 11, 6, 0.92); box-shadow: inset 0 0 0 1px var(--ga-line), 0 6px 18px rgba(0, 0, 0, 0.45); }
+.taverna-gestures button { display: grid; justify-items: center; gap: 2px; position: relative; min-width: 72px; padding: 8px 6px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--cream-soft); font: 600 12px/1.1 var(--title); cursor: pointer; }
+.taverna-gestures button span { font-size: 24px; line-height: 1; }
+.taverna-gestures button:hover, .taverna-gestures button:focus-visible { background: rgba(242, 193, 78, 0.16); color: var(--gold-soft); outline: none; }
+.taverna-gestures kbd { position: absolute; top: 3px; right: 5px; color: rgba(239, 224, 189, 0.5); font: 600 10px/1 system-ui, sans-serif; }
 .taverna-badge { min-width: 18px; padding: 2px 5px; border-radius: 999px; background: #b3261e; color: #fff; font: 700 11px/1 system-ui, sans-serif; font-style: normal; }
 .taverna-chat { position: absolute; left: 16px; bottom: 66px; display: grid; width: min(360px, calc(100% - 32px)); border-radius: 8px; background: rgba(18, 11, 6, 0.82); box-shadow: inset 0 0 0 1px var(--ga-line), 0 6px 18px rgba(0, 0, 0, 0.45); }
 .taverna-chat-log { max-height: 210px; margin: 0; padding: 10px 12px 4px; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
@@ -41,6 +46,7 @@
   .taverna-hud span { font-size: 14px; }
   .taverna-bar { left: 10px; bottom: 10px; max-width: calc(100% - 20px); overflow-x: auto; }
   .taverna-chat { left: 10px; bottom: 60px; width: calc(100% - 20px); }
+  .taverna-gestures { left: 10px; bottom: 60px; }
   .taverna-chat-log { max-height: 28svh; }
   .taverna-banner { top: auto; right: 10px; bottom: 52px; }
 }
