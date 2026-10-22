@@ -11,8 +11,8 @@ const inPodquest = path.includes('podquest') || path.includes('/lugares/') || pa
 const inVerdia = !inIce && (world || path.includes('continente') || inPodquest);
 const pointUrl = (map: string, name: string) => `${map}?local=${encodeURIComponent(name)}`;
 ---
-<details class="wiki-index" data-wiki-index open>
-  <summary><span class="wiki-index-arrow" aria-hidden="true">›</span><span>Explorar lugares</span></summary>
+<details class="wiki-index" data-wiki-index>
+  <summary title="Explorar lugares"><span class="wiki-index-toggle" aria-hidden="true">+</span><span class="wiki-visually-hidden">Explorar lugares</span></summary>
   <nav aria-label="Índice dos lugares do mundo">
     <a class="wiki-index-world" href={WIKI_BASE} aria-current={world ? 'page' : undefined}>Mapa do mundo</a>
     <details class="wiki-index-branch" open={inVerdia}>
@@ -56,9 +56,9 @@ const pointUrl = (map: string, name: string) => `${map}?local=${encodeURICompone
     const index = document.querySelector('[data-wiki-index]');
     if (!index) return;
     try {
-      const saved = sessionStorage.getItem('dc-wiki-index-open');
-      index.open = saved === null ? !matchMedia('(max-width: 750px)').matches : saved === '1';
-      index.addEventListener('toggle', () => sessionStorage.setItem('dc-wiki-index-open', index.open ? '1' : '0'));
-    } catch { index.open = !matchMedia('(max-width: 750px)').matches; }
+      const saved = sessionStorage.getItem('dc-wiki-index-open-v2');
+      index.open = saved === '1';
+      index.addEventListener('toggle', () => sessionStorage.setItem('dc-wiki-index-open-v2', index.open ? '1' : '0'));
+    } catch { index.open = false; }
   })();
 </script>

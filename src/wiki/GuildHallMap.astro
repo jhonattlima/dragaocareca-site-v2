@@ -1,17 +1,25 @@
 ---
 import { hostLinks } from '../guild/host';
+import { PODQUEST_MAP } from './data';
 import { guildHallPoints } from './guildHall';
+import { storiesForPlace, storyUrl } from './stories';
 const { guildBase } = hostLinks(Astro);
+const stories = storiesForPlace('guilda-do-dragao-careca');
 ---
-<section class="wiki-hall" id="mapa-sede" aria-labelledby="hall-map-title">
-  <div class="wiki-hall-head"><div><p class="wiki-kicker">Explore a sede</p><h2 id="hall-map-title">Mapa da Guilda</h2></div><div class="wiki-hall-controls" role="group" aria-label="Zoom do mapa"><button type="button" data-hall-zoom="out" aria-label="Diminuir zoom">−</button><button type="button" data-hall-zoom="fit" aria-label="Ver sede inteira">Enquadrar</button><button type="button" data-hall-zoom="in" aria-label="Aumentar zoom">+</button></div></div>
+<section class="wiki-hall wiki-hall-fullscreen" id="mapa-sede" aria-labelledby="hall-map-title">
   <div class="wiki-hall-viewport" data-hall-map tabindex="0" aria-label="Mapa da sede; arraste para mover, use os botões ou pinça para ampliar">
     <div class="wiki-hall-stage" data-hall-stage>
       <img src="/wiki/landmarks/guilda-v2.png" alt="Vista aérea da sede da Guilda: pátio com mural ao centro e cinema ao ar livre à direita" width="1536" height="1024" draggable="false" />
       {guildHallPoints.map(point => <a class="wiki-hall-marker" href={`${guildBase}${point.path}`} style={`--x:${point.x}%;--y:${point.y}%`} data-hall-marker={point.id} aria-label={`${point.name}: ${point.description}`} title={`${point.name} · ${point.description}`}><span aria-hidden="true">{point.symbol}</span><strong>{point.name}</strong></a>)}
     </div>
   </div>
-  <p class="wiki-hall-help">Arraste para explorar. No celular, use dois dedos para ampliar.</p>
+  <a class="wiki-hall-back" href={PODQUEST_MAP}>← Mapa de Podquest</a>
+  <div class="wiki-hall-controls" role="group" aria-label="Zoom do mapa"><button type="button" data-hall-zoom="out" aria-label="Diminuir zoom">−</button><button type="button" data-hall-zoom="fit" aria-label="Ver sede inteira">Enquadrar</button><button type="button" data-hall-zoom="in" aria-label="Aumentar zoom">+</button></div>
+  <div class="wiki-hall-caption"><p>Sede da Guilda · Wiki em teste</p><h1 id="hall-map-title">Guilda do Dragão Careca</h1><small>Arraste o mapa e toque nos pontos para explorar.</small></div>
+  {stories.length > 0 && <details class="wiki-hall-stories">
+    <summary>Ver contos do local <span aria-hidden="true">⌄</span></summary>
+    <div class="wiki-hall-stories-panel"><h2>Contos da Guilda</h2><ul>{stories.map(story => <li><a href={storyUrl(story.slug)}><strong>{story.title}</strong><small>{story.author} · {story.date.split('-').reverse().join('/')}</small></a></li>)}</ul></div>
+  </details>}
 </section>
 
 <script>
@@ -35,6 +43,7 @@ const { guildBase } = hostLinks(Astro);
       stage.querySelectorAll<HTMLElement>('[data-hall-marker]').forEach(marker => { marker.style.transform = `translate(-50%, -50%) scale(${1 / scale})`; });
     };
     const fit = () => { minScale = Math.min((viewport.clientWidth - 28) / imageWidth, (viewport.clientHeight - 28) / imageHeight); scale = minScale; x = 0; y = 0; paint(); };
+    const cover = () => { minScale = Math.min((viewport.clientWidth - 28) / imageWidth, (viewport.clientHeight - 28) / imageHeight); scale = Math.max(viewport.clientWidth / imageWidth, viewport.clientHeight / imageHeight) * 1.16; x = (viewport.clientWidth - imageWidth * scale) / 2; y = (viewport.clientHeight - imageHeight * scale) / 2; paint(); };
     const zoomAt = (next: number, clientX: number, clientY: number) => {
       const rect = viewport.getBoundingClientRect();
       const localX = clientX - rect.left, localY = clientY - rect.top;
@@ -52,7 +61,9 @@ const { guildBase } = hostLinks(Astro);
       pinch = { distance: Math.max(1,distance(a,b)), scale, imageX: (midX-x)/scale, imageY: (midY-y)/scale };
     };
     viewport.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
       if ((event.target as Element).closest('[data-hall-marker]')) return;
+      event.preventDefault();
       pointers.set(event.pointerId, {x:event.clientX,y:event.clientY});
       viewport.setPointerCapture(event.pointerId);
       viewport.classList.add('is-dragging');
@@ -74,6 +85,7 @@ const { guildBase } = hostLinks(Astro);
     const endPointer = (event: PointerEvent) => { pointers.delete(event.pointerId); pinch = null; if (pointers.size === 1) { viewport.classList.add('is-dragging'); } else viewport.classList.remove('is-dragging'); };
     viewport.addEventListener('pointerup', endPointer);
     viewport.addEventListener('pointercancel', endPointer);
+    viewport.addEventListener('lostpointercapture', endPointer);
     viewport.addEventListener('wheel', event => { event.preventDefault(); zoomAt(scale * (event.deltaY < 0 ? 1.12 : 1/1.12), event.clientX, event.clientY); }, { passive: false });
     viewport.addEventListener('keydown', event => {
       const delta = 35;
@@ -91,8 +103,8 @@ const { guildBase } = hostLinks(Astro);
       const rect = viewport.getBoundingClientRect();
       zoomAt(scale * (button.dataset.hallZoom === 'in' ? 1.3 : 1/1.3), rect.left + rect.width/2, rect.top + rect.height/2);
     }));
-    new ResizeObserver(fit).observe(viewport);
-    fit();
+    new ResizeObserver(cover).observe(viewport);
+    cover();
   }
   document.addEventListener('astro:page-load', initHallMap);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHallMap, {once:true});

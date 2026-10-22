@@ -13,10 +13,13 @@ html, body { margin: 0; min-height: 100%; }
 .wiki-flag-guild { background: linear-gradient(140deg, #416c52, #1d4135); }
 .wiki-flag-mark { font: 28px/1 var(--wiki-title); }
 .wiki-index { --index-top: clamp(280px, 35vh, 340px); position: fixed; z-index: 14; top: var(--index-top); left: clamp(12px, 3vw, 42px); width: min(274px, calc(100vw - 24px)); max-height: calc(100svh - var(--index-top) - 16px); overflow: auto; border: 1px solid #d0b77e; border-radius: 10px; background: #142323; box-shadow: 0 16px 36px #07191acc; color: #f6e9c9; font: 600 14px/1.3 var(--wiki-title); scrollbar-color: #9e8c65 #1a2b2a; }
+.wiki-index:not([open]) { width: 46px; height: 46px; overflow: hidden; border-radius: 50%; }
 .wiki-index summary { cursor: pointer; list-style: none; }
 .wiki-index summary::-webkit-details-marker { display: none; }
-.wiki-index > summary { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 11px 14px; color: #ffe7ad; font-weight: 700; letter-spacing: .02em; }
+.wiki-index > summary { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; color: #ffe7ad; }
 .wiki-index[open] > summary { border-bottom: 1px solid #d0b77e66; }
+.wiki-index-toggle { display: block; font: 700 30px/1 var(--wiki-title); transition: transform .16s; }
+.wiki-index[open] .wiki-index-toggle { transform: rotate(45deg); }
 .wiki-index-arrow { display: inline-block; flex: none; font: 700 21px/1 var(--wiki-title); transition: transform .16s; }
 .wiki-index[open] > summary .wiki-index-arrow, .wiki-index-branch[open] > summary .wiki-index-arrow { transform: rotate(90deg); }
 .wiki-index nav { display: grid; gap: 3px; padding: 9px 9px 12px; }
@@ -195,3 +198,40 @@ html, body { margin: 0; min-height: 100%; }
 .wiki-world-overlay h1 { margin: 0; color: #f6e4b6; font: 900 24px/1.1 var(--wiki-title); }
 .wiki-world-overlay small { color: #e7efe8; font: 600 14px var(--wiki-body); }
 @media (max-width: 750px) { .wiki-world-canvas { width: 2200px; height: 1300px; } .wiki-world-overlay { right: 8px; bottom: 10px; width: min(230px, calc(100vw - 16px)); padding: 7px 10px; } .wiki-world-overlay h1 { font-size: 17px; } .wiki-world-overlay small { font-size: 11px; } .wiki-world-continent { min-width: 145px; } }
+
+/* The Guilda opens directly as an explorable map. Controls and stories sit over the art. */
+.wiki-hall-fullscreen { position: relative; isolation: isolate; width: 100%; height: 100svh; min-height: 500px; margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: #172b29; box-shadow: none; }
+.wiki-hall-fullscreen .wiki-hall-viewport { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; user-select: none; }
+.wiki-hall-back { position: absolute; z-index: 8; top: 105px; left: clamp(12px, 3vw, 42px); padding: 8px 13px; border: 1px solid #d7be86; border-radius: 7px; background: #142923e8; color: #ffedc1; font: 700 12px/1.2 var(--wiki-title); text-decoration: none; }
+.wiki-hall-back:hover { background: #365345; }
+.wiki-hall-fullscreen .wiki-hall-controls { position: absolute; z-index: 8; top: 22px; right: clamp(12px, 3vw, 42px); bottom: auto; width: auto; }
+.wiki-hall-fullscreen .wiki-hall-controls button { background: #142923e8; }
+.wiki-hall-caption { position: absolute; z-index: 8; bottom: 20px; left: clamp(12px, 3vw, 42px); max-width: min(420px, 43vw); padding: 12px 17px; border: 1px solid #c9a96e99; border-radius: 9px; background: #132822e8; box-shadow: 0 10px 28px #07171999; text-shadow: 0 2px 8px #071719; pointer-events: none; }
+.wiki-hall-caption p { margin: 0 0 4px; color: #f0ca7d; font: 700 11px/1.2 var(--wiki-title); letter-spacing: .07em; text-transform: uppercase; }
+.wiki-hall-caption h1 { margin: 0 0 3px; color: #f5df9f; font: 900 clamp(19px, 2vw, 28px)/1.12 var(--wiki-title); }
+.wiki-hall-caption small { color: #e2d9ba; font: 600 15px/1.2 var(--wiki-body); }
+.wiki-hall-stories { position: absolute; z-index: 9; right: clamp(12px, 3vw, 42px); bottom: 20px; }
+.wiki-hall-stories > summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: max-content; margin-left: auto; padding: 10px 14px; border: 1px solid #e2c686; border-radius: 8px; background: #632519; box-shadow: 0 9px 22px #07171999; color: #fff0c6; cursor: pointer; font: 700 12px/1.2 var(--wiki-title); list-style: none; }
+.wiki-hall-stories > summary::-webkit-details-marker { display: none; }
+.wiki-hall-stories > summary:hover, .wiki-hall-stories[open] > summary { background: #813723; }
+.wiki-hall-stories > summary span { font: 700 21px/1 var(--wiki-title); transition: transform .16s; }
+.wiki-hall-stories[open] > summary span { transform: rotate(180deg); }
+.wiki-hall-stories-panel { position: absolute; right: 0; bottom: calc(100% + 9px); width: min(350px, calc(100vw - 24px)); max-height: min(50svh, 420px); padding: 17px; overflow: auto; border: 1px solid #d1b680; border-radius: 9px; background: #162b27f5; box-shadow: 0 14px 34px #061719dd; }
+.wiki-hall-stories-panel h2 { margin: 0 0 12px; color: #f3dfad; font: 700 17px/1.25 var(--wiki-title); }
+.wiki-hall-stories-panel ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wiki-hall-stories-panel a { display: grid; gap: 4px; padding: 11px 12px; border: 1px solid #c7a96c77; border-radius: 7px; background: #2a3c32; color: #fff0cb; text-decoration: none; }
+.wiki-hall-stories-panel a:hover { background: #3d5644; }
+.wiki-hall-stories-panel strong { font: 700 13px/1.25 var(--wiki-title); }
+.wiki-hall-stories-panel small { color: #d8c7a7; font: 600 14px/1.2 var(--wiki-body); }
+@media (max-width: 750px) {
+  .wiki-hall-fullscreen { min-height: 0; }
+  .wiki-hall-back { top: 147px; left: 10px; padding: 7px 10px; font-size: 10px; }
+  .wiki-hall-fullscreen .wiki-hall-controls { top: 88px; right: 10px; bottom: auto; }
+  .wiki-hall-fullscreen .wiki-hall-controls button { min-height: 36px; min-width: 36px; padding: 5px 8px; font-size: 13px; }
+  .wiki-hall-caption { left: 10px; bottom: 73px; max-width: min(310px, calc(100vw - 20px)); padding: 9px 11px; }
+  .wiki-hall-caption h1 { font-size: 19px; }
+  .wiki-hall-caption small { font-size: 12px; }
+  .wiki-hall-stories { right: 10px; bottom: 12px; }
+  .wiki-hall-stories > summary { padding: 9px 11px; font-size: 10px; }
+  .wiki-hall-stories-panel { max-height: 48svh; }
+}
