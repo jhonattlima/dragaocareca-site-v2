@@ -358,6 +358,20 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(page.status, 200);
     assert.match(await page.text(), /<astro-island[^>]+TavernaApp/);
   });
+  await t.test('Dragão Hero: o endereço secreto só abre para administradores', async () => {
+    const route = '/membros/bastidores/dragao-hero-haq2ck2ijm';
+    const outside = await request(route);
+    assert.equal(outside.status, 302);
+    assert.equal(outside.headers.get('location'), `/login?next=${encodeURIComponent(route)}`);
+    const member = await request(route, a);
+    assert.equal(member.status, 404, 'membro comum não descobre a página');
+    assert.equal(member.headers.get('cache-control'), 'private, no-store');
+    const stage = await request(route, admin);
+    assert.equal(stage.status, 200);
+    assert.equal(stage.headers.get('cache-control'), 'private, no-store');
+    assert.equal(stage.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.match(await stage.text(), /<title>Dragão Hero/);
+  });
   await t.test('as rotas Astro protegem mutações e armazenam fotos no PocketBase', async () => {
     const foreign = await request('/api/entries', a, { method: 'POST', headers: { origin: 'https://outro.example' }, body: '{}' });
     assert.equal(foreign.status, 403);
