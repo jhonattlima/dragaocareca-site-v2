@@ -7,6 +7,7 @@ import { readTicket, signTicket, tavernSecret } from '../shared/ticket.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../shared/sprites.ts';
 import { cleanText, diceCommand, parseDice, roll, rollText } from '../shared/chat.ts';
 import { throwDart } from '../shared/things.ts';
+import { youtubeId } from '../shared/cinema.ts';
 
 const maps = compileMaps(MAPS);
 const chegada = maps[FIRST_MAP];
@@ -134,6 +135,13 @@ test('coisas: cada uma tem nome único e dá para usar de um ladrilho alcançáv
   assert.deepEqual([maps.hall.thingAt(8, 9)?.id, maps.hall.thingAt(8, 11), maps.jogos.thingAt(6, 7)?.id, maps.jogos.thingAt(23, 4)?.id], ['livro-de-recados', null, 'mesa-de-dados', 'alvo-de-dardos']);
   const darts = (...values: number[]) => throwDart(() => values.shift()!);
   assert.deepEqual([darts(0.01), darts(0.1), darts(0.2), darts(0.5, 0.99, 0.05), darts(0.5, 0, 0.2), darts(0.5, 0.5, 0.9)].map(dart => dart.points), [0, 50, 25, 60, 2, 11]);
+});
+
+test('cinema: entende os links do YouTube', () => {
+  const id = 'dQw4w9WgXcQ';
+  const links = [id, `https://www.youtube.com/watch?v=${id}&t=42`, `youtu.be/${id}?si=abc`, `https://m.youtube.com/shorts/${id}`, `https://www.youtube-nocookie.com/embed/${id}`, `https://youtube.com/live/${id}`];
+  assert.deepEqual(links.map(youtubeId), links.map(() => id));
+  assert.deepEqual(['', 'abc', 'https://vimeo.com/123', `https://evil.com/watch?v=${id}`, `https://youtube.com/watch?v=${id}x`, 42].map(youtubeId), [null, null, null, null, null, null]);
 });
 
 test('chat: limpa o texto e entende os dados', () => {

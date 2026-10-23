@@ -4,6 +4,7 @@ import { FIRST_MAP, mapImage, MAPS, TILE, type Thing } from '../../taverna/share
 import { compileMaps, DIRS, findPath, isDir, RUN_MS, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../../taverna/shared/sprites.ts';
 import type { ChatKind, ChatLine } from '../../taverna/shared/chat.ts';
+import type { Screening } from '../../taverna/shared/cinema.ts';
 import { GESTURE_KEYS, GESTURES, type Gesture, type GestureEvent } from '../../taverna/shared/gestures.ts';
 
 // The Taverna in the browser: the painting of the map the player is on, the avatars of the members on
@@ -29,7 +30,9 @@ export type TavernHooks = {
   onMap(id: string): void; // the map on screen changed
   onThing(thing: Thing | null): void; // the thing the player stands by, if any
   onUse(thing: Thing): void; // Space or E by it
+  onScreen(box: ScreenBox | null): void; // where a screen's picture is on the page, while one is on screen
 };
+export type ScreenBox = { left: number; top: number; width: number; height: number };
 
 const KEY_DIRS: Record<string, Dir> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 // Keys typed into a field are words, not steps.
@@ -266,6 +269,9 @@ class TavernScene extends Phaser.Scene {
   private doors: Phaser.GameObjects.GameObject[] = [];
   private marks = new Map<string, Phaser.GameObjects.Text>(); // the names over the things, shown up close
   private near: Thing | null = null;
+  private dim!: Phaser.GameObjects.Rectangle; // the lights going down in the cinema
+  private screening: Screening | null = null;
+  private screenBox = '';
   private seq = 0;
   private tapped: Dir | null = null;
   private pending: { seq: number; dir: Dir }[] = [];
@@ -286,6 +292,7 @@ class TavernScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBackgroundColor('#0d0905');
     this.background = this.add.image(0, 0, mapKey(FIRST_MAP)).setOrigin(0).setDepth(-10).setVisible(false);
+    this.dim = this.add.rectangle(0, 0, 48 * TILE, 32 * TILE, 0x05030a).setOrigin(0).setDepth(-9).setAlpha(0);
     this.makeWalks();
     this.fitZoom();
     this.scale.on('resize', this.fitZoom, this);
@@ -433,6 +440,34 @@ class TavernScene extends Phaser.Scene {
     this.showArea();
     this.prefetch(map);
     this.hooks.onMap(id);
+    this.dimLights();
+  }
+
+  // What the page says the screens show (the page hears it from the room, also before the map is up).
+  setScreening(value: Screening | null) {
+    this.screening = value;
+    if (this.dim) this.dimLights();
+  }
+
+  // With something on a screen in the room on screen, the lights go down.
+  private dimLights() {
+    const screen = maps[this.here]?.things?.some(thing => thing.picture);
+    this.tweens.killTweensOf(this.dim);
+    this.tweens.add({ targets: this.dim, alpha: screen && this.screening ? 0.5 : 0, duration: 900 });
+  }
+
+  // Where the picture of the screen on this map sits on the page, told whenever it moves.
+  private placeScreen() {
+    const picture = this.going ? undefined : maps[this.here]?.things?.find(thing => thing.picture)?.picture;
+    const camera = this.cameras.main, view = camera.worldView;
+    const box = picture && {
+      left: (picture.x * TILE - view.x) * camera.zoom, top: (picture.y * TILE - view.y) * camera.zoom,
+      width: picture.w * TILE * camera.zoom, height: picture.h * TILE * camera.zoom,
+    };
+    const key = box ? [box.left, box.top, box.width, box.height].map(Math.round).join() : '';
+    if (key === this.screenBox) return;
+    this.screenBox = key;
+    this.hooks.onScreen(box || null);
   }
 
   private listen() {
@@ -497,6 +532,7 @@ class TavernScene extends Phaser.Scene {
 
   update(time: number) {
     for (const avatar of this.avatars.values()) avatar.sync();
+    this.placeScreen();
     if (!this.pos || this.going || time < this.nextStepAt) return;
     // A quick tap can start and end between two frames, so it counts even when the key is already up.
     let dir = this.held() ?? this.tapped;
@@ -576,7 +612,7 @@ class TavernScene extends Phaser.Scene {
 }
 
 // What the page around the map can do to it.
-export type Tavern = { destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void };
+export type Tavern = { destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void; setScreening(value: Screening | null): void };
 
 export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks): Tavern {
   const scene = new TavernScene(room, hooks);
@@ -593,5 +629,6 @@ export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks)
     destroy: () => game.destroy(true),
     setRunning: on => { scene.running = on; },
     gesture: gesture => scene.gesture(gesture),
+    setScreening: value => scene.setScreening(value),
   };
 }

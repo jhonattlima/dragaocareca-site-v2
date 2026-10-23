@@ -3,9 +3,11 @@ import type { Room } from '@colyseus/sdk';
 import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
 import type { ChatLine } from '../../taverna/shared/chat.ts';
 import { GESTURE_KEYS, GESTURES } from '../../taverna/shared/gestures.ts';
-import type { Thing } from '../../taverna/shared/map.ts';
+import { MAPS, type Thing } from '../../taverna/shared/map.ts';
+import type { Screening } from '../../taverna/shared/cinema.ts';
 import { TABLE_DICE, THING_ACTIONS, type Boards } from '../../taverna/shared/things.ts';
 import BoardDialog from './BoardDialog';
+import { CinemaDialog, CinemaPicture, type Heard } from './Cinema';
 import Chat from './Chat';
 import type { Tavern } from './game';
 
@@ -43,7 +45,10 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const [gesturesOpen, setGesturesOpen] = useState(false);
   const [near, setNear] = useState<Thing | null>(null);
   const [boards, setBoards] = useState<Boards>({});
-  const [board, setBoard] = useState<Thing | null>(null); // the board open on screen
+  const [panel, setPanel] = useState<Thing | null>(null); // the board or the screen controls open on the page
+  const [show, setShow] = useState<Heard | null>(null); // what the cinema's screen shows
+  const screenBox = useRef<HTMLDivElement>(null);
+  const [bigScreen, setBigScreen] = useState(false); // the picture blown up in the middle of the page
   const tavern = useRef<Tavern | null>(null);
   const roomRef = useRef<Room | null>(null);
   const chatInput = useRef<HTMLInputElement>(null);
@@ -73,6 +78,10 @@ export default function TavernaApp({ tints, loginHref }: Props) {
           if (!chatOpenRef.current && line.sessionId !== room?.sessionId) setUnread(count => count + 1);
         });
         room.onMessage('boards', (value: Boards) => setBoards(value));
+        room.onMessage('screening', (value: Screening | null) => {
+          setShow(value && { ...value, heard: Date.now() });
+          tavern.current?.setScreening(value);
+        });
         room.send('sync');
         // Eight tries back off over about 21 s, just past the RECONNECT_SECONDS the room keeps the avatar.
         room.reconnection.maxRetries = 8;
@@ -86,8 +95,14 @@ export default function TavernaApp({ tints, loginHref }: Props) {
           setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
         });
         game = tavern.current = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount, onMap: setHere,
-          onThing: thing => { setNear(thing); setBoard(open => (open && open.id === thing?.id ? open : null)); },
+          onThing: thing => { setNear(thing); setPanel(open => (open && open.id === thing?.id ? open : null)); },
           onUse: thing => use(thing),
+          onScreen: box => {
+            const el = screenBox.current;
+            if (!el) return;
+            el.style.display = box ? '' : 'none';
+            if (box) Object.assign(el.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+          },
         });
         setRunning(false);
         setStatus({ kind: 'ready' });
@@ -117,12 +132,14 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   }, []);
 
   const retry = () => setAttempt(value => value + 1);
+  const showing = !!show && !!MAPS[here]?.things?.some(thing => thing.picture);
+  useEffect(() => { if (!showing) setBigScreen(false); }, [showing]);
   const toggleRun = () => setRunning(on => { tavern.current?.setRunning(!on); return !on; });
   const toggleChat = () => { setChatOpen(open => !open); setUnread(0); };
   const send = (text: string) => roomRef.current?.send('chat', { text });
   // Space (or a click on the offer) next to a thing: a board opens, the dice roll, the dart flies.
   const use = (thing: Thing, sides?: number) => {
-    if (thing.kind === 'mural') setBoard(thing);
+    if (thing.kind === 'mural' || thing.kind === 'tela') setPanel(thing);
     else roomRef.current?.send('use', { thing: thing.id, sides });
   };
   const memberId = () => (roomRef.current?.state as { travelers?: Map<string, { memberId: string }> } | undefined)?.travelers?.get(roomRef.current!.sessionId)?.memberId ?? '';
@@ -131,6 +148,11 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   return (
     <div className="taverna">
       <div className="taverna-stage" ref={stage} onPointerDown={() => setGesturesOpen(false)} />
+      {/* The cinema's picture plays only while its room is on screen. Blown up, it is the same player
+          (only its box changes), so the film doesn't start over. */}
+      <div className={bigScreen ? 'taverna-screen is-big' : 'taverna-screen'} ref={screenBox} style={{ display: 'none' }}>
+        {showing && <CinemaPicture show={show!} />}
+      </div>
       {status.kind === 'ready' && (
         <>
           <div className="taverna-hud" aria-live="polite">
@@ -138,7 +160,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
             <span>{count === 1 ? 'Só você na sede' : `${count} aventureiros na sede`}</span>
           </div>
           {chatOpen && <Chat lines={lines} here={here} tints={tints} input={chatInput} onSend={send} />}
-          {near && !board && (
+          {near && !panel && (
             <div className="taverna-use" role="group" aria-label={near.name}>
               <button type="button" onPointerDown={keepFocus} onClick={() => use(near)}>
                 <kbd className="for-keys">Espaço</kbd> {near.kind === 'dados' ? 'Rolar 1d20' : THING_ACTIONS[near.kind]}
@@ -148,11 +170,17 @@ export default function TavernaApp({ tints, loginHref }: Props) {
               ))}
             </div>
           )}
-          {board && (
-            <BoardDialog board={board} notes={boards[board.id] ?? []} me={memberId()} tints={tints}
-              onPin={text => roomRef.current?.send('pin', { thing: board.id, text })}
-              onUnpin={note => roomRef.current?.send('unpin', { thing: board.id, note })}
-              onClose={() => setBoard(null)} />
+          {panel?.kind === 'mural' && (
+            <BoardDialog board={panel} notes={boards[panel.id] ?? []} me={memberId()} tints={tints}
+              onPin={text => roomRef.current?.send('pin', { thing: panel.id, text })}
+              onUnpin={note => roomRef.current?.send('unpin', { thing: panel.id, note })}
+              onClose={() => setPanel(null)} />
+          )}
+          {panel?.kind === 'tela' && (
+            <CinemaDialog screen={panel} show={show}
+              onLink={video => roomRef.current?.send('screen', { thing: panel.id, video })}
+              onAction={action => roomRef.current?.send('screen', { thing: panel.id, action })}
+              onClose={() => setPanel(null)} />
           )}
           {gesturesOpen && (
             <div className="taverna-gestures" role="menu" aria-label="Gestos" onKeyDown={event => { if (event.key === 'Escape') setGesturesOpen(false); }}>
@@ -175,6 +203,11 @@ export default function TavernaApp({ tints, loginHref }: Props) {
             <button type="button" onPointerDown={keepFocus} className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)">
               <span aria-hidden="true">🏃</span> Correr
             </button>
+            {showing && (
+              <button type="button" onPointerDown={keepFocus} className={bigScreen ? 'is-on' : ''} aria-pressed={bigScreen} onClick={() => setBigScreen(on => !on)} title="Ver o filme grande, só na sua tela">
+                <span aria-hidden="true">📺</span> Tela grande
+              </button>
+            )}
           </div>
         </>
       )}

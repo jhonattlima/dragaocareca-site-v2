@@ -38,6 +38,9 @@ export default {
     '######################....######################',
     '################################################',
   ],
+  things: [
+    { id: 'tela-do-cinema', kind: 'tela', name: 'Tela do cinema', area: { x: 18, y: 1, w: 12, h: 5 }, picture: { x: 18.85, y: 1.25, w: 10.3, h: 3.8 } },
+  ],
   portals: [
     { name: 'Galeria central', from: [{ x: 22, y: 30 }, { x: 23, y: 30 }, { x: 24, y: 30 }, { x: 25, y: 30 }], to: { map: 'galeria', x: 9, y: 4, dir: 'down' } },
   ],

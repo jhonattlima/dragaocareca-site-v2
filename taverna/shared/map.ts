@@ -31,9 +31,11 @@ export type Spot = { x: number; y: number };
 export type Portal = { name: string; from: Spot[]; to: Spot & { map: string; dir: Dir } };
 
 // Something on the map a member can use: standing on or next to its `area` (a rectangle of cells), Space
-// or E does what its `kind` says (taverna/shared/things.ts). `id` is unique in the whole headquarters.
+// or E does what its `kind` says (taverna/shared/things.ts). `id` is unique in the whole headquarters. A
+// screen says in `picture` where on the painting the video goes, in cells (fractions allowed).
 export type ThingKind = 'mural' | 'dados' | 'dardos' | 'tela';
-export type Thing = { id: string; kind: ThingKind; name: string; area: Spot & { w: number; h: number } };
+type Box = Spot & { w: number; h: number };
+export type Thing = { id: string; kind: ThingKind; name: string; area: Box; picture?: Box };
 
 // `grid` has one character per cell: '#' blocks, anything else is walkable. 'v' and '^' are seats (a
 // bench, a chair), facing the viewer and with the back to the viewer. A map split into areas names them in

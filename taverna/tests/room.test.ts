@@ -9,6 +9,7 @@ import { REPLACED } from '../shared/protocol.ts';
 import type { ChatLine } from '../shared/chat.ts';
 import type { GestureEvent } from '../shared/gestures.ts';
 import type { Boards } from '../shared/things.ts';
+import type { Screening } from '../shared/cinema.ts';
 import { signTicket } from '../shared/ticket.ts';
 
 const maps = compileMaps(MAPS);
@@ -191,6 +192,35 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
     await until(() => boards.length === 2, 'o recado sai');
     assert.deepEqual(boards[1]['livro-de-recados'], []);
     assert.equal(heard.length, 0, 'de longe a mesa de dados não rola');
+  });
+
+  await t.test('cinema: perto da tela escolhe o vídeo, pausa, avança e desliga; longe dela, nada', async () => {
+    const shows: (Screening | null)[] = [];
+    lusa.onMessage('screening', (value: Screening | null) => shows.push(value));
+    const video = 'https://youtu.be/dQw4w9WgXcQ', thing = 'tela-do-cinema';
+    lusa.send('screen', { thing, video });
+    let seq = me(bron).seq;
+    for (const dir of route(placeOf(bron), { map: 'cinema', x: 23, y: 6 })) { bron.send('step', { dir, seq: ++seq, run: true }); await sleep(RUN_MS + 15); }
+    await until(() => me(bron).seq === seq, 'Bron chega à tela do cinema');
+    assert.equal(shows.length, 0, 'Lusa, longe da tela, não muda nada');
+    bron.send('screen', { thing, video: 'não é link' });
+    bron.send('screen', { thing, video });
+    await until(() => shows.length === 1, 'o filme começa');
+    assert.deepEqual([shows[0]?.videoId, shows[0]?.playing], ['dQw4w9WgXcQ', true]);
+    await sleep(300);
+    bron.send('screen', { thing, action: 'pause' });
+    await until(() => shows.length === 2, 'pausa');
+    const paused = shows[1]!;
+    assert.ok(!paused.playing && paused.offset >= 0.25 && paused.offset < 2, `parou em ${paused.offset}`);
+    bron.send('screen', { thing, action: 'forward' });
+    await until(() => shows.length === 3, 'avança');
+    assert.equal(shows[2]?.offset, paused.offset + 15);
+    const synced = new Promise<Screening | null>(resolve => { const off = lusa.onMessage('screening', value => { off(); resolve(value); }); });
+    lusa.send('sync');
+    assert.equal((await synced)?.offset, paused.offset + 15, 'quem chega vê o mesmo ponto');
+    await sleep(1600);
+    bron.send('screen', { thing, action: 'stop' });
+    await until(() => shows.at(-1) === null, 'desliga');
   });
 
   await t.test('ingresso inválido, vencido ou repetido não entra', async () => {

@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { ErrorCode, Room, ServerError, type Client, type Deferred, type Delayed } from '@colyseus/core';
 import { CHAT_HISTORY, cleanText, diceCommand, roll, rollText, type ChatKind, type ChatLine } from '../shared/chat.ts';
 import { isGesture, type GestureEvent } from '../shared/gestures.ts';
+import { SCREEN_ACTIONS, SKIP_SECONDS, youtubeId, type ScreenAction, type Screening } from '../shared/cinema.ts';
 import { NOTE_MAX, NOTES_KEPT, TABLE_DICE, throwDart, type Note } from '../shared/things.ts';
 import { load, save } from './store.ts';
 import { FIRST_MAP, MAPS } from '../shared/map.ts';
@@ -28,7 +29,7 @@ type Located = Place & { map: string };
 // Steps refill like a bucket: STEP_BURST at most, one more every RUN_MS (running is the fastest pace).
 type Pace = { tokens: number; at: number };
 // The other messages a member sends refill the same way, each kind at its own pace.
-const LIMITS = { chat: { burst: 5, ms: 1200 }, gesture: { burst: 3, ms: 800 }, use: { burst: 2, ms: 1500 }, pin: { burst: 3, ms: 10_000 } } satisfies Record<string, { burst: number; ms: number }>;
+const LIMITS = { chat: { burst: 5, ms: 1200 }, gesture: { burst: 3, ms: 800 }, use: { burst: 2, ms: 1500 }, pin: { burst: 3, ms: 10_000 }, screen: { burst: 4, ms: 2000 } } satisfies Record<string, { burst: number; ms: number }>;
 type Limited = keyof typeof LIMITS;
 
 export class TavernRoom extends Room<{ state: TavernState; client: TavernClient }> {
@@ -40,6 +41,8 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   private lineId = 0;
   // The notes on each board, by the board's thing id. They survive a restart when TAVERNA_DATA is set.
   private boards = new Map<string, Note[]>(Object.entries(load<Record<string, Note[]>>('murais', {})));
+  // What the cinema's screen shows: `offset` seconds into the video at `at` (the server's clock).
+  private screening: (Screening & { at: number }) | null = null;
   // Sessions closed because the member opened the Taverna elsewhere: gone at once, no reconnection.
   private replaced = new Set<string>();
   // Sessions that dropped without leaving, held for a reconnection for RECONNECT_SECONDS. A reload drops
@@ -58,12 +61,14 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     this.onMessage('chat', (client: TavernClient, message: { text?: unknown } | null) => this.chat(client, message?.text));
     this.onMessage('gesture', (client: TavernClient, message: { gesture?: unknown } | null) => this.gesture(client, message?.gesture));
     this.onMessage('use', (client: TavernClient, message: { thing?: unknown; sides?: unknown } | null) => this.use(client, message));
+    this.onMessage('screen', (client: TavernClient, message: { thing?: unknown; action?: unknown; video?: unknown } | null) => this.screen(client, message));
     this.onMessage('pin', (client: TavernClient, message: { thing?: unknown; text?: unknown } | null) => this.pin(client, message));
     this.onMessage('unpin', (client: TavernClient, message: { thing?: unknown; note?: unknown } | null) => this.unpin(client, message));
     // A browser that has set up its handlers asks for what happened before it arrived.
     this.onMessage('sync', (client: TavernClient) => {
       client.send('history', this.history);
       client.send('boards', Object.fromEntries(this.boards));
+      client.send('screening', this.nowShowing());
     });
   }
 
@@ -157,6 +162,26 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     } else if (thing.kind === 'dardos') {
       this.say(client.sessionId, traveler, 'dardo', throwDart(() => randomInt(0, 1_000_000) / 1_000_000).text);
     }
+  }
+
+  // Standing by the screen: a link puts that video on from the start; the actions pause, play, skip
+  // SKIP_SECONDS either way or turn the screen off.
+  private screen(client: TavernClient, message: { thing?: unknown; action?: unknown; video?: unknown } | null) {
+    const found = this.thingFor(client, message?.thing), video = youtubeId(message?.video), action = message?.action as ScreenAction;
+    const shown = this.nowShowing(), now = Date.now();
+    if (found?.thing.kind !== 'tela' || !(video || (shown && SCREEN_ACTIONS.includes(action))) || !this.allow(client.sessionId, 'screen')) return;
+    if (video) this.screening = { videoId: video, playing: true, offset: 0, at: now };
+    else if (action === 'stop') this.screening = null;
+    else if (action === 'pause' || action === 'play') this.screening = { ...shown!, playing: action === 'play', at: now };
+    else this.screening = { ...shown!, offset: Math.max(0, shown!.offset + (action === 'back' ? -SKIP_SECONDS : SKIP_SECONDS)), at: now };
+    this.broadcast('screening', this.nowShowing());
+  }
+
+  // Where the film is right now.
+  private nowShowing(): Screening | null {
+    const show = this.screening;
+    if (!show) return null;
+    return { videoId: show.videoId, playing: show.playing, offset: show.offset + (show.playing ? (Date.now() - show.at) / 1000 : 0) };
   }
 
   private pin(client: TavernClient, message: { thing?: unknown; text?: unknown } | null) {

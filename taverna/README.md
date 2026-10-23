@@ -64,6 +64,11 @@ todo assento) de todos os mapas.
   - **Mesa de dados**, na sala de jogos: rola um d20, ou o dado escolhido no botão (d4 a d100).
   - **Alvo de dardos**, na sala de jogos: o dardo voa até o alvo e o servidor diz quantos pontos fez.
 
+  - **Tela do cinema:** cole um link do YouTube e o filme passa na tela pintada para todo mundo que
+    estiver no cinema, no mesmo ponto, com as luzes da sala baixando. Ao lado da tela dá para pausar,
+    voltar ou avançar 15 s e desligar; quem chega depois entra no ponto em que o filme está. O botão
+    Tela grande amplia o filme só na sua tela. O som e o volume são os do player do YouTube.
+
   As coisas ficam em `things`, no módulo de cada mapa (`shared/map.ts` explica). Com `TAVERNA_DATA`
   apontando para uma pasta, os recados sobrevivem a um reinício do servidor (`murais.json`); sem ela,
   ficam só na memória.
