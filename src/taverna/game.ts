@@ -5,6 +5,7 @@ import { compileMaps, DIRS, findPath, isDir, RUN_MS, step, STEP_MS, type Dir, ty
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../../taverna/shared/sprites.ts';
 import type { ChatKind, ChatLine } from '../../taverna/shared/chat.ts';
 import type { Screening } from '../../taverna/shared/cinema.ts';
+import { HANG_UP_RADIUS } from '../../taverna/shared/calls.ts';
 import { GESTURE_KEYS, GESTURES, type Gesture, type GestureEvent } from '../../taverna/shared/gestures.ts';
 
 // The Taverna in the browser: the painting of the map the player is on, the avatars of the members on
@@ -20,7 +21,9 @@ const scaleOf = (id: string) => maps[id]?.scale ?? 1;
 // The fade between maps goes through the page's dark brown.
 const FADE = { ms: 200, red: 13, green: 9, blue: 5 };
 
-export type TravelerState = { memberId: string; name: string; species: string; className: string; emblem: string; level: number; map: string; x: number; y: number; dir: string; seq: number; run: boolean };
+export type TravelerState = { memberId: string; name: string; species: string; className: string; emblem: string; level: number; map: string; x: number; y: number; dir: string; seq: number; run: boolean; mic: boolean; cam: boolean };
+// Another member near enough for a call (taverna/shared/calls.ts), `distance` cells away.
+export type Nearby = { sessionId: string; name: string; emblem: string; distance: number; mic: boolean; cam: boolean };
 type Located = Place & { map: string };
 export type TavernHooks = {
   tints: Record<string, string>; // emblem key → color, from the character sheet
@@ -31,6 +34,7 @@ export type TavernHooks = {
   onThing(thing: Thing | null): void; // the thing the player stands by, if any
   onUse(thing: Thing): void; // Space or E by it
   onScreen(box: ScreenBox | null): void; // where a screen's picture is on the page, while one is on screen
+  onNearby(nearby: Nearby[]): void; // the members within reach of a call, whenever that changes
 };
 export type ScreenBox = { left: number; top: number; width: number; height: number };
 
@@ -74,6 +78,7 @@ class Avatar {
   private walk?: Phaser.Tweens.Tween;
   private rest?: Phaser.Time.TimerEvent;
   private gone = false; // off the map on screen, or on the way out through a door
+  private media = '';
 
   constructor(private readonly scene: Phaser.Scene, private readonly sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>, scale: number) {
     const emblem = colorOf(tints[traveler.emblem], 0xe9c06a);
@@ -192,6 +197,14 @@ class Avatar {
     this.bubble = undefined;
   }
 
+  // The name says when the member's microphone or camera is on.
+  setMedia(name: string, mic: boolean, cam: boolean) {
+    const media = `${mic ? ' 🎙' : ''}${cam ? ' 📷' : ''}`;
+    if (media === this.media) return;
+    this.media = media;
+    this.label.setText(`${name}${media}`);
+  }
+
   // What floats above the avatar goes where it is, every frame.
   sync() {
     this.overlay.setPosition(this.root.x, this.root.y).setVisible(this.root.visible).setAlpha(this.root.alpha);
@@ -272,6 +285,8 @@ class TavernScene extends Phaser.Scene {
   private dim!: Phaser.GameObjects.Rectangle; // the lights going down in the cinema
   private screening: Screening | null = null;
   private screenBox = '';
+  private nearbyAt = 0;
+  private nearbyKey = '';
   private seq = 0;
   private tapped: Dir | null = null;
   private pending: { seq: number; dir: Dir }[] = [];
@@ -456,6 +471,24 @@ class TavernScene extends Phaser.Scene {
     this.tweens.add({ targets: this.dim, alpha: screen && this.screening ? 0.5 : 0, duration: 900 });
   }
 
+  // The members on this map within reach of a call, a few times a second; told when anything changes.
+  private findNearby(time: number) {
+    if (time < this.nearbyAt) return;
+    this.nearbyAt = time + 250;
+    const nearby: Nearby[] = [], me = this.pos;
+    if (me && !this.going) {
+      for (const [sessionId, other] of this.travelers) {
+        const distance = Math.hypot(other.x - me.x, other.y - me.y);
+        if (sessionId === this.room.sessionId || other.map !== me.map || distance > HANG_UP_RADIUS) continue;
+        nearby.push({ sessionId, name: other.name, emblem: other.emblem, distance: Math.round(distance * 10) / 10, mic: other.mic, cam: other.cam });
+      }
+    }
+    const key = JSON.stringify(nearby);
+    if (key === this.nearbyKey) return;
+    this.nearbyKey = key;
+    this.hooks.onNearby(nearby);
+  }
+
   // Where the picture of the screen on this map sits on the page, told whenever it moves.
   private placeScreen() {
     const picture = this.going ? undefined : maps[this.here]?.things?.find(thing => thing.picture)?.picture;
@@ -487,7 +520,12 @@ class TavernScene extends Phaser.Scene {
         this.cameras.main.startFollow(avatar.root, false, 0.12, 0.12);
         this.goTo(traveler.map);
       }
-      $.onChange(traveler, () => (mine ? this.reconcile(traveler) : this.follow(avatar, traveler)));
+      avatar.setMedia(traveler.name, traveler.mic, traveler.cam);
+      $.onChange(traveler, () => {
+        avatar.setMedia(traveler.name, traveler.mic, traveler.cam);
+        if (mine) this.reconcile(traveler);
+        else this.follow(avatar, traveler);
+      });
       this.hooks.onCount(this.avatars.size);
     });
     $.onRemove('travelers', (_value, key) => {
@@ -533,6 +571,7 @@ class TavernScene extends Phaser.Scene {
   update(time: number) {
     for (const avatar of this.avatars.values()) avatar.sync();
     this.placeScreen();
+    this.findNearby(time);
     if (!this.pos || this.going || time < this.nextStepAt) return;
     // A quick tap can start and end between two frames, so it counts even when the key is already up.
     let dir = this.held() ?? this.tapped;

@@ -9,6 +9,16 @@ function tavernUrl(url: URL) {
   return import.meta.env.DEV ? `${url.protocol}//${url.hostname}:2567` : '';
 }
 
+// Where browsers look for a way to each other for voice and video: TAVERNA_ICE, a JSON list of ICE
+// servers (a TURN server gets calls through strict networks), or else a public STUN server.
+function iceServers(): unknown[] {
+  try {
+    const value = JSON.parse(process.env.TAVERNA_ICE ?? '');
+    if (Array.isArray(value)) return value;
+  } catch { /* not set */ }
+  return [{ urls: 'stun:stun.l.google.com:19302' }];
+}
+
 function reply(status: number, body: object) {
   const headers = new Headers({ 'Content-Type': 'application/json' });
   privateHeaders(headers);
@@ -29,5 +39,5 @@ export const GET: APIRoute = async context => {
     emblem: profile.emblem ?? '',
     level: profile.level ?? 0,
   }, secret);
-  return reply(200, { ticket, server });
+  return reply(200, { ticket, server, ice: iceServers() });
 };

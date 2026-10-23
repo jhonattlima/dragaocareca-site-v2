@@ -3,7 +3,7 @@ import { schema, t, type SchemaType } from '@colyseus/schema';
 // What every browser in the room sees about each traveler. `map` is the map they are on (an id from
 // taverna/shared/map.ts) and positions are its grid cells; `seq` is the last step the server has applied
 // for that traveler, which the traveler's own browser uses to reconcile; `run` is whether that step was
-// running.
+// running; `mic` and `cam` say whether their microphone and camera are on (taverna/shared/calls.ts).
 export const Traveler = schema({
   memberId: t.string(),
   name: t.string(),
@@ -17,6 +17,8 @@ export const Traveler = schema({
   dir: t.string(),
   seq: t.uint32(),
   run: t.boolean(),
+  mic: t.boolean(),
+  cam: t.boolean(),
 }, 'Traveler');
 export type Traveler = SchemaType<typeof Traveler>;
 

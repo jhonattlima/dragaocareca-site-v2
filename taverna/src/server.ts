@@ -9,7 +9,8 @@ import { TavernRoom } from './TavernRoom.ts';
 export function createTavernServer() {
   const http = createServer();
   const server = new Server({
-    transport: new WebSocketTransport({ server: http }),
+    // A call's offer with video runs past the transport's default 4 KB per message.
+    transport: new WebSocketTransport({ server: http, maxPayload: 32 * 1024 }),
     greet: false,
     express: app => { app.get('/saude', (_req: unknown, res: { json(body: unknown): void }) => { res.json({ ok: true }); }); },
   });

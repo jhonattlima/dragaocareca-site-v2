@@ -63,7 +63,6 @@ todo assento) de todos os mapas.
     (até 280 caracteres) e só o autor tira o seu. O livro guarda os 40 mais novos.
   - **Mesa de dados**, na sala de jogos: rola um d20, ou o dado escolhido no botão (d4 a d100).
   - **Alvo de dardos**, na sala de jogos: o dardo voa até o alvo e o servidor diz quantos pontos fez.
-
   - **Tela do cinema:** cole um link do YouTube e o filme passa na tela pintada para todo mundo que
     estiver no cinema, no mesmo ponto, com as luzes da sala baixando. Ao lado da tela dá para pausar,
     voltar ou avançar 15 s e desligar; quem chega depois entra no ponto em que o filme está. O botão
@@ -72,6 +71,15 @@ todo assento) de todos os mapas.
   As coisas ficam em `things`, no módulo de cada mapa (`shared/map.ts` explica). Com `TAVERNA_DATA`
   apontando para uma pasta, os recados sobrevivem a um reinício do servidor (`murais.json`); sem ela,
   ficam só na memória.
+- **Voz e vídeo por proximidade:** os botões Microfone e Câmera começam desligados. Chegando a até 4
+  ladrilhos de alguém no mesmo ambiente, a conversa liga sozinha: a pessoa aparece num quadro à direita
+  (o vídeo, ou a inicial quando só o microfone está ligado), o volume cai com a distância e a chamada
+  acaba passando de 6 ladrilhos. O nome de quem está com microfone ou câmera ligada ganha 🎙 ou 📷. A
+  conversa vai direto de navegador para navegador (WebRTC); o servidor da Taverna só passa os sinais
+  entre quem está no mesmo mapa (`shared/calls.ts`). Para achar o caminho entre os navegadores o site
+  indica um servidor STUN público; em redes mais fechadas é preciso um TURN, configurado em
+  `TAVERNA_ICE` (uma lista JSON de servidores ICE, no site). Cada um conversa com cada um, o que vai
+  bem para rodinhas de até umas 5 ou 6 pessoas.
 
 ## Rodar no computador
 

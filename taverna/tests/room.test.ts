@@ -10,6 +10,7 @@ import type { ChatLine } from '../shared/chat.ts';
 import type { GestureEvent } from '../shared/gestures.ts';
 import type { Boards } from '../shared/things.ts';
 import type { Screening } from '../shared/cinema.ts';
+import type { SignalEvent } from '../shared/calls.ts';
 import { signTicket } from '../shared/ticket.ts';
 
 const maps = compileMaps(MAPS);
@@ -221,6 +222,30 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
     await sleep(1600);
     bron.send('screen', { thing, action: 'stop' });
     await until(() => shows.at(-1) === null, 'desliga');
+  });
+
+  await t.test('chamadas: microfone e câmera aparecem para todos, e o sinal só passa entre quem está no mesmo mapa', async () => {
+    const cris = await join('m5', 'Cris');
+    await until(() => cris.state.travelers?.get(lusa.sessionId) !== undefined, 'Cris vê a Lusa');
+    const got: SignalEvent[] = [];
+    cris.onMessage('signal', (event: SignalEvent) => got.push(event));
+    lusa.send('media', { mic: true, cam: 'sim' });
+    await until(() => cris.state.travelers.get(lusa.sessionId)?.mic === true, 'Cris vê o microfone da Lusa ligado');
+    assert.equal(cris.state.travelers.get(lusa.sessionId).cam, false);
+    const offer = { description: { type: 'offer', sdp: 'v=0' } };
+    lusa.send('signal', { to: cris.sessionId, signal: { candidate: 'x'.repeat(20_000) } });
+    lusa.send('signal', { to: 'ninguem', signal: offer });
+    lusa.send('signal', { to: cris.sessionId, signal: 'texto' });
+    bron.send('signal', { to: cris.sessionId, signal: offer });
+    lusa.send('signal', { to: cris.sessionId, signal: offer });
+    await until(() => got.length >= 1, 'Cris recebe a oferta da Lusa');
+    await sleep(200);
+    assert.notEqual(me(bron).map, me(cris).map);
+    assert.deepEqual(got, [{ from: lusa.sessionId, signal: offer }]);
+    lusa.send('media', { mic: false, cam: false });
+    await cris.leave();
+    rooms.splice(rooms.indexOf(cris), 1);
+    await until(() => !lusa.state.travelers.has(cris.sessionId) && !me(lusa).mic, 'Cris saiu e o microfone da Lusa desligou');
   });
 
   await t.test('ingresso inválido, vencido ou repetido não entra', async () => {

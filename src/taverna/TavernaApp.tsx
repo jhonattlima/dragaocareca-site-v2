@@ -8,8 +8,10 @@ import type { Screening } from '../../taverna/shared/cinema.ts';
 import { TABLE_DICE, THING_ACTIONS, type Boards } from '../../taverna/shared/things.ts';
 import BoardDialog from './BoardDialog';
 import { CinemaDialog, CinemaPicture, type Heard } from './Cinema';
+import CallStrip from './CallStrip';
+import type { Calls } from './calls';
 import Chat from './Chat';
-import type { Tavern } from './game';
+import type { Nearby, Tavern } from './game';
 
 type Status =
   | { kind: 'loading' }
@@ -49,6 +51,11 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const [show, setShow] = useState<Heard | null>(null); // what the cinema's screen shows
   const screenBox = useRef<HTMLDivElement>(null);
   const [bigScreen, setBigScreen] = useState(false); // the picture blown up in the middle of the page
+  const [nearby, setNearby] = useState<Nearby[]>([]);
+  const [media, setMedia] = useState({ mic: false, cam: false });
+  const [, setCallsChanged] = useState(0);
+  const [notice, setNotice] = useState('');
+  const calls = useRef<Calls | null>(null);
   const tavern = useRef<Tavern | null>(null);
   const roomRef = useRef<Room | null>(null);
   const chatInput = useRef<HTMLInputElement>(null);
@@ -59,6 +66,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
     let cancelled = false;
     let room: Room | null = null;
     let game: Tavern | null = null;
+    let phone: Calls | null = null;
     setStatus({ kind: 'loading' });
     (async () => {
       try {
@@ -66,7 +74,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
         const body = await response.json().catch(() => ({}));
         if (cancelled) return;
         if (!response.ok) return setStatus({ kind: 'error', message: body.error ?? 'Não deu para abrir a Taverna agora.', login: response.status === 401 });
-        const [{ Client }, { startTavern }] = await Promise.all([import('@colyseus/sdk'), import('./game'), document.fonts?.load('700 11px Cinzel').catch(() => null)]);
+        const [{ Client }, { startTavern }, { Calls }] = await Promise.all([import('@colyseus/sdk'), import('./game'), import('./calls'), document.fonts?.load('700 11px Cinzel').catch(() => null)]);
         if (cancelled) return;
         room = await new Client(body.server).joinOrCreate(ROOM, { ticket: body.ticket });
         if (cancelled || !stage.current) { void room.leave(); return; }
@@ -83,12 +91,16 @@ export default function TavernaApp({ tints, loginHref }: Props) {
           tavern.current?.setScreening(value);
         });
         room.send('sync');
+        phone = calls.current = new Calls(room, Array.isArray(body.ice) ? body.ice : [], () => setCallsChanged(value => value + 1));
         // Eight tries back off over about 21 s, just past the RECONNECT_SECONDS the room keeps the avatar.
         room.reconnection.maxRetries = 8;
         room.onDrop(() => setDropped(true));
         room.onReconnect(() => setDropped(false));
         room.onLeave(code => {
           if (cancelled) return;
+          phone?.destroy();
+          phone = calls.current = null;
+          setMedia({ mic: false, cam: false });
           game?.destroy();
           game = tavern.current = null;
           setDropped(false);
@@ -97,6 +109,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
         game = tavern.current = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount, onMap: setHere,
           onThing: thing => { setNear(thing); setPanel(open => (open && open.id === thing?.id ? open : null)); },
           onUse: thing => use(thing),
+          onNearby: setNearby,
           onScreen: box => {
             const el = screenBox.current;
             if (!el) return;
@@ -112,11 +125,21 @@ export default function TavernaApp({ tints, loginHref }: Props) {
     })();
     return () => {
       cancelled = true;
+      phone?.destroy();
+      calls.current = null;
       game?.destroy();
       tavern.current = roomRef.current = null;
       if (room?.connection.isOpen) void room.leave();
     };
   }, [attempt, tints]);
+
+  // Calls follow the members within reach.
+  useEffect(() => { calls.current?.reach(new Map(nearby.map(person => [person.sessionId, person.distance]))); }, [nearby]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 7000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   // Enter on the map opens the conversation.
   useEffect(() => {
@@ -136,6 +159,20 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   useEffect(() => { if (!showing) setBigScreen(false); }, [showing]);
   const toggleRun = () => setRunning(on => { tavern.current?.setRunning(!on); return !on; });
   const toggleChat = () => { setChatOpen(open => !open); setUnread(0); };
+  // The microphone and the camera start off; turning one on asks the browser for it.
+  const toggleMedia = async (kind: 'mic' | 'cam') => {
+    const phone = calls.current, on = !media[kind];
+    if (!phone) return;
+    try {
+      await phone.setMedia(kind === 'mic' ? 'audio' : 'video', on);
+    } catch {
+      setNotice(kind === 'mic' ? 'Não deu para ligar o microfone. Confira a permissão do navegador.' : 'Não deu para ligar a câmera. Confira a permissão do navegador.');
+      return;
+    }
+    const next = { ...media, [kind]: on };
+    setMedia(next);
+    roomRef.current?.send('media', next);
+  };
   const send = (text: string) => roomRef.current?.send('chat', { text });
   // Space (or a click on the offer) next to a thing: a board opens, the dice roll, the dart flies.
   const use = (thing: Thing, sides?: number) => {
@@ -159,6 +196,8 @@ export default function TavernaApp({ tints, loginHref }: Props) {
             <strong>{area || 'Sede da Guilda'}</strong>
             <span>{count === 1 ? 'Só você na sede' : `${count} aventureiros na sede`}</span>
           </div>
+          {calls.current && <CallStrip me={{ ...media, stream: calls.current.local }} nearby={nearby} streams={calls.current.streams()} tints={tints} />}
+          {notice && <p className="taverna-banner" role="alert">{notice}</p>}
           {chatOpen && <Chat lines={lines} here={here} tints={tints} input={chatInput} onSend={send} />}
           {near && !panel && (
             <div className="taverna-use" role="group" aria-label={near.name}>
@@ -199,6 +238,12 @@ export default function TavernaApp({ tints, loginHref }: Props) {
             </button>
             <button type="button" onPointerDown={keepFocus} className={gesturesOpen ? 'is-on' : ''} aria-expanded={gesturesOpen} onClick={() => setGesturesOpen(open => !open)} title="Gestos (teclas 1 a 8)">
               <span aria-hidden="true">👋</span> Gestos
+            </button>
+            <button type="button" onPointerDown={keepFocus} className={media.mic ? 'is-on' : ''} aria-pressed={media.mic} onClick={() => void toggleMedia('mic')} title="Quem estiver perto ouve você">
+              <span aria-hidden="true">{media.mic ? '🎙' : '🔇'}</span> Microfone
+            </button>
+            <button type="button" onPointerDown={keepFocus} className={media.cam ? 'is-on' : ''} aria-pressed={media.cam} onClick={() => void toggleMedia('cam')} title="Quem estiver perto vê você">
+              <span aria-hidden="true">📷</span> Câmera
             </button>
             <button type="button" onPointerDown={keepFocus} className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)">
               <span aria-hidden="true">🏃</span> Correr

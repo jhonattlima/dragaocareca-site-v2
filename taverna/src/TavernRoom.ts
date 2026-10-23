@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { ErrorCode, Room, ServerError, type Client, type Deferred, type Delayed } from '@colyseus/core';
 import { CHAT_HISTORY, cleanText, diceCommand, roll, rollText, type ChatKind, type ChatLine } from '../shared/chat.ts';
 import { isGesture, type GestureEvent } from '../shared/gestures.ts';
+import { SIGNAL_MAX, type MediaState, type SignalEvent, type SignalMessage } from '../shared/calls.ts';
 import { SCREEN_ACTIONS, SKIP_SECONDS, youtubeId, type ScreenAction, type Screening } from '../shared/cinema.ts';
 import { NOTE_MAX, NOTES_KEPT, TABLE_DICE, throwDart, type Note } from '../shared/things.ts';
 import { load, save } from './store.ts';
@@ -29,7 +30,7 @@ type Located = Place & { map: string };
 // Steps refill like a bucket: STEP_BURST at most, one more every RUN_MS (running is the fastest pace).
 type Pace = { tokens: number; at: number };
 // The other messages a member sends refill the same way, each kind at its own pace.
-const LIMITS = { chat: { burst: 5, ms: 1200 }, gesture: { burst: 3, ms: 800 }, use: { burst: 2, ms: 1500 }, pin: { burst: 3, ms: 10_000 }, screen: { burst: 4, ms: 2000 } } satisfies Record<string, { burst: number; ms: number }>;
+const LIMITS = { chat: { burst: 5, ms: 1200 }, gesture: { burst: 3, ms: 800 }, use: { burst: 2, ms: 1500 }, pin: { burst: 3, ms: 10_000 }, screen: { burst: 4, ms: 2000 }, media: { burst: 6, ms: 500 }, signal: { burst: 80, ms: 25 } } satisfies Record<string, { burst: number; ms: number }>;
 type Limited = keyof typeof LIMITS;
 
 export class TavernRoom extends Room<{ state: TavernState; client: TavernClient }> {
@@ -62,6 +63,8 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     this.onMessage('gesture', (client: TavernClient, message: { gesture?: unknown } | null) => this.gesture(client, message?.gesture));
     this.onMessage('use', (client: TavernClient, message: { thing?: unknown; sides?: unknown } | null) => this.use(client, message));
     this.onMessage('screen', (client: TavernClient, message: { thing?: unknown; action?: unknown; video?: unknown } | null) => this.screen(client, message));
+    this.onMessage('media', (client: TavernClient, message: Partial<Record<keyof MediaState, unknown>> | null) => this.media(client, message));
+    this.onMessage('signal', (client: TavernClient, message: Partial<Record<keyof SignalMessage, unknown>> | null) => this.relay(client, message));
     this.onMessage('pin', (client: TavernClient, message: { thing?: unknown; text?: unknown } | null) => this.pin(client, message));
     this.onMessage('unpin', (client: TavernClient, message: { thing?: unknown; note?: unknown } | null) => this.unpin(client, message));
     // A browser that has set up its handlers asks for what happened before it arrived.
@@ -91,7 +94,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     }
     this.state.travelers.set(client.sessionId, new Traveler({
       memberId: member.id, name: member.name, species: member.species, className: member.className, emblem: member.emblem, level: member.level,
-      ...place, seq: 0, run: false,
+      ...place, seq: 0, run: false, mic: false, cam: false,
     }));
     this.paces.set(client.sessionId, { tokens: STEP_BURST, at: Date.now() });
   }
@@ -182,6 +185,22 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     const show = this.screening;
     if (!show) return null;
     return { videoId: show.videoId, playing: show.playing, offset: show.offset + (show.playing ? (Date.now() - show.at) / 1000 : 0) };
+  }
+
+  private media(client: TavernClient, message: Partial<Record<keyof MediaState, unknown>> | null) {
+    const traveler = this.state.travelers.get(client.sessionId);
+    if (!traveler || !this.allow(client.sessionId, 'media')) return;
+    traveler.mic = message?.mic === true;
+    traveler.cam = message?.cam === true;
+  }
+
+  // A browser's call signal goes on to the other browser, only between members on the same map.
+  private relay(client: TavernClient, message: Partial<Record<keyof SignalMessage, unknown>> | null) {
+    const from = this.state.travelers.get(client.sessionId), to = this.state.travelers.get(String(message?.to));
+    const signal = message?.signal, target = this.clients.find(other => other.sessionId === message?.to);
+    if (!from || !to || !target || from.map !== to.map || !signal || typeof signal !== 'object') return;
+    if (JSON.stringify(signal).length > SIGNAL_MAX || !this.allow(client.sessionId, 'signal')) return;
+    target.send('signal', { from: client.sessionId, signal } as SignalEvent);
   }
 
   private pin(client: TavernClient, message: { thing?: unknown; text?: unknown } | null) {
