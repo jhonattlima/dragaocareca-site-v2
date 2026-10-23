@@ -1,27 +1,30 @@
 ---
 import WikiLayout from '../../../wiki/WikiLayout.astro';
-import { CONTINENT_MAP, podquestLandmarks } from '../../../wiki/data';
+import MapTrail from '../../../wiki/MapTrail.astro';
+import MapViewer from '../../../wiki/MapViewer.astro';
+import { CONTINENT_MAP, PODQUEST_ART, WIKI_BASE, podquestFog, podquestLandmarks } from '../../../wiki/data';
 ---
-<WikiLayout title="Mapa de Podquest · Prévia" description="Mapa conceitual de Podquest com a Guilda do Dragão Careca e lugares medievais em breve.">
-  <div class="wiki-city-map" aria-label="Mapa conceitual de Podquest">
-    <div class="wiki-city-canvas">
-      <img class="wiki-city-art" src="/wiki/podquest-base-v2.webp" alt="Vista aérea ilustrada de Podquest: muralhas, casas comuns, ruas, rio e lotes reservados para locais especiais" width="1536" height="1024" />
-      {podquestLandmarks.filter(place => 'art' in place).map(place => <img class="wiki-city-layer" src={place.art} alt="" aria-hidden="true" loading="eager" style={`--x:${place.x}%;--y:${place.y}%;--w:${place.artWidth}%`} />)}
+<WikiLayout title="Mapa de Podquest · Prévia" description="Mapa conceitual de Podquest e arredores, com a Guilda do Dragão Careca à beira da estrada e lugares medievais em breve.">
+  <MapViewer width={PODQUEST_ART.width} height={PODQUEST_ART.height} label="Mapa de Podquest e arredores" focus={[39, 50]} fog={podquestFog} slack={0.12} class="wiki-city-viewer">
+    <img class="map-art" src={PODQUEST_ART.src} alt="Vista aérea ilustrada de Podquest: muralhas, casas, ruas e rio; ao sul, a estrada passa pela Guilda, que tem uma floresta atrás" width={PODQUEST_ART.width} height={PODQUEST_ART.height} draggable="false" />
+    {podquestLandmarks.map(place => <img class="wiki-city-layer" src={place.art} alt="" aria-hidden="true" loading="eager" draggable="false" style={`--x:${place.x}%;--y:${place.y}%;--w:${place.artWidth}%`} />)}
+    <Fragment slot="markers">
       {podquestLandmarks.map(place => (
         <button type="button" class:list={['wiki-city-pin', place.status === 'available' && 'wiki-city-pin-available']} style={`--x:${place.x}%;--y:${place.y}%`}
-          data-city-pin data-name={place.name} data-category={place.category} data-status={place.status}
-          data-image={'art' in place ? place.art : ''} data-href={'href' in place ? place.href : ''}
+          data-map-marker data-city-pin data-name={place.name} data-category={place.category} data-status={place.status}
+          data-image={place.art} data-href={'href' in place ? place.href : ''}
           aria-label={`${place.name}, ${place.category}. ${place.status === 'soon' ? 'Em breve' : 'Abrir detalhes'}`}>
           <span class="wiki-city-pin-symbol" aria-hidden="true">{place.symbol}</span>
           <span class="wiki-city-pin-tooltip"><strong>{place.name}</strong><small>{place.category} · {place.status === 'soon' ? 'Em breve' : 'Explorar'}</small></span>
         </button>
       ))}
-    </div>
-    <a class="wiki-zoom-out" href={CONTINENT_MAP}><span aria-hidden="true">−</span>Tirar zoom · Verídia</a>
-    <header class="wiki-city-heading"><p>Atlas do Dragão Careca · Em teste</p><h1>Podquest</h1><small>A Guilda ocupa uma chácara periférica, longe do centro e do castelo.</small></header>
-    <p class="wiki-city-caption">Casas comuns fazem parte da base; os locais especiais são camadas separadas.</p>
-    <p class="wiki-city-mobile-hint">Deslize para explorar o mapa →</p>
-  </div>
+    </Fragment>
+    <Fragment slot="overlay">
+      <MapTrail trail={[{ label: 'Mundo', href: WIKI_BASE }, { label: 'Verídia', href: CONTINENT_MAP }, { label: 'Podquest' }]} />
+      <header class="wiki-city-heading"><p>Atlas do Dragão Careca · Em teste</p><h1>Podquest</h1><small>A Guilda fica fora das muralhas, à beira da estrada, com a floresta atrás.</small></header>
+      <p class="wiki-city-caption">Arraste para explorar e toque num ponto para ver o lugar.</p>
+    </Fragment>
+  </MapViewer>
   <dialog class="wiki-dialog" data-city-dialog aria-labelledby="city-dialog-title">
     <button type="button" class="wiki-dialog-close" data-city-close aria-label="Fechar detalhes">×</button>
     <img data-city-image src="/wiki/landmarks/guilda-v2.png" alt="" width="1536" height="1024" hidden />
@@ -43,7 +46,7 @@ import { CONTINENT_MAP, podquestLandmarks } from '../../../wiki/data';
     const available = pin.dataset.status === 'available';
     title.textContent = pin.dataset.name ?? '';
     category.textContent = pin.dataset.category ?? '';
-    lead.textContent = available ? 'A sede da Guilda do Dragão Careca fica dentro de Podquest.' : 'Este lugar é apenas uma sugestão para a cidade. Seus detalhes ainda serão definidos.';
+    lead.textContent = available ? 'A sede da Guilda do Dragão Careca fica fora das muralhas, à beira da estrada que chega a Podquest. Atrás dela começa uma floresta.' : 'Este lugar é apenas uma sugestão para a cidade. Seus detalhes ainda serão definidos.';
     image.hidden = !pin.dataset.image;
     if (pin.dataset.image) { image.src = pin.dataset.image; image.alt = `Ilustração conceitual de ${pin.dataset.name ?? ''}`; }
     if (available) more.href = pin.dataset.href ?? '#';
@@ -53,11 +56,4 @@ import { CONTINENT_MAP, podquestLandmarks } from '../../../wiki/data';
   }));
   dialog?.querySelector('[data-city-close]')?.addEventListener('click', () => dialog.close());
   dialog?.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  const selectedName = new URLSearchParams(location.search).get('local');
-  const selected = selectedName && [...document.querySelectorAll<HTMLButtonElement>('[data-city-pin]')].find(pin => pin.dataset.name === selectedName);
-  if (selected) {
-    const map = document.querySelector<HTMLElement>('.wiki-city-map');
-    if (map && map.scrollWidth > map.clientWidth) map.scrollLeft = selected.offsetLeft - map.clientWidth / 2;
-    selected.click();
-  }
 </script>

@@ -11,6 +11,7 @@ export const GUILD_NAV = [
   { key: 'membros', path: '/aventureiros', label: 'Membros', title: 'Membros da Guilda', icon: 'users' },
   { key: 'mesas', path: '/mesas', label: 'Mesas', title: 'Mesas', icon: 'table' },
   { key: 'quests', path: '/quests', label: 'Missões', title: 'Missões', icon: 'quest' },
+  { key: 'rankings', path: '/rankings', label: 'Rankings', title: 'Rankings', icon: 'trophy' },
   { key: 'medalhas', path: '/medalhas', label: 'Medalhas', title: 'Medalhas', icon: 'medal' },
   { key: 'podcast', path: '/episodios', label: 'Podcast', title: 'Podcast', icon: 'headphones' },
 ] as const;

@@ -1,42 +1,49 @@
 ---
 import WikiLayout from './WikiLayout.astro';
+import MapTrail from './MapTrail.astro';
+import MapViewer from './MapViewer.astro';
 import { WIKI_BASE, type AtlasLandmark } from './data';
-interface Props { name: string; subtitle: string; image: string; places: AtlasLandmark[]; ice?: boolean }
-const { name, subtitle, image, places, ice = false } = Astro.props;
+interface Props { name: string; subtitle: string; image: string; places: AtlasLandmark[]; ice?: boolean; width?: number; height?: number }
+const { name, subtitle, image, places, ice = false, width = 1536, height = 1024 } = Astro.props;
+// Opens on the place that leads somewhere (Podquest on Verídia), otherwise on the middle of the land.
+const lead = places.find(place => place.href);
+const focus: [number, number] = lead ? [lead.x, lead.y] : [50, 50];
+// The land stays clear to its shores; the mist starts at the edge of the art and thickens out at sea.
+const fog = [{ x: 50, y: 50, rx: 80, ry: 86 }];
 ---
 <WikiLayout title={`${name} · Prévia`} description={`Mapa conceitual de ${name} no universo do Dragão Careca.`}>
-  <div class:list={['wiki-map', ice && 'wiki-map-ice']} aria-label={`Mapa conceitual de ${name}`}>
-    <div class="wiki-continent-canvas">
-      <img class="wiki-terrain" src={image} alt="" aria-hidden="true" width="1536" height="1024" />
+  <MapViewer width={width} height={height} label={`Mapa conceitual de ${name}`} focus={focus} startCap={2.4} slack={0.2} fog={fog} class:list={['wiki-continent-viewer', ice && 'wiki-map-ice']}>
+    <div class="wiki-continent-sea" aria-hidden="true"></div>
+    <img class="map-art" src={image} alt="" aria-hidden="true" width={width} height={height} draggable="false" />
+    <Fragment slot="markers">
       {places.map(place => place.href ? (
-        <a href={place.href} class="wiki-pin wiki-map-point" style={`--x:${place.x}%;--y:${place.y}%`} aria-label={`Aproximar para ${place.name}, ${place.category}`}>
+        <a href={place.href} class="wiki-pin wiki-map-point" style={`--x:${place.x}%;--y:${place.y}%`} data-map-marker data-name={place.name} aria-label={`Aproximar para ${place.name}, ${place.category}`}>
           <span class="wiki-pin-symbol" aria-hidden="true">{place.symbol}</span>
           <span class="wiki-pin-tooltip"><strong>{place.name}</strong><small>{place.category} · Aproximar</small></span>
         </a>
       ) : (
         <button type="button" class="wiki-pin wiki-map-point wiki-pin-proposed" style={`--x:${place.x}%;--y:${place.y}%`}
-          data-atlas-point data-name={place.name} data-category={place.category} data-description={place.description} data-x={place.x} data-y={place.y}
+          data-map-marker data-atlas-point data-name={place.name} data-category={place.category} data-description={place.description} data-x={place.x} data-y={place.y}
           aria-label={`${place.name}, ${place.category}. Em breve`}>
           <span class="wiki-pin-symbol" aria-hidden="true">{place.symbol}</span>
           <span class="wiki-pin-tooltip"><strong>{place.name}</strong><small>{place.category} · Em breve</small></span>
         </button>
       ))}
-    </div>
-    <a class="wiki-zoom-out" href={WIKI_BASE}><span aria-hidden="true">−</span>Tirar zoom · Mundo</a>
-    <header class="wiki-atlas-title"><p>Atlas do Dragão Careca <span>· Em teste</span></p><h1>{name}</h1><small>{subtitle}</small></header>
-    <div class="wiki-compass" aria-hidden="true"><span>N</span>✦</div>
-    <p class="wiki-map-caption">Nomes e posições ainda podem mudar conforme a história da Guilda crescer.</p>
-  </div>
+    </Fragment>
+    <Fragment slot="overlay">
+      <MapTrail trail={[{ label: 'Mundo', href: WIKI_BASE }, { label: name }]} />
+      <header class="wiki-atlas-title"><p>Atlas do Dragão Careca <span>· Em teste</span></p><h1>{name}</h1><small>{subtitle}</small></header>
+      <div class="wiki-compass" aria-hidden="true"><span>N</span>✦</div>
+      <p class="wiki-map-caption">Nomes e posições ainda podem mudar conforme a história da Guilda crescer.</p>
+    </Fragment>
+  </MapViewer>
   <dialog class="wiki-dialog" data-atlas-dialog aria-labelledby="atlas-dialog-title">
     <button type="button" class="wiki-dialog-close" data-atlas-close aria-label="Fechar detalhes">×</button>
-    <img src={image} alt="" width="1536" height="1024" data-atlas-image />
+    <img src={image} alt="" width={width} height={height} data-atlas-image />
     <div class="wiki-dialog-content"><p class="wiki-kicker" data-atlas-category></p><h2 id="atlas-dialog-title" data-atlas-title></h2><p data-atlas-description></p><span class="wiki-coming">Em breve</span></div>
   </dialog>
 </WikiLayout>
 <script>
-  const map = document.querySelector<HTMLElement>('.wiki-map');
-  const firstLink = map?.querySelector<HTMLElement>('.wiki-map-point[href]');
-  if (map && map.scrollWidth > map.clientWidth) map.scrollLeft = (firstLink?.offsetLeft ?? map.scrollWidth / 2) - map.clientWidth / 2;
   const dialog = document.querySelector<HTMLDialogElement>('[data-atlas-dialog]');
   document.querySelectorAll<HTMLButtonElement>('[data-atlas-point]').forEach(point => point.addEventListener('click', () => {
     if (!dialog) return;
@@ -54,10 +61,4 @@ const { name, subtitle, image, places, ice = false } = Astro.props;
   }));
   dialog?.querySelector('[data-atlas-close]')?.addEventListener('click', () => dialog.close());
   dialog?.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  const selectedName = new URLSearchParams(location.search).get('local');
-  const selected = selectedName && [...document.querySelectorAll<HTMLButtonElement>('[data-atlas-point]')].find(point => point.dataset.name === selectedName);
-  if (selected) {
-    if (map && map.scrollWidth > map.clientWidth) map.scrollLeft = selected.offsetLeft - map.clientWidth / 2;
-    selected.click();
-  }
 </script>

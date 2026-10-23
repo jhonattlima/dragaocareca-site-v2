@@ -23,7 +23,7 @@ const pageHref = (value: number) => `${base}/aventureiros?${new URLSearchParams(
       <h1>Membros da Guilda</h1>
       <p>Procure um aventureiro e abra sua ficha. Aqui aparecem apenas as informações escolhidas para o perfil público da Guilda.</p>
     </header>
-    <p><a class="btn btn-ghost" href={`${base}/aniversarios`}>🎂 Ver aniversários da Guilda</a></p>
+    <p class="roster-links"><a class="btn btn-ghost" href={`${base}/rankings`}>🏆 Ver os rankings</a><a class="btn btn-ghost" href={`${base}/aniversarios`}>🎂 Ver aniversários da Guilda</a></p>
     <form class="roster-search" method="get" role="search">
       <label for="roster-q">Buscar por nome ou personagem</label>
       <div><input id="roster-q" type="search" name="q" value={query} maxlength="80" placeholder="Nome do membro ou personagem" autocomplete="off"/><button type="submit">Buscar</button></div>

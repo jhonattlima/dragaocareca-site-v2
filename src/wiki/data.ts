@@ -1,6 +1,8 @@
 // Editorial preview. Only material actually present in the supplied RPG archive is represented here.
 // Textos.docx introduces the setting and the roof-repair mission; CONTINENTES.docx identifies
-// Podquest as a city and the Guilda as a place within it. Its lorem ipsum is intentionally omitted.
+// Podquest as a city and the Guilda as one of its places. Its lorem ipsum is intentionally omitted.
+// Troah's correction (22/10/2026): the Guilda stands outside the walls, by the road into the city,
+// with a forest behind it.
 export type WikiPlace = {
   slug: string;
   name: string;
@@ -25,13 +27,16 @@ export const placeUrl = (slug: string) => `${WIKI_BASE}/lugares/${slug}`;
 
 // Nomes, geografia e pontos abaixo são propostas visuais; podem ser trocados sem alterar o lore documentado.
 export type AtlasLandmark = { name: string; category: string; x: number; y: number; symbol: string; description: string; href?: string };
+// The world is a wide sea under mist. Positions are % of WORLD; each land here clears the mist around it,
+// so adding a continent to the list is all it takes to reveal it.
+export const WORLD = { width: 4000, height: 2600 };
 export const worldContinents = [
-  { name: 'Verídia', category: 'Continente de Podquest', x: 24, y: 29, width: 37, image: '/wiki/continents/veridia-v2.png', href: CONTINENT_MAP, tone: 'verdant' },
-  { name: 'Nivária', category: 'Continente de gelo', x: 27, y: 73, width: 33, image: '/wiki/continents/nivaria-v2.png', href: ICE_CONTINENT_MAP, tone: 'ice' },
-  { name: 'Dourávia', category: 'Continente das terras quentes', x: 72, y: 27, width: 31, image: '/wiki/continents/douravia-v2.png', href: DOURAVIA_MAP, tone: 'sun' },
-  { name: 'Brumária', category: 'Continente de florestas e pântanos', x: 73, y: 73, width: 32, image: '/wiki/continents/brumaria-v2.png', href: BRUMARIA_MAP, tone: 'mist' },
+  { name: 'Verídia', category: 'Continente de Podquest', x: 33.75, y: 38.29, width: 23.12, image: '/wiki/continents/veridia-v2.png', href: CONTINENT_MAP, tone: 'verdant' },
+  { name: 'Nivária', category: 'Continente de gelo', x: 35.62, y: 62.83, width: 20.62, image: '/wiki/continents/nivaria-v2.png', href: ICE_CONTINENT_MAP, tone: 'ice' },
+  { name: 'Dourávia', category: 'Continente das terras quentes', x: 63.75, y: 37.17, width: 19.38, image: '/wiki/continents/douravia-v2.png', href: DOURAVIA_MAP, tone: 'sun' },
+  { name: 'Brumária', category: 'Continente de florestas e pântanos', x: 64.38, y: 62.83, width: 20.00, image: '/wiki/continents/brumaria-v2.png', href: BRUMARIA_MAP, tone: 'mist' },
 ] as const;
-export const pirateArchipelago = { name: 'Arquipélago das Velas Negras', category: 'Arquipélago pirata', x: 48, y: 49, width: 20, image: '/wiki/continents/arquipelago-v2.png', href: PIRATE_MAP, tone: 'pirate' } as const;
+export const pirateArchipelago = { name: 'Arquipélago das Velas Negras', category: 'Arquipélago pirata', x: 48.75, y: 49.44, width: 12.50, image: '/wiki/continents/arquipelago-v2.png', href: PIRATE_MAP, tone: 'pirate' } as const;
 export const verdianLandmarks: AtlasLandmark[] = [
   { name: 'Podquest', category: 'Cidade', x: 53, y: 46, symbol: '⌂', description: 'Cidade da Guilda do Dragão Careca.', href: PODQUEST_MAP },
   { name: 'Floresta dos Cedros', category: 'Floresta', x: 25, y: 31, symbol: '♣', description: 'Área de mata proposta para esta prévia; histórias em breve.' },
@@ -61,10 +66,11 @@ export const brumarianLandmarks: AtlasLandmark[] = [
   { name: 'Pântanos da Névoa', category: 'Pântano', x: 45, y: 60, symbol: '⌁', description: 'Área úmida e nebulosa para futuras aventuras.' },
   { name: 'Serra dos Andarilhos', category: 'Montanhas', x: 25, y: 30, symbol: '△', description: 'Montanhas propostas para caminhos de monges e aventureiros.' },
 ];
+// Positions are % of the whole archipelago art (1774 × 887), like every other atlas map.
 export const pirateLandmarks: AtlasLandmark[] = [
-  { name: 'Enseada dos Corsários', category: 'Porto pirata', x: 55, y: 48, symbol: '⚓', description: 'Ancoradouro provisório inspirado pela frota pirata que aparece na história de Pramex.' },
-  { name: 'Recifes da Lua', category: 'Recifes', x: 32, y: 26, symbol: '✦', description: 'Recifes de teste para a navegação pelo arquipélago.' },
-  { name: 'Ilhas das Velas Negras', category: 'Ilhas', x: 77, y: 68, symbol: '⌁', description: 'Cadeia de ilhas proposta; nomes e posição podem mudar.' },
+  { name: 'Enseada dos Corsários', category: 'Porto pirata', x: 53.75, y: 48, symbol: '⚓', description: 'Ancoradouro provisório inspirado pela frota pirata que aparece na história de Pramex.' },
+  { name: 'Recifes da Lua', category: 'Recifes', x: 36.5, y: 26, symbol: '✦', description: 'Recifes de teste para a navegação pelo arquipélago.' },
+  { name: 'Ilhas das Velas Negras', category: 'Ilhas', x: 70.25, y: 68, symbol: '⌁', description: 'Cadeia de ilhas proposta; nomes e posição podem mudar.' },
 ];
 
 export const wikiPlaces: WikiPlace[] = [
@@ -80,11 +86,11 @@ export const wikiPlaces: WikiPlace[] = [
   {
     slug: 'guilda-do-dragao-careca', name: 'Guilda do Dragão Careca', category: 'Sede da Guilda', icon: 'guild', x: 60, y: 54,
     parent: 'podquest',
-    lead: 'O refúgio dos aventureiros da Guilda, em Podquest.',
+    lead: 'O refúgio dos aventureiros, à beira da estrada que chega a Podquest.',
     image: '/wiki/landmarks/guilda-v2.png',
     paragraphs: [
       'A introdução do RPG apresenta a Guilda como ponto de encontro de aventureiros vindos de diferentes lugares. A descrição detalhada da construção e da planta ainda será definida pela equipe.',
-      'No mapa de Podquest, a sede ocupa uma chácara ampla perto da periferia, afastada do centro, do castelo e da zona comercial. A posição e a aparência são propostas visuais para a equipe revisar. A Guilda é o único ponto da cidade com conteúdo baseado nos documentos recebidos.',
+      'A sede fica fora das muralhas de Podquest, à beira da estrada que leva ao portão sul. Quem chega à cidade passa pela Guilda antes de entrar. Atrás dela começa uma floresta. A aparência da construção é uma proposta visual para a equipe revisar.',
       'A introdução da aventura também apresenta uma missão para custear o conserto do telhado, danificado por um vendaval. O texto recebido termina no começo dessa missão.',
     ],
   },
@@ -93,17 +99,25 @@ export const wikiPlaces: WikiPlace[] = [
 export const wikiPlace = (slug: string | undefined) => wikiPlaces.find(place => place.slug === slug);
 
 // Generic landmarks are only map placeholders, not established Dragão Careca lore.
+// Podquest and its southern outskirts: the city painting extended with the road, the Guilda and its forest.
+export const PODQUEST_ART = { src: '/wiki/podquest-arredores-v3.webp', width: 1536, height: 1536 };
+// Mist clears over what the stories describe: the walled city and the Guilda by the road (% of the art).
+export const podquestFog = [
+  { x: 49, y: 31, rx: 70, ry: 47 },
+  { x: 37, y: 79, rx: 38, ry: 24 },
+];
+
 export const podquestLandmarks = [
-  { name: 'Guilda do Dragão Careca', category: 'Sede da Guilda', x: 22.8, y: 69.3, symbol: 'DC', status: 'available', image: '/wiki/landmarks/guilda-v2.png', art: '/wiki/landmarks/guilda-v2.png', artWidth: 22.8, href: placeUrl('guilda-do-dragao-careca') },
-  { name: 'Praça central', category: 'Praça', x: 50.8, y: 44.4, symbol: '✦', status: 'soon', art: '/wiki/landmarks/praca.webp', artWidth: 11.1 },
-  { name: 'Mercado', category: 'Comércio', x: 43.0, y: 53.7, symbol: '⚖', status: 'soon', art: '/wiki/landmarks/mercado.webp', artWidth: 8.6 },
-  { name: 'Castelo', category: 'Fortificação', x: 71.6, y: 15.6, symbol: '♜', status: 'soon', art: '/wiki/landmarks/castelo.webp', artWidth: 13.6 },
-  { name: 'Templo', category: 'Religião', x: 48.2, y: 16.6, symbol: '✚', status: 'soon', art: '/wiki/landmarks/templo.webp', artWidth: 7.6 },
-  { name: 'Taverna', category: 'Hospedaria', x: 63.8, y: 50.3, symbol: '♜', status: 'soon', art: '/wiki/landmarks/taverna.webp', artWidth: 8.0 },
-  { name: 'Ferreiro', category: 'Ofício', x: 71.0, y: 69.8, symbol: '⚒', status: 'soon', art: '/wiki/landmarks/ferreiro.webp', artWidth: 8.9 },
-  { name: 'Biblioteca', category: 'Conhecimento', x: 60.2, y: 34.6, symbol: '✒', status: 'soon', art: '/wiki/landmarks/biblioteca.webp', artWidth: 8.0 },
-  { name: 'Estábulos', category: 'Serviços', x: 22.5, y: 16.1, symbol: '♞', status: 'soon', art: '/wiki/landmarks/estabulos.webp', artWidth: 9.3 },
-  { name: 'Porto fluvial', category: 'Transporte', x: 87.9, y: 58.6, symbol: '⚓', status: 'soon', art: '/wiki/landmarks/porto.webp', artWidth: 12.4 },
-  { name: 'Alquimista', category: 'Ofício', x: 42.3, y: 78.1, symbol: '⚗', status: 'soon', art: '/wiki/landmarks/alquimista.webp', artWidth: 6.6 },
-  { name: 'Portão da cidade', category: 'Muralha', x: 45.2, y: 90.8, symbol: '⌂', status: 'soon', art: '/wiki/landmarks/portao.webp', artWidth: 9.8 },
+  { name: 'Guilda do Dragão Careca', category: 'Sede da Guilda', x: 28.0, y: 82.4, symbol: 'DC', status: 'available', image: '/wiki/landmarks/guilda-v2.png', art: '/wiki/landmarks/guilda-v2.png', artWidth: 23.4, href: placeUrl('guilda-do-dragao-careca') },
+  { name: 'Praça central', category: 'Praça', x: 50.8, y: 29.6, symbol: '✦', status: 'soon', art: '/wiki/landmarks/praca.webp', artWidth: 11.1 },
+  { name: 'Mercado', category: 'Comércio', x: 43.0, y: 35.8, symbol: '⚖', status: 'soon', art: '/wiki/landmarks/mercado.webp', artWidth: 8.6 },
+  { name: 'Castelo', category: 'Fortificação', x: 71.6, y: 10.4, symbol: '♜', status: 'soon', art: '/wiki/landmarks/castelo.webp', artWidth: 13.6 },
+  { name: 'Templo', category: 'Religião', x: 48.2, y: 11.1, symbol: '✚', status: 'soon', art: '/wiki/landmarks/templo.webp', artWidth: 7.6 },
+  { name: 'Taverna', category: 'Hospedaria', x: 63.8, y: 33.5, symbol: '♜', status: 'soon', art: '/wiki/landmarks/taverna.webp', artWidth: 8.0 },
+  { name: 'Ferreiro', category: 'Ofício', x: 71.0, y: 46.5, symbol: '⚒', status: 'soon', art: '/wiki/landmarks/ferreiro.webp', artWidth: 8.9 },
+  { name: 'Biblioteca', category: 'Conhecimento', x: 60.2, y: 23.1, symbol: '✒', status: 'soon', art: '/wiki/landmarks/biblioteca.webp', artWidth: 8.0 },
+  { name: 'Estábulos', category: 'Serviços', x: 22.5, y: 10.7, symbol: '♞', status: 'soon', art: '/wiki/landmarks/estabulos.webp', artWidth: 9.3 },
+  { name: 'Porto fluvial', category: 'Transporte', x: 87.9, y: 39.1, symbol: '⚓', status: 'soon', art: '/wiki/landmarks/porto.webp', artWidth: 12.4 },
+  { name: 'Alquimista', category: 'Ofício', x: 42.3, y: 52.1, symbol: '⚗', status: 'soon', art: '/wiki/landmarks/alquimista.webp', artWidth: 6.6 },
+  { name: 'Portão da cidade', category: 'Muralha', x: 45.2, y: 60.5, symbol: '⌂', status: 'soon', art: '/wiki/landmarks/portao.webp', artWidth: 9.8 },
 ] as const;
