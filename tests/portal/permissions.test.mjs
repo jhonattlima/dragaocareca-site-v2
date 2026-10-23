@@ -220,7 +220,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal((await call(a, '/api/dc/filmao')).data.films.find(f => f.slug === 'proximo-filme').fresh, 1);
     assert.equal((await call(a, '/api/dc/filmao/nao-existe')).status, 404);
   });
-  astro = spawn(process.execPath, [path.join(projectRoot, 'dist/server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), POCKETBASE_URL: backend, PORTAL_ENABLED: 'true', TAVERNA_SECRET: tavernaSecret, TAVERNA_URL: 'https://taverna.example.test/' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  astro = spawn(process.execPath, [path.join(projectRoot, 'dist/server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), POCKETBASE_URL: backend, PORTAL_ENABLED: 'true', TAVERNA_SECRET: tavernaSecret, TAVERNA_URL: 'https://taverna.example.test/', TAVERNA_ALLOW: `${identities[1].id}, ${identities[2].id}` }, stdio: ['ignore', 'pipe', 'pipe'] });
   astro.stderr.on('data', data => logs.push(String(data)));
   await ready(site + '/api/entries', astro);
   const request = (path, pb, options = {}) => fetch(site + path, { redirect: 'manual', ...options, headers: { origin: site, ...(pb ? { cookie: `dc_auth=${pb.authStore.token}` } : {}), ...options.headers } });
@@ -346,6 +346,9 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(readTicket(ticket, randomBytes(32).toString('base64url')), null, 'outro segredo não confere');
     const { ticket: other } = await (await request('/api/taverna/ticket', b)).json();
     assert.equal(readTicket(other, tavernaSecret)?.id, identities[2].id);
+    const closed = await request('/api/taverna/ticket', admin);
+    assert.equal(closed.status, 403, 'no teste fechado, só quem está em TAVERNA_ALLOW entra');
+    assert.ok((await closed.json()).error.includes(identities[0].id), 'quem fica de fora vê o próprio código');
     assert.equal((await request('/membros/taverna')).status, 302);
     const page = await request('/membros/taverna', a);
     assert.equal(page.status, 200);

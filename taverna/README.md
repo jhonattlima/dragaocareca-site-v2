@@ -127,6 +127,9 @@ npm run taverna:test
 - Defina `TAVERNA_URL` com esse endereço (`https://taverna.dragaocareca.com`).
 - Os recados ficam no volume `taverna_sede` (`TAVERNA_DATA=/data`, já no `docker-compose.yml`). O
   volume `taverna_data`, mais antigo, é de outra coisa e continua intocado.
+- Para um teste fechado, defina `TAVERNA_ALLOW` com os códigos dos membros convidados, separados por
+  vírgula. O código é o fim do endereço do membro em Admin → Membros, e quem fica de fora vê o próprio
+  código na página. Vazia, a Taverna abre para toda a Guilda.
 
 Sem `TAVERNA_SECRET` ou `TAVERNA_URL`, a página mostra que a Taverna ainda não foi aberta, e o resto do
 site não muda.

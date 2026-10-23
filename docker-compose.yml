@@ -47,6 +47,8 @@ services:
       # Taverna: o site assina o ingresso; TAVERNA_URL é o endereço público do serviço taverna.
       TAVERNA_SECRET: ${TAVERNA_SECRET:-}
       TAVERNA_URL: ${TAVERNA_URL:-}
+      TAVERNA_ALLOW: ${TAVERNA_ALLOW:-}
+      TAVERNA_ICE: ${TAVERNA_ICE:-}
     depends_on:
       pocketbase:
         condition: service_healthy
