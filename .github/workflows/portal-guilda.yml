@@ -34,3 +34,5 @@ jobs:
       - run: npm ci
       - run: npm run pb:install
       - run: npm run verify:portal
+      - run: npm run taverna:install
+      - run: npm run taverna:test

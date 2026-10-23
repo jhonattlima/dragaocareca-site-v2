@@ -1,0 +1,279 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import type { Room } from '@colyseus/sdk';
+import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
+import type { ChatLine } from '../../taverna/shared/chat.ts';
+import { GESTURE_KEYS, GESTURES } from '../../taverna/shared/gestures.ts';
+import { MAPS, type Thing } from '../../taverna/shared/map.ts';
+import type { Screening } from '../../taverna/shared/cinema.ts';
+import { TABLE_DICE, THING_ACTIONS, type Boards } from '../../taverna/shared/things.ts';
+import BoardDialog from './BoardDialog';
+import { CinemaDialog, CinemaPicture, type Heard } from './Cinema';
+import CallStrip from './CallStrip';
+import type { Calls } from './calls';
+import Chat from './Chat';
+import type { Nearby, Tavern } from './game';
+
+type Status =
+  | { kind: 'loading' }
+  | { kind: 'ready' }
+  | { kind: 'error'; message: string; login?: boolean }
+  | { kind: 'left'; message: string };
+
+type Props = { tints: Record<string, string>; loginHref: string };
+
+// Lines the page keeps on screen.
+const KEEP_LINES = 100;
+const typing = () => { const el = document.activeElement as HTMLElement | null; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName)); };
+const narrow = () => window.matchMedia('(max-width: 960px)').matches;
+
+// ?boneco=<name> in the address tries a sprite sheet from public/taverna/sprites (npm run taverna:sprite)
+// on the player's own avatar, in this window only.
+const askedSheet = () => new URLSearchParams(location.search).get('boneco')?.match(/^[a-z0-9-]+$/)?.[0] ?? null;
+
+// Opens the Taverna: asks the site for an entry ticket, joins the room and starts the map. Phaser and
+// the Colyseus client load only here, so the rest of the Guild doesn't carry them.
+export default function TavernaApp({ tints, loginHref }: Props) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<Status>({ kind: 'loading' });
+  const [area, setArea] = useState('');
+  const [count, setCount] = useState(0);
+  const [dropped, setDropped] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [lines, setLines] = useState<ChatLine[]>([]);
+  const [here, setHere] = useState('');
+  const [chatOpen, setChatOpen] = useState(() => !narrow());
+  const [unread, setUnread] = useState(0);
+  const [gesturesOpen, setGesturesOpen] = useState(false);
+  const [near, setNear] = useState<Thing | null>(null);
+  const [boards, setBoards] = useState<Boards>({});
+  const [panel, setPanel] = useState<Thing | null>(null); // the board or the screen controls open on the page
+  const [show, setShow] = useState<Heard | null>(null); // what the cinema's screen shows
+  const screenBox = useRef<HTMLDivElement>(null);
+  const [bigScreen, setBigScreen] = useState(false); // the picture blown up in the middle of the page
+  const [nearby, setNearby] = useState<Nearby[]>([]);
+  const [media, setMedia] = useState({ mic: false, cam: false });
+  const [, setCallsChanged] = useState(0);
+  const [notice, setNotice] = useState('');
+  const calls = useRef<Calls | null>(null);
+  const tavern = useRef<Tavern | null>(null);
+  const roomRef = useRef<Room | null>(null);
+  const chatInput = useRef<HTMLInputElement>(null);
+  const chatOpenRef = useRef(chatOpen);
+  chatOpenRef.current = chatOpen;
+
+  useEffect(() => {
+    let cancelled = false;
+    let room: Room | null = null;
+    let game: Tavern | null = null;
+    let phone: Calls | null = null;
+    setStatus({ kind: 'loading' });
+    (async () => {
+      try {
+        const response = await fetch('/api/taverna/ticket', { cache: 'no-store' });
+        const body = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!response.ok) return setStatus({ kind: 'error', message: body.error ?? 'Não deu para abrir a Taverna agora.', login: response.status === 401 });
+        const [{ Client }, { startTavern }, { Calls }] = await Promise.all([import('@colyseus/sdk'), import('./game'), import('./calls'), document.fonts?.load('700 11px Cinzel').catch(() => null)]);
+        if (cancelled) return;
+        room = await new Client(body.server).joinOrCreate(ROOM, { ticket: body.ticket });
+        if (cancelled || !stage.current) { void room.leave(); return; }
+        roomRef.current = room;
+        setLines([]);
+        room.onMessage('history', (history: ChatLine[]) => setLines(history.slice(-KEEP_LINES)));
+        room.onMessage('chat', (line: ChatLine) => {
+          setLines(list => [...list, line].slice(-KEEP_LINES));
+          if (!chatOpenRef.current && line.sessionId !== room?.sessionId) setUnread(count => count + 1);
+        });
+        room.onMessage('boards', (value: Boards) => setBoards(value));
+        room.onMessage('screening', (value: Screening | null) => {
+          setShow(value && { ...value, heard: Date.now() });
+          tavern.current?.setScreening(value);
+        });
+        room.send('sync');
+        phone = calls.current = new Calls(room, Array.isArray(body.ice) ? body.ice : [], () => setCallsChanged(value => value + 1));
+        // Eight tries back off over about 21 s, just past the RECONNECT_SECONDS the room keeps the avatar.
+        room.reconnection.maxRetries = 8;
+        room.onDrop(() => setDropped(true));
+        room.onReconnect(() => setDropped(false));
+        room.onLeave(code => {
+          if (cancelled) return;
+          phone?.destroy();
+          phone = calls.current = null;
+          setMedia({ mic: false, cam: false });
+          game?.destroy();
+          game = tavern.current = null;
+          setDropped(false);
+          setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
+        });
+        game = tavern.current = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount, onMap: setHere,
+          onThing: thing => { setNear(thing); setPanel(open => (open && open.id === thing?.id ? open : null)); },
+          onUse: thing => use(thing),
+          onNearby: setNearby,
+          onScreen: box => {
+            const el = screenBox.current;
+            if (!el) return;
+            el.style.display = box ? '' : 'none';
+            if (box) Object.assign(el.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+          },
+        });
+        setRunning(false);
+        setStatus({ kind: 'ready' });
+      } catch {
+        if (!cancelled) setStatus({ kind: 'error', message: 'Não deu para entrar na Taverna agora. Tente de novo em instantes.' });
+      }
+    })();
+    return () => {
+      cancelled = true;
+      phone?.destroy();
+      calls.current = null;
+      game?.destroy();
+      tavern.current = roomRef.current = null;
+      if (room?.connection.isOpen) void room.leave();
+    };
+  }, [attempt, tints]);
+
+  // Calls follow the members within reach.
+  useEffect(() => { calls.current?.reach(new Map(nearby.map(person => [person.sessionId, person.distance]))); }, [nearby]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 7000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // Enter on the map opens the conversation.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' || typing() || !tavern.current) return;
+      event.preventDefault();
+      setChatOpen(true);
+      setUnread(0);
+      requestAnimationFrame(() => chatInput.current?.focus());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const retry = () => setAttempt(value => value + 1);
+  const showing = !!show && !!MAPS[here]?.things?.some(thing => thing.picture);
+  useEffect(() => { if (!showing) setBigScreen(false); }, [showing]);
+  const toggleRun = () => setRunning(on => { tavern.current?.setRunning(!on); return !on; });
+  const toggleChat = () => { setChatOpen(open => !open); setUnread(0); };
+  // The microphone and the camera start off; turning one on asks the browser for it.
+  const toggleMedia = async (kind: 'mic' | 'cam') => {
+    const phone = calls.current, on = !media[kind];
+    if (!phone) return;
+    try {
+      await phone.setMedia(kind === 'mic' ? 'audio' : 'video', on);
+    } catch {
+      setNotice(kind === 'mic' ? 'Não deu para ligar o microfone. Confira a permissão do navegador.' : 'Não deu para ligar a câmera. Confira a permissão do navegador.');
+      return;
+    }
+    const next = { ...media, [kind]: on };
+    setMedia(next);
+    roomRef.current?.send('media', next);
+  };
+  const send = (text: string) => roomRef.current?.send('chat', { text });
+  // Space (or a click on the offer) next to a thing: a board opens, the dice roll, the dart flies.
+  const use = (thing: Thing, sides?: number) => {
+    if (thing.kind === 'mural' || thing.kind === 'tela') setPanel(thing);
+    else roomRef.current?.send('use', { thing: thing.id, sides });
+  };
+  const memberId = () => (roomRef.current?.state as { travelers?: Map<string, { memberId: string }> } | undefined)?.travelers?.get(roomRef.current!.sessionId)?.memberId ?? '';
+  // Toolbar buttons don't keep the focus after a click, so the keys go back to the map at once.
+  const keepFocus = (event: ReactPointerEvent) => event.preventDefault();
+  return (
+    <div className="taverna">
+      <div className="taverna-stage" ref={stage} onPointerDown={() => setGesturesOpen(false)} />
+      {/* The cinema's picture plays only while its room is on screen. Blown up, it is the same player
+          (only its box changes), so the film doesn't start over. */}
+      <div className={bigScreen ? 'taverna-screen is-big' : 'taverna-screen'} ref={screenBox} style={{ display: 'none' }}>
+        {showing && <CinemaPicture show={show!} />}
+      </div>
+      {status.kind === 'ready' && (
+        <>
+          <div className="taverna-hud" aria-live="polite">
+            <strong>{area || 'Sede da Guilda'}</strong>
+            <span>{count === 1 ? 'Só você na sede' : `${count} aventureiros na sede`}</span>
+          </div>
+          {calls.current && <CallStrip me={{ ...media, stream: calls.current.local }} nearby={nearby} streams={calls.current.streams()} tints={tints} />}
+          {notice && <p className="taverna-banner" role="alert">{notice}</p>}
+          {chatOpen && <Chat lines={lines} here={here} tints={tints} input={chatInput} onSend={send} />}
+          {near && !panel && (
+            <div className="taverna-use" role="group" aria-label={near.name}>
+              <button type="button" onPointerDown={keepFocus} onClick={() => use(near)}>
+                <kbd className="for-keys">Espaço</kbd> {near.kind === 'dados' ? 'Rolar 1d20' : THING_ACTIONS[near.kind]}
+              </button>
+              {near.kind === 'dados' && TABLE_DICE.filter(sides => sides !== 20).map(sides => (
+                <button key={sides} type="button" onPointerDown={keepFocus} onClick={() => use(near, sides)}>d{sides}</button>
+              ))}
+            </div>
+          )}
+          {panel?.kind === 'mural' && (
+            <BoardDialog board={panel} notes={boards[panel.id] ?? []} me={memberId()} tints={tints}
+              onPin={text => roomRef.current?.send('pin', { thing: panel.id, text })}
+              onUnpin={note => roomRef.current?.send('unpin', { thing: panel.id, note })}
+              onClose={() => setPanel(null)} />
+          )}
+          {panel?.kind === 'tela' && (
+            <CinemaDialog screen={panel} show={show}
+              onLink={video => roomRef.current?.send('screen', { thing: panel.id, video })}
+              onAction={action => roomRef.current?.send('screen', { thing: panel.id, action })}
+              onClose={() => setPanel(null)} />
+          )}
+          {gesturesOpen && (
+            <div className="taverna-gestures" role="menu" aria-label="Gestos" onKeyDown={event => { if (event.key === 'Escape') setGesturesOpen(false); }}>
+              {GESTURE_KEYS.map((key, index) => (
+                <button key={key} type="button" role="menuitem" onPointerDown={keepFocus} onClick={() => { tavern.current?.gesture(key); setGesturesOpen(false); }} title={`${GESTURES[key].label} (tecla ${index + 1})`}>
+                  <span aria-hidden="true">{GESTURES[key].emoji}</span>
+                  {GESTURES[key].label}
+                  <kbd className="for-keys">{index + 1}</kbd>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="taverna-bar" role="toolbar" aria-label="Ações na Taverna">
+            <button type="button" onPointerDown={keepFocus} className={chatOpen ? 'is-on' : ''} aria-pressed={chatOpen} onClick={toggleChat} title="Conversa (Enter)">
+              <span aria-hidden="true">💬</span> Conversa{unread > 0 && <em className="taverna-badge">{unread}</em>}
+            </button>
+            <button type="button" onPointerDown={keepFocus} className={gesturesOpen ? 'is-on' : ''} aria-expanded={gesturesOpen} onClick={() => setGesturesOpen(open => !open)} title="Gestos (teclas 1 a 8)">
+              <span aria-hidden="true">👋</span> Gestos
+            </button>
+            <button type="button" onPointerDown={keepFocus} className={media.mic ? 'is-on' : ''} aria-pressed={media.mic} onClick={() => void toggleMedia('mic')} title="Quem estiver perto ouve você">
+              <span aria-hidden="true">{media.mic ? '🎙' : '🔇'}</span> Microfone
+            </button>
+            <button type="button" onPointerDown={keepFocus} className={media.cam ? 'is-on' : ''} aria-pressed={media.cam} onClick={() => void toggleMedia('cam')} title="Quem estiver perto vê você">
+              <span aria-hidden="true">📷</span> Câmera
+            </button>
+            <button type="button" onPointerDown={keepFocus} className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)">
+              <span aria-hidden="true">🏃</span> Correr
+            </button>
+            {showing && (
+              <button type="button" onPointerDown={keepFocus} className={bigScreen ? 'is-on' : ''} aria-pressed={bigScreen} onClick={() => setBigScreen(on => !on)} title="Ver o filme grande, só na sua tela">
+                <span aria-hidden="true">📺</span> Tela grande
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {dropped && <p className="taverna-banner" role="status">Conexão instável. Reconectando…</p>}
+      {status.kind !== 'ready' && (
+        <div className="taverna-veil" role={status.kind === 'loading' ? 'status' : 'alert'}>
+          {status.kind === 'loading' && <p>Abrindo os portões da sede…</p>}
+          {status.kind === 'error' && (
+            <>
+              <p>{status.message}</p>
+              {status.login ? <a className="ga-btn is-red" href={loginHref}>Entrar de novo</a> : <button type="button" className="ga-btn is-red" onClick={retry}>Tentar de novo</button>}
+            </>
+          )}
+          {status.kind === 'left' && (
+            <>
+              <p>{status.message}</p>
+              <button type="button" className="ga-btn is-red" onClick={retry}>Voltar para a Taverna</button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

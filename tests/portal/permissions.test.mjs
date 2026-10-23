@@ -11,6 +11,7 @@ import { createServer as createHttpServer, get as httpGet } from 'node:http';
 import PocketBase, { BaseAuthStore } from 'pocketbase';
 import { binaryPath, backendArgs, projectRoot } from '../../scripts/pocketbase.mjs';
 import { readLegacyEntries, importLegacyEntries } from '../../scripts/import-top5.mjs';
+import { readTicket } from '../../taverna/shared/ticket.ts';
 
 const execute = promisify(execFile);
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/N+8AAAAASUVORK5CYII=', 'base64');
@@ -35,6 +36,7 @@ async function stop(process) {
 test('PocketBase: permissões, persistência, imagens e integração Astro', { timeout: 60000 }, async t => {
   const directory = await mkdtemp(path.join(tmpdir(), 'guilda-pocketbase-test-'));
   const password = randomBytes(32).toString('hex');
+  const tavernaSecret = randomBytes(32).toString('base64url');
   const port = await freePort(), appPort = await freePort();
   const backend = `http://127.0.0.1:${port}`, site = `http://127.0.0.1:${appPort}`;
   let pocketbase, astro, provider;
@@ -218,7 +220,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal((await call(a, '/api/dc/filmao')).data.films.find(f => f.slug === 'proximo-filme').fresh, 1);
     assert.equal((await call(a, '/api/dc/filmao/nao-existe')).status, 404);
   });
-  astro = spawn(process.execPath, [path.join(projectRoot, 'dist/server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), POCKETBASE_URL: backend, PORTAL_ENABLED: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  astro = spawn(process.execPath, [path.join(projectRoot, 'dist/server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), POCKETBASE_URL: backend, PORTAL_ENABLED: 'true', TAVERNA_SECRET: tavernaSecret, TAVERNA_URL: 'https://taverna.example.test/', TAVERNA_ALLOW: `${identities[1].id}, ${identities[2].id}` }, stdio: ['ignore', 'pipe', 'pipe'] });
   astro.stderr.on('data', data => logs.push(String(data)));
   await ready(site + '/api/entries', astro);
   const request = (path, pb, options = {}) => fetch(site + path, { redirect: 'manual', ...options, headers: { origin: site, ...(pb ? { cookie: `dc_auth=${pb.authStore.token}` } : {}), ...options.headers } });
@@ -333,6 +335,28 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     const worker = await onHost(`guilda.localhost:${appPort}`, '/sw.js');
     assert.equal(worker.status, 200); assert.match(worker.type, /javascript/);
     assert.doesNotMatch(worker.body, /\/api\/|\/auth\//, 'pages, APIs and auth are never cached');
+  });
+  await t.test('Taverna: só membros recebem o ingresso assinado e abrem a página', async () => {
+    const outside = await request('/api/taverna/ticket');
+    assert.equal(outside.status, 401);
+    assert.equal(outside.headers.get('cache-control'), 'private, no-store');
+    const issued = await request('/api/taverna/ticket', a);
+    assert.equal(issued.status, 200);
+    assert.equal(issued.headers.get('cache-control'), 'private, no-store');
+    const { ticket, server } = await issued.json();
+    assert.equal(server, 'https://taverna.example.test');
+    const traveler = readTicket(ticket, tavernaSecret);
+    assert.deepEqual([traveler?.id, traveler?.name], [identities[1].id, 'Membro 1']);
+    assert.equal(readTicket(ticket, randomBytes(32).toString('base64url')), null, 'outro segredo não confere');
+    const { ticket: other } = await (await request('/api/taverna/ticket', b)).json();
+    assert.equal(readTicket(other, tavernaSecret)?.id, identities[2].id);
+    const closed = await request('/api/taverna/ticket', admin);
+    assert.equal(closed.status, 403, 'no teste fechado, só quem está em TAVERNA_ALLOW entra');
+    assert.ok((await closed.json()).error.includes(identities[0].id), 'quem fica de fora vê o próprio código');
+    assert.equal((await request('/membros/taverna')).status, 302);
+    const page = await request('/membros/taverna', a);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /<astro-island[^>]+TavernaApp/);
   });
   await t.test('as rotas Astro protegem mutações e armazenam fotos no PocketBase', async () => {
     const foreign = await request('/api/entries', a, { method: 'POST', headers: { origin: 'https://outro.example' }, body: '{}' });

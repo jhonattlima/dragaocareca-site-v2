@@ -31,3 +31,8 @@ pocketbase/.bin/
 pocketbase/pb_data/
 pocketbase/.runtime.json
 pocketbase/*.log
+
+# Taverna: the poses each character's sprite sheet is cut from stay out of git (only the sheet in
+# public/taverna/sprites is committed), except the provisional example
+taverna/arte/*/
+!taverna/arte/provisorio/

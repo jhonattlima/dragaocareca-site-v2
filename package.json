@@ -19,16 +19,23 @@
     "pb:stop": "node scripts/pocketbase.mjs stop",
     "pb:status": "node scripts/pocketbase.mjs status",
     "pb:logs": "node scripts/pocketbase.mjs logs",
-    "pb:import": "node scripts/import-top5.mjs"
+    "pb:import": "node scripts/import-top5.mjs",
+    "taverna:install": "npm ci --prefix taverna",
+    "taverna:dev": "npm run dev --prefix taverna",
+    "taverna:test": "npm run check --prefix taverna && npm test --prefix taverna",
+    "taverna:demo": "npm run build && node scripts/taverna-demo.mjs",
+    "taverna:sprite": "node scripts/taverna-sprite.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.6",
     "@astrojs/react": "^6.0.6",
+    "@colyseus/sdk": "^0.18.5",
     "@guilda/rules": "file:pocketbase/pb_hooks/lib",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "astro": "^7.3.3",
     "html-to-image": "^1.11.13",
+    "phaser": "^4.2.1",
     "pocketbase": "0.28.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
@@ -39,6 +46,10 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@types/node": "^22.20.5",
+    "sharp": "^0.35.4",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "@colyseus/schema": "5.0.36"
   }
 }
