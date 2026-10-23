@@ -1,8 +1,8 @@
 # Taverna (fase 0)
 
 A sede da Guilda como mapa compartilhado: cada membro vira um avatar e anda pela sede junto com quem
-estiver online, no estilo do Gather. Esta fase é a prova técnica, e a página fica fora do menu: `/membros/taverna` (ou `/taverna` no domínio da
-Guilda).
+estiver online, no estilo do Gather, conversando por texto, voz e vídeo. Esta fase é a prova técnica, e
+a página fica fora do menu: `/membros/taverna` (ou `/taverna` no domínio da Guilda).
 
 ## Como as peças conversam
 
