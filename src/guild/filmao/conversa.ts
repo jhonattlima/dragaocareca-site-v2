@@ -324,7 +324,7 @@ export function mountRoom(root: HTMLElement) {
         <button type="submit" class="fm-pill is-gold">${mine ? 'Atualizar nota' : 'Cravar a nota'}</button>
         <p class="fm-status" data-rate-status role="status" aria-live="polite"></p>
       </form>` : '';
-    const reason = room.me.canRate ? '' : `<p class="fm-muted fm-rate-why">${person(room.me.id).role === 'teleouvinte' ? 'Como Teleouvinte, você acompanha as notas e entra na conversa. As notas são dos Guilders.' : person(room.me.id).role === 'pending' ? 'Seu cadastro está aguardando aprovação.' : room.film.status === 'proximo' ? 'As notas abrem quando a sessão começar.' : 'As notas desta sessão estão fechadas.'}</p>`;
+    const reason = room.me.canRate ? '' : `<p class="fm-muted fm-rate-why">${person(room.me.id).role === 'teleouvinte' ? 'Como Teleouvinte, você acompanha as notas e entra na conversa. As notas são dos Guilders.' : person(room.me.id).role === 'pending' ? 'Seu cadastro está aguardando aprovação.' : 'As notas são dos Guilders.'}</p>`;
     const ticket = (v: Verdict) => {
       const open = room.me.finished || v.by === room.me.id || peeked.has(`v-${v.by}`);
       return `<article class="fm-ticket">

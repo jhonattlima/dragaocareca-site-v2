@@ -1,8 +1,8 @@
-import { currentMedalStep, durationLabel, medalName, type Profile } from '../portal/domain';
+import { currentMedalStep, medalName, type Profile } from '../portal/domain';
 
 // The Guild's rankings page. Each board is one entry in RANKINGS: a new ranking is a new item here, scored
 // from the members, their feats or the Top 5 lists the page already reads (or from one more query there).
-export type RankingData = { feats: Map<string, { count: number; rarest: string; rarity: string }> };
+export type RankingData = { scores?: Record<string, number>; feats: Map<string, { count: number; rarest: string; rarity: string }> };
 type BoardInfo = {
   key: string;
   title: string;
@@ -11,7 +11,7 @@ type BoardInfo = {
   link: { path: string; label: string };
   empty: string;
 };
-export type GameRanking = BoardInfo & { kind: 'games' };
+export type GameRanking = BoardInfo & { kind: 'games' | 'films' };
 export type MemberRanking = BoardInfo & {
   kind: 'members';
   art: string;
@@ -52,12 +52,18 @@ export const RANKINGS: (MemberRanking | GameRanking)[] = [
     empty: 'Ainda não há listas de Top 5 publicadas.',
   },
   {
+    kind: 'films', key: 'filmes', title: 'Filmes do Filmão Careca', eyebrow: 'Os favoritos da Guilda',
+    description: 'Ranking geral por média das notas, com pelo menos três avaliações. Desempate pelo número de notas.',
+    link: { path: '/filmao', label: 'Ver o Filmão Careca' },
+    empty: 'Nenhum filme tem três avaliações ainda.',
+  },
+  {
     kind: 'members', key: 'apoio', title: 'Tempo de apoio', eyebrow: 'Quem apoia a Guilda há mais tempo', art: '/guild/medalha-ovo.webp',
-    description: 'Todos os períodos de apoio somados. A bancada não entra.',
+    description: 'Dias de apoio registrados dentro do período. A bancada não entra.',
     link: { path: '/medalhas', label: 'Ver a trilha de medalhas' },
     empty: 'Nenhum período de apoio registrado ainda.',
     score: member => member.support_months ?? 0,
-    value: score => durationLabel(score),
+    value: score => count(score, 'dia', 'dias'),
     detail: member => { const step = currentMedalStep(member.support_months ?? 0); return step ? medalName(step) : ''; },
     include: member => !member.is_host,
   },
@@ -67,7 +73,7 @@ export const RANKINGS: (MemberRanking | GameRanking)[] = [
 export function rankMembers(ranking: MemberRanking, members: Profile[], data: RankingData, viewerId: string, size = 5): Board {
   const rows = members
     .filter(member => ranking.include?.(member) ?? true)
-    .map(member => ({ member, score: ranking.score(member, data) }))
+    .map(member => ({ member, score: data.scores ? (data.scores[member.id] ?? 0) : ranking.score(member, data) }))
     .filter(row => row.score > 0)
     .sort((a, b) => b.score - a.score || displayName(a.member).localeCompare(displayName(b.member), 'pt-BR'));
   let position = 0;

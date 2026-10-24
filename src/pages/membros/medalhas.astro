@@ -11,7 +11,7 @@ const months = totalSupportMonths(periods as SupportPeriod[], profile.support_mo
 const steps = medalSteps(Math.max(months, 24));
 const next = steps.find(value => value > months);
 const current = currentMedalStep(months);
-const phases = ['O Despertar', 'O Crescimento', 'A Ascensão', 'A Imortalidade'] as const;
+const phases = ["Bronze","Prata","Ouro","Diamante","Mística"] as const;
 ---
 <GuildLayout title="Medalhas" profile={profile} section="medalhas">
   <div class="ga-page">
@@ -22,16 +22,16 @@ const phases = ['O Despertar', 'O Crescimento', 'A Ascensão', 'A Imortalidade']
     </header>
     <div class="ga-stats" style="margin:0 0 30px">
       <div class="stat-card"><small>Seu tempo de apoio</small><strong>{durationLabel(months)}</strong><span>{months ? 'somando todos os períodos' : 'Nenhum período registrado ainda.'}</span></div>
-      <div class="stat-card"><small>Próximo marco</small><strong>{next ? medalName(next) : 'Trilha completa'}</strong><span>{next ? `faltam ${durationLabel(next - months)}` : 'Você alcançou o Dragão Eterno.'}</span></div>
+      <div class="stat-card"><small>Próximo marco</small><strong>{next ? medalName(next) : 'Trilha completa'}</strong><span>{next ? `faltam ${durationLabel(next - months)}` : 'Você alcançou o Dragão Ancião Místico.'}</span></div>
       <div class="stat-card"><small>Insígnia exibida</small><strong>{profile.is_host ? 'Selo DC' : current ? medalName(current) : 'Nenhuma'}</strong><span>{profile.is_host ? 'Bancada do Dragão Careca' : current ? `${durationLabel(current)} de apoio` : 'A primeira chega após um mês completo.'}</span></div>
     </div>
     {phases.map((phase, phaseIndex) => <section class="medal-phase" aria-label={`Fase ${phaseIndex + 1}: ${phase}`}>
-      <h2><span>Fase {['I','II','III','IV'][phaseIndex]}</span>{phase}</h2>
+      <h2><span>Fase {['I','II','III','IV','V'][phaseIndex]}</span>{phase}</h2>
       <div class="medal-row">
         {MEDAL_CATALOG.filter(item => item.phase === phase).map((item, index) => (
           <div class:list={['medal', { 'is-locked': item.months > months }]} aria-label={`${item.name}, ${durationLabel(item.months)}${item.months > months ? ', marco futuro' : ', marco alcançado'}`}>
-            <span class="medal-order">{String(phaseIndex * 3 + index + 1).padStart(2, '0')} / 12</span>
-            <MedalMark months={item.months} size={[72, 80, 88, 98][phaseIndex]} />
+            <span class="medal-order">{String(phaseIndex * 3 + index + 1).padStart(2, '0')} / {MEDAL_CATALOG.length}</span>
+            <MedalMark months={item.months} size={98} />
             <strong>{item.name}</strong>
             <small>{durationLabel(item.months)}</small>
           </div>

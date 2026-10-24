@@ -58,7 +58,7 @@ const feats = awards.data?.length ?? 0;
         {profile.is_host ? <HostBadge /> : currentMedal && <MedalMark months={currentMedal} size={96}/>}
         <span>
           <strong>{durationLabel(months)}</strong>
-          <small>{profile.is_host ? 'Insígnia da bancada do Dragão Careca.' : months >= 120 ? 'Trilha completa: Dragão Eterno.' : <>Próxima insígnia: <br/>{medalName(next)} em {durationLabel(Math.max(0, next - months))}.</>}</small>
+          <small>{profile.is_host ? 'Insígnia da bancada do Dragão Careca.' : months >= 120 ? 'Trilha completa: Dragão Ancião Místico.' : <>Próxima insígnia: <br/>{medalName(next)} em {durationLabel(Math.max(0, next - months))}.</>}</small>
         </span>
       </a>
       <a class="salao-stat" href={`${base}/quests`}>

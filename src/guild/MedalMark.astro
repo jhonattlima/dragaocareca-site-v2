@@ -3,20 +3,16 @@ import { MEDAL_CATALOG, medalOf, medalName } from '../portal/domain';
 interface Props { months: number; size?: number }
 const { months, size = 58 } = Astro.props;
 const medal = medalOf(months);
-const phase = months <= 3 ? 'I' : months <= 24 ? 'II' : months <= 60 ? 'III' : 'IV';
 const rank = MEDAL_CATALOG.findIndex(item => item.months === months) + 1;
 ---
-<span class="medal-mark" data-phase={phase} data-rank={rank} role="img" aria-label={medalName(months)} title={`${medalName(months)} · ${medal?.phase ?? ''}`} style={`width:${size}px;height:${size}px`}>
-  {medal && <img src={medal.image} alt="" aria-hidden="true" width="180" height="180" loading="lazy" decoding="async" />}
+<span class="medal-mark" data-phase={medal?.phase} data-rank={rank} role="img" aria-label={medalName(months)} title={medalName(months)} style={`width:${size}px;height:${size}px`}>
+  {medal && <img src={medal.image} alt="" aria-hidden="true" width="1254" height="1254" loading="lazy" decoding="async" />}
 </span>
 <style>
-  .medal-mark { --metal: #a97242; position: relative; display: inline-grid; flex: none; place-items: center; box-sizing: border-box; padding: 3px; overflow: visible; border: 2px solid var(--metal); border-radius: 50%; background: #241a14; box-shadow: inset 0 0 0 1px #f8dfad77, 0 0 0 2px #2a1a0f, 0 4px 10px #0009; vertical-align: middle; }
-  .medal-mark img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; object-position: center; border-radius: 50%; filter: saturate(.9) contrast(1.04); transform: none; }
-  .medal-mark::after { content: ''; position: absolute; inset: -4px; border: 1px solid var(--metal); border-radius: 50%; opacity: .7; pointer-events: none; }
-  .medal-mark[data-phase='I'] { --metal: #b98150; }
-  .medal-mark[data-phase='II'] { --metal: #c6a466; padding: 4px; border-width: 2px; box-shadow: inset 0 0 0 1px #fff0c088, 0 0 0 2px #4a3322, 0 0 0 4px #a7794166, 0 5px 12px #0009; }
-  .medal-mark[data-phase='III'] { --metal: #d8c398; padding: 5px; border-width: 3px; box-shadow: inset 0 0 0 2px #fff5dc99, 0 0 0 2px #493524, 0 0 0 5px #b59e75b0, 0 6px 15px #000a; }
-  .medal-mark[data-phase='IV'] { --metal: #f2d38e; padding: 6px; border-width: 3px; background: linear-gradient(140deg, #fff1bf, #6d421d 45%, #f4d594); box-shadow: inset 0 0 0 2px #fff7df, 0 0 0 2px #5c371b, 0 0 0 6px #d6b068c9, 0 0 0 8px #4d2d16, 0 7px 17px #000b; }
-  .medal-mark[data-rank='3'], .medal-mark[data-rank='6'], .medal-mark[data-rank='9'], .medal-mark[data-rank='12'] { filter: drop-shadow(0 0 6px #e6c17677); }
-  .medal-mark[data-rank='12'] { --metal: #fff0b4; box-shadow: inset 0 0 0 2px #fffdf0, 0 0 0 2px #68441d, 0 0 0 6px #f2d286, 0 0 0 9px #8e642c, 0 8px 20px #000c; }
+  /* The supplied PNGs already contain the complete circular frame. Their disc is centred
+     around (627, 601), not the centre of the square canvas (627, 627). Align the disc,
+     removing the outer black margin instead of nesting another off-centre frame. */
+  .medal-mark { position: relative; display: inline-grid; flex: none; place-items: center; box-sizing: border-box; overflow: hidden; border-radius: 50%; background: #171512; vertical-align: middle; isolation: isolate; }
+  .medal-mark img { position: absolute; left: 50%; top: 50%; display: block; width: 107%; height: 107%; max-width: none; object-fit: contain; object-position: center; transform: translate(-50%, -47.8%); }
+  .medal-mark[data-phase='Mística'] img { width: 102%; height: 102%; }
 </style>

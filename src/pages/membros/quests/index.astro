@@ -19,7 +19,7 @@ const board = QUESTS.map(quest => {
 });
 const open = board.filter(item => item.state === 'open' || item.state === 'ready').length;
 const stamp: Record<string, string> = { done: 'Concluída', soon: 'Em breve' };
-const daily = board.filter(item => item.quest.kind === 'game');
+const daily = board.filter(item => item.quest.kind === 'game' && item.state !== 'soon');
 const streakLabel = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'} seguidos`;
 ---
 <GuildLayout title="Quests" profile={profile} section="quests">
@@ -27,8 +27,8 @@ const streakLabel = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'} se
     <header class="ga-head quest-head">
       <div>
         <p class="eyebrow">O quadro da taverna</p>
-        <h1>Quests da Guilda</h1>
-        <p>Pedidos pregados no quadro por quem passou pela taverna. Cumpra, entregue e ganhe XP. Cada quest paga uma vez; os jogos diários pagam todo dia.</p>
+        <h1>Missões · Em breve</h1>
+        <p>As missões estão em preparação. Trívia e Quem Disse também voltam em breve; seu histórico permanece guardado. Os outros jogos diários continuam disponíveis.</p>
       </div>
       <div class="xp-seal" aria-label={`Você tem ${profile.xp ?? 0} XP`}>
         <strong>{profile.xp ?? 0}</strong><span>XP</span>

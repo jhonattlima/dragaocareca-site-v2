@@ -5,14 +5,14 @@ import Desafio from '../../../guild/games/Desafio.astro';
 import Trivia from '../../../guild/games/Trivia.astro';
 import QuemDisse from '../../../guild/games/QuemDisse.astro';
 import { guildSession } from '../../../guild/app';
-import { findQuest } from '../../../guild/quests';
+import { findQuest, playable } from '../../../guild/quests';
 import { GAME_ART, loadGame } from '../../../guild/games';
 import '../../../guild/games/games.css';
 
 const { profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
 const quest = findQuest(Astro.params.game ?? '');
-if (!quest || quest.kind !== 'game') return Astro.redirect(`${base}/quests`);
+if (!quest || quest.kind !== 'game' || !playable(quest)) return Astro.redirect(`${base}/quests`);
 const pending = profile.role === 'pending';
 const { play, error } = pending ? { play: null, error: '' } : await loadGame(Astro.request, quest.key);
 const questsHref = `${base}/quests`;

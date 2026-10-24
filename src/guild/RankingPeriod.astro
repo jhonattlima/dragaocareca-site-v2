@@ -1,0 +1,32 @@
+---
+import type { RankingPeriod } from './ranking-period';
+interface Props { board: string; period: RankingPeriod; query: URLSearchParams }
+const { board, period, query } = Astro.props;
+const other = [...query.entries()].filter(([key]) => !key.startsWith(`${board}_`) && /^(xp|feitos|apoio)_(mode|start|end)$/.test(key));
+const short = (date: string) => date.split('-').reverse().join('/');
+const selected = period.mode === 'month' ? 'Mensal' : period.mode === 'year' ? 'Anual' : period.mode === 'custom' ? 'Período escolhido' : 'Semanal';
+---
+<form class="ranking-period" method="get" action={`#${board}`} aria-label={`Período do ranking ${board}`}>
+  {other.map(([name,value]) => <input type="hidden" name={name} value={value} />)}
+  <div class="period-buttons">
+    {([['week','Semanal'],['month','Mensal'],['year','Anual']] as const).map(([value,label]) => <button type="submit" name={`${board}_mode`} value={value} aria-pressed={period.mode === value}>{label}</button>)}
+  </div>
+  <details open={period.mode === 'custom'}>
+    <summary>Calendário · escolher período</summary>
+    <div class="period-dates">
+      <label>De <input type="date" name={`${board}_start`} value={period.start} aria-label="Data inicial" /></label>
+      <label>Até <input type="date" name={`${board}_end`} value={period.end} aria-label="Data final" /></label>
+      <button type="submit" name={`${board}_mode`} value="custom">Aplicar</button>
+    </div>
+  </details>
+  <p aria-live="polite">{selected} · Brasília{period.start && ` · ${short(period.start)} a ${short(period.end)}`}</p>
+</form>
+<style>
+  .ranking-period { margin: 0 22px 12px; padding-bottom: 12px; border-bottom: 1px solid #8d692944; }
+  .period-buttons,.period-dates { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+  button { border: 1px solid #8f642f; border-radius: 5px; padding: 6px 10px; color: #56300d; background: #f8edcf; cursor: pointer; font: inherit; }
+  button[aria-pressed='true'] { color: #fff5d8; background: #69401c; }
+  summary { cursor: pointer; margin: 10px 0; }
+  input { display: block; max-width: 100%; border: 1px solid #8f642f; border-radius: 4px; padding: 5px; background: #fff7e5; font: inherit; }
+  label,p { font-size: .9rem; } p { margin: 8px 0 0; }
+</style>

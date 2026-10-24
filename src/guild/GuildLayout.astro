@@ -74,7 +74,7 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
     </header>
 
     <GuildPlayer />
-    <a class="quest-beacon is-loading" href={`${base}/quests`} data-quest-beacon aria-label="Missões: carregando estado" title="Abrir Missões"><span aria-hidden="true">?</span></a>
+    <a class="quest-beacon" href={`${base}/quests`} aria-label="Missões · Em breve" title="Missões · Em breve"><span aria-hidden="true">…</span></a>
 
     <main id="conteudo" class:list={['ga-main', { 'is-flush': flush }]}>
       <slot />

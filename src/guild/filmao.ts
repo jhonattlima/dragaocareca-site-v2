@@ -49,3 +49,7 @@ export const dateLabel = (date: string) => (date ? date.slice(0, 10).split('-').
 export const STATUS_LABEL: Record<string, string> = { em_andamento: 'Em cartaz', proximo: 'Em breve', encerrado: 'Já passou pela mesa' };
 // Where to look when TMDB has nothing (or no key is set): JustWatch's search for the title.
 export const justWatchSearch = (title: string) => `https://www.justwatch.com/br/busca?q=${encodeURIComponent(title)}`;
+
+export function rankFilms<T extends Pick<FilmCard, 'title' | 'average' | 'ratings'>>(films: T[]): T[] {
+  return films.filter(film => film.average !== null && film.ratings >= 3).sort((a,b) => b.average! - a.average! || b.ratings - a.ratings || a.title.localeCompare(b.title, 'pt-BR'));
+}

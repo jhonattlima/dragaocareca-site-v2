@@ -28,8 +28,6 @@ function request(e) {
   if (name === 'dc_support_periods' && record.getString('end_date') && record.getString('end_date') < record.getString('start_date')) throw new BadRequestError('O fim deve ser igual ou posterior ao início.');
   if (name === 'dc_film_reviews') {
     if (!rules.validRating(record.getFloat('rating'))) throw new BadRequestError('A nota deve estar entre 0 e 5, em passos de 0,5.');
-    const session = e.app.findFirstRecordByFilter('dc_film_sessions', 'film_id = {:film}', { film: record.getString('film_id') });
-    if (session.getString('status') !== 'em_andamento' || session.getString('watch_deadline') < new Date().toISOString().slice(0, 10)) throw new ForbiddenError('As avaliações desta sessão estão fechadas.');
   }
   if (name === 'dc_entries') {
     if (record.getString('name').trim().length < 2) throw new BadRequestError('O nome precisa ter entre 2 e 42 caracteres.');

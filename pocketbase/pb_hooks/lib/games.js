@@ -20,6 +20,8 @@ function handle(e, move) {
   if (!auth || auth.collection().name !== 'dc_profiles' || auth.getString('status') !== 'active' || auth.getString('role') === 'pending') throw new ForbiddenError('Os jogos abrem quando a equipe aprovar sua conta.');
   const game = lib.findGame(e.request.pathValue('game'));
   if (!game) throw new NotFoundError('Jogo não encontrado.');
+  const quests = require(__hooks + '/lib/quests.js');
+  if (!quests.playable(quests.findQuest(game.key))) throw new ForbiddenError('Em breve.');
   const day = lib.today();
   const ctx = { app: e.app, auth };
   let play = null;

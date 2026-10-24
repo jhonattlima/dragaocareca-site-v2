@@ -2,7 +2,7 @@
 import GuildLayout from '../../../guild/GuildLayout.astro';
 import Conversa from '../../../guild/filmao/Conversa.astro';
 import { guildSession } from '../../../guild/app';
-import { loadRoom, ratingLabel, runtimeLabel, dateLabel, justWatchSearch, type Provider } from '../../../guild/filmao';
+import { loadRoom, ratingLabel, runtimeLabel, justWatchSearch, type Provider } from '../../../guild/filmao';
 import { emblemOf } from '../../../lib/sheet';
 import { safeImage } from '../../../portal/domain';
 import '../../../guild/filmao/filmao.css';
@@ -25,7 +25,7 @@ const offers: { label: string; list: Provider[] }[] = [
   { label: 'Para comprar', list: providers.buy ?? [] },
 ].filter(offer => offer.list.length);
 const status = film?.status === 'em_andamento'
-  ? `Em cartaz${film.deadline ? ` · notas até ${dateLabel(film.deadline)}` : ''}`
+  ? 'Em cartaz · avaliações sempre abertas'
   : film?.status === 'proximo' ? 'A próxima sessão' : 'Já passou pela mesa';
 const credits = film ? [film.director.length ? `Direção: ${film.director.join(', ')}` : '', film.cast.length ? `Com ${film.cast.join(', ')}` : ''].filter(Boolean) : [];
 ---

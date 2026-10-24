@@ -129,26 +129,24 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     await assert.rejects(b.collection('dc_entries').update(entry.id, { name: 'Alteração indevida' }));
     await assert.rejects(b.collection('dc_entries').delete(entry.id));
   });
-  await t.test('quests pagam XP uma vez, corrigidas e conferidas só pelo PocketBase', async () => {
-    const quiz = answers => ({ method: 'POST', body: { answers } });
-    await assert.rejects(anonymous.send('/api/dc/quests/quem-e-quem', quiz([])));
-    await assert.rejects(pending.send('/api/dc/quests/quem-e-quem', quiz([1, 2, 0, 3, 1, 2])));
-    for (const key of ['musica-troah', 'inexistente']) await assert.rejects(a.send(`/api/dc/quests/${key}`, quiz([])));
-    const played = await a.send('/api/dc/quests/quem-e-quem', quiz([1, 2, 0, 0, 1, 2]));
-    assert.deepEqual([played.already, played.score, played.total, played.xp], [false, 5, 6, 25]);
-    // A second try never pays again, even with every answer right.
-    const again = await a.send('/api/dc/quests/quem-e-quem', quiz([1, 2, 0, 3, 1, 2]));
-    assert.deepEqual([again.already, again.xp], [true, 25]);
-    // Tasks are checked before paying: member a has no sheet yet, but already published a Top 5.
-    await assert.rejects(a.send('/api/dc/quests/ficha', quiz([])));
-    assert.equal((await a.send('/api/dc/quests/top5', quiz([]))).xp, 50);
-    assert.equal((await a.collection('dc_profiles').getOne(identities[1].id)).xp, 75);
-    await assert.rejects(a.collection('dc_profiles').update(identities[1].id, { xp: 999 }));
-    await assert.rejects(a.collection('dc_quest_log').create({ profile_id: identities[1].id, quest: 'ficha', xp: 30 }));
-    const [log] = await a.collection('dc_quest_log').getFullList({ filter: 'quest = "quem-e-quem"' });
-    await assert.rejects(a.collection('dc_quest_log').update(log.id, { xp: 30 }));
-    assert.equal((await b.collection('dc_quest_log').getFullList()).length, 0);
-    assert.equal((await anonymous.collection('dc_quest_log').getFullList()).length, 0);
+  await t.test('missões e jogos em stand-by recusam novas entregas e preservam o histórico', async () => {
+    for (const key of ['quem-e-quem','campanhas','ficha','top5','musica-troah','formas-bron']) await assert.rejects(a.send(`/api/dc/quests/${key}`,{method:'POST',body:{answers:[]}}));
+    for (const key of ['trivia','quem-disse']) {
+      await assert.rejects(a.send(`/api/dc/games/${key}`,{method:'GET'}));
+      await assert.rejects(a.send(`/api/dc/games/${key}`,{method:'POST',body:{}}));
+    }
+    await root.collection('dc_quest_log').create({profile_id:identities[1].id,quest:'historico-teste',xp:75,score:1,total:1,answers:[]});
+    await root.collection('dc_profiles').update(identities[1].id,{xp:75});
+    await assert.rejects(a.collection('dc_profiles').update(identities[1].id,{xp:999}));
+    await assert.rejects(a.collection('dc_quest_log').create({profile_id:identities[1].id,quest:'ficha',xp:30}));
+    assert.equal((await b.collection('dc_quest_log').getFullList()).length,0);
+    assert.equal((await anonymous.collection('dc_quest_log').getFullList()).length,0);
+    const scores = await a.send('/api/dc/rankings?key=xp&mode=week',{method:'GET'});
+    assert.equal(scores.scores[identities[1].id],75);
+    const historic=await a.send('/api/dc/rankings?key=xp&mode=custom&start=2000-01-01&end=2000-01-02',{method:'GET'});
+    assert.deepEqual(historic.scores,{});
+    await assert.rejects(anonymous.send('/api/dc/rankings?key=xp',{method:'GET'}));
+    await assert.rejects(a.send('/api/dc/rankings?key=xp&mode=custom&start=2026-02-30&end=2026-03-01',{method:'GET'}));
   });
   await t.test('Guilder avalia de 0 a 5 em meios, sem duplicatas nem edições alheias', async () => {
     film = await admin.collection('dc_films').create({ title: 'Filme de teste', slug: 'filme-teste', year: 2000, poster: new File([png], 'cartaz.png', { type: 'image/png' }) });
@@ -180,8 +178,8 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     await call(a, '/api/dc/filmao');
     assert.equal(tmdbHits.length, lookups, 'TMDB não é consultado de novo enquanto os dados estão frescos (ou logo depois de uma falha)');
 
-    // Before the session opens, only expectations; pending accounts read but do not talk; nobody writes to the collections directly.
-    assert.equal((await call(a, room, { action: 'say', body: 'Aos 10 minutos…', phase: 'durante', moment: 10 })).status, 400);
+    // Cartaz never closes conversation; pending accounts still read only.
+    assert.equal((await call(admin, room, { action: 'say', body: 'Aos 10 minutos…', phase: 'durante', moment: 10 })).status, 200);
     assert.equal((await call(a, room, { action: 'say', body: 'Expectativa alta!', phase: 'antes' })).status, 200);
     assert.equal((await call(pending, room)).status, 200);
     assert.equal((await call(pending, room, { action: 'say', body: 'Oi', phase: 'antes' })).status, 403);
@@ -216,6 +214,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(state.me.minute, 100);
     assert.equal((await call(a, `${room}?v=${encodeURIComponent(state.version)}`)).data.same, true);
     await call(a, room, { action: 'seen' });
+    await new Promise(resolve=>setTimeout(resolve,4100));
     await call(admin, room, { action: 'say', body: 'Novidade depois da visita', phase: 'depois' });
     assert.equal((await call(a, '/api/dc/filmao')).data.films.find(f => f.slug === 'proximo-filme').fresh, 1);
     assert.equal((await call(a, '/api/dc/filmao/nao-existe')).status, 404);
@@ -245,7 +244,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
       assert.match(result.headers.get('vary'), /Cookie/);
     }
     // The members' app is its own area: every page needs a login and the public site only links to its door.
-    for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos', '/membros/rankings', '/membros/quests', '/membros/quests/campanhas', '/membros/mesas', '/membros/episodios']) {
+    for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos', '/membros/rankings', '/membros/quests', '/membros/mesas', '/membros/episodios']) {
       const closed = await request(route);
       assert.equal(closed.status, 302, route); assert.equal(closed.headers.get('location'), `/login?next=${encodeURIComponent(route)}`);
       const open = await request(route, a);
@@ -423,28 +422,16 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(adminMember, /Habilitar edição deste membro/);
     assert.match(adminMember, /data-ad-edit-fields[^>]*inert/);
   });
-  await t.test('quadro de quests no Astro: quiz sem gabarito antes da entrega e XP pelo formulário', async () => {
-    assert.equal((await request('/api/quests/status')).status, 401);
-    const questStatus = await request('/api/quests/status', b);
-    assert.equal(questStatus.status, 200);
-    assert.equal((await questStatus.json()).state, 'pending');
-    const board = await (await request('/membros/quests', b)).text();
-    assert.match(board, /Quests da Guilda/); assert.match(board, /Quem é quem na party/); assert.match(board, /Em breve/);
-    const before = await (await request('/membros/quests/campanhas', b)).text();
-    assert.match(before, /name="q4"/); assert.doesNotMatch(before, /is-right|"answer"|sua resposta/);
-    assert.equal((await request('/membros/quests/ficha', b)).headers.get('location'), '/membros/quests');
-    const answers = form({ q0: '1', q1: '2', q2: '0', q3: '3', q4: '0' });
-    assert.equal((await request('/api/quests/campanhas', b, { method: 'POST', headers: { origin: 'https://outro.example' }, body: answers })).status, 403);
-    const sent = await request('/api/quests/campanhas', b, { method: 'POST', body: answers });
-    assert.equal(sent.status, 303); assert.equal(sent.headers.get('location'), '/membros/quests/campanhas');
-    const after = await (await request('/membros/quests/campanhas', b)).text();
-    assert.match(after, /<strong>4<\/strong>\/5/); assert.match(after, /\+20 XP/); assert.match(after, /is-right/);
-    // Member a published a Top 5 earlier and already handed it in; the sheet task is still waiting.
-    const task = await request('/api/quests/top5', b, { method: 'POST', body: form({}) });
-    assert.equal(task.headers.get('location'), '/membros/quests?erro=1');
-    assert.equal((await b.collection('dc_profiles').getOne(identities[2].id)).xp, 20);
-    const mesas = await (await request('/membros/mesas', b)).text();
-    assert.match(mesas, /Filmão Careca/); assert.match(mesas, /Clube de leitura/i);
+  await t.test('quadro exibe Em breve e impede entregar missões suspensas', async () => {
+    const board=await (await request('/membros/quests',b)).text();
+    assert.match(board,/Missões · Em breve/);assert.match(board,/Quem é quem na party/);assert.match(board,/Em breve/);
+    for(const route of ['/membros/quests/campanhas','/membros/jogos/trivia','/membros/jogos/quem-disse']) assert.equal((await request(route,b)).headers.get('location'),'/membros/quests');
+    for(const key of ['campanhas','ficha','top5']) {
+      const sent=await request(`/api/quests/${key}`,b,{method:'POST',body:form({q0:'1'})});
+      assert.equal(sent.status,303);assert.equal(sent.headers.get('location'),'/membros/quests');
+    }
+    assert.equal((await b.collection('dc_profiles').getOne(identities[2].id)).xp,0);
+    const mesas=await (await request('/membros/mesas',b)).text();assert.match(mesas,/Filmão Careca/);
   });
   await t.test('importação preserva links, datas, fotos e JSON original sem duplicar listas', async () => {
     const legacyId = 'a89ecb50-8533-4d9b-98d5-52a89b8ad064';
@@ -633,20 +620,27 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(update.status, 200);
     assert.equal((await admin.collection('dc_film_sessions').getFirstListItem(`selected_by = '${identities[2].id}'`)).pitch, 'Novo motivo');
   });
-  await t.test('sessão encerrada ou prazo expirado impede criação e edição de notas', async () => {
+  await t.test('sessão encerrada ou prazo expirado mantém notas e votos abertos', async () => {
     const session = await admin.collection('dc_film_sessions').getFirstListItem(`film_id = '${film.id}'`);
     await admin.collection('dc_film_sessions').update(session.id, { status: 'encerrado' });
-    await assert.rejects(a.collection('dc_film_reviews').update(review.id, { rating: 4.5 }));
-    await assert.rejects(b.collection('dc_film_reviews').create({ film_id: film.id, profile_id: identities[2].id, rating: 3 }));
+    assert.equal((await a.collection('dc_film_reviews').update(review.id, { rating: 4.5 })).rating,4.5);
+    assert.equal((await b.collection('dc_film_reviews').create({ film_id: film.id, profile_id: identities[2].id, rating: 3 })).rating,3);
+    const closedRoom=await a.send('/api/dc/filmao/filme-teste',{method:'GET'});
+    assert.equal(closedRoom.me.canRate,true);
+    assert.deepEqual(closedRoom.open,{antes:true,durante:true,depois:true});
+    const talked=await a.send('/api/dc/filmao/filme-teste',{method:'POST',body:{action:'say',phase:'depois',body:'Comentário depois da sessão'}});
+    const comment=talked.messages.find(row=>row.body==='Comentário depois da sessão');
+    const reacted=await b.send('/api/dc/filmao/filme-teste',{method:'POST',body:{action:'react',id:comment.id,emoji:'🐉'}});
+    assert.equal(reacted.messages.find(row=>row.id===comment.id).reactions['🐉'],1);
     await admin.collection('dc_film_sessions').update(session.id, { status: 'em_andamento', watch_deadline: '2000-01-01' });
-    await assert.rejects(a.collection('dc_film_reviews').update(review.id, { rating: 4.5 }));
+    assert.equal((await a.collection('dc_film_reviews').update(review.id, { rating: 4.5 })).rating,4.5);
   });
   await t.test('bloqueio remove perfil público e invalida as permissões do token existente', async () => {
     await admin.collection('dc_profiles').update(identities[1].id, { status: 'blocked' });
     await assert.rejects(a.collection('dc_profiles').authRefresh());
     await assert.rejects(a.collection('dc_profiles').update(identities[1].id, { bio: 'Alteração' }));
     await assert.rejects(anonymous.collection('dc_members_public').getOne(identities[1].id));
-    assert.equal((await anonymous.collection('dc_reviews_public').getFullList()).length, 0);
+    assert.equal((await anonymous.collection('dc_reviews_public').getFullList({filter: `profile_id = '${identities[1].id}'`})).length, 0);
     assert.equal((await request('/membros/ficha', a)).status, 302);
   });
   await t.test('auditoria é privada e não permite falsificar registros', async () => {

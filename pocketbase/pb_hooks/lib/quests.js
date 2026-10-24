@@ -7,21 +7,21 @@
 // status 'soon': on the board as a teaser, not playable yet.
 const QUESTS = [
   {
-    key: 'ficha', kind: 'task', task: 'sheet', xp: 30, tag: 'Tarefa', giver: 'O taverneiro',
+    key: 'ficha', kind: 'task', status: 'soon', task: 'sheet', xp: 30, tag: 'Tarefa', giver: 'O taverneiro',
     title: 'Monte sua ficha',
     blurb: 'Toda aventura começa com um nome. Dê ao seu personagem espécie, classe e um nome para a taverna chamar.',
     goal: 'Preencha nome do personagem, espécie e classe na sua ficha.',
     href: '/ficha/editar', action: 'Abrir a ficha',
   },
   {
-    key: 'top5', kind: 'task', task: 'top5', xp: 50, tag: 'Tarefa', giver: 'Aldabonero, o Colecionador',
+    key: 'top5', kind: 'task', status: 'soon', task: 'top5', xp: 50, tag: 'Tarefa', giver: 'Aldabonero, o Colecionador',
     title: 'Seu Top 5 de jogos',
     blurb: 'O Colecionador quer guardar a lista dos cinco jogos da sua vida. Absolutamente todos, nem um a mais.',
     goal: 'Publique sua lista no mural do Top 5.',
     href: '/top5', action: 'Preencher meu Top 5',
   },
   {
-    key: 'quem-e-quem', kind: 'quiz', xp: 30, tag: 'Quiz', giver: 'Tiamat, o Careca',
+    key: 'quem-e-quem', kind: 'quiz', status: 'soon', xp: 30, tag: 'Quiz', giver: 'Tiamat, o Careca',
     title: 'Quem é quem na party',
     blurb: 'Seis perguntas sobre os aventureiros do Dragão Careca. Quem dá voz a quem, quem guarda tudo e quem fala com o chat.',
     questions: [
@@ -34,7 +34,7 @@ const QUESTS = [
     ],
   },
   {
-    key: 'campanhas', kind: 'quiz', xp: 25, tag: 'Quiz', giver: 'Kavartu, o Desenhista',
+    key: 'campanhas', kind: 'quiz', status: 'soon', xp: 25, tag: 'Quiz', giver: 'Kavartu, o Desenhista',
     title: 'Crônicas das campanhas',
     blurb: 'Você ouviu os Especiais de RPG com fone, como manda o figurino? Cinco perguntas sobre as campanhas da guilda.',
     questions: [
@@ -58,13 +58,13 @@ const QUESTS = [
     href: '/jogos/desafio', action: 'Encarar a cena',
   },
   {
-    key: 'trivia', kind: 'game', xp: 15, tag: 'Jogo diário', giver: 'Kavartu, o Desenhista',
+    key: 'trivia', kind: 'game', status: 'soon', xp: 15, tag: 'Jogo diário', giver: 'Kavartu, o Desenhista',
     title: 'Trívia do Episódio',
     blurb: 'Cinco perguntas tiradas dos episódios: destaques, convidados e quadros. Quem ouve com fone leva vantagem.',
     href: '/jogos/trivia', action: 'Responder a trívia',
   },
   {
-    key: 'quem-disse', kind: 'game', xp: 10, tag: 'Jogo diário', giver: 'Troah, o Bardo',
+    key: 'quem-disse', kind: 'game', status: 'soon', xp: 10, tag: 'Jogo diário', giver: 'Troah, o Bardo',
     title: 'Quem disse?',
     blurb: 'Uma fala, sete aventureiros. Aponte quem disse cada uma antes que o bardo termine a música.',
     href: '/jogos/quem-disse', action: 'Descobrir quem disse',

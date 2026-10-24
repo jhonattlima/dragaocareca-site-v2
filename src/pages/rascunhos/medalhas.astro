@@ -1,7 +1,7 @@
 ---
 import MedalMark from '../../guild/MedalMark.astro';
 import { MEDAL_CATALOG, durationLabel } from '../../portal/domain';
-const phases = ['O Despertar', 'O Crescimento', 'A Ascensão', 'A Imortalidade'] as const;
+const phases = ['Bronze', 'Prata', 'Ouro', 'Diamante', 'Mística'] as const;
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -35,8 +35,8 @@ const phases = ['O Despertar', 'O Crescimento', 'A Ascensão', 'A Imortalidade']
   <body>
     <main>
       <a href="/membros">← Guilda</a>
-      <header><h1>Insígnias de apoio</h1><p>Prévia da coleção revisada: do primeiro ovo ao Dragão Eterno. Cada fase tem uma cor e uma presença próprias.</p></header>
-      {phases.map((phase, phaseIndex) => <section><h2><small>Fase {['I','II','III','IV'][phaseIndex]}</small>{phase}</h2><ul>{MEDAL_CATALOG.filter(item => item.phase === phase).map((item,index) => <li><span class="order">{String(phaseIndex*3+index+1).padStart(2,'0')} / 12</span><MedalMark months={item.months} size={[72,80,88,98][phaseIndex]} /><strong>{item.name}</strong><small>{durationLabel(item.months)}</small></li>)}</ul></section>)}
+      <header><h1>Insígnias de apoio</h1><p>Prévia da coleção revisada: do primeiro ovo ao Dragão Ancião Místico. Cada fase tem uma cor e uma presença próprias.</p></header>
+      {phases.map((phase, phaseIndex) => <section><h2><small>Fase {['I','II','III','IV','V'][phaseIndex]}</small>{phase}</h2><ul>{MEDAL_CATALOG.filter(item => item.phase === phase).map((item,index) => <li><span class="order">{String(phaseIndex*3+index+1).padStart(2,'0')} / {MEDAL_CATALOG.length}</span><MedalMark months={item.months} size={98} /><strong>{item.name}</strong><small>{durationLabel(item.months)}</small></li>)}</ul></section>)}
     </main>
   </body>
 </html>

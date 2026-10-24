@@ -2,7 +2,7 @@
 import GuildLayout from '../../../guild/GuildLayout.astro';
 import Poster from '../../../guild/filmao/Poster.astro';
 import { guildSession } from '../../../guild/app';
-import { loadShelf, ratingLabel, runtimeLabel, dateLabel, sessionNumbers, type ShelfFilm } from '../../../guild/filmao';
+import { loadShelf, rankFilms, ratingLabel, runtimeLabel, sessionNumbers, type ShelfFilm } from '../../../guild/filmao';
 import '../../../guild/filmao/filmao.css';
 
 // The Filmão's shelf: what is on now up top, then rows of posters, like a streaming home made of the films the
@@ -22,7 +22,7 @@ const rows = [
   { key: 'past', title: 'Já passaram pela mesa', films: films.filter(film => film.status === 'encerrado').sort(bySession) },
 ].filter(row => row.films.length);
 // The Guild's favorites: at least three ratings to make the list, ties broken by more ratings.
-const top = films.filter(film => film.average !== null && film.ratings >= 3).sort((a, b) => b.average! - a.average! || b.ratings - a.ratings).slice(0, 10);
+const top = rankFilms(films).slice(0, 10);
 const href = (film: ShelfFilm) => `${base}/filmao/${film.slug}`;
 const pickerName = (film: ShelfFilm) => film.picker ? film.picker.character || film.picker.name : '';
 ---
@@ -52,7 +52,7 @@ const pickerName = (film: ShelfFilm) => film.picker ? film.picker.character || f
             <p class="fm-hero-facts">
               {featured.average !== null && <span><img src="/site/tiamat-chibi.webp" alt="" width="18" height="18" /><b>{ratingLabel(featured.average)}</b> · {featured.ratings} {featured.ratings === 1 ? 'nota' : 'notas'}</span>}
               <span>{featured.talk} {featured.talk === 1 ? 'mensagem' : 'mensagens'}{featured.fresh > 0 && <b class="fm-new"> · {featured.fresh} {featured.fresh === 1 ? 'nova' : 'novas'}</b>}</span>
-              {featured.status === 'em_andamento' && featured.deadline && <span>Notas até {dateLabel(featured.deadline)}</span>}
+              <span>Comentários, notas e votos sempre abertos</span>
             </p>
           </div>
         </div>

@@ -95,7 +95,7 @@ function shelf(e) {
   const me = viewer(e);
   const app = e.app;
   const now = Date.now();
-  const films = app.findRecordsByFilter('dc_films', ALL, '-created', 300, 0);
+  const films = app.findRecordsByFilter('dc_films', ALL, '-created', 0, 0);
   // At most two TMDB lookups per visit, so a long catalog fills in over a few visits instead of one slow page.
   films.filter(film => tmdb.stale(film, now)).slice(0, 2).forEach(film => tmdb.refresh(app, film, now));
   const sessions = {};
@@ -131,9 +131,9 @@ function findFilm(app, slug) {
   try { return app.findFirstRecordByFilter('dc_films', 'slug = {:s}', { s: String(slug || '') }); } catch (_) { return fail(404, 'Este filme não está no cineclube.'); }
 }
 
-// Before the session opens, only expectations; once it is open (or over) the whole film is up for talk.
-const phasesOpen = status => ({ antes: true, durante: status !== 'proximo', depois: status !== 'proximo' });
-const canRate = (me, session, now) => me.isGuilder && !!session && session.getString('status') === 'em_andamento' && session.getString('watch_deadline') >= today(now);
+// All films remain open; in-cartaz only controls promotion on the shelf.
+const phasesOpen = _status => ({ antes: true, durante: true, depois: true });
+const canRate = me => me.isGuilder;
 
 function room(app, me, film, options) {
   const now = Date.now();
@@ -180,7 +180,7 @@ function room(app, me, film, options) {
   return {
     version, film: item, messages, verdicts, reactions: REACTIONS, open: phasesOpen(item.status),
     me: {
-      id: me.id, canTalk: me.canTalk, canRate: canRate(me, session, now), isAdmin: me.isAdmin,
+      id: me.id, canTalk: me.canTalk, canRate: canRate(me), isAdmin: me.isAdmin,
       minute: mine ? mine.getInt('minute') : 0, finished: mine ? mine.getBool('finished') : false,
       seen: mine ? mine.getString('seen') : '',
     },
@@ -283,4 +283,4 @@ function act(e) {
   return e.json(200, room(app, me, film, {}));
 }
 
-module.exports = { PHASES, REACTIONS, shelf, load, act, room, phasesOpen };
+module.exports = { PHASES, REACTIONS, shelf, load, act, room, phasesOpen, canRate };
