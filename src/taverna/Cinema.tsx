@@ -8,7 +8,7 @@ export type Heard = Screening & { heard: number };
 const thumbnail = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const at = (show: Heard) => show.offset + (show.playing ? (Date.now() - show.heard) / 1000 : 0);
 
-// The picture on the cinema's screen, laid over the painting by the page (the box follows the camera).
+// The picture sits behind the transparent projection opening and the game's avatars; the box follows the camera.
 // Playing, it is YouTube's player started at the point the room is at; paused, the video's cover.
 export function CinemaPicture({ show }: { show: Heard }) {
   // The player loads once per change of the screening, not on every move of the camera.

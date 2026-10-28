@@ -2,6 +2,7 @@
 // every step. Each map is a painting of 1536 × 1024 px (public/taverna/mapas/<id>.webp) cut into a grid of
 // 48 × 32 cells of 32 px, one module per map in ./maps. Newcomers arrive on the first map, outside the
 // building; doors lead from map to map.
+import { R02_MAPS } from './layouts/r02.ts';
 import type { Dir } from './movement.ts';
 import banhos from './maps/banhos.ts';
 import biblioteca from './maps/biblioteca.ts';
@@ -33,7 +34,7 @@ export type Portal = { name: string; from: Spot[]; to: Spot & { map: string; dir
 // Something on the map a member can use: standing on or next to its `area` (a rectangle of cells), Space
 // or E does what its `kind` says (taverna/shared/things.ts). `id` is unique in the whole headquarters. A
 // screen says in `picture` where on the painting the video goes, in cells (fractions allowed).
-export type ThingKind = 'mural' | 'dados' | 'dardos' | 'tela';
+export type ThingKind = 'mural' | 'dados' | 'dardos' | 'tela' | 'teleporte' | 'assento';
 type Box = Spot & { w: number; h: number };
 export type Thing = { id: string; kind: ThingKind; name: string; area: Box; picture?: Box };
 
@@ -43,7 +44,9 @@ export type Thing = { id: string; kind: ThingKind; name: string; area: Box; pict
 // `spawns`, where newcomers arrive. `scale` is how big the characters are drawn: 1, the sprite's own size,
 // fits the furniture of the rooms inside; the grounds outside are painted from farther away. `things` are
 // what can be used there.
+export type Furniture = {id:string;src:string;x:number;y:number;w:number;h:number;depth:number;bounds:{x:number;y:number;w:number;h:number};contours:Spot[][];mask:string[];thingId?:string;frontCut?:number;split?:number;solid?:boolean};
 export type MapDefinition = {
+  furniture?:Furniture[];
   id: string;
   name: string;
   grid: string[];
@@ -51,13 +54,28 @@ export type MapDefinition = {
   portals: Portal[];
   spawns?: Spot[];
   scale?: number;
+  movement?:{walkMs:number;runMs:number};
   things?: Thing[];
+  // Painting and camera bounds in cells. The original aspect ratio is preserved.
+  painting?: Box & { src: string };
+  teleport?: Spot;
+  seats?: (Spot & {id:string; dir:Dir; anchor:Spot; objectId?:string; depth?:number; rotatable?:boolean; area: Box})[];
+  decoration?: (Box & {src:string})[];
+  foreground?: (Box & { depth: number })[];
 };
 
 export const FIRST_MAP = chegada.id;
-export const MAPS: Record<string, MapDefinition> = Object.fromEntries([
+export const LEGACY_MAPS: Record<string, MapDefinition> = Object.fromEntries([
   chegada, hall, galeria, taverna, refeitorio, cozinha, despensa, biblioteca, estudo, conselho,
   cinema, jogos, oficina, quartos, quartoExplorador, quartoErudito, quartoFloresta, musica, banhos, jardim,
 ].map(map => [map.id, map]));
 
-export const mapImage = (id: string) => `/taverna/mapas/${id}.webp`;
+// R02 is opt-in for this local pilot. The normal build retains all 20 original environments.
+// The local Astro config defines the same selection the local room server gets in its environment.
+declare const __TAVERNA_LAYOUT__: string | undefined;
+export const IS_R02 = (typeof __TAVERNA_LAYOUT__ !== 'undefined' && __TAVERNA_LAYOUT__ === 'r02')
+  || (typeof process !== 'undefined' && process.env.TAVERNA_LAYOUT === 'r02');
+export const V2_MAPS: Record<string, MapDefinition> = { chegada, ...R02_MAPS };
+export const MAPS: Record<string, MapDefinition> = IS_R02 ? V2_MAPS : LEGACY_MAPS;
+
+export const mapImage = (id: string) => MAPS[id]?.painting?.src ?? `/taverna/mapas/${id}.webp`;

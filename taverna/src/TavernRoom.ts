@@ -1,3 +1,6 @@
+import { IS_TAVERNA_LAB, isLabCharacter } from '../shared/lab.ts';
+import { boundary } from '../shared/interaction.ts';
+import { teleportLanding, TELEPORT_MS } from '../shared/teleport.ts';
 import { randomInt, randomUUID } from 'node:crypto';
 import { ErrorCode, Room, ServerError, type Client, type Deferred, type Delayed } from '@colyseus/core';
 import { CHAT_HISTORY, cleanText, diceCommand, roll, rollText, type ChatKind, type ChatLine } from '../shared/chat.ts';
@@ -6,13 +9,13 @@ import { SIGNAL_MAX, type MediaState, type SignalEvent, type SignalMessage } fro
 import { SCREEN_ACTIONS, SKIP_SECONDS, youtubeId, type ScreenAction, type Screening } from '../shared/cinema.ts';
 import { NOTE_MAX, NOTES_KEPT, TABLE_DICE, throwDart, type Note } from '../shared/things.ts';
 import { load, save } from './store.ts';
-import { FIRST_MAP, MAPS } from '../shared/map.ts';
-import { compileMaps, isDir, RUN_MS, step, STEP_BURST, type Place } from '../shared/movement.ts';
+import { FIRST_MAP, MAPS, V2_MAPS } from '../shared/map.ts';
+import { compileMaps, isDir, stepDuration, step, STEP_BURST, type Place } from '../shared/movement.ts';
 import { RECONNECT_SECONDS, REPLACED, type StepMessage } from '../shared/protocol.ts';
 import { readTicket, tavernSecret, type Ticket } from '../shared/ticket.ts';
 import { TavernState, Traveler } from './state.ts';
 
-const maps = compileMaps(MAPS);
+
 
 // Nonces of tickets already used, until they expire. Process-wide, so a ticket cannot be reused in a
 // fresh room either.
@@ -26,22 +29,28 @@ function claimNonce(ticket: Ticket) {
 }
 
 type TavernClient = Client<{ auth: Ticket }>;
-type Located = Place & { map: string };
-// Steps refill like a bucket: STEP_BURST at most, one more every RUN_MS (running is the fastest pace).
+type Located = Place & { map: string; seatId?:string };
+// Steps refill at the current map's fastest permitted pace, with a small burst for network jitter.
 type Pace = { tokens: number; at: number };
 // The other messages a member sends refill the same way, each kind at its own pace.
 const LIMITS = { chat: { burst: 5, ms: 1200 }, gesture: { burst: 3, ms: 800 }, use: { burst: 2, ms: 1500 }, pin: { burst: 3, ms: 10_000 }, screen: { burst: 4, ms: 2000 }, media: { burst: 6, ms: 500 }, signal: { burst: 80, ms: 25 } } satisfies Record<string, { burst: number; ms: number }>;
 type Limited = keyof typeof LIMITS;
 
 export class TavernRoom extends Room<{ state: TavernState; client: TavernClient }> {
+  private maps=compileMaps(MAPS);
+  private get lab(){return this.roomName==='tavernav2' || IS_TAVERNA_LAB;}
+  private get boardKey(){return this.roomName==='tavernav2'?'v2-murais':'murais';}
   maxClients = 60;
   state = new TavernState();
+  private seatOrigins=new Map<string,{x:number;y:number}>();
+  private trips = new Map<string,number>(); // Cooldown before opening another journey.
+  private travelling = new Set<string>(); // Only the light animation locks movement.
   private paces = new Map<string, Pace>();
   private limits = new Map<string, Pace>(); // keyed by kind and session
   private history: ChatLine[] = [];
   private lineId = 0;
   // The notes on each board, by the board's thing id. They survive a restart when TAVERNA_DATA is set.
-  private boards = new Map<string, Note[]>(Object.entries(load<Record<string, Note[]>>('murais', {})));
+  private boards = new Map<string, Note[]>();
   // What the cinema's screen shows: `offset` seconds into the video at `at` (the server's clock).
   private screening: (Screening & { at: number }) | null = null;
   // Sessions closed because the member opened the Taverna elsewhere: gone at once, no reconnection.
@@ -58,6 +67,15 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   }
 
   onCreate() {
+    this.maps=compileMaps(this.roomName==='tavernav2'?V2_MAPS:MAPS);
+    this.boards=new Map(Object.entries(load<Record<string,Note[]>>(this.boardKey,{})));
+    this.onMessage('preview-character',(client:TavernClient,message:{sheet?:unknown}|null)=>{
+      if(!this.lab || !isLabCharacter(message?.sheet))return;
+      const traveler=this.state.travelers.get(client.sessionId);if(!traveler)return;
+      traveler.previewSheet=message.sheet;
+    });
+    this.onMessage('teleport', (client: TavernClient, message: {destination?:unknown}|null) => this.teleport(client,message?.destination));
+    this.onMessage('seat',(client:TavernClient,message:{id?:unknown}|null)=>this.sit(client,message?.id));
     this.onMessage('step', (client: TavernClient, message: Partial<Record<keyof StepMessage, unknown>>) => this.walk(client, message));
     this.onMessage('chat', (client: TavernClient, message: { text?: unknown } | null) => this.chat(client, message?.text));
     this.onMessage('gesture', (client: TavernClient, message: { gesture?: unknown } | null) => this.gesture(client, message?.gesture));
@@ -94,7 +112,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     }
     this.state.travelers.set(client.sessionId, new Traveler({
       memberId: member.id, name: member.name, species: member.species, className: member.className, emblem: member.emblem, level: member.level,
-      ...place, seq: 0, run: false, mic: false, cam: false,
+      ...place, seatId:place.seatId??'', previewSheet:this.lab && member.name==='Galdrim'?'galdrim-r08':'', seq: 0, run: false, mic: false, cam: false,
     }));
     this.paces.set(client.sessionId, { tokens: STEP_BURST, at: Date.now() });
   }
@@ -103,11 +121,11 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   private takeOver(sessionId: string): Located | null {
     const old = this.state.travelers.get(sessionId);
     this.forget(sessionId);
-    return old && isDir(old.dir) && maps[old.map] ? { map: old.map, x: old.x, y: old.y, dir: old.dir } : null;
+    return old && isDir(old.dir) && this.maps[old.map] ? { map: old.map, x: old.x, y: old.y, dir: old.dir, seatId:old.seatId } : null;
   }
 
   private arrival(): Located {
-    const { spawns = [] } = maps[FIRST_MAP];
+    const { spawns = [] } = this.maps[FIRST_MAP];
     const taken = new Set([...this.state.travelers.values()].filter(traveler => traveler.map === FIRST_MAP).map(traveler => `${traveler.x},${traveler.y}`));
     const spawn = spawns.find(spot => !taken.has(`${spot.x},${spot.y}`)) ?? spawns[Math.floor(Math.random() * spawns.length)];
     return { map: FIRST_MAP, x: spawn.x, y: spawn.y, dir: 'up' };
@@ -117,18 +135,64 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   // even when the step is refused, so the browser knows to fall back to the server's position.
   private walk(client: TavernClient, message: Partial<Record<keyof StepMessage, unknown>>) {
     const traveler = this.state.travelers.get(client.sessionId), pace = this.paces.get(client.sessionId);
-    const map = maps[traveler?.map ?? ''], seq = message?.seq;
+    const map = this.maps[traveler?.map ?? ''], seq = message?.seq;
     if (!traveler || !pace || !map || !isDir(message?.dir) || typeof seq !== 'number' || !Number.isInteger(seq) || seq <= traveler.seq || seq > 0x7fffffff) return;
+    if(traveler.seatId){const seat=map.seats.find(s=>s.id===traveler.seatId);traveler.dir=seat?.rotatable?message.dir:seat?.dir??traveler.dir;traveler.run=false;traveler.seq=seq;return;}
     const now = Date.now();
-    pace.tokens = Math.min(STEP_BURST, pace.tokens + (now - pace.at) / RUN_MS);
+    pace.tokens = Math.min(STEP_BURST, pace.tokens + (now - pace.at) / stepDuration(map,true));
     pace.at = now;
-    if (pace.tokens >= 1) {
+    if (pace.tokens >= 1 && !this.travelling.has(client.sessionId)) {
       pace.tokens -= 1;
       const next = step(map, traveler, message.dir);
       traveler.map = next.map; traveler.x = next.x; traveler.y = next.y; traveler.dir = next.dir;
       traveler.run = message.run === true;
     }
     traveler.seq = seq;
+  }
+
+  private sit(client:TavernClient,id:unknown) {
+    const t=this.state.travelers.get(client.sessionId);
+    if(!t || this.travelling.has(client.sessionId))return;
+    if(id===null){
+      if(!t.seatId)return;
+      const map=this.maps[t.map], candidates=[];
+      const origin=this.seatOrigins.get(client.sessionId);if(origin)candidates.push(origin);
+      for(let y=t.y-2;y<=t.y+2;y++)for(let x=t.x-2;x<=t.x+2;x++)candidates.push({x,y});
+      const exit=candidates.find(p=>map.walkable(p.x,p.y)&&!map.portalAt(p.x,p.y)&&![...this.state.travelers.values()].some(o=>o!==t&&o.map===t.map&&o.x===p.x&&o.y===p.y));
+      if(!exit){client.send('seat-error',{message:'Aguarde um espaço livre ao lado do assento.'});return;}
+      t.x=exit.x;t.y=exit.y;t.seatId='';this.seatOrigins.delete(client.sessionId);return;
+    }
+    const seat=this.maps[t.map]?.seats?.find(s=>s.id===id);
+    const object=this.maps[t.map]?.furniture?.find(o=>o.id===seat?.objectId);
+    const close=seat && (object ? boundary(object,{x:t.x+.5,y:t.y+.7}).distance<=2 : Math.hypot(t.x-seat.x,t.y-seat.y)<=2);
+    if(!seat || !close || [...this.state.travelers.values()].some(o=>o!==t&&o.map===t.map&&o.seatId===id)) {
+      client.send('seat-error',{message:'Aproxime-se de um assento livre e aperte Espaço.'});return;
+    }
+    this.seatOrigins.set(client.sessionId,{x:t.x,y:t.y});
+    t.x=seat.x;t.y=seat.y;t.dir=seat.dir;t.seatId=seat.id;t.run=false;
+  }
+
+  private teleport(client:TavernClient,destination:unknown) {
+    const traveler=this.state.travelers.get(client.sessionId), now=Date.now();
+    const reject=()=>client.send('teleport-result',{ok:false,message:'Aproxime-se do portal ou escolha outro destino livre.'});
+    if(!traveler || (this.trips.get(client.sessionId)??0)>now) return reject();
+    const occupied=()=>[...this.state.travelers.values()].filter(t=>t!==traveler);
+    if(!teleportLanding(this.maps,traveler,destination,occupied())) return reject();
+    this.trips.set(client.sessionId,now+TELEPORT_MS+1200);
+    this.travelling.add(client.sessionId);
+    traveler.run=false;
+    this.broadcast('portal-light',{sessionId:client.sessionId,map:traveler.map,x:traveler.x,y:traveler.y});
+    this.clock.setTimeout(()=>{
+      // Colyseus' simulation clock and Date.now can differ slightly. Completion, rather than
+      // subtracting the cooldown from a wall-clock deadline, releases the movement lock.
+      this.travelling.delete(client.sessionId);
+      if(this.state.travelers.get(client.sessionId)!==traveler || !this.clients.includes(client)) return;
+      const landing=teleportLanding(this.maps,traveler,destination,occupied());
+      if(!landing) return reject();
+      Object.assign(traveler,landing); traveler.seatId=''; traveler.run=false;
+      client.send('teleport-result',{ok:true,...landing});
+      this.broadcast('portal-light',{sessionId:client.sessionId,...landing});
+    },TELEPORT_MS);
   }
 
   // A line said in the chat, or the dice rolled with /rolar.
@@ -149,7 +213,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   // The thing the traveler stands by, if it is the one the browser names.
   private thingFor(client: TavernClient, id: unknown) {
     const traveler = this.state.travelers.get(client.sessionId);
-    const thing = traveler ? maps[traveler.map]?.thingAt(traveler.x, traveler.y) : null;
+    const thing = traveler ? this.maps[traveler.map]?.thingAt(traveler.x, traveler.y) : null;
     return traveler && thing && thing.id === id ? { traveler, thing } : null;
   }
 
@@ -224,7 +288,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   private boardsChanged() {
     const boards = Object.fromEntries(this.boards);
     this.broadcast('boards', boards);
-    save('murais', () => boards);
+    save(this.boardKey, () => boards);
   }
 
   private say(sessionId: string, traveler: Traveler, kind: ChatKind, text: string) {
@@ -273,6 +337,9 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   private forget(sessionId: string) {
     this.state.travelers.delete(sessionId);
     this.paces.delete(sessionId);
+    this.trips.delete(sessionId);
+    this.travelling.delete(sessionId);
+    this.seatOrigins.delete(sessionId);
     for (const kind of Object.keys(LIMITS)) this.limits.delete(`${kind}:${sessionId}`);
   }
 }

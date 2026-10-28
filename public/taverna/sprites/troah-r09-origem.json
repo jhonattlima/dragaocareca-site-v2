@@ -1,0 +1,144 @@
+{
+  "source": "backup-local/troah",
+  "character": "troah",
+  "headBoxes": {
+    "frente": {
+      "left": 366,
+      "top": 535,
+      "width": 292,
+      "height": 297
+    },
+    "perfil": {
+      "left": 372,
+      "top": 544,
+      "width": 275,
+      "height": 277
+    }
+  },
+  "native": {
+    "costas-sentar.png": {
+      "count": 2,
+      "poses": [
+        {
+          "scale": 0.8209459459459459,
+          "cx": 472,
+          "match": {
+            "erro_correspondencia": 0.07522549480199814,
+            "cabeca_detectada": [
+              304,
+              168,
+              336,
+              296
+            ],
+            "altura_cabeca_referencia": 243
+          }
+        },
+        {
+          "scale": 0.7788461538461539,
+          "cx": 352,
+          "match": {
+            "erro_correspondencia": 0.06881266832351685,
+            "cabeca_detectada": [
+              176,
+              168,
+              352,
+              312
+            ],
+            "altura_cabeca_referencia": 243
+          }
+        }
+      ]
+    }
+  },
+  "scale": 0.11298076923076923,
+  "baseline": 92,
+  "frame": [
+    96,
+    96
+  ],
+  "frames": 77,
+  "aliases": {
+    "frente-parado": "frente-parado-1",
+    "frente-passo-1": "frente-andar-1",
+    "frente-passo-2": "frente-andar-3",
+    "costas-parado": "costas-parado-1",
+    "costas-passo-1": "costas-andar-1",
+    "costas-passo-2": "costas-andar-3",
+    "direita-parado": "direita-parado-1",
+    "direita-passo-1": "direita-andar-1",
+    "direita-passo-2": "direita-andar-3",
+    "esquerda-parado": "esquerda-parado-1",
+    "esquerda-passo-1": "esquerda-andar-1",
+    "esquerda-passo-2": "esquerda-andar-3",
+    "acenar-1": "frente-acenar-2",
+    "acenar-2": "frente-acenar-3",
+    "sentado-frente": "frente-sentar-2",
+    "sentado-costas": "costas-sentar-2",
+    "sentado-direita": "direita-sentar-2",
+    "sentado-esquerda": "esquerda-sentar-2"
+  },
+  "sourceHashes": [
+    {
+      "file": "costas-acenar.png",
+      "sha256": "2029b22b11b92f3a1350a6835cbb02aefbbfda288b80dacc065cf8e05361e5dd"
+    },
+    {
+      "file": "costas-andar.png",
+      "sha256": "2786041f000adb955d284833fe38b48e88dab67eced87ace431bdc47f3a0cfe7"
+    },
+    {
+      "file": "costas-parado.png",
+      "sha256": "1cbf6ddf09121f47edfabf0637bedf27a0f6210a6fcb4fcec127f732ff40dcf8"
+    },
+    {
+      "file": "costas-sentar.png",
+      "sha256": "722698e05236401c68564c13e09f6738657f020d8d392428b579b17accc89bb9"
+    },
+    {
+      "file": "frente-acenar.png",
+      "sha256": "0eb18bc82a0c242eaf816b91b292813488731495a04737cebebbacbc7d7edfac"
+    },
+    {
+      "file": "frente-andar.png",
+      "sha256": "0a83e21465ba591a8b46bb69f8ed5f1900e3254cc0607046f3742df86037643c"
+    },
+    {
+      "file": "frente-expressoes.png",
+      "sha256": "130c1cd4f0779828c48cd4fe6039ff84c9156f34f7eddb629ded931c4203b2a3"
+    },
+    {
+      "file": "frente-parado.png",
+      "sha256": "0bc650799018d14e735ac9f6b7a6ee978ae35526a920157978d5a2813b0876b6"
+    },
+    {
+      "file": "frente-sentar.png",
+      "sha256": "37d906060923a4eadc8908c212674564218d506a507d145e0045179e0c1ccd27"
+    },
+    {
+      "file": "perfil-acenar.png",
+      "sha256": "c18f895309501377f9a8cc9ec06bd92cff6c778c0df37c210ab2e92069670016"
+    },
+    {
+      "file": "perfil-andar.png",
+      "sha256": "5558349b3b5b612e047eef1a2650e9dc113ac214df8c6313dc07bf9247148f31"
+    },
+    {
+      "file": "perfil-expressoes.png",
+      "sha256": "4a77a9cbcaed62fc763fe9245996051b5e62d98546d0af90175a8a8ce8962eb2"
+    },
+    {
+      "file": "perfil-parado.png",
+      "sha256": "2a2acac91ccd4ea2e8c812b7a5bf38e587302da5fee70f369b6dfddf57545040"
+    },
+    {
+      "file": "perfil-sentar.png",
+      "sha256": "e7b2e8215711990d281e119763880e1812ed773df7275ed269b6128295b0182d"
+    }
+  ],
+  "notes": [
+    "Artes e atlas anteriores preservados.",
+    "Perfil esquerdo espelhado: livro e cajado mudam de lado nesse perfil; provisório.",
+    "Dança usa poses existentes e movimento programado; não há novas poses desenhadas.",
+    "Expressões compostas tecnicamente sobre parado; conferir encaixe visual."
+  ]
+}

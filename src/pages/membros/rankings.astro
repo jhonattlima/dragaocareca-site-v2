@@ -25,7 +25,7 @@ const data = { feats: featsByMember(awards.data) };
 const games = entries ? rankGames(entries).slice(0, 5) : [];
 const films = rankFilms(shelf.data?.films ?? []).slice(0, 5);
 const periodResults = new Map(await Promise.all(RANKINGS.filter(ranking => ranking.kind === 'members').map(async ranking => [ranking.key, await loadPeriodScores(Astro.request, ranking.key, Astro.url.searchParams)] as const)));
-const boards = RANKINGS.map(ranking => ranking.kind === 'members' ? { ...rankMembers(ranking, members.data as Profile[], { feats: ranking.key === 'feitos' ? featsByMember(awards.data.filter(row => row.awarded_at >= periodResults.get(ranking.key)!.period.start && row.awarded_at <= periodResults.get(ranking.key)!.period.end)) : data.feats, scores: periodResults.get(ranking.key)?.scores }, profile.id), kind: ranking.kind } : { ranking, kind: ranking.kind });
+const boards = RANKINGS.map(ranking => ranking.kind === 'members' ? { ...rankMembers(ranking, members.data as Profile[], { feats: data.feats, scores: periodResults.get(ranking.key)?.scores }, profile.id), kind: ranking.kind } : { ranking, kind: ranking.kind });
 const failed = Boolean(members.error);
 const place = (position: number) => position === 1 ? 'is-gold' : position === 2 ? 'is-silver' : position === 3 ? 'is-bronze' : '';
 ---
@@ -34,7 +34,7 @@ const place = (position: number) => position === 1 ? 'is-gold' : position === 2 
     <header class="ga-head">
       <p class="eyebrow">Quem mais brilha no salão</p>
       <h1>Rankings da Guilda</h1>
-      <p>Os cinco primeiros de cada quadro. Escolha o período dos participantes; filmes e Top 5 são rankings gerais.</p>
+      <p>Os cinco primeiros de cada quadro. Feitos e tempo de apoio mostram o total acumulado. Apenas o XP pode ser filtrado por período.</p>
     </header>
     <nav class="rank-jump" aria-label="Quadros de ranking">
       {RANKINGS.map(ranking => <a href={`#${ranking.key}`}>{ranking.title}</a>)}
@@ -53,8 +53,8 @@ const place = (position: number) => position === 1 ? 'is-gold' : position === 2 
                 <small>{board.ranking.description}</small>
               </div>
             </header>
-            {board.kind === 'members' && <RankingPeriod board={board.ranking.key} period={periodResults.get(board.ranking.key)!.period} query={Astro.url.searchParams} />}
-            {board.kind === 'members' && board.ranking.key === 'apoio' && <p class="rank-empty">Conta os dias de apoio registrados no período. Créditos anteriores sem datas não entram neste recorte.</p>}
+            {board.kind === 'members' && board.ranking.key === 'xp' && <RankingPeriod board={board.ranking.key} period={periodResults.get(board.ranking.key)!.period} query={Astro.url.searchParams} />}
+            {board.kind === 'members' && board.ranking.key === 'apoio' && <p class="rank-empty">Total de meses de apoio, incluindo o tempo anterior registrado pela equipe.</p>}
             {board.kind === 'members' && periodResults.get(board.ranking.key)?.error ? <p class="ga-error" role="alert">{periodResults.get(board.ranking.key)!.error}</p> : board.kind === 'members' ? (board.top.length ? (
               <ol class="rank-list">
                 {board.top.map(row => {
@@ -80,7 +80,7 @@ const place = (position: number) => position === 1 ? 'is-gold' : position === 2 
                     <span class="rank-cover">{film.poster && <img src={film.poster} alt="" width="44" height="58" loading="lazy" />}</span>
                     <span class="rank-name"><strong>{film.title}</strong><small>{film.ratings} notas{film.year ? ` · ${film.year}` : ''}</small></span>
                   </a>
-                  <span class="rank-value">{ratingLabel(film.average)} / 5</span>
+                  <span class="rank-value">{ratingLabel(film.average)} / 10</span>
                 </li>)}
               </ol>
             ) : <p class="rank-empty">{board.ranking.empty}</p>) : (games.length ? (

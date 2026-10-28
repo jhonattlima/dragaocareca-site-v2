@@ -6,6 +6,7 @@ routerAdd('POST', '/api/dc/quests/{key}', e => {
   const quest = lib.findQuest(e.request.pathValue('key'));
   if (!lib.playable(quest)) throw new NotFoundError('Quest não encontrada.');
   // Daily games pay through /api/dc/games, once a day.
+  if (quest.kind === 'photo') throw new BadRequestError('Esta missão exige o envio da foto.');
   if (quest.kind === 'game') throw new BadRequestError('Esta quest se cumpre jogando.');
   let done = null;
   try { done = e.app.findFirstRecordByFilter('dc_quest_log', 'profile_id = {:p} && quest = {:q}', { p: auth.id, q: quest.key }); } catch (_) {}

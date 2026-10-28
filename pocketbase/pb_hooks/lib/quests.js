@@ -6,6 +6,9 @@
 // kind 'game': a daily game (lib/games.js plays and pays it); xp is the most a day can pay.
 // status 'soon': on the board as a teaser, not playable yet.
 const QUESTS = [
+  { key: 'fruta', kind: 'photo', daily: true, xp: 5, tag: 'Missão diária', giver: 'Tiamat, o Careca',
+    title: 'Uma fruta por dia', blurb: 'Coma uma fruta, registre uma foto e ganhe 5 XP. Um pequeno cuidado também faz parte da aventura.',
+    goal: 'Envie uma foto da sua fruta. Vale uma vez por dia, no horário de Brasília.', href: '/quests/fruta', action: 'Registrar minha fruta' },
   {
     key: 'ficha', kind: 'task', status: 'soon', task: 'sheet', xp: 30, tag: 'Tarefa', giver: 'O taverneiro',
     title: 'Monte sua ficha',

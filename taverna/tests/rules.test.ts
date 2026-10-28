@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { FIRST_MAP, MAPS, mapImage } from '../shared/map.ts';
+import { FIRST_MAP, MAPS, LEGACY_MAPS, IS_R02, mapImage } from '../shared/map.ts';
 import { compileMaps, DIRS, findPath, step, type Dir, type Step } from '../shared/movement.ts';
 import { readTicket, signTicket, tavernSecret } from '../shared/ticket.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../shared/sprites.ts';
@@ -71,13 +71,13 @@ test('portas: quem atravessa uma porta segue andando para o mesmo lado e, dando 
 });
 
 test('assentos: andam-se como chão, sentam virado para o lado do banco e ficam na área ao redor', () => {
-  const refeitorio = maps.refeitorio;
+  const refeitorio = compileMaps(LEGACY_MAPS).refeitorio;
   assert.deepEqual([refeitorio.seat(10, 5), refeitorio.seat(10, 10), refeitorio.seat(10, 12), refeitorio.seat(10, 7)], ['down', 'up', null, null]);
   assert.ok(refeitorio.walkable(10, 5) && refeitorio.walkable(10, 10) && !refeitorio.walkable(10, 7), 'banco andável, mesa não');
   assert.equal(refeitorio.areaName(10, 5), 'Refeitório');
   assert.deepEqual([chegada.seat(17, 17), chegada.areaName(17, 17)], ['down', 'Entrada da sede']);
-  const seats = Object.values(maps).reduce((sum, map) => sum + map.grid.join('').replace(/[^v^]/g, '').length, 0);
-  assert.ok(seats > 100, `só ${seats} assentos`);
+  const seats = Object.values(maps).reduce((sum,map)=>sum+(IS_R02?map.seats.length:map.grid.join('').replace(/[^v^]/g,'').length),0);
+  assert.ok(seats >= (IS_R02 ? 24 : 100), `só ${seats} assentos`);
 });
 
 test('passo: parede só vira o rosto, chão anda, porta leva ao outro mapa e de volta', () => {
@@ -132,7 +132,7 @@ test('coisas: cada uma tem nome único e dá para usar de um ladrilho alcançáv
     const cells = Array.from({ length: (w + 2) * (h + 2) }, (_, i) => ({ x: x - 1 + (i % (w + 2)), y: y - 1 + Math.floor(i / (w + 2)) }));
     assert.ok(cells.some(cell => map.walkable(cell.x, cell.y) && !doors.has(`${cell.x},${cell.y}`)), `${map.id}: ${thing.name} sem lugar para ficar`);
   }
-  assert.deepEqual([maps.hall.thingAt(8, 9)?.id, maps.hall.thingAt(8, 11), maps.jogos.thingAt(6, 7)?.id, maps.jogos.thingAt(23, 4)?.id], ['livro-de-recados', null, 'mesa-de-dados', 'alvo-de-dardos']);
+  assert.deepEqual((IS_R02 ? [maps.hall.thingAt(16, 10)?.id, maps.hall.thingAt(16, 12), maps.jogos.thingAt(20, 17)?.id, maps.jogos.thingAt(31, 7)?.id] : [maps.hall.thingAt(8, 9)?.id, maps.hall.thingAt(8, 11), maps.jogos.thingAt(6, 7)?.id, maps.jogos.thingAt(23, 4)?.id]), ['livro-de-recados', null, 'mesa-de-dados', 'alvo-de-dardos']);
   const darts = (...values: number[]) => throwDart(() => values.shift()!);
   assert.deepEqual([darts(0.01), darts(0.1), darts(0.2), darts(0.5, 0.99, 0.05), darts(0.5, 0, 0.2), darts(0.5, 0.5, 0.9)].map(dart => dart.points), [0, 50, 25, 60, 2, 11]);
 });

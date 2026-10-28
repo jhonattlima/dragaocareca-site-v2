@@ -100,3 +100,73 @@
   .taverna-chat-log { max-height: 28svh; }
   .taverna-banner { top: auto; right: 10px; bottom: 52px; }
 }
+
+/* R03: location is text only, leaving the painting visible beneath it. */
+.taverna .taverna-hud { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 1px 2px #000); }
+.taverna .taverna-hud strong, .taverna .taverna-hud span { text-shadow: 0 1px 3px #000, 1px 0 2px #000; }
+
+.taverna-destinations { display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;overflow:auto; }
+.taverna-destinations button {min-height:48px;padding:12px;border:1px solid #b08b4b;border-radius:8px;background:#172b3c;color:#f9e9c9;font:inherit;text-align:left;cursor:pointer;}
+.taverna-destinations button:focus-visible {outline:3px solid #6cecff;outline-offset:2px;}
+.taverna-banner { font-size:14px; max-width:min(460px,calc(100% - 24px)); padding:8px 12px; }
+
+/* R07: readable at the room's full-width camera scale; touch targets at least 44px. */
+.taverna .taverna-hud strong { font-size:20px; }
+.taverna .taverna-hud span { font-size:17px; }
+.taverna-bar button, .taverna-use button { font-size:16px; min-height:44px; }
+.taverna-use kbd { font-size:14px; }
+.taverna-chat { width:min(520px,calc(100% - 32px)); }
+.taverna-chat-log li, .taverna-chat input { font-size:18px; line-height:1.4; }
+.taverna-chat-log small, .taverna-chat-log .is-tip { font-size:15px; }
+.taverna .taverna-banner { font-size:16px; }
+.taverna-gestures button { font-size:14px; min-height:48px; }
+@media (max-width:960px) {
+  .taverna .taverna-hud strong { font-size:18px; }
+  .taverna .taverna-hud span { font-size:16px; }
+  .taverna-chat { width:calc(100% - 20px); }
+  .taverna-bar button { padding:0 12px; }
+  .taverna-chat, .taverna-use, .taverna-gestures { bottom:74px; }
+}
+
+/* The projection is below the transparent game canvas; every avatar keeps its normal world depth. */
+.taverna { isolation:isolate; }
+.taverna-screen-backdrop { position:absolute; z-index:0; background:#000; pointer-events:none; }
+.taverna-screen { z-index:1; }
+.taverna-stage { z-index:2; }
+.taverna-screen-hit { position:absolute; z-index:3; display:none; padding:0; border:0; background:transparent; cursor:zoom-in; }
+.taverna-screen-hit.is-active { display:block; }
+.taverna-screen-hit:focus-visible { outline:3px solid #ffe26a; outline-offset:2px; }
+.taverna-hud, .taverna-use, .taverna-chat, .taverna-banner, .taverna-bar { z-index:4; }
+.taverna-screen.is-big { z-index:5; }
+.taverna-gestures, .taverna-calls { z-index:6; }
+.taverna-dialog, .taverna-veil { z-index:10; }
+.taverna-bar { z-index:7; }
+
+/* Temporary character selector is rendered only by the local laboratory build. */
+.taverna-lab { grid-template-rows:auto auto 1fr auto; }
+.taverna-lab p { margin:0; font-size:17px; }
+.taverna-lab-characters { display:grid; gap:10px; overflow:auto; }
+.taverna-lab-characters button { display:grid; gap:5px; padding:14px; border:1px solid #8d764e; border-radius:9px; background:#201c1c; text-align:left; color:#fff0ca; cursor:pointer; }
+.taverna-lab-characters button b { font-size:18px; }
+.taverna-lab-characters button span { font-size:16px; }
+.taverna-lab-characters button.is-selected { border:2px solid #ffe16a; background:#34311b; }
+.taverna-lab-characters button:focus-visible { outline:3px solid #88d5ff; outline-offset:2px; }
+.taverna-lab small { color:#e1cdab; font-size:15px; }
+.taverna-wheel-veil { position:fixed; inset:0; z-index:8; display:grid; place-items:center; background:rgba(12,9,7,.35); touch-action:none; }
+.taverna-wheel { position:relative; width:min(380px,calc(100vw - 20px),calc(100svh - 90px)); aspect-ratio:1; border:2px solid #c6a05d; border-radius:50%; background:radial-gradient(circle,#352718 0 26%,#16151eeb 27% 63%,#755024ec 64% 65%,#21160ef5 66%); box-shadow:0 16px 60px #000a,inset 0 0 40px #0008; }
+.taverna-wheel button { position:absolute; transform:translate(-50%,-50%); display:grid; gap:3px; place-items:center; width:76px; min-height:66px; padding:6px 2px; border:1px solid transparent; border-radius:14px; background:transparent; color:#fff0c9; cursor:pointer; font:600 14px/1.15 var(--title); }
+.taverna-wheel button span { font-size:28px; }
+.taverna-wheel button small { font:inherit; }
+.taverna-wheel button.is-selected,.taverna-wheel button:focus-visible { outline:2px solid #ffe16a; background:#7b581e; color:white; box-shadow:0 0 20px #ffd33e55; }
+.taverna-wheel-center { position:absolute; inset:35%; display:grid; align-content:center; justify-items:center; gap:5px; text-align:center; color:#ffe9ad; pointer-events:none; }
+.taverna-wheel-center b { font:700 17px/1.1 var(--title); }
+.taverna-wheel-center span { font-size:13px; }
+.taverna-wheel-center small { font-size:11px; color:#ddc9a8; }
+.taverna-wheel-help { position:absolute; bottom:14px; margin:0 12px; padding:8px 12px; border-radius:8px; text-align:center; background:#140e09e8; color:#f5e1b8; font-size:16px; }
+@media (max-height:580px) { .taverna-wheel { width:min(300px,calc(100vw - 20px),calc(100svh - 70px)); } .taverna-wheel button {width:62px;min-height:52px;font-size:12px;} .taverna-wheel button span{font-size:22px;} .taverna-wheel-help{bottom:4px;font-size:13px;} }
+
+.taverna-screen-close { position:absolute; z-index:9; top:74px; right:16px; display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:8px 16px; border:2px solid #ffde76; border-radius:10px; background:#211508; color:#fff1ce; box-shadow:0 4px 18px #0009; font:700 17px/1.2 var(--title); cursor:pointer; pointer-events:auto; }
+.taverna-screen-close span { font:28px/1 system-ui,sans-serif; }
+.taverna-screen-close:focus-visible { outline:3px solid #8bd8ff; outline-offset:3px; }
+.taverna-lab-characters { grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+@media(max-width:960px) { .taverna-screen-close { top:10px; right:10px; font-size:16px; } }

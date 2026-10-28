@@ -10,11 +10,24 @@ type Props = {
   tints: Record<string, string>;
   input: RefObject<HTMLInputElement | null>;
   onSend(text: string): void;
+  onClose(): void;
 };
 
 // The headquarters' conversation: everything said anywhere in it, newest at the bottom. Enter (on the
 // map) opens the box, Enter sends and goes back to walking, Esc goes back without sending.
-export default function Chat({ lines, here, tints, input, onSend }: Props) {
+export default function Chat({ lines, here, tints, input, onSend, onClose }: Props) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      // Keep a focused composer or an unsent draft. Never discard typed text on a timer.
+      if (input.current?.value.trim()) timer = setTimeout(check, 8000);
+      else { input.current?.blur(); close.current(); }
+    };
+    timer = setTimeout(check, 8000);
+    return () => clearTimeout(timer);
+  }, [input]);
   const log = useRef<HTMLOListElement>(null);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines]);
 
@@ -53,7 +66,7 @@ export default function Chat({ lines, here, tints, input, onSend }: Props) {
           autoComplete="off"
           aria-label="Mensagem"
           placeholder="Diga algo… (/rolar 1d20 rola dados)"
-          onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.value = ''; event.currentTarget.blur(); } }}
+          onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.value = ''; event.currentTarget.blur(); onClose(); } }}
         />
       </form>
     </section>

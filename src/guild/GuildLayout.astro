@@ -74,7 +74,7 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
     </header>
 
     <GuildPlayer />
-    <a class="quest-beacon" href={`${base}/quests`} aria-label="Missões · Em breve" title="Missões · Em breve"><span aria-hidden="true">…</span></a>
+
 
     <main id="conteudo" class:list={['ga-main', { 'is-flush': flush }]}>
       <slot />
@@ -113,33 +113,20 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
       });
     </script>
     <script>
-      async function updateQuestBeacon() {
-        const beacon = document.querySelector<HTMLAnchorElement>('[data-quest-beacon]');
-        if (!beacon) return;
-        beacon.className = 'quest-beacon is-loading';
-        beacon.setAttribute('aria-label', 'Missões: carregando estado');
-        try {
-          const response = await fetch('/api/quests/status', { credentials: 'same-origin', cache: 'no-store' });
-          if (!response.ok) throw new Error('status indisponível');
-          const result = await response.json() as { state: 'pending' | 'done' | 'locked' | 'error'; pending: number };
-          if (result.state === 'pending' && result.pending > 0) {
-            beacon.className = 'quest-beacon is-pending';
-            beacon.setAttribute('aria-label', `${result.pending} ${result.pending === 1 ? 'missão pendente' : 'missões pendentes'}. Abrir Missões`);
-          } else if (result.state === 'done') {
-            beacon.className = 'quest-beacon is-done';
-            beacon.setAttribute('aria-label', 'Nenhuma missão pendente. Abrir Missões');
-          } else if (result.state === 'locked') {
-            beacon.className = 'quest-beacon is-locked';
-            beacon.setAttribute('aria-label', 'Missões disponíveis após a aprovação da conta. Abrir Missões');
-          } else {
-            throw new Error('status inválido');
+      async function updateReminders(){
+        if(document.visibilityState==='hidden')return;
+        try{const response=await fetch('/api/reminders',{cache:'no-store'});if(!response.ok)return;
+          const data=await response.json(), unread=data.notifications.filter((n:{read:boolean})=>!n.read).length;
+          for(const link of document.querySelectorAll<HTMLAnchorElement>('a[href$="/notificacoes"]')){
+            let badge=link.querySelector<HTMLElement>('[data-reminder-badge]');
+            if(!badge){badge=document.createElement('small');badge.dataset.reminderBadge='';badge.className='ga-reminder-badge';link.append(badge);}
+            badge.hidden=!unread;badge.textContent=String(unread);link.setAttribute('aria-label',`Notificações${unread?`: ${unread} não lidas`:''}`);
           }
-        } catch {
-          beacon.className = 'quest-beacon is-error';
-          beacon.setAttribute('aria-label', 'Não foi possível verificar as missões. Abrir Missões');
-        }
+        }catch{/* Keep navigation available if reminders are temporarily offline. */}
       }
-      document.addEventListener('astro:page-load', updateQuestBeacon);
+      document.addEventListener('astro:page-load',updateReminders);
+      document.addEventListener('visibilitychange',updateReminders);
+      setInterval(updateReminders,300000);
     </script>
   </body>
 </html>

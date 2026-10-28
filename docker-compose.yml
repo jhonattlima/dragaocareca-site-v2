@@ -17,6 +17,8 @@ services:
       TELEGRAM_CLIENT_SECRET: ${TELEGRAM_CLIENT_SECRET:-}
       # Filmão: cartaz, duração e onde assistir vêm do TMDB (chave gratuita em themoviedb.org).
       TMDB_API_KEY: ${TMDB_API_KEY:-}
+      PUSH_DISPATCH_SECRET: ${PUSH_DISPATCH_SECRET:-}
+      PUSH_DISPATCH_URL: http://web:4321/api/internal/push
     volumes:
       - pocketbase_data:/pb/pb_data
     expose:
@@ -49,6 +51,10 @@ services:
       TAVERNA_URL: ${TAVERNA_URL:-}
       TAVERNA_ALLOW: ${TAVERNA_ALLOW:-}
       TAVERNA_ICE: ${TAVERNA_ICE:-}
+      WEB_PUSH_PUBLIC_KEY: ${WEB_PUSH_PUBLIC_KEY:-}
+      WEB_PUSH_PRIVATE_KEY: ${WEB_PUSH_PRIVATE_KEY:-}
+      WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
+      PUSH_DISPATCH_SECRET: ${PUSH_DISPATCH_SECRET:-}
     depends_on:
       pocketbase:
         condition: service_healthy

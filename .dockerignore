@@ -19,3 +19,7 @@ npm-debug.log*
 .DS_Store
 .idea
 .vscode
+
+.local-taverna/
+.local-build-cache/
+astro.local.config.mjs
