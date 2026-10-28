@@ -19,7 +19,7 @@ function supportMonths(periods, today) {
   }
   return whole + Math.floor(days / 30);
 }
-function validRating(value) { return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 5 && Number.isInteger(value * 2); }
+function validRating(value) { return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 10 && Number.isInteger(value * 2); }
 function validDate(value) { return /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(value + 'T00:00:00Z').toISOString().slice(0, 10) === value; }
 // Brazilian numbers may omit the country code; anything else must start with +.
 function normalizePhone(value) {

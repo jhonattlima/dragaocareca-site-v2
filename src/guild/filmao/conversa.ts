@@ -48,10 +48,10 @@ function dayTitle(value: string) {
   return date.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-// Five Tiamat heads, filled up to the rating (half heads included).
+// Five Tiamat heads: each head represents two points on the 0–10 scale.
 function heads(value: number, size = 'md') {
   return `<span class="fm-heads is-${size}" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => {
-    const fill = Math.max(0, Math.min(1, value - i)) * 100;
+    const fill = Math.max(0, Math.min(1, value / 2 - i)) * 100;
     return `<span class="fm-head"><img src="${TIAMAT}" alt="" /><span style="width:${fill}%"><img src="${TIAMAT}" alt="" /></span></span>`;
   }).join('')}</span>`;
 }
@@ -313,12 +313,12 @@ export function mountRoom(root: HTMLElement) {
   function drawVerdicts() {
     const mine = room.verdicts.find(v => v.by === room.me.id);
     const others = room.verdicts.filter(v => v.by !== room.me.id);
-    const value = mine ? mine.rating : 3;
+    const value = mine ? mine.rating : 6;
     const form = room.me.canRate ? `
       <form class="fm-ticket is-mine" data-rate>
         <small class="fm-ticket-kicker">${mine ? 'Seu veredito' : 'Dê o seu veredito'}</small>
         <div class="fm-rate-heads" data-rate-heads>${heads(value, 'lg')}</div>
-        <label class="fm-rate"><span class="sr-only">Nota de 0 a 5</span><input type="range" name="rating" min="0" max="5" step="0.5" value="${value}" data-rate-input /><output data-rate-out>${value.toFixed(1).replace('.', ',')}</output></label>
+        <label class="fm-rate"><span class="sr-only">Nota de 0 a 10</span><input type="range" name="rating" min="0" max="10" step="0.5" value="${value}" data-rate-input /><output data-rate-out>${value.toFixed(1).replace('.', ',')}</output></label>
         <label class="sr-only" for="fm-verdict">Seu comentário</label>
         <textarea id="fm-verdict" name="comment" maxlength="2000" rows="2" placeholder="Em poucas palavras (opcional)">${esc(mine?.comment ?? '')}</textarea>
         <button type="submit" class="fm-pill is-gold">${mine ? 'Atualizar nota' : 'Cravar a nota'}</button>
@@ -392,7 +392,7 @@ export function mountRoom(root: HTMLElement) {
     const score = document.querySelector('[data-score]');
     if (score) {
       score.querySelector('b')!.textContent = room.film.average === null ? '—' : room.film.average.toFixed(1).replace('.', ',');
-      score.querySelector('small')!.textContent = room.film.ratings ? `de 5 Dragões Carecas · ${room.film.ratings} ${room.film.ratings === 1 ? 'nota' : 'notas'} da Guilda` : 'Ainda sem notas da Guilda';
+      score.querySelector('small')!.textContent = room.film.ratings ? `de 10 Dragões Carecas · ${room.film.ratings} ${room.film.ratings === 1 ? 'nota' : 'notas'} da Guilda` : 'Ainda sem notas da Guilda';
     }
   }
   function showNews(count: number) {

@@ -55,3 +55,7 @@ self.addEventListener('fetch', event => {
   }
   // Everything else (pages fetched by the router, APIs, auth, member photos) goes straight to the network.
 });
+
+// No private pages or photographs are cached. Push payloads contain only generic mission nudges.
+self.addEventListener('push',event=>{let data;try{data=event.data.json();}catch{return;}event.waitUntil(self.registration.showNotification(data.title||'Guilda do Dragão Careca',{body:data.body||'Uma missão espera por você.',icon:'/app/icon-192.png',badge:'/app/favicon-32.png',tag:data.tag||'guilda-missao',data:{path:'/quests'}}));});
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const w of windows){if(new URL(w.url).origin===self.location.origin){await w.navigate('/quests');await w.focus();return;}}await self.clients.openWindow('/quests');})());});

@@ -59,11 +59,11 @@ export const RANKINGS: (MemberRanking | GameRanking)[] = [
   },
   {
     kind: 'members', key: 'apoio', title: 'Tempo de apoio', eyebrow: 'Quem apoia a Guilda há mais tempo', art: '/guild/medalha-ovo.webp',
-    description: 'Dias de apoio registrados dentro do período. A bancada não entra.',
+    description: 'Tempo total de apoio acumulado, incluindo créditos anteriores. A bancada não entra.',
     link: { path: '/medalhas', label: 'Ver a trilha de medalhas' },
     empty: 'Nenhum período de apoio registrado ainda.',
     score: member => member.support_months ?? 0,
-    value: score => count(score, 'dia', 'dias'),
+    value: score => count(score, 'mês', 'meses'),
     detail: member => { const step = currentMedalStep(member.support_months ?? 0); return step ? medalName(step) : ''; },
     include: member => !member.is_host,
   },

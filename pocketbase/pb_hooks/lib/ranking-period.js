@@ -5,7 +5,9 @@ const valid = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && Number.isFinit
 const shift = (value, days) => new Date(Date.parse(value + 'T00:00:00Z') + days * DAY).toISOString().slice(0,10);
 function period(mode, start, end, now) {
   const today = day(now);
-  if (mode === 'custom') {
+  if (mode === 'all') {
+    start = '1970-01-01'; end = today;
+  } else if (mode === 'custom') {
     if (!valid(start) || !valid(end) || start > end) throw new Error('Escolha um intervalo de datas válido.');
   } else if (mode === 'month') {
     start = today.slice(0,7) + '-01';

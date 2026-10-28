@@ -14,7 +14,7 @@ const deliveredXp = Number(Astro.url.searchParams.get('xp')) || 0;
 const failed = Astro.url.searchParams.has('erro');
 const board = QUESTS.map(quest => {
   const state = questState(quest, logs, tasks);
-  const log = quest.kind === 'game' ? dailyLog(logs, quest.key) : logs.find(item => item.quest === quest.key);
+  const log = (quest.daily || quest.kind === 'game') ? dailyLog(logs, quest.key) : logs.find(item => item.quest === quest.key);
   return { quest, state, earned: log?.xp ?? 0, streak: quest.kind === 'game' ? dailyStreak(logs, quest.key) : 0 };
 });
 const open = board.filter(item => item.state === 'open' || item.state === 'ready').length;
@@ -27,8 +27,8 @@ const streakLabel = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'} se
     <header class="ga-head quest-head">
       <div>
         <p class="eyebrow">O quadro da taverna</p>
-        <h1>Missões · Em breve</h1>
-        <p>As missões estão em preparação. Trívia e Quem Disse também voltam em breve; seu histórico permanece guardado. Os outros jogos diários continuam disponíveis.</p>
+        <h1>Missões da Guilda</h1>
+        <p>Pequenas aventuras para o seu dia. Registre sua fruta, jogue os desafios disponíveis e acumule XP. Novas missões chegam em breve.</p>
       </div>
       <div class="xp-seal" aria-label={`Você tem ${profile.xp ?? 0} XP`}>
         <strong>{profile.xp ?? 0}</strong><span>XP</span>
@@ -71,7 +71,8 @@ const streakLabel = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'} se
           <div class="quest-foot">
             {state === 'soon' && <span class="quest-later">O pergaminho ainda está sendo escrito.</span>}
             {state === 'done' && quest.kind === 'game' && <a class="quest-link" href={`${base}${quest.href}`}>Ver o resultado de hoje →</a>}
-            {state === 'done' && quest.kind !== 'game' && (quest.kind === 'quiz'
+            {state === 'done' && quest.kind === 'photo' && <a class="quest-link" href={`${base}/quests/fruta`}>Ver meu registro de hoje →</a>}
+            {state === 'done' && quest.kind !== 'game' && quest.kind !== 'photo' && (quest.kind === 'quiz'
               ? <a class="quest-link" href={`${base}/quests/${quest.key}`}>Ver minhas respostas →</a>
               : <span class="quest-later">Entregue. Bom trabalho, aventureiro.</span>)}
             {state === 'ready' && !pending && (
@@ -80,7 +81,7 @@ const streakLabel = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'} se
               </form>
             )}
             {state === 'open' && !pending && (quest.kind !== 'task'
-              ? <a class="ga-btn is-teal" href={quest.kind === 'game' ? `${base}${quest.href}` : `${base}/quests/${quest.key}`}>{quest.kind === 'game' ? `${quest.action} →` : 'Aceitar quest →'}</a>
+              ? <a class="ga-btn is-teal" href={(quest.kind === 'game' || quest.kind === 'photo') ? `${base}${quest.href}` : `${base}/quests/${quest.key}`}>{(quest.kind === 'game' || quest.kind === 'photo') ? `${quest.action} →` : 'Aceitar quest →'}</a>
               : <a class="ga-btn is-teal" href={`${base}${quest.href}`}>{quest.action} →</a>)}
           </div>
           {stamp[state] && <span class:list={['quest-stamp', { 'is-soon': state === 'soon' }]} aria-hidden="true">{quest.kind === 'game' && state === 'done' ? 'Feito hoje' : stamp[state]}</span>}

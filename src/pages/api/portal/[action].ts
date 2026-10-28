@@ -57,7 +57,7 @@ export const POST: APIRoute = async context => {
     if (action === 'review') {
       if (!['guilder','admin'].includes(profile.role)) return response({ error:'Somente Guilders podem avaliar.' },403);
       const filmId = uuid('film_id'), rating = Number(text('rating',4,true));
-      if (!validRating(rating)) return response({ error:'A nota deve estar entre 0 e 5, em passos de 0,5.' },400);
+      if (!validRating(rating)) return response({ error:'A nota deve estar entre 0 e 10, em passos de 0,5.' },400);
       const { data: film } = await db.one('dc_films', { id: filmId! });
       if (!film) return response({ error:'Filme não encontrado.' },404);
       const { error } = await db.upsert('dc_film_reviews', { film_id: filmId!, profile_id: profile.id }, { film_id: filmId, profile_id: profile.id, rating, comment: text('comment',2000) });

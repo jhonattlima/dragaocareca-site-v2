@@ -604,3 +604,8 @@ a.rank-who:hover strong { color: #7c2117; text-decoration: underline; text-under
   .rank-name small { font-size: 14px; }
   .rank-value { font-size: 14px; }
 }
+
+.ga-reminder-badge { margin-left:auto; min-width:24px; padding:2px 7px; border-radius:30px; background:#f0c164; color:#24170b; text-align:center; font:700 13px/20px system-ui; }
+.ga-reminder-badge[hidden] { display:none; }
+
+.guild-app { background-color:#170e08; }

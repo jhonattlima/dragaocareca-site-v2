@@ -38,7 +38,7 @@ export async function taskProgress(db: PortalRepository | null, profile: Profile
 
 export function questState(quest: import('@guilda/rules/quests.js').Quest, logs: QuestLog[], tasks: { sheet: boolean; top5: boolean }): QuestState {
   if (!playable(quest)) return 'soon';
-  if (quest.kind === 'game') return dailyLog(logs, quest.key) ? 'done' : 'open';
+  if (quest.daily || quest.kind === 'game') return dailyLog(logs, quest.key) ? 'done' : 'open';
   if (logs.some(log => log.quest === quest.key)) return 'done';
   if (quest.kind === 'task' && quest.task && tasks[quest.task]) return 'ready';
   return 'open';

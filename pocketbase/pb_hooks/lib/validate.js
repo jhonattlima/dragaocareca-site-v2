@@ -27,7 +27,7 @@ function request(e) {
   if (dates) for (const field of dates) { const value = record.getString(field); if (value && !rules.validDate(value)) throw new BadRequestError('Data inválida.'); }
   if (name === 'dc_support_periods' && record.getString('end_date') && record.getString('end_date') < record.getString('start_date')) throw new BadRequestError('O fim deve ser igual ou posterior ao início.');
   if (name === 'dc_film_reviews') {
-    if (!rules.validRating(record.getFloat('rating'))) throw new BadRequestError('A nota deve estar entre 0 e 5, em passos de 0,5.');
+    if (!rules.validRating(record.getFloat('rating'))) throw new BadRequestError('A nota deve estar entre 0 e 10, em passos de 0,5.');
   }
   if (name === 'dc_entries') {
     if (record.getString('name').trim().length < 2) throw new BadRequestError('O nome precisa ter entre 2 e 42 caracteres.');

@@ -148,12 +148,12 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     await assert.rejects(anonymous.send('/api/dc/rankings?key=xp',{method:'GET'}));
     await assert.rejects(a.send('/api/dc/rankings?key=xp&mode=custom&start=2026-02-30&end=2026-03-01',{method:'GET'}));
   });
-  await t.test('Guilder avalia de 0 a 5 em meios, sem duplicatas nem edições alheias', async () => {
+  await t.test('Guilder avalia de 0 a 10 em meios, sem duplicatas nem edições alheias', async () => {
     film = await admin.collection('dc_films').create({ title: 'Filme de teste', slug: 'filme-teste', year: 2000, poster: new File([png], 'cartaz.png', { type: 'image/png' }) });
     await admin.collection('dc_film_sessions').create({ film_id: film.id, watch_deadline: '2099-01-01', status: 'em_andamento' });
     review = await a.collection('dc_film_reviews').create({ film_id: film.id, profile_id: identities[1].id, rating: 0, comment: 'Minha nota' });
     await assert.rejects(a.collection('dc_film_reviews').create({ film_id: film.id, profile_id: identities[1].id, rating: 5 }));
-    for (const rating of [-0.5, 5.5, 4.04, 4.25]) await assert.rejects(b.collection('dc_film_reviews').create({ film_id: film.id, profile_id: identities[2].id, rating }));
+    for (const rating of [-0.5, 10.5, 4.04, 4.25]) await assert.rejects(b.collection('dc_film_reviews').create({ film_id: film.id, profile_id: identities[2].id, rating }));
     await assert.rejects(b.collection('dc_film_reviews').update(review.id, { rating: 5 }));
     await assert.rejects(listener.collection('dc_film_reviews').create({ film_id: film.id, profile_id: identities[3].id, rating: 5 }));
   });
@@ -244,7 +244,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
       assert.match(result.headers.get('vary'), /Cookie/);
     }
     // The members' app is its own area: every page needs a login and the public site only links to its door.
-    for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos', '/membros/rankings', '/membros/quests', '/membros/mesas', '/membros/episodios']) {
+    for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos', '/membros/rankings', '/membros/quests', '/membros/quests/fruta', '/membros/notificacoes', '/membros/tavernav2', '/membros/mesas', '/membros/episodios']) {
       const closed = await request(route);
       assert.equal(closed.status, 302, route); assert.equal(closed.headers.get('location'), `/login?next=${encodeURIComponent(route)}`);
       const open = await request(route, a);
@@ -289,6 +289,10 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(directory, /Membros da Guilda/); assert.match(directory, /Membro 2/); assert.match(directory, /1 membro encontrado/);
     // Rankings: member a earned 75 XP on the quest board; b has none yet and is told where they stand.
     const ranks = await (await request('/membros/rankings', a)).text();
+    assert.doesNotMatch(ranks,/name="(?:feitos|apoio)_(?:mode|start|end)"/);
+    const fruitPage=await (await request('/membros/quests/fruta',b)).text();
+    assert.match(fruitPage,/type="file"/);assert.match(fruitPage,/name="shared"/);assert.match(fruitPage,/5 XP/);
+    const remindersPage=await (await request('/membros/notificacoes',b)).text();assert.match(remindersPage,/10h e às 19h/);
     assert.match(ranks, /Rankings da Guilda/); assert.match(ranks, /75 XP/); assert.match(ranks, /href="\/membros\/top5"/);
     assert.match(await (await request('/membros/rankings', b)).text(), /Você ainda não aparece neste quadro/);
   });
@@ -424,7 +428,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   });
   await t.test('quadro exibe Em breve e impede entregar missões suspensas', async () => {
     const board=await (await request('/membros/quests',b)).text();
-    assert.match(board,/Missões · Em breve/);assert.match(board,/Quem é quem na party/);assert.match(board,/Em breve/);
+    assert.match(board,/Missões da Guilda/);assert.match(board,/Uma fruta por dia/);assert.match(board,/Quem é quem na party/);assert.match(board,/Em breve/);
     for(const route of ['/membros/quests/campanhas','/membros/jogos/trivia','/membros/jogos/quem-disse']) assert.equal((await request(route,b)).headers.get('location'),'/membros/quests');
     for(const key of ['campanhas','ficha','top5']) {
       const sent=await request(`/api/quests/${key}`,b,{method:'POST',body:form({q0:'1'})});
