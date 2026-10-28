@@ -43,7 +43,8 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   maxClients = 60;
   state = new TavernState();
   private seatOrigins=new Map<string,{x:number;y:number}>();
-  private trips = new Map<string,number>();
+  private trips = new Map<string,number>(); // Cooldown before opening another journey.
+  private travelling = new Set<string>(); // Only the light animation locks movement.
   private paces = new Map<string, Pace>();
   private limits = new Map<string, Pace>(); // keyed by kind and session
   private history: ChatLine[] = [];
@@ -140,7 +141,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     const now = Date.now();
     pace.tokens = Math.min(STEP_BURST, pace.tokens + (now - pace.at) / stepDuration(map,true));
     pace.at = now;
-    if (pace.tokens >= 1 && (this.trips.get(client.sessionId) ?? 0) <= now + 1200) {
+    if (pace.tokens >= 1 && !this.travelling.has(client.sessionId)) {
       pace.tokens -= 1;
       const next = step(map, traveler, message.dir);
       traveler.map = next.map; traveler.x = next.x; traveler.y = next.y; traveler.dir = next.dir;
@@ -151,7 +152,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
 
   private sit(client:TavernClient,id:unknown) {
     const t=this.state.travelers.get(client.sessionId);
-    if(!t || (this.trips.get(client.sessionId)??0)>Date.now()+1200)return;
+    if(!t || this.travelling.has(client.sessionId))return;
     if(id===null){
       if(!t.seatId)return;
       const map=this.maps[t.map], candidates=[];
@@ -178,9 +179,13 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     const occupied=()=>[...this.state.travelers.values()].filter(t=>t!==traveler);
     if(!teleportLanding(this.maps,traveler,destination,occupied())) return reject();
     this.trips.set(client.sessionId,now+TELEPORT_MS+1200);
+    this.travelling.add(client.sessionId);
     traveler.run=false;
     this.broadcast('portal-light',{sessionId:client.sessionId,map:traveler.map,x:traveler.x,y:traveler.y});
     this.clock.setTimeout(()=>{
+      // Colyseus' simulation clock and Date.now can differ slightly. Completion, rather than
+      // subtracting the cooldown from a wall-clock deadline, releases the movement lock.
+      this.travelling.delete(client.sessionId);
       if(this.state.travelers.get(client.sessionId)!==traveler || !this.clients.includes(client)) return;
       const landing=teleportLanding(this.maps,traveler,destination,occupied());
       if(!landing) return reject();
@@ -333,6 +338,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     this.state.travelers.delete(sessionId);
     this.paces.delete(sessionId);
     this.trips.delete(sessionId);
+    this.travelling.delete(sessionId);
     this.seatOrigins.delete(sessionId);
     for (const kind of Object.keys(LIMITS)) this.limits.delete(`${kind}:${sessionId}`);
   }
