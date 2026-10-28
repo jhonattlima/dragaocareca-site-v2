@@ -263,10 +263,10 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
           <ActionWheel open={gesturesOpen} onOpenChange={setGesturesOpen} onUse={action=>tavern.current?.gesture(action)} />
           {lab && characterOpen && <div className="taverna-dialog" role="dialog" aria-modal="true" aria-labelledby="lab-character-title" onKeyDown={e=>{if(e.key==='Escape')setCharacterOpen(false);}}>
             <section className="taverna-board taverna-lab"><header><h2 id="lab-character-title">Trocar personagem</h2><button className="taverna-close" autoFocus onClick={()=>setCharacterOpen(false)} aria-label="Fechar">×</button></header>
-              <p>Laboratório local. Troca somente o visual de teste; sua conta e ficha continuam iguais.</p>
+              <p>Ambiente de testes. Troca somente o visual de teste; sua conta e ficha continuam iguais.</p>
               <div className="taverna-lab-characters">{LAB_CHARACTERS.map(character=><button key={character.id} className={previewSheet===character.id?'is-selected':''} aria-pressed={previewSheet===character.id}
                 onClick={()=>{tavern.current?.previewCharacter(character.id);setCharacterOpen(false);}}><b>{character.name}</b><span>{character.detail}</span></button>)}</div>
-              <small>Artes originais preservadas. Perfis esquerdos espelhados provisoriamente. Vico não integra o elenco.</small>
+              <small>Artes originais preservadas. Perfis esquerdos espelhados provisoriamente.</small>
             </section>
           </div>}
           <div className="taverna-bar" role="toolbar" aria-label="Ações na Taverna">

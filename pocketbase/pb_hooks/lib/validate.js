@@ -27,6 +27,7 @@ function request(e) {
   if (dates) for (const field of dates) { const value = record.getString(field); if (value && !rules.validDate(value)) throw new BadRequestError('Data inválida.'); }
   if (name === 'dc_support_periods' && record.getString('end_date') && record.getString('end_date') < record.getString('start_date')) throw new BadRequestError('O fim deve ser igual ou posterior ao início.');
   if (name === 'dc_film_reviews') {
+    if (record.getFloat('rating_original_five') !== original.getFloat('rating_original_five')) throw new BadRequestError('A nota original é preservada automaticamente.');
     if (!rules.validRating(record.getFloat('rating'))) throw new BadRequestError('A nota deve estar entre 0 e 10, em passos de 0,5.');
   }
   if (name === 'dc_entries') {

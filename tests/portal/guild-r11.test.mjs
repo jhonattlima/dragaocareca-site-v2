@@ -31,6 +31,7 @@ test('Guilda R11: migração de notas, fotos privadas, XP diário e lembretes', 
  await t.test('nota antiga dobra uma única vez e novas notas aceitam 9,5 e 10',async()=>{
   assert.equal((await root.collection('dc_film_reviews').getOne(review.id)).rating,7);
   assert.equal((await root.collection('dc_film_reviews').getOne(review.id)).rating_original_five,3.5);
+  await assert.rejects(a.collection('dc_film_reviews').update(review.id,{rating_original_five:1}));
   await a.collection('dc_film_reviews').update(review.id,{rating:9.5});await assert.rejects(a.collection('dc_film_reviews').update(review.id,{rating:10.5}));
   await stop();await start(backendArgs);assert.equal((await root.collection('dc_film_reviews').getOne(review.id)).rating,9.5);
  });
@@ -68,4 +69,3 @@ test('Guilda R11: migração de notas, fotos privadas, XP diário e lembretes', 
   await assert.rejects(a.collection('dc_push_subscriptions').getFullList());
  });
 });
-
