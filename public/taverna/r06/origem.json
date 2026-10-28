@@ -1,0 +1,53 @@
+{
+  "revision": "R06 — móveis e colisões",
+  "items": [
+    {
+      "slug": "01-cinema",
+      "size": [
+        1106,
+        1422
+      ],
+      "sha256": "677c206270baee3e019c5d3012bdfa0c57bda2c2a68dd1e20ab11a27f138182f"
+    },
+    {
+      "slug": "02-hall",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "25bde9949ec6b9266753d8106f562b5febe4ae72a80aa0221761f05c56c73fcf"
+    },
+    {
+      "slug": "banco-vermelho",
+      "size": [
+        1774,
+        887
+      ],
+      "sha256": "182fae895aef7adc6df38806a7684cf3ac00dcc5d3d80a12a95a996dde905970"
+    },
+    {
+      "slug": "06-jogos-musica",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "20c93e85711a905da799f8a003bbf3b59e09f0f1c54eb9c69645bb2ff08a39e3"
+    },
+    {
+      "slug": "mesa-dados",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "a448e93eb6aa22e72b2e79c74c3e57b5029063115c1f32fd6b37b2b553515eb8"
+    },
+    {
+      "slug": "sofa",
+      "size": [
+        1774,
+        887
+      ],
+      "sha256": "160b3cf90ea81638095603a80c587d0276dda53e8294b26ec011ac4ad8863a58"
+    }
+  ]
+}

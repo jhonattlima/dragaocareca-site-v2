@@ -7,6 +7,8 @@ export const THING_ACTIONS: Record<ThingKind, string> = {
   mural: 'Ler e deixar recados',
   dados: 'Rolar os dados',
   dardos: 'Atirar um dardo',
+  assento:'Sentar',
+  teleporte: 'Escolher destino',
   tela: 'Escolher o que passa na tela',
 };
 

@@ -1,0 +1,78 @@
+{
+  "revision": "R03 — interface, escala, assentos e portal separado",
+  "generator": "ChatGPT integrado",
+  "items": [
+    {
+      "slug": "01-cinema",
+      "size": [
+        1106,
+        1422
+      ],
+      "sha256": "7d117a39cab8960d940951b283b373ac4dc72067d6d14891fd4c9521bcf400d7",
+      "alpha": false
+    },
+    {
+      "slug": "portal",
+      "size": [
+        1106,
+        1422
+      ],
+      "sha256": "ed377d6efd0a880a7a97ed58a9ad958d5a8581a46cd89bf33769c40dea3c8480",
+      "alpha": true
+    },
+    {
+      "slug": "02-hall",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "073709150ab3ae1d9dcc4d9a326ea439f9449a3fea255e59aa91c4a0d9a29a9e",
+      "alpha": true
+    },
+    {
+      "slug": "03-taverna",
+      "size": [
+        1182,
+        1330
+      ],
+      "sha256": "1399131debf74e652322211e8dfbe02b84a22cbb5767b30fd57d0f0e32d10d2a",
+      "alpha": false
+    },
+    {
+      "slug": "04-cozinha",
+      "size": [
+        1183,
+        1330
+      ],
+      "sha256": "28ee321eefd9d5382435c45a23d7205de0fd98979b9b964f8a5169438b37603a",
+      "alpha": false
+    },
+    {
+      "slug": "05-banho",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "d2b5c028171ee4237293d9eda69aeadbbe55f5cbb3d1210079333ac267502cda",
+      "alpha": false
+    },
+    {
+      "slug": "06-jogos-musica",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "38090a1b44b59bdaa7dab578d634674d0ed7e0b1fefa35fe57e56e015ffab923",
+      "alpha": false
+    },
+    {
+      "slug": "07-jardim",
+      "size": [
+        1475,
+        1066
+      ],
+      "sha256": "6518f5f831a9ea31ec350016b8597e0726607ac0382885fb67b00c7a70a663aa",
+      "alpha": false
+    }
+  ]
+}

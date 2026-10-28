@@ -10,6 +10,7 @@ export const GESTURES = {
   dancar: { emoji: '🎶', label: 'Dançar' },
   pensar: { emoji: '🤔', label: 'Pensar' },
   susto: { emoji: '😱', label: 'Susto' },
+  bravo: {emoji:'😠',label:'Ficar bravo'},
 } as const;
 
 export type Gesture = keyof typeof GESTURES;

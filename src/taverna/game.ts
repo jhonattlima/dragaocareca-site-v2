@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
+import {IS_TAVERNA_LAB,LAB_CHARACTERS,isLabCharacter,labCharacterScale} from '../../taverna/shared/lab.ts';
+import { screenPanels } from './screen-panels';
+import { boundary, facing, usable, InteractionIntent } from '../../taverna/shared/interaction.ts';
 import { Callbacks, type Room } from '@colyseus/sdk';
-import { FIRST_MAP, mapImage, MAPS, TILE, type Thing } from '../../taverna/shared/map.ts';
-import { compileMaps, DIRS, findPath, isDir, RUN_MS, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
+import { FIRST_MAP, MAPS, V2_MAPS, TILE, type Thing, type Furniture } from '../../taverna/shared/map.ts';
+import { compileMaps, DIRS, findPath, isDir, stepDuration, smoothMoveDuration, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../../taverna/shared/sprites.ts';
 import type { ChatKind, ChatLine } from '../../taverna/shared/chat.ts';
 import type { Screening } from '../../taverna/shared/cinema.ts';
@@ -13,21 +16,24 @@ import { GESTURE_KEYS, GESTURES, type Gesture, type GestureEvent } from '../../t
 // (taverna/shared/movement.ts). When the server's answer disagrees (a refused step), the avatar goes back
 // to where the server says. A door to another map fades the screen out and the next map in.
 
-const maps = compileMaps(MAPS);
+
 const center = (cell: number) => cell * TILE + TILE / 2;
 const mapKey = (id: string) => `mapa-${id}`;
-const seatAt = (at: { map: string; x: number; y: number }) => maps[at.map]?.seat(at.x, at.y) ?? null;
-const scaleOf = (id: string) => maps[id]?.scale ?? 1;
+const seatAt = (at: {map:string;x:number;y:number;seatId?:string;dir?:string}) => at.seatId && isDir(at.dir) ? at.dir : null;
+
 // The fade between maps goes through the page's dark brown.
 const FADE = { ms: 200, red: 13, green: 9, blue: 5 };
 
-export type TravelerState = { memberId: string; name: string; species: string; className: string; emblem: string; level: number; map: string; x: number; y: number; dir: string; seq: number; run: boolean; mic: boolean; cam: boolean };
+export type TravelerState = { memberId: string; name: string; species: string; className: string; emblem: string; level: number; map: string; x: number; y: number; dir: string; seatId:string; previewSheet:string; seq: number; run: boolean; mic: boolean; cam: boolean };
 // Another member near enough for a call (taverna/shared/calls.ts), `distance` cells away.
 export type Nearby = { sessionId: string; name: string; emblem: string; distance: number; mic: boolean; cam: boolean };
 type Located = Place & { map: string };
 export type TavernHooks = {
+  v2?: boolean;
   tints: Record<string, string>; // emblem key → color, from the character sheet
   sheet: string | null; // a sprite sheet in public/taverna/sprites to try on the player's own avatar
+  onHint(message:string):void;
+  onPreview?(sheet:string):void;
   onArea(name: string): void;
   onCount(count: number): void;
   onMap(id: string): void; // the map on screen changed
@@ -51,7 +57,8 @@ const SIDES: Record<Dir, string> = { down: 'frente', up: 'costas', left: 'esquer
 const SHEET = { feet: 92 / 96, head: 84 };
 // Sitting, the body goes down onto the bench: the hips of the pose facing the viewer sit higher in the
 // frame than those of the pose seen from behind.
-const SIT: Partial<Record<Dir, { frame: string; drop: number }>> = { down: { frame: 'sentado-frente', drop: 12 }, up: { frame: 'sentado-costas', drop: 6 } };
+const HIP:Record<Dir,number>={down:68,up:72,left:68,right:68};
+const SIT: Partial<Record<Dir, { frame: string; drop: number }>> = {left:{frame:'sentado-frente',drop:12},right:{frame:'sentado-frente',drop:12}, down: { frame: 'sentado-frente', drop: 12 }, up: { frame: 'sentado-costas', drop: 6 } };
 const SHEETS_PATH = '/taverna/sprites';
 // Avatars stand a little below the middle of their cell, so the feet look planted on it.
 const spot = (x: number, y: number) => ({ x: center(x), y: y * TILE + TILE * 0.7 });
@@ -59,7 +66,7 @@ const spot = (x: number, y: number) => ({ x: center(x), y: y * TILE + TILE * 0.7
 const OVERLAY_DEPTH = 100_000;
 // Dancing faces each side in turn.
 const DANCE: Dir[] = ['down', 'right', 'up', 'left', 'down', 'left', 'up', 'right', 'down'];
-const BUBBLE = { width: 180, font: 'Crimson Pro, Georgia, serif' };
+const BUBBLE = { width: 300, font: 'Crimson Pro, Georgia, serif' };
 const BUBBLE_ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ' };
 
 // One member on the map: their character walking (or sitting, stopped on a seat), a ring in their
@@ -75,12 +82,15 @@ class Avatar {
   private dir: Dir = 'down';
   private seat: Dir | null = null; // the way the seat it stands on faces
   private scale = 1;
+  private mapScale=1;
+  private explicitSeat = false;
   private walk?: Phaser.Tweens.Tween;
   private rest?: Phaser.Time.TimerEvent;
   private gone = false; // off the map on screen, or on the way out through a door
   private media = '';
+  private labelSize = 0;
 
-  constructor(private readonly scene: Phaser.Scene, private readonly sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>, scale: number) {
+  constructor(private readonly scene: Phaser.Scene, private sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>, scale: number) {
     const emblem = colorOf(tints[traveler.emblem], 0xe9c06a);
     this.ground = scene.add.graphics().fillStyle(0x000000, 0.3).fillEllipse(0, 0, 40, 14).lineStyle(2, emblem, 0.9).strokeEllipse(0, 0, 40, 14);
     if (mine) this.ground.lineStyle(2, 0xf2c14e, 0.95).strokeEllipse(0, 0, 52, 20);
@@ -98,7 +108,9 @@ class Avatar {
   }
 
   // The size characters are drawn at on the map on screen. The ring stays big enough to see outside.
-  resize(scale: number) {
+  resize(mapScale: number) {
+    this.mapScale=mapScale;
+    const scale=mapScale*labCharacterScale(this.sheet);
     this.scale = scale;
     this.body.setScale(scale);
     this.ground.setScale(Math.max(scale, 0.65));
@@ -106,41 +118,61 @@ class Avatar {
     this.stand();
   }
 
+  poseSeat(seat:NonNullable<TavernMap['seats']>[number],dir:Dir) {
+    const changed=!this.explicitSeat || this.seat!==dir;
+    this.explicitSeat=true;this.walk?.stop();this.rest?.remove();this.seat=dir;this.dir=dir;if(changed)this.stand();
+    this.root.setPosition(seat.anchor.x*TILE,seat.anchor.y*TILE+(92-HIP[dir]-(SIT[dir]?.drop??0))*this.scale-2);
+    this.root.setDepth(seat.depth??seat.anchor.y*TILE);
+  }
+
+  leaveSeat(x:number,y:number,dir:Dir) {
+    if(!this.explicitSeat)return;
+    this.explicitSeat=false;this.seat=null;this.dir=dir;this.stand();
+    const at=spot(x,y);this.root.setPosition(at.x,at.y).setDepth(at.y);
+  }
+
   face(dir: Dir) {
     this.dir = dir;
     this.stand();
   }
 
-  // Still: sitting when on a seat (and the sheet has the pose), standing towards `dir` otherwise.
+  get spriteSheet(){return this.sheet;}
+  changeSheet(sheet:string) {
+    if(this.sheet===sheet)return;
+    this.still();this.sheet=sheet;this.body.stop().setTexture(sheet,'frente-parado');this.resize(this.mapScale);
+  }
+  // A complete profile is available in the experimental Galdrim, with legacy fallback retained.
   private stand() {
-    const sit = this.seat && SIT[this.seat];
-    if (sit && this.body.texture.has(sit.frame)) this.body.stop().setFrame(sit.frame).setY(2 + sit.drop * this.scale);
+    const profile=this.seat==='left'?'sentado-esquerda':this.seat==='right'?'sentado-direita':null;
+    const sit=this.seat && SIT[this.seat];
+    this.body.setAngle(0).setScale(this.scale).setFlipX(this.seat==='left' && !this.body.texture.has('sentado-esquerda'));
+    if(sit){this.body.stop().setFrame(profile && this.body.texture.has(profile)?profile:sit.frame).setY(2+sit.drop*this.scale);}
+    else if(this.body.texture.has(`${SIDES[this.dir]}-parado-2`))this.body.play(`${this.sheet}:parado-${SIDES[this.dir]}`,true).setY(2);
     else this.body.stop().setFrame(`${SIDES[this.dir]}-parado`).setY(2);
   }
 
   // Running plays the same stride faster.
-  private stride(run = false) {
+  private stride(pace = STEP_MS) {
     this.body.play(`${this.sheet}:andar-${SIDES[this.dir]}`, true).setY(2);
-    this.body.anims.timeScale = run ? STEP_MS / RUN_MS : 1;
+    this.body.anims.timeScale = STEP_MS/pace;
   }
 
-  // Walks (or runs) to the cell in one step's time; farther away than a few cells (a portal) it jumps.
+  // Ordinary walking, running and same-map reconciliation always interpolate, including delayed snapshots.
   // The walk keeps going while steps keep coming and settles a step after the last one, sitting down
   // when it ends on a seat. Running kicks up a little dust.
-  moveTo(x: number, y: number, dir: Dir, seat: Dir | null, run = false) {
+  moveTo(x: number, y: number, dir: Dir, seat: Dir | null, run = false, pace = STEP_MS) {
     this.rest?.remove();
     this.walk?.stop();
     this.still();
-    const to = spot(x, y), pace = run ? RUN_MS : STEP_MS;
+    const to = spot(x, y);
     const cells = (Math.abs(to.x - this.root.x) + Math.abs(to.y - this.root.y)) / TILE;
     this.seat = seat;
     if (cells < 0.01) return this.face(dir);
-    if (cells > 3) return this.jump(x, y, dir, seat);
     this.dir = dir;
-    this.stride(run);
+    this.stride(pace);
     if (run) this.puff();
     this.walk = this.scene.tweens.add({
-      targets: this.root, x: to.x, y: to.y, duration: pace * cells, ease: 'Linear',
+      targets: this.root, x: to.x, y: to.y, duration: smoothMoveDuration(cells,pace), ease: 'Linear',
       onUpdate: () => this.root.setDepth(this.root.y),
       onComplete: () => { this.rest = this.scene.time.delayedCall(pace, () => this.face(this.dir)); },
     });
@@ -175,15 +207,15 @@ class Avatar {
   }
 
   // Walks on into the doorway ahead, fading out, and leaves the map on screen.
-  vanish() {
+  vanish(pace=STEP_MS) {
     if (this.gone) return;
     this.gone = true;
     this.rest?.remove();
     this.walk?.stop();
     this.seat = null;
-    this.stride();
+    this.stride(pace);
     this.walk = this.scene.tweens.add({
-      targets: this.root, x: this.root.x + DIRS[this.dir].x * TILE, y: this.root.y + DIRS[this.dir].y * TILE, alpha: 0, duration: STEP_MS * 2,
+      targets: this.root, x: this.root.x + DIRS[this.dir].x * TILE, y: this.root.y + DIRS[this.dir].y * TILE, alpha: 0, duration: pace * 2,
       onComplete: () => this.root.setVisible(false),
     });
   }
@@ -207,6 +239,8 @@ class Avatar {
 
   // What floats above the avatar goes where it is, every frame.
   sync() {
+    const size=Math.round(16/this.scene.cameras.main.zoom);
+    if(size!==this.labelSize){this.labelSize=size;this.label.setFontSize(size);}
     this.overlay.setPosition(this.root.x, this.root.y).setVisible(this.root.visible).setAlpha(this.root.alpha);
   }
 
@@ -214,8 +248,8 @@ class Avatar {
   say(text: string, kind: ChatKind) {
     this.bubble?.destroy();
     const words = this.scene.add.text(0, 0, `${BUBBLE_ICONS[kind]}${text}`, {
-      fontFamily: BUBBLE.font, fontSize: '15px', color: '#2a1a0c', align: 'center', resolution: 2,
-      wordWrap: { width: BUBBLE.width, useAdvancedWrap: true },
+      fontFamily: BUBBLE.font, fontSize: `${Math.round(22 / this.scene.cameras.main.zoom)}px`, color: '#2a1a0c', align: 'center', resolution: 2,
+      wordWrap: { width: Math.min(480,BUBBLE.width/this.scene.cameras.main.zoom), useAdvancedWrap: true },
     }).setOrigin(0.5, 1);
     const width = words.width + 18, height = words.height + 10, bottom = -SHEET.head * this.scale - 22;
     words.setY(bottom - 5);
@@ -244,18 +278,27 @@ class Avatar {
     const base = this.body.y, hop = (height: number, times: number, ms = 150) =>
       this.scene.tweens.add({ targets: this.body, y: base - height * this.scale, duration: ms, yoyo: true, repeat: times - 1, ease: 'Quad.easeOut' });
     if (this.seat) { hop(3, 2); return; }
-    if (gesture === 'acenar' && this.body.texture.has('acenar-1')) {
-      this.body.play(`${this.sheet}:acenar`);
-      this.acting = this.scene.time.delayedCall(1500, () => this.still());
-    } else if (gesture === 'dancar') {
-      let turn = 0;
-      hop(5, DANCE.length, 110);
-      this.acting = this.scene.time.addEvent({
-        delay: 220, repeat: DANCE.length - 1,
-        callback: () => { this.body.setFrame(`${SIDES[DANCE[turn++]]}-${turn % 2 ? 'passo-1' : 'passo-2'}`); if (turn === DANCE.length) this.still(); },
-      });
-    } else if (gesture === 'susto') hop(14, 1, 120);
-    else if (gesture !== 'pensar') hop(6, 2);
+    const side=SIDES[this.dir],key=`${this.sheet}:gesto-${gesture}-${side}`;
+    if(this.scene.anims.exists(key)) {
+      this.body.play(key);
+      if(gesture==='bravo')this.scene.tweens.add({targets:this.body,angle:4,duration:85,yoyo:true,repeat:7});
+      if(gesture==='rir')hop(2,5,130);
+      this.acting=this.scene.time.delayedCall(1800,()=>this.still());
+    } else if (gesture==='acenar' && this.scene.anims.exists(`${this.sheet}:acenar`)) {
+      this.body.play(`${this.sheet}:acenar`);this.acting=this.scene.time.delayedCall(1500,()=>this.still());
+    } else if(gesture==='dancar') {
+      let turn=0;hop(4,8,140);
+      this.scene.tweens.add({targets:this.body,angle:7,duration:180,yoyo:true,repeat:5});
+      this.acting=this.scene.time.addEvent({delay:170,repeat:DANCE.length-1,callback:()=>{
+        const direction=SIDES[DANCE[turn]],frame=`${direction}-andar-${turn%4+1}`;
+        this.body.stop().setFrame(this.body.texture.has(frame)?frame:`${direction}-${turn%2?'passo-1':'passo-2'}`);
+        if(++turn===DANCE.length)this.still();
+      }});
+    } else if(gesture==='bravo') {
+      this.scene.tweens.add({targets:this.body,angle:4,duration:85,yoyo:true,repeat:7});
+      this.acting=this.scene.time.delayedCall(1500,()=>this.still());
+    } else if(gesture==='susto')hop(14,1,120);
+    else if(gesture!=='pensar')hop(6,2);
   }
 
   // Back to standing (or sitting) after a gesture.
@@ -271,18 +314,36 @@ class Avatar {
 }
 
 class TavernScene extends Phaser.Scene {
+  private get definitions(){return this.hooks.v2 ? V2_MAPS : MAPS;}
+  private get lab(){return !!this.hooks.v2 || IS_TAVERNA_LAB;}
+  private maps:ReturnType<typeof compileMaps>;
+  private imageOf(id:string){return this.definitions[id]?.painting?.src ?? `/taverna/mapas/${id}.webp`;}
   private avatars = new Map<string, Avatar>();
   private travelers = new Map<string, TravelerState>();
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'shift', Phaser.Input.Keyboard.Key>;
+  controlsPaused=false;
   running = false; // the run button, for phones; Shift runs while held
   private pos: Located | null = null; // the player's own place, predicted ahead of the server
   private here = ''; // the map on screen
   private going = ''; // the map the screen is fading to, while it does
   private background!: Phaser.GameObjects.Image;
+  private projectionPanels:Phaser.GameObjects.Image[]=[];
   private doors: Phaser.GameObjects.GameObject[] = [];
+  private intent = new InteractionIntent();
+  private focusedObject:string|null=null;
+  private approaching:string|null=null;
+  private screenText:{text:Phaser.GameObjects.Text;px:number}[]=[];
+  private focusedSeat:string|null=null;
+  private outline?:Phaser.GameObjects.Graphics;
+  private outlineKey='';
+  private seated='';
+
+  private travelling = false;
+  private travelTimeout?: Phaser.Time.TimerEvent;
+  private furniture: Phaser.GameObjects.Image[] = [];
   private marks = new Map<string, Phaser.GameObjects.Text>(); // the names over the things, shown up close
   private near: Thing | null = null;
-  private dim!: Phaser.GameObjects.Rectangle; // the lights going down in the cinema
+  private dim!: Phaser.GameObjects.Graphics; // the lights going down in the cinema
   private screening: Screening | null = null;
   private screenBox = '';
   private nearbyAt = 0;
@@ -295,19 +356,20 @@ class TavernScene extends Phaser.Scene {
   private area = '';
   private target?: Phaser.GameObjects.Graphics;
 
-  constructor(private readonly room: Room, private readonly hooks: TavernHooks) { super('taverna'); }
+  constructor(private readonly room: Room, private readonly hooks: TavernHooks) { super('taverna'); this.maps=compileMaps(this.definitions); }
 
   // Newcomers arrive on the first map; the rooms behind its doors load once it is on screen. The
   // characters' sheets are few and small, so all of them load up front.
   preload() {
-    this.load.image(mapKey(FIRST_MAP), mapImage(FIRST_MAP));
+    this.load.image(mapKey(FIRST_MAP), this.imageOf(FIRST_MAP));
+    for (const src of new Set(Object.values(this.definitions).flatMap(m=>[...(m.decoration??[]),...(m.furniture??[])].map(d=>d.src)))) this.load.image(`decoration:${src}`,src);
     for (const name of this.sheets()) this.load.atlas(name, `${SHEETS_PATH}/${name}.png`, `${SHEETS_PATH}/${name}.json`);
   }
 
   create() {
-    this.cameras.main.setBackgroundColor('#0d0905');
+    this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
     this.background = this.add.image(0, 0, mapKey(FIRST_MAP)).setOrigin(0).setDepth(-10).setVisible(false);
-    this.dim = this.add.rectangle(0, 0, 48 * TILE, 32 * TILE, 0x05030a).setOrigin(0).setDepth(-9).setAlpha(0);
+    this.dim = this.add.graphics().setDepth(-9).setAlpha(0);
     this.makeWalks();
     this.fitZoom();
     this.scale.on('resize', this.fitZoom, this);
@@ -315,21 +377,37 @@ class TavernScene extends Phaser.Scene {
     const keyboard = this.input.keyboard!;
     this.keys = keyboard.addKeys({ up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT', w: 'W', a: 'A', s: 'S', d: 'D', shift: 'SHIFT' }, false) as typeof this.keys;
     keyboard.on('keydown', (event: KeyboardEvent) => {
-      if ((event.code === 'Space' || event.code === 'KeyE') && this.near && !typing()) {
-        event.preventDefault();
-        if (!event.repeat) this.hooks.onUse(this.near);
+      if(this.controlsPaused)return;
+      if ((event.code==='Space'||event.code==='KeyE') && !typing() && !document.querySelector('.taverna-dialog')) {
+        event.preventDefault(); if(event.repeat)return;
+        if(this.seated){this.clearSelection();this.room.send('seat',{id:null});return;}
+        if(this.near){const thing=this.near;this.clearSelection();this.hooks.onUse(thing);}
         return;
       }
       const gesture = GESTURE_KEYS[Number(event.code.match(/^(?:Digit|Numpad)([1-8])$/)?.[1]) - 1];
       if (gesture && !typing() && !event.repeat) return this.gesture(gesture);
       const dir = KEY_DIRS[event.code];
-      if (!dir || typing()) return;
+      if (!dir || typing() || document.querySelector('.taverna-dialog')) return;
+      this.cancelPointer();
       if (event.code.startsWith('Arrow')) event.preventDefault();
       if (!event.repeat) this.tapped = dir;
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => this.walkTowards(pointer));
     this.listen();
     // Lines said and gestures made on the map on screen show over the member's head.
+    this.room.onMessage('portal-light',(event:{map:string;x:number;y:number})=>{
+      if(event.map!==this.here)return;
+      const light=this.add.circle(center(event.x),center(event.y)-35,50,0x6cecff,.65).setDepth(OVERLAY_DEPTH-2).setBlendMode(Phaser.BlendModes.ADD);
+      const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.tweens.add({targets:light,alpha:0,scale:reduced?1:3,duration:650,onComplete:()=>light.destroy()});
+    });
+    this.room.onMessage('teleport-result',(event:{ok:boolean;map?:string;x?:number;y?:number})=>{
+      this.travelling=false;this.travelTimeout?.remove();this.path=[];this.pending=[];this.tapped=null;this.clearTarget();
+      if(event.ok && event.map && typeof event.x==='number' && typeof event.y==='number') {
+        this.pos={map:event.map,x:event.x,y:event.y,dir:'down'};
+        this.hooks.onNearby([]);this.goTo(event.map);
+      }
+    });
     this.room.onMessage('chat', (line: ChatLine) => {
       if (line.map !== this.here) return;
       if (line.kind === 'dardo') this.dart(line.sessionId);
@@ -345,9 +423,17 @@ class TavernScene extends Phaser.Scene {
       if (!this.textures.exists(sheet)) continue;
       for (const side of Object.values(SIDES)) {
         this.anims.create({
-          key: `${sheet}:andar-${side}`, repeat: -1, frameRate: 2000 / STEP_MS,
-          frames: ['passo-1', 'parado', 'passo-2', 'parado'].map(pose => ({ key: sheet, frame: `${side}-${pose}` })),
+          key: `${sheet}:andar-${side}`, repeat: -1, frameRate: 2000 / 160,
+          frames: (this.textures.get(sheet).has(`${side}-andar-4`)?['andar-1','andar-2','andar-3','andar-4']:['passo-1','parado','passo-2','parado']).map(pose=>({key:sheet,frame:`${side}-${pose}`})),
         });
+      }
+      const texture=this.textures.get(sheet);
+      for(const side of Object.values(SIDES))if(texture.has(`${side}-parado-2`)){
+        this.anims.create({key:`${sheet}:parado-${side}`,repeat:-1,frameRate:2,frames:[1,2].map(i=>({key:sheet,frame:`${side}-parado-${i}`}))});
+        this.anims.create({key:`${sheet}:gesto-acenar-${side}`,frameRate:7,frames:[1,2,3,2,3,2,1].map(i=>({key:sheet,frame:`${side}-acenar-${i}`}))});
+        const expressions={rir:[3,2,3,2,3],bravo:[8,8,8,8],susto:[7,7,1],amei:[2,2,1],pensar:[1,6,1]};
+        for(const [gesture,poses] of Object.entries(expressions))if(texture.has(`${side}-expressao-${poses[0]}`))
+          this.anims.create({key:`${sheet}:gesto-${gesture}-${side}`,frameRate:3,frames:poses.map(i=>({key:sheet,frame:`${side}-expressao-${i}`}))});
       }
       if (this.textures.get(sheet).has('acenar-1')) {
         this.anims.create({ key: `${sheet}:acenar`, repeat: 3, frameRate: 6, frames: [{ key: sheet, frame: 'acenar-1' }, { key: sheet, frame: 'acenar-2' }] });
@@ -355,36 +441,42 @@ class TavernScene extends Phaser.Scene {
     }
   }
 
-  private sheets() { return new Set([PROVISIONAL_SHEET, ...SHEETS, this.hooks.sheet ?? PROVISIONAL_SHEET]); }
+  private sheets() { return new Set([PROVISIONAL_SHEET,...SHEETS,...(this.lab?LAB_CHARACTERS.map(c=>c.id):[]),this.hooks.sheet??PROVISIONAL_SHEET]); }
 
   // Each character walks as their own sheet; ?boneco= tries another one on the player's own avatar. A
   // sheet that failed to load leaves the provisional one.
   private sheetOf(traveler: TravelerState, mine: boolean) {
-    const sheet = (mine && this.hooks.sheet) || sheetFor(traveler.name);
+    const sheet=(this.lab && isLabCharacter(traveler.previewSheet)?traveler.previewSheet:null) || (mine && this.hooks.sheet) || sheetFor(traveler.name);
     return this.textures.exists(sheet) ? sheet : PROVISIONAL_SHEET;
   }
 
   // The painting fills the view; around 1000 × 700 px of it shows on a desktop, a bit closer on phones.
   private fitZoom() {
-    const { width, height } = this.scale, map = maps[this.here] ?? maps[FIRST_MAP];
-    const cover = Math.max(width / (map.width * TILE), height / (map.height * TILE));
+    const { width, height } = this.scale, map = this.maps[this.here] ?? this.maps[FIRST_MAP];
+    const bounds = map.painting ?? { w: map.width, h: map.height };
+    if(map.painting) {
+      this.cameras.main.setZoom(Math.min(width/(bounds.w*TILE),height/(bounds.h*TILE))*.94);
+      this.resizeText();return;
+    }
+    const cover = Math.max(width / (bounds.w * TILE), height / (bounds.h * TILE));
     this.cameras.main.setZoom(Math.max(cover, Phaser.Math.Clamp(Math.min(width / 1000, height / 700), 0.8, 1.6)));
+    this.resizeText();
   }
 
-  // Golden rings on the door cells, with the name of the room behind the door above them.
+  private resizeText() {
+    for(const {text,px} of this.screenText)text.setFontSize(Math.round(px/this.cameras.main.zoom));
+  }
+
+  // Golden rings mark the door cells without destination labels obscuring the room.
   private drawDoors(map: TavernMap) {
     this.tweens.killTweensOf(this.doors);
     for (const item of this.doors) item.destroy();
-    this.doors = [];
+    this.doors = [];this.screenText=[];
     for (const portal of map.portals) {
       const ring = this.add.graphics().setDepth(-5);
       for (const spot of portal.from) ring.lineStyle(2, 0xffe3a6, 0.9).strokeCircle(center(spot.x), center(spot.y), 10).fillStyle(0xf2c14e, 0.25).fillCircle(center(spot.x), center(spot.y), 10);
       this.tweens.add({ targets: ring, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      const xs = portal.from.map(spot => spot.x), top = Math.min(...portal.from.map(spot => spot.y));
-      const label = this.add.text((Math.min(...xs) + Math.max(...xs) + 1) * TILE / 2, top * TILE - 2, portal.name, {
-        fontFamily: 'Cinzel, serif', fontSize: '10px', fontStyle: '700', color: '#ffe3a6', stroke: '#1a0f07', strokeThickness: 3, resolution: 2,
-      }).setOrigin(0.5, 1).setDepth(-4);
-      this.doors.push(ring, label);
+      this.doors.push(ring);
     }
     // A twinkle over each thing that can be used; its name shows when the player is next to it.
     this.marks.clear();
@@ -396,7 +488,7 @@ class TavernScene extends Phaser.Scene {
         fontFamily: 'Cinzel, serif', fontSize: '11px', fontStyle: '700', color: '#ffe3a6', stroke: '#1a0f07', strokeThickness: 3, resolution: 2,
       }).setOrigin(0.5, 1).setDepth(OVERLAY_DEPTH - 1).setVisible(false);
       this.marks.set(thing.id, label);
-      this.doors.push(star, label);
+      this.doors.push(star, label);this.screenText.push({text:label,px:17},{text:star,px:16});
     }
   }
 
@@ -408,7 +500,7 @@ class TavernScene extends Phaser.Scene {
       const done = () => { this.load.off(`filecomplete-image-${key}`, done).off(Phaser.Loader.Events.FILE_LOAD_ERROR, failed); resolve(); };
       const failed = (file: Phaser.Loader.File) => { if (file.key === key) done(); };
       this.load.on(`filecomplete-image-${key}`, done).on(Phaser.Loader.Events.FILE_LOAD_ERROR, failed);
-      this.load.image(key, mapImage(id));
+      this.load.image(key, this.imageOf(id));
       if (!this.load.isLoading()) this.load.start();
     });
   }
@@ -416,7 +508,7 @@ class TavernScene extends Phaser.Scene {
   // The rooms behind the doors start loading as soon as the player is on a map, so walking through one
   // rarely waits.
   private prefetch(map: TavernMap) {
-    for (const { to } of map.portals) if (!this.textures.exists(mapKey(to.map))) this.load.image(mapKey(to.map), mapImage(to.map));
+    for (const { to } of map.portals) if (!this.textures.exists(mapKey(to.map))) this.load.image(mapKey(to.map), this.imageOf(to.map));
     if (!this.load.isLoading()) this.load.start();
   }
 
@@ -436,16 +528,50 @@ class TavernScene extends Phaser.Scene {
   }
 
   private showMap(id: string) {
-    const map = maps[id], key = mapKey(id);
+    const map = this.maps[id], key = mapKey(id);
     this.here = id;
     this.background.setVisible(this.textures.exists(key));
-    if (this.textures.exists(key)) this.background.setTexture(key);
-    this.cameras.main.setBounds(0, 0, map.width * TILE, map.height * TILE);
+    const bounds = map.painting ?? { x: 0, y: 0, w: map.width, h: map.height };
+    if (this.textures.exists(key)) this.background.setTexture(key, '__BASE')
+      .setPosition(bounds.x * TILE, bounds.y * TILE).setDisplaySize(bounds.w * TILE, bounds.h * TILE);
+    this.cameras.main.setBounds(bounds.x * TILE, bounds.y * TILE, bounds.w * TILE, bounds.h * TILE);
+    for (const piece of this.furniture) piece.destroy();
+    this.furniture = [];
+    // Reuse source pixels as individual object layers; no destructive cropping of the source art.
+    if (this.textures.exists(key) && map.painting) {
+      const texture = this.textures.get(key), source = texture.getSourceImage() as HTMLImageElement;
+      const art = map.painting;
+      for (const [i, piece] of (map.foreground ?? []).entries()) {
+        const frame = `object-${id}-${i}`;
+        if (!texture.has(frame)) texture.add(frame, 0,
+          Math.round((piece.x-art.x)/art.w*source.width), Math.round((piece.y-art.y)/art.h*source.height),
+          Math.round(piece.w/art.w*source.width), Math.round(piece.h/art.h*source.height));
+        this.furniture.push(this.add.image(piece.x*TILE,piece.y*TILE,key,frame).setOrigin(0)
+          .setDisplaySize(piece.w*TILE,piece.h*TILE).setDepth(piece.depth));
+      }
+    }
+    for (const item of map.decoration ?? []) {
+      if (this.textures.exists(`decoration:${item.src}`)) this.furniture.push(this.add.image(item.x*TILE,item.y*TILE,`decoration:${item.src}`)
+        .setOrigin(.5,1).setDisplaySize(item.w*TILE,item.h*TILE).setDepth(item.y*TILE));
+    }
+    this.outline?.destroy();this.outline=undefined;this.outlineKey='';this.intent=new InteractionIntent();this.focusedObject=null;this.focusedSeat=null;this.approaching=null;
+    for(const item of map.furniture??[]) {
+      const key=`decoration:${item.src}`,frame=`furniture-${item.id}`;
+      if(!this.textures.exists(key))continue;
+      const texture=this.textures.get(key);if(!texture.has(frame))texture.add(frame,0,item.bounds.x,item.bounds.y,item.bounds.w,item.bounds.h);
+      const image=()=>this.add.image(item.x*TILE,item.y*TILE,key,frame).setOrigin(.5,1).setDisplaySize(item.w*TILE,item.h*TILE);
+      if(item.split!==undefined){
+        const cut=Math.round(item.bounds.h*item.split);
+        this.furniture.push(image().setCrop(0,0,item.bounds.w,cut).setDepth(item.depth+.2));
+        this.furniture.push(image().setCrop(0,cut,item.bounds.w,item.bounds.h-cut).setDepth(item.depth-.2));
+      } else this.furniture.push(image().setDepth(item.depth));
+      if(item.frontCut!==undefined)this.furniture.push(this.add.image(item.x*TILE,item.y*TILE,key,frame).setOrigin(.5,1).setDisplaySize(item.w*TILE,item.h*TILE).setCrop(0,Math.round(item.bounds.h*item.frontCut),item.bounds.w,item.bounds.h-Math.round(item.bounds.h*item.frontCut)).setDepth(item.depth+.2));
+    }
     this.drawDoors(map);
     this.clearTarget();
     for (const [sessionId, avatar] of this.avatars) {
       const at = sessionId === this.room.sessionId ? this.pos : this.travelers.get(sessionId);
-      avatar.resize(scaleOf(id));
+      avatar.resize((this.maps[id]?.scale ?? 1));
       if (at?.map === id) avatar.place(at.x, at.y, isDir(at.dir) ? at.dir : 'down', seatAt(at));
       else avatar.hide();
     }
@@ -465,8 +591,30 @@ class TavernScene extends Phaser.Scene {
   }
 
   // With something on a screen in the room on screen, the lights go down.
+  private projectionOpening() {
+    for(const panel of this.projectionPanels)panel.destroy();this.projectionPanels=[];
+    const map=this.maps[this.here];if(!map)return;
+    const hole=this.screening ? map.things?.find(t=>t.picture)?.picture??null : null;
+    const bounds=map.painting??{x:0,y:0,w:map.width,h:map.height};
+    const panels=screenPanels(bounds,hole),key=mapKey(this.here);
+    this.dim.clear().fillStyle(0x05030a,1);
+    for(const p of panels)this.dim.fillRect(p.x*TILE,p.y*TILE,p.w*TILE,p.h*TILE);
+    this.background.setVisible(!hole && this.textures.exists(key));
+    if(!hole || !this.textures.exists(key))return;
+    const texture=this.textures.get(key),source=texture.getSourceImage() as HTMLImageElement;
+    for(const [i,p] of panels.entries()) {
+      const frame=`projection-${this.here}-${i}`;
+      const sx=Math.round((p.x-bounds.x)/bounds.w*source.width),sy=Math.round((p.y-bounds.y)/bounds.h*source.height);
+      const ex=Math.round((p.x+p.w-bounds.x)/bounds.w*source.width),ey=Math.round((p.y+p.h-bounds.y)/bounds.h*source.height);
+      if(!texture.has(frame))texture.add(frame,0,sx,sy,ex-sx,ey-sy);
+      this.projectionPanels.push(this.add.image(p.x*TILE,p.y*TILE,key,frame).setOrigin(0)
+        .setDisplaySize(p.w*TILE,p.h*TILE).setDepth(-10));
+    }
+  }
+
   private dimLights() {
-    const screen = maps[this.here]?.things?.some(thing => thing.picture);
+    this.projectionOpening();
+    const screen = this.maps[this.here]?.things?.some(thing => thing.picture);
     this.tweens.killTweensOf(this.dim);
     this.tweens.add({ targets: this.dim, alpha: screen && this.screening ? 0.5 : 0, duration: 900 });
   }
@@ -491,7 +639,7 @@ class TavernScene extends Phaser.Scene {
 
   // Where the picture of the screen on this map sits on the page, told whenever it moves.
   private placeScreen() {
-    const picture = this.going ? undefined : maps[this.here]?.things?.find(thing => thing.picture)?.picture;
+    const picture = this.going ? undefined : this.maps[this.here]?.things?.find(thing => thing.picture)?.picture;
     const camera = this.cameras.main, view = camera.worldView;
     const box = picture && {
       left: (picture.x * TILE - view.x) * camera.zoom, top: (picture.y * TILE - view.y) * camera.zoom,
@@ -509,19 +657,23 @@ class TavernScene extends Phaser.Scene {
     $.onAdd('travelers', (value, key) => {
       const traveler = value as TravelerState, sessionId = String(key);
       const mine = sessionId === this.room.sessionId;
-      const avatar = new Avatar(this, this.sheetOf(traveler, mine), traveler, mine, this.hooks.tints, scaleOf(this.here || traveler.map));
+      const avatar = new Avatar(this, this.sheetOf(traveler, mine), traveler, mine, this.hooks.tints, (this.maps[this.here || traveler.map]?.scale ?? 1));
       this.avatars.get(sessionId)?.destroy();
       this.avatars.set(sessionId, avatar);
       this.travelers.set(sessionId, traveler);
       if (traveler.map !== this.here) avatar.hide();
       else avatar.place(traveler.x, traveler.y, isDir(traveler.dir) ? traveler.dir : 'down', seatAt(traveler));
       if (mine) {
+        this.seated=traveler.seatId??'';
         this.pos = { map: traveler.map, x: traveler.x, y: traveler.y, dir: isDir(traveler.dir) ? traveler.dir : 'up' };
         this.cameras.main.startFollow(avatar.root, false, 0.12, 0.12);
         this.goTo(traveler.map);
       }
+      if(mine)this.hooks.onPreview?.(avatar.spriteSheet);
       avatar.setMedia(traveler.name, traveler.mic, traveler.cam);
       $.onChange(traveler, () => {
+        avatar.changeSheet(this.sheetOf(traveler,mine));
+        if(mine)this.hooks.onPreview?.(avatar.spriteSheet);
         avatar.setMedia(traveler.name, traveler.mic, traveler.cam);
         if (mine) this.reconcile(traveler);
         else this.follow(avatar, traveler);
@@ -539,28 +691,37 @@ class TavernScene extends Phaser.Scene {
   // Another member walks around this map, out through one of its doors or in through one.
   private follow(avatar: Avatar, traveler: TravelerState) {
     const dir = isDir(traveler.dir) ? traveler.dir : 'down';
-    if (traveler.map !== this.here) avatar.vanish();
+    if (traveler.map !== this.here) avatar.vanish(stepDuration(this.maps[this.here]));
     else if (!avatar.shown) avatar.jump(traveler.x, traveler.y, dir, seatAt(traveler));
-    else avatar.moveTo(traveler.x, traveler.y, dir, seatAt(traveler), traveler.run);
+    else avatar.moveTo(traveler.x, traveler.y, dir, seatAt(traveler), traveler.run,stepDuration(this.maps[traveler.map],traveler.run));
   }
 
   // Replays the steps the server has not confirmed yet on top of its confirmed position. Usually that
   // lands where the avatar already is; when it doesn't (a step refused), the avatar is put right.
   private reconcile(server: TravelerState) {
+    this.seated=server.seatId??'';
+    if(this.seated) {this.pos={map:server.map,x:server.x,y:server.y,dir:isDir(server.dir)?server.dir:'down'};this.path=[];this.pending=[];this.showArea();return;}
     this.pending = this.pending.filter(item => item.seq > server.seq);
     let at: Located = { map: server.map, x: server.x, y: server.y, dir: isDir(server.dir) ? server.dir : 'down' };
-    for (const item of this.pending) if (maps[at.map]) at = step(maps[at.map], at, item.dir);
+    for (const item of this.pending) if (this.maps[at.map]) at = step(this.maps[at.map], at, item.dir);
     if (this.pos && at.map === this.pos.map && at.x === this.pos.x && at.y === this.pos.y) return;
     this.pos = at;
     this.path = [];
     if (at.map !== this.here || this.going) this.goTo(at.map);
-    else this.avatars.get(this.room.sessionId)?.jump(at.x, at.y, at.dir, seatAt(at));
+    else this.avatars.get(this.room.sessionId)?.moveTo(at.x,at.y,at.dir,seatAt(at),server.run,stepDuration(this.maps[at.map],server.run));
     this.showArea();
+  }
+
+  teleport(destination:string) {
+    if(this.travelling)return;
+    this.travelling=true;this.path=[];this.pending=[];this.tapped=null;this.clearTarget();
+    this.room.send('teleport',{destination});
+    this.travelTimeout=this.time.delayedCall(5000,()=>{this.travelling=false;});
   }
 
   private held(): Dir | null {
     const k = this.keys;
-    if (typing()) return null;
+    if (typing() || document.querySelector('.taverna-dialog')) return null;
     if (k.up.isDown || k.w.isDown) return 'up';
     if (k.down.isDown || k.s.isDown) return 'down';
     if (k.left.isDown || k.a.isDown) return 'left';
@@ -569,48 +730,133 @@ class TavernScene extends Phaser.Scene {
   }
 
   update(time: number) {
-    for (const avatar of this.avatars.values()) avatar.sync();
+    for (const [id,avatar] of this.avatars) {
+      const t=this.travelers.get(id),seat=t?.seatId?this.maps[t.map]?.seats?.find(s=>s.id===t.seatId):null;
+      if(t && seat && t.map===this.here)avatar.poseSeat(seat,seat.rotatable && isDir(t.dir)?t.dir:seat.dir);
+      else if(t && t.map===this.here)avatar.leaveSeat(t.x,t.y,isDir(t.dir)?t.dir:'down');
+      avatar.sync();
+    }
     this.placeScreen();
     this.findNearby(time);
-    if (!this.pos || this.going || time < this.nextStepAt) return;
+    this.updateFocus();
+    if (!this.pos || this.controlsPaused || this.travelling || this.going || time < this.nextStepAt) return;
+    if(this.approaching) {
+      const object=this.maps[this.pos.map].furniture?.find(o=>o.id===this.approaching);
+      if(object && boundary(object,{x:this.pos.x+.5,y:this.pos.y+.7}).distance<=2){
+        this.path=[];this.approaching=null;this.clearTarget();
+        if(this.intent.queued===object.id)this.activate(object);
+        else this.hooks.onHint('Clique ou toque novamente para usar. Pelo teclado, aperte Espaço.');
+        this.showArea();return;
+      }
+    }
+    if(this.seated && !this.held() && !this.tapped)return;
     // A quick tap can start and end between two frames, so it counts even when the key is already up.
     let dir = this.held() ?? this.tapped;
     this.tapped = null;
-    if (dir) this.clearTarget();
+    if (dir) this.cancelPointer();
     else dir = this.path.shift() ?? null;
     if (!dir) return this.clearTarget();
-    const from = this.pos, next = step(maps[from.map], from, dir), run = this.running || this.keys.shift.isDown;
+    if(this.seated){const seat=this.maps[this.pos.map].seats.find(s=>s.id===this.seated);if(seat?.rotatable)this.room.send('step',{dir,seq:++this.seq});this.nextStepAt=time+120;return;}
+    const from = this.pos, next = step(this.maps[from.map], from, dir), run = this.running || this.keys.shift.isDown;
     this.pending.push({ seq: ++this.seq, dir });
     this.room.send('step', { dir, seq: this.seq, run });
-    this.nextStepAt = time + (run ? RUN_MS : STEP_MS);
+    const pace=stepDuration(this.maps[from.map],run);
+    this.nextStepAt = time + pace;
     this.pos = next;
     const me = this.avatars.get(this.room.sessionId);
     if (next.map !== from.map) {
       // Into the doorway while the screen fades to the next map.
-      me?.moveTo(from.x + DIRS[dir].x, from.y + DIRS[dir].y, dir, null);
+      me?.moveTo(from.x + DIRS[dir].x,from.y + DIRS[dir].y,dir,null,run,pace);
       this.path = [];
       this.goTo(next.map);
     } else if (next.portal) {
       me?.jump(next.x, next.y, next.dir, seatAt(next));
       this.path = [];
-    } else me?.moveTo(next.x, next.y, next.dir, seatAt(next), run);
+    } else me?.moveTo(next.x,next.y,next.dir,seatAt(next),run,pace);
     this.showArea();
   }
 
+  setActionsOpen(open:boolean){this.controlsPaused=open;if(open){this.cancelPointer();this.tapped=null;}}
+  previewCharacter(sheet:string){if(this.lab && isLabCharacter(sheet))this.room.send('preview-character',{sheet});}
   gesture(gesture: Gesture) { this.room.send('gesture', { gesture }); }
 
   // A click or tap walks there along the paths (a tap on a roof walks to the nearest reachable spot).
   private walkTowards(pointer: Phaser.Input.Pointer) {
-    if (!this.pos || this.going || pointer.getDistance() > 12) return;
-    const map = maps[this.pos.map], cell = { x: Math.floor(pointer.worldX / TILE), y: Math.floor(pointer.worldY / TILE) };
-    this.path = findPath(map, this.pos, cell);
-    this.clearTarget();
-    if (!this.path.length) return;
-    let end: Place = this.pos;
-    for (const dir of this.path) end = step(map, end, dir);
-    const target = map.portalAt(end.x, end.y) ? cell : end;
-    this.target = this.add.graphics().setDepth(-3).lineStyle(2, 0xffe3a6, 0.9).strokeCircle(center(target.x), center(target.y), 7);
-    this.tweens.add({ targets: this.target, alpha: 0.3, duration: 500, yoyo: true, repeat: -1 });
+    if (!this.pos || this.controlsPaused || this.travelling || this.going || pointer.getDistance() > 12) return;
+    const map=this.maps[this.pos.map], cell={x:Math.floor(pointer.worldX/TILE),y:Math.floor(pointer.worldY/TILE)};
+    const hit=this.objectAt(pointer.worldX/TILE,pointer.worldY/TILE);
+    if(hit && usable(map,hit)) {
+      const second=this.intent.click(hit.id);
+      this.focusedObject=hit.id;this.updateFocus();
+      if(second && boundary(hit,{x:this.pos.x+.5,y:this.pos.y+.7}).distance<=2){this.activate(hit);return;}
+      if(this.seated)this.room.send('seat',{id:null});
+      this.approaching=hit.id;
+      const seat=map.seats?.filter(s=>s.objectId===hit.id).sort((a,b)=>Math.abs(a.anchor.x-pointer.worldX/TILE)-Math.abs(b.anchor.x-pointer.worldX/TILE))[0];
+      this.focusedSeat=seat?.id??null;
+      const target=seat ?? (hit.thingId?.startsWith('teleporte-') ? map.teleport! : {x:Math.floor(hit.x),y:Math.floor(hit.y-hit.h/2)});
+      this.path=findPath(map,this.pos,target);
+      this.hooks.onHint(second ? 'Aproximando para usar…' : 'Selecionado. Clique ou toque novamente para usar; Espaço também funciona.');
+    } else {
+      this.intent.cancel();this.approaching=null;
+      if(this.seated)this.room.send('seat',{id:null});
+      this.path=findPath(map,this.pos,cell);
+    }
+    this.clearTarget();this.showArea();
+    if(!this.path.length)return;
+    let end:Place=this.pos;for(const dir of this.path)end=step(map,end,dir);
+    const target=map.portalAt(end.x,end.y)?cell:end;
+    this.target=this.add.graphics().setDepth(-3).lineStyle(2,0xffe3a6,.9).strokeCircle(center(target.x),center(target.y),7);
+    this.tweens.add({targets:this.target,alpha:.3,duration:500,yoyo:true,repeat:-1});
+  }
+
+  private objectAt(x:number,y:number):Furniture|undefined {
+    return [...(this.maps[this.here]?.furniture??[])].sort((a,b)=>b.depth-a.depth).find(o=>{
+      const u=(x-o.x+o.w/2)/o.w,v=(y-o.y+o.h)/o.h;
+      return u>=0&&u<1&&v>=0&&v<1&&o.mask[Math.floor(v*o.mask.length)]?.[Math.floor(u*o.mask[0].length)]==='1';
+    });
+  }
+
+  private objectThing(object:Furniture):Thing|null {
+    const map=this.maps[this.here], seats=map.seats?.filter(s=>s.objectId===object.id);
+    const available=seats?.filter(s=>![...this.travelers.values()].some(t=>t.map===this.here && t.seatId===s.id));
+    const options=available?.length?available:seats;
+    const seat=options?.find(s=>s.id===this.focusedSeat) ?? options?.sort((a,b)=>Math.hypot(a.anchor.x-this.pos!.x-.5,a.anchor.y-this.pos!.y-.7)-Math.hypot(b.anchor.x-this.pos!.x-.5,b.anchor.y-this.pos!.y-.7))[0];
+    if(seat){this.focusedSeat=seat.id;return {id:seat.id,kind:'assento',name:'Assento',area:seat.area};}
+    return map.things?.find(t=>t.id===object.thingId)??null;
+  }
+
+  private activate(object:Furniture) {
+    const thing=this.objectThing(object);if(!thing)return;
+    this.clearSelection();this.hooks.onUse(thing);
+  }
+
+  clearSelection() {
+    this.intent.used(this.focusedObject??this.intent.selected??this.intent.suppressed);this.focusedObject=null;this.focusedSeat=null;
+    this.approaching=null;this.path=[];this.clearTarget();
+    this.outline?.destroy();this.outline=undefined;this.outlineKey='';this.showThing(null);
+  }
+
+  private cancelPointer() {
+    this.path=[];this.approaching=null;this.intent.cancel();this.clearTarget();
+  }
+
+  private updateFocus() {
+    if(!this.pos || this.going)return;
+    const map=this.maps[this.here];if(!map)return;
+    const at={x:this.pos.x+.5,y:this.pos.y+.7,dir:this.pos.dir};
+    const suppressed=map.furniture?.find(o=>o.id===this.intent.suppressed);
+    if(suppressed && boundary(suppressed,at).distance>2.5)this.intent.suppressed=null;
+    const candidates=map.furniture?.filter(o=>usable(map,o) && o.id!==this.intent.suppressed)??[];
+    const object=this.seated ? undefined : candidates.find(o=>o.id===this.intent.selected)
+      ?? candidates.filter(o=>facing(o,at)).sort((a,b)=>boundary(a,at).distance-boundary(b,at).distance)[0];
+    if(this.focusedObject!==object?.id)this.focusedSeat=null;
+    this.focusedObject=object?.id??null;
+    if(object)this.objectThing(object);this.showArea();
+    const key=object?`${object.id}:${this.cameras.main.zoom}`:'';
+    if(key===this.outlineKey)return;this.outlineKey=key;this.outline?.destroy();this.outline=undefined;
+    if(!object)return;
+    const g=this.outline=this.add.graphics().setDepth(OVERLAY_DEPTH-3).lineStyle(3/this.cameras.main.zoom,0xffff00,1);
+    for(const points of object.contours){if(points.length<3)continue;g.beginPath();g.moveTo((object.x-object.w/2+points[0].x*object.w)*TILE,(object.y-object.h+points[0].y*object.h)*TILE);for(const p of points.slice(1))g.lineTo((object.x-object.w/2+p.x*object.w)*TILE,(object.y-object.h+p.y*object.h)*TILE);g.closePath();g.strokePath();}
   }
 
   private clearTarget() { this.target?.destroy(); this.target = undefined; }
@@ -618,9 +864,12 @@ class TavernScene extends Phaser.Scene {
   // The area (or the room) the player stands in, once its map is on screen.
   private showArea() {
     if (!this.pos || this.pos.map !== this.here) return this.showThing(null);
-    const name = maps[this.pos.map].areaName(this.pos.x, this.pos.y);
+    const name = this.maps[this.pos.map].areaName(this.pos.x, this.pos.y) || this.maps[this.pos.map].name;
     if (name !== this.area) { this.area = name; this.hooks.onArea(name); }
-    this.showThing(maps[this.pos.map].thingAt(this.pos.x, this.pos.y));
+    const map=this.maps[this.pos.map],object=map.furniture?.find(o=>o.id===this.focusedObject);
+    const close=object && boundary(object,{x:this.pos.x+.5,y:this.pos.y+.7}).distance<=2;
+    const legacy=map.thingAt(this.pos.x,this.pos.y);
+    this.showThing(this.seated ? null : close ? this.objectThing(object) : legacy && !map.furniture?.some(o=>o.thingId===legacy.id) ? legacy : null);
   }
 
   // The thing the player is next to: its name lights up and the page offers to use it.
@@ -634,7 +883,7 @@ class TavernScene extends Phaser.Scene {
 
   // A dart flies from the thrower to the board.
   private dart(sessionId: string) {
-    const board = maps[this.here]?.things?.find(thing => thing.kind === 'dardos'), from = this.avatars.get(sessionId)?.root;
+    const board = this.maps[this.here]?.things?.find(thing => thing.kind === 'dardos'), from = this.avatars.get(sessionId)?.root;
     if (!board || !from) return;
     const to = { x: (board.area.x + board.area.w / 2) * TILE + Phaser.Math.Between(-10, 10), y: (board.area.y + 1.2) * TILE + Phaser.Math.Between(-8, 8) };
     const dart = this.add.graphics({ x: from.x, y: from.y - 40 }).setDepth(OVERLAY_DEPTH - 2);
@@ -651,20 +900,24 @@ class TavernScene extends Phaser.Scene {
 }
 
 // What the page around the map can do to it.
-export type Tavern = { destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void; setScreening(value: Screening | null): void };
+export type Tavern = { setActionsOpen(open:boolean):void; previewCharacter(sheet:string):void; clearSelection():void; teleport(destination:string):void; destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void; setScreening(value: Screening | null): void };
 
 export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks): Tavern {
   const scene = new TavernScene(room, hooks);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    backgroundColor: '#0d0905',
+    transparent: true,
     scale: { mode: Phaser.Scale.RESIZE, width: parent.clientWidth, height: parent.clientHeight },
     scene,
     banner: false,
     audio: { noAudio: true },
   });
   return {
+    setActionsOpen:open=>scene.setActionsOpen(open),
+    previewCharacter:sheet=>scene.previewCharacter(sheet),
+    clearSelection: () => scene.clearSelection(),
+    teleport: destination => scene.teleport(destination),
     destroy: () => game.destroy(true),
     setRunning: on => { scene.running = on; },
     gesture: gesture => scene.gesture(gesture),

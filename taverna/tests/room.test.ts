@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { Client, CloseCode, type Room } from '@colyseus/sdk';
 import { createTavernServer } from '../src/server.ts';
-import { FIRST_MAP, MAPS } from '../shared/map.ts';
-import { compileMaps, DIRS, findPath, RUN_MS, step, STEP_MS, type Dir } from '../shared/movement.ts';
+import { FIRST_MAP, MAPS, IS_R02 } from '../shared/map.ts';
+import { compileMaps, DIRS, findPath, stepDuration, step, STEP_MS, type Dir } from '../shared/movement.ts';
 import { REPLACED } from '../shared/protocol.ts';
 import type { ChatLine } from '../shared/chat.ts';
 import type { GestureEvent } from '../shared/gestures.ts';
@@ -116,6 +116,12 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
     assert.ok(heard.length - before <= 4 && heard.length - before >= 2, `passaram ${heard.length - before}`);
   });
 
+  await t.test('produção: a troca temporária de personagem é ignorada fora do laboratório',async()=>{
+    bron.send('preview-character',{sheet:'molina'});
+    await new Promise(resolve=>setTimeout(resolve,100));
+    assert.equal(me(bron).previewSheet,'');
+  });
+
   await t.test('gestos: só os da lista, com limite de ritmo, chegam a todos dizendo o mapa', async () => {
     const seen: GestureEvent[] = [];
     lusa.onMessage('gesture', (event: GestureEvent) => seen.push(event));
@@ -157,15 +163,17 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
     const door = { x: 21, y: 16 };
     let seq = me(bron).seq;
     for (const dir of findPath(maps[FIRST_MAP], me(bron), door)) {
+      const pace=stepDuration(maps[me(bron).map]);
       bron.send('step', { dir, seq: ++seq });
-      await new Promise(resolve => setTimeout(resolve, STEP_MS + 10));
+      await new Promise(resolve => setTimeout(resolve,pace+15));
     }
     await until(() => me(bron).seq === seq, 'passos até a porta confirmados');
     assert.deepEqual(placeOf(bron), MAPS[FIRST_MAP].portals[0].to);
     await until(() => lusa.state.travelers.get(bron.sessionId).map === 'hall', 'Lusa vê Bron entrar no hall');
     for (const dir of ['down', 'down'] as Dir[]) {
+      const pace=stepDuration(maps[me(bron).map]);
       bron.send('step', { dir, seq: ++seq });
-      await new Promise(resolve => setTimeout(resolve, STEP_MS + 10));
+      await new Promise(resolve => setTimeout(resolve,pace+15));
     }
     await until(() => me(bron).seq === seq, 'passos de volta confirmados');
     assert.deepEqual(placeOf(bron), { map: FIRST_MAP, x: 21, y: 18, dir: 'down' });
@@ -178,9 +186,10 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
     bron.send('pin', { thing: 'livro-de-recados', text: 'de longe' });
     bron.send('use', { thing: 'mesa-de-dados' });
     let seq = me(bron).seq;
-    for (const dir of route(placeOf(bron), { map: 'hall', x: 8, y: 9 })) { bron.send('step', { dir, seq: ++seq, run: true }); await sleep(RUN_MS + 15); }
+    const counter = IS_R02 ? { map: 'hall', x: 16, y: 10 } : { map: 'hall', x: 8, y: 9 };
+    for (const dir of route(placeOf(bron), counter)) { const pace=stepDuration(maps[me(bron).map],true);bron.send('step', { dir, seq: ++seq, run: true }); await sleep(pace+15); }
     await until(() => me(bron).seq === seq, 'Bron chega ao balcão do hall');
-    assert.deepEqual([me(bron).map, me(bron).x, me(bron).y], ['hall', 8, 9]);
+    assert.deepEqual([me(bron).map, me(bron).x, me(bron).y], [counter.map, counter.x, counter.y]);
     bron.send('pin', { thing: 'mesa-de-dados', text: 'mesa errada' });
     bron.send('pin', { thing: 'livro-de-recados', text: '  Sessão na sexta, 20h!  ' });
     await until(() => boards.length === 1, 'Lusa vê o recado');
@@ -201,7 +210,7 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
     const video = 'https://youtu.be/dQw4w9WgXcQ', thing = 'tela-do-cinema';
     lusa.send('screen', { thing, video });
     let seq = me(bron).seq;
-    for (const dir of route(placeOf(bron), { map: 'cinema', x: 23, y: 6 })) { bron.send('step', { dir, seq: ++seq, run: true }); await sleep(RUN_MS + 15); }
+    for (const dir of route(placeOf(bron), { map: 'cinema', x: 23, y: 6 })) { const pace=stepDuration(maps[me(bron).map],true);bron.send('step', { dir, seq: ++seq, run: true }); await sleep(pace+15); }
     await until(() => me(bron).seq === seq, 'Bron chega à tela do cinema');
     assert.equal(shows.length, 0, 'Lusa, longe da tela, não muda nada');
     bron.send('screen', { thing, video: 'não é link' });

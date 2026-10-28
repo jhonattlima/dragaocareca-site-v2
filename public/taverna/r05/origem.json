@@ -1,0 +1,42 @@
+{
+  "revision": "R05 — mesa e cadeiras independentes",
+  "generator": "ChatGPT integrado",
+  "items": [
+    {
+      "slug": "03-taverna",
+      "size": [
+        1182,
+        1330
+      ],
+      "sha256": "77c6d30446bbfa30fe8772d6d4c7c847c8c0417334ae230d9cce46f9385c2486",
+      "alpha": false
+    },
+    {
+      "slug": "mesa",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "946033e789534a322657077c455aab7c00fa4777edfb8e7bb292f3beddfa5695",
+      "alpha": true
+    },
+    {
+      "slug": "cadeira-frente",
+      "size": [
+        1168,
+        1346
+      ],
+      "sha256": "888ac8b907e8e188d9bee4cd2c229d4a3a1629152799f115045c0b2a0d535c47",
+      "alpha": true
+    },
+    {
+      "slug": "cadeira-costas",
+      "size": [
+        1274,
+        1235
+      ],
+      "sha256": "9061cff04b802e884ab1063dc24bdac033375340ac210c0d8b90ae5890e418f7",
+      "alpha": true
+    }
+  ]
+}

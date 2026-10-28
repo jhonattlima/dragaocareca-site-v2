@@ -1,0 +1,110 @@
+{
+  "source": "backup-local/oria",
+  "character": "oria",
+  "headBoxes": {
+    "frente": {
+      "left": 296,
+      "top": 465,
+      "width": 435,
+      "height": 334
+    },
+    "perfil": {
+      "left": 310,
+      "top": 477,
+      "width": 408,
+      "height": 312
+    }
+  },
+  "native": {},
+  "scale": 0.109375,
+  "baseline": 92,
+  "frame": [
+    96,
+    96
+  ],
+  "frames": 77,
+  "aliases": {
+    "frente-parado": "frente-parado-1",
+    "frente-passo-1": "frente-andar-1",
+    "frente-passo-2": "frente-andar-3",
+    "costas-parado": "costas-parado-1",
+    "costas-passo-1": "costas-andar-1",
+    "costas-passo-2": "costas-andar-3",
+    "direita-parado": "direita-parado-1",
+    "direita-passo-1": "direita-andar-1",
+    "direita-passo-2": "direita-andar-3",
+    "esquerda-parado": "esquerda-parado-1",
+    "esquerda-passo-1": "esquerda-andar-1",
+    "esquerda-passo-2": "esquerda-andar-3",
+    "acenar-1": "frente-acenar-2",
+    "acenar-2": "frente-acenar-3",
+    "sentado-frente": "frente-sentar-2",
+    "sentado-costas": "costas-sentar-2",
+    "sentado-direita": "direita-sentar-2",
+    "sentado-esquerda": "esquerda-sentar-2"
+  },
+  "sourceHashes": [
+    {
+      "file": "costas-acenar.png",
+      "sha256": "4baa2086bec8521b0e3e5abbce12d3fd597a3ac3ee8bf284d9071c7d5f1803e5"
+    },
+    {
+      "file": "costas-andar.png",
+      "sha256": "a1c180cdfd2fb6afd13e33eb0792692ba00ed1c7403d64b5fd5da6d8a4c2192f"
+    },
+    {
+      "file": "costas-parado.png",
+      "sha256": "45777664fb2fc73c0e57d74dd51c7eee7b6a9667b9c25044a602688bdb520b6e"
+    },
+    {
+      "file": "costas-sentar.png",
+      "sha256": "7350141ac1eb6b6b54aa3dff4bb5100b9719df607cf76ed726d955a0cf445992"
+    },
+    {
+      "file": "frente-acenar.png",
+      "sha256": "1cc642969f494c52be23704f664e859b846dddc5c7bf59071a140720a923ca5d"
+    },
+    {
+      "file": "frente-andar.png",
+      "sha256": "7735463799ea764abea66ea67003118e35977be0b3eed66489b11e9848593fb1"
+    },
+    {
+      "file": "frente-expressoes.png",
+      "sha256": "82686ff53a6c0c1c6289bdb4945607b2e652b9c9e57b5d57bf50d994c96335dc"
+    },
+    {
+      "file": "frente-parado.png",
+      "sha256": "685d6c419426d7f4f4338910e2257b083c1e4a603603b0c1e059c0b52cc52670"
+    },
+    {
+      "file": "frente-sentar.png",
+      "sha256": "ed85703c1eca8565b22a1599775007696ef17c74f3f18b4bc699be8631661004"
+    },
+    {
+      "file": "perfil-acenar.png",
+      "sha256": "2df2fbc78b7709a305648288a8021159b376ae7165c0dd2695059e8684679b26"
+    },
+    {
+      "file": "perfil-andar.png",
+      "sha256": "e8199b0034a1faa25923d782fd13b55d5cc6032e6fdd2bb7b2b7ce149878a206"
+    },
+    {
+      "file": "perfil-expressoes.png",
+      "sha256": "d967a47b6fbaf756dde2e9ba98148075288eb03386bcb95838eda86135bc3cb8"
+    },
+    {
+      "file": "perfil-parado.png",
+      "sha256": "ebef935068522e710c296f356846b660b3061e3518bbcb8853295b77ceab7199"
+    },
+    {
+      "file": "perfil-sentar.png",
+      "sha256": "66a9de43af44a59313fa7d3b59934fcfa6823eb7af69b3a36d99f406bb7a1769"
+    }
+  ],
+  "notes": [
+    "Artes e atlas anteriores preservados.",
+    "Perfil esquerdo espelhado: livro e cajado mudam de lado nesse perfil; provisório.",
+    "Dança usa poses existentes e movimento programado; não há novas poses desenhadas.",
+    "Expressões compostas tecnicamente sobre parado; conferir encaixe visual."
+  ]
+}

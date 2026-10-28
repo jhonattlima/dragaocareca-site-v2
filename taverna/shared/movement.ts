@@ -1,5 +1,6 @@
 // Movement rules of the Taverna, run by the room server (the authority) and by the browser (to move the
 // player's own avatar at once, before the server answers). Pure functions over compiled maps.
+import { boundary } from './interaction.ts';
 import type { MapDefinition, Portal, Spot, Thing } from './map.ts';
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
@@ -9,9 +10,14 @@ export const isDir = (value: unknown): value is Dir => typeof value === 'string'
 // One cell per STEP_MS while walking and per RUN_MS while running (Shift held, or the run button). The
 // server lets a short burst through (network jitter bunches messages together) and refuses anything
 // faster than running on average.
-export const STEP_MS = 160;
-export const RUN_MS = 100;
+export const STEP_MS = 100;
+export const RUN_MS = 60;
 export const STEP_BURST = 4;
+// Explicit per-map pacing keeps the inner garden and all interiors at their existing speed.
+export const stepDuration=(map:Pick<MapDefinition,'movement'>|undefined,run=false)=>
+  run ? map?.movement?.runMs??RUN_MS : map?.movement?.walkMs??STEP_MS;
+// Delayed snapshots catch up continuously; ordinary movement never needs a fade or a position jump.
+export const smoothMoveDuration=(cells:number,pace:number)=>Math.max(1,Math.min(pace*Math.max(0,cells),pace*1.5));
 
 export type Place = Spot & { dir: Dir };
 export type TavernMap = ReturnType<typeof compileMap>;
@@ -27,7 +33,7 @@ export function compileMap(definition: MapDefinition) {
   const inside = (x: number, y: number) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < width && y < height;
   // The area key of a walkable cell ('' when blocked or off the map).
   const area = (x: number, y: number) => (inside(x, y) && grid[y][x] !== '#' ? grid[y][x] : '');
-  const seat = (x: number, y: number): Dir | null => SEATS[area(x, y)] ?? null;
+  const seat = (x: number, y: number): Dir | null => definition.seats?.find(s=>s.x===x&&s.y===y)?.dir ?? SEATS[area(x, y)] ?? null;
   // A seat is part of the area beside it: the first cell around that is floor.
   const around = (x: number, y: number) => {
     for (let reach = 1; reach <= 3; reach++) {
@@ -40,11 +46,17 @@ export function compileMap(definition: MapDefinition) {
   };
   // What can be used from a cell: a thing whose area is at most a cell away.
   const thingAt = (x: number, y: number): Thing | null =>
-    definition.things?.find(({ area: a }) => x >= a.x - 1 && x <= a.x + a.w && y >= a.y - 1 && y <= a.y + a.h) ?? null;
+    definition.things?.find(t => {
+      const o=definition.furniture?.find(o=>o.thingId===t.id);
+      if(o)return boundary(o,{x:x+.5,y:y+.7}).distance<=2;
+      const a=t.area;return x>=a.x-1&&x<=a.x+a.w&&y>=a.y-1&&y<=a.y+a.h;
+    }) ?? null;
+  const seats:NonNullable<MapDefinition['seats']> = definition.seats ?? grid.flatMap((row,y)=>[...row].flatMap((c,x)=>c==='^'||c==='v'?[{id:`${definition.id}-${x}-${y}`,x,y,dir:SEATS[c],anchor:{x:x+.5,y:y+.7},area:{x,y,w:1,h:1}}]:[]));
   return {
     ...definition,
     width,
     height,
+    seats,
     thingAt,
     area,
     seat,

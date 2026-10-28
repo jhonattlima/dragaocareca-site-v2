@@ -1,0 +1,68 @@
+{
+  "revision": "R07",
+  "tool": "image_gen integrado",
+  "items": [
+    {
+      "file": "03-taverna.png",
+      "source": "exec-8dfb2e2c-bd40-4083-bb6e-2df2046029b7.png",
+      "pixels": [
+        1182,
+        1330
+      ],
+      "sha256": "62c180008be82a732e024dde6c0c588102f254c8d3e23b4fccb3c659e971ae7d",
+      "slug": "03-taverna",
+      "size": [
+        1182,
+        1330
+      ]
+    },
+    {
+      "file": "portal.png",
+      "source": "exec-77a0488e-264a-40c3-89b6-64b0665aae8d.png",
+      "pixels": [
+        1122,
+        1402
+      ],
+      "sha256": "585cf31b5edd761d1af38cc9a8d94e97d6fdf540f010eb00c940accf20cbc984",
+      "slug": "portal",
+      "size": [
+        1122,
+        1402
+      ]
+    },
+    {
+      "file": "banco-jardim-costas.png",
+      "source": "exec-48d722a8-732d-4d2c-8ce9-78f1e74e53cc.png",
+      "pixels": [
+        1774,
+        887
+      ],
+      "sha256": "ae375d1c522fd11db7176beb13e1d34b857fc42bf4aad07a47cf3dc1c6371e82",
+      "slug": "banco-jardim-costas",
+      "size": [
+        1774,
+        887
+      ]
+    },
+    {
+      "file": "banqueta.png",
+      "source": "exec-bf6ce4dc-4c72-4204-84b3-4e4fd2fa13cc.png",
+      "pixels": [
+        1293,
+        1217
+      ],
+      "sha256": "983214432674f393151377962344c9226afea58452b1e5b049f36ab1099d64ac",
+      "slug": "banqueta",
+      "size": [
+        1293,
+        1217
+      ]
+    }
+  ],
+  "prompts": {
+    "03-taverna": "Remover apenas as três banquetas do balcão; preservar paredes, portas, balcão, lareira e piso.",
+    "portal": "Portal azul e dourado mais largo, proporção natural aproximadamente4:5, pedestal elíptico visto de cima, PNG transparente.",
+    "banco-jardim-costas": "Mesmo banco de madeira e ferro, visto de costas voltado ao norte, encosto baixo, PNG transparente sem plantas.",
+    "banqueta": "Uma banqueta de madeira igual à referência da taverna, vista3/4 de cima, recorte transparente sem piso ou balcão."
+  }
+}

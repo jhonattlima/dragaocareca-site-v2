@@ -4,6 +4,7 @@ import type { MapDefinition } from '../map.ts';
 export default {
   id: 'chegada',
   name: 'Chegada da Guilda',
+  movement:{walkMs:160,runMs:100},
   grid: [
     '################################################',
     '################################################',

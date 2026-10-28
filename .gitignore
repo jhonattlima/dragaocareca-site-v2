@@ -36,3 +36,7 @@ pocketbase/*.log
 # public/taverna/sprites is committed), except the provisional example
 taverna/arte/*/
 !taverna/arte/provisorio/
+
+.local-taverna/
+.local-build-cache/
+astro.local.config.mjs

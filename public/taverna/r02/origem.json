@@ -1,0 +1,70 @@
+{
+  "revision": "R02 — planta do usuário e correções do hall",
+  "source": "COMODOS-GUILDA-R02-PLANTA.zip / pacote-final",
+  "images_modified": false,
+  "items": [
+    {
+      "slug": "01-cinema",
+      "version": "01-cinema-r02",
+      "size": [
+        1106,
+        1422
+      ],
+      "sha256": "d6994293cdc1d049ead7a16c11ef99f7ebe93defc3e3cb371963b4d185ac696e"
+    },
+    {
+      "slug": "02-hall",
+      "version": "02-hall-r02-limite-transparente",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "98a5e6b924af15016a1a2fff28ef65182f610ce2704216255a08803ba6d96e54"
+    },
+    {
+      "slug": "03-taverna",
+      "version": "03-taverna-r02",
+      "size": [
+        1182,
+        1330
+      ],
+      "sha256": "6d49f5774b3b304d20df77ce29b8586acdd71c361064ab20aaec4f4af0f1ed8e"
+    },
+    {
+      "slug": "04-cozinha",
+      "version": "04-cozinha-v3-proporcao",
+      "size": [
+        1182,
+        1330
+      ],
+      "sha256": "a6877a80b268183b4622bdd9fba996999690bdae087ccbd6bea85ded8fb69ec9"
+    },
+    {
+      "slug": "05-banho",
+      "version": "05-banho-v1",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "e7f0ca9e50b96749aba40e791ac3f6b694ef47c821848242b390ee5c9d7d062d"
+    },
+    {
+      "slug": "06-jogos-musica",
+      "version": "06-jogos-musica-r02",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "c143a0de5feb5ae7d26b5bbf7ed2ea48d7dd6ca127295cff9aba61006a3f84d0"
+    },
+    {
+      "slug": "07-jardim",
+      "version": "07-jardim-v4-passagens-inferiores",
+      "size": [
+        1476,
+        1066
+      ],
+      "sha256": "d353046069bed8ea4b958d3c2f00b81c43094a753b4b238608c5b4a12a87f593"
+    }
+  ]
+}

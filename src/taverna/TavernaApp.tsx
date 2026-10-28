@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import type { Room } from '@colyseus/sdk';
 import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
 import type { ChatLine } from '../../taverna/shared/chat.ts';
-import { GESTURE_KEYS, GESTURES } from '../../taverna/shared/gestures.ts';
-import { MAPS, type Thing } from '../../taverna/shared/map.ts';
+import {IS_TAVERNA_LAB,LAB_CHARACTERS} from '../../taverna/shared/lab.ts';
+import ActionWheel from './ActionWheel';
+import { MAPS, V2_MAPS, type Thing } from '../../taverna/shared/map.ts';
 import type { Screening } from '../../taverna/shared/cinema.ts';
 import { TABLE_DICE, THING_ACTIONS, type Boards } from '../../taverna/shared/things.ts';
 import BoardDialog from './BoardDialog';
@@ -19,12 +20,12 @@ type Status =
   | { kind: 'error'; message: string; login?: boolean }
   | { kind: 'left'; message: string };
 
-type Props = { tints: Record<string, string>; loginHref: string };
+type Props = { tints: Record<string, string>; loginHref: string; v2?:boolean };
 
 // Lines the page keeps on screen.
 const KEEP_LINES = 100;
 const typing = () => { const el = document.activeElement as HTMLElement | null; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName)); };
-const narrow = () => window.matchMedia('(max-width: 960px)').matches;
+
 
 // ?boneco=<name> in the address tries a sprite sheet from public/taverna/sprites (npm run taverna:sprite)
 // on the player's own avatar, in this window only.
@@ -32,7 +33,8 @@ const askedSheet = () => new URLSearchParams(location.search).get('boneco')?.mat
 
 // Opens the Taverna: asks the site for an entry ticket, joins the room and starts the map. Phaser and
 // the Colyseus client load only here, so the rest of the Guild doesn't carry them.
-export default function TavernaApp({ tints, loginHref }: Props) {
+export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
+  const maps=v2 ? V2_MAPS : MAPS, lab=v2 || IS_TAVERNA_LAB;
   const stage = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const [area, setArea] = useState('');
@@ -42,14 +44,19 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const [running, setRunning] = useState(false);
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [here, setHere] = useState('');
-  const [chatOpen, setChatOpen] = useState(() => !narrow());
+  const [chatOpen, setChatOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [gesturesOpen, setGesturesOpen] = useState(false);
+  const [characterOpen,setCharacterOpen]=useState(false);
+  const [previewSheet,setPreviewSheet]=useState('galdrim-r08');
   const [near, setNear] = useState<Thing | null>(null);
   const [boards, setBoards] = useState<Boards>({});
   const [panel, setPanel] = useState<Thing | null>(null); // the board or the screen controls open on the page
   const [show, setShow] = useState<Heard | null>(null); // what the cinema's screen shows
   const screenBox = useRef<HTMLDivElement>(null);
+  const screenBackdrop=useRef<HTMLDivElement>(null);
+  const screenHit=useRef<HTMLButtonElement>(null);
+  const screenClose=useRef<HTMLButtonElement>(null);
   const [bigScreen, setBigScreen] = useState(false); // the picture blown up in the middle of the page
   const [nearby, setNearby] = useState<Nearby[]>([]);
   const [media, setMedia] = useState({ mic: false, cam: false });
@@ -59,6 +66,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const tavern = useRef<Tavern | null>(null);
   const roomRef = useRef<Room | null>(null);
   const chatInput = useRef<HTMLInputElement>(null);
+  const gesturesOpenRef=useRef(gesturesOpen);gesturesOpenRef.current=gesturesOpen;
   const chatOpenRef = useRef(chatOpen);
   chatOpenRef.current = chatOpen;
 
@@ -70,13 +78,13 @@ export default function TavernaApp({ tints, loginHref }: Props) {
     setStatus({ kind: 'loading' });
     (async () => {
       try {
-        const response = await fetch('/api/taverna/ticket', { cache: 'no-store' });
+        const response = await fetch(`/api/taverna/ticket${v2?'?v=2':''}`, { cache: 'no-store' });
         const body = await response.json().catch(() => ({}));
         if (cancelled) return;
         if (!response.ok) return setStatus({ kind: 'error', message: body.error ?? 'Não deu para abrir a Taverna agora.', login: response.status === 401 });
         const [{ Client }, { startTavern }, { Calls }] = await Promise.all([import('@colyseus/sdk'), import('./game'), import('./calls'), document.fonts?.load('700 11px Cinzel').catch(() => null)]);
         if (cancelled) return;
-        room = await new Client(body.server).joinOrCreate(ROOM, { ticket: body.ticket });
+        room = await new Client(body.server).joinOrCreate(v2?'tavernav2':ROOM, { ticket: body.ticket });
         if (cancelled || !stage.current) { void room.leave(); return; }
         roomRef.current = room;
         setLines([]);
@@ -85,6 +93,8 @@ export default function TavernaApp({ tints, loginHref }: Props) {
           setLines(list => [...list, line].slice(-KEEP_LINES));
           if (!chatOpenRef.current && line.sessionId !== room?.sessionId) setUnread(count => count + 1);
         });
+        room.onMessage('teleport-result',(event:{ok:boolean;message?:string})=>{if(!event.ok)setNotice(event.message??'Não foi possível viajar.');});
+        room.onMessage('seat-error',(e:{message:string})=>setNotice(e.message));
         room.onMessage('boards', (value: Boards) => setBoards(value));
         room.onMessage('screening', (value: Screening | null) => {
           setShow(value && { ...value, heard: Date.now() });
@@ -106,15 +116,16 @@ export default function TavernaApp({ tints, loginHref }: Props) {
           setDropped(false);
           setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
         });
-        game = tavern.current = startTavern(stage.current, room, { tints, sheet: askedSheet(), onArea: setArea, onCount: setCount, onMap: setHere,
+        game = tavern.current = startTavern(stage.current, room, { v2, tints, sheet: askedSheet(), onArea: setArea, onCount: setCount, onMap: setHere,
           onThing: thing => { setNear(thing); setPanel(open => (open && open.id === thing?.id ? open : null)); },
           onUse: thing => use(thing),
-          onNearby: setNearby,
+          onNearby: setNearby, onHint:setNotice,onPreview:setPreviewSheet,
           onScreen: box => {
-            const el = screenBox.current;
-            if (!el) return;
-            el.style.display = box ? '' : 'none';
-            if (box) Object.assign(el.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+            for(const el of [screenBox.current,screenBackdrop.current,screenHit.current]) {
+              if(!el)continue;
+              el.style.display=box?'':'none';
+              if(box)Object.assign(el.style,{left:`${box.left}px`,top:`${box.top}px`,width:`${box.width}px`,height:`${box.height}px`});
+            }
           },
         });
         setRunning(false);
@@ -133,6 +144,8 @@ export default function TavernaApp({ tints, loginHref }: Props) {
     };
   }, [attempt, tints]);
 
+  useEffect(()=>{tavern.current?.setActionsOpen(gesturesOpen || characterOpen);},[gesturesOpen,characterOpen]);
+
   // Calls follow the members within reach.
   useEffect(() => { calls.current?.reach(new Map(nearby.map(person => [person.sessionId, person.distance]))); }, [nearby]);
   useEffect(() => {
@@ -144,7 +157,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   // Enter on the map opens the conversation.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Enter' || typing() || !tavern.current) return;
+      if (event.key !== 'Enter' || typing() || gesturesOpenRef.current || !tavern.current) return;
       event.preventDefault();
       setChatOpen(true);
       setUnread(0);
@@ -155,8 +168,15 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   }, []);
 
   const retry = () => setAttempt(value => value + 1);
-  const showing = !!show && !!MAPS[here]?.things?.some(thing => thing.picture);
+  const showing = !!show && !!maps[here]?.things?.some(thing => thing.picture);
   useEffect(() => { if (!showing) setBigScreen(false); }, [showing]);
+  useEffect(()=>{
+    if(!bigScreen)return;
+    const focus=requestAnimationFrame(()=>screenClose.current?.focus());
+    const close=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setBigScreen(false);}};
+    window.addEventListener('keydown',close,true);
+    return()=>{cancelAnimationFrame(focus);window.removeEventListener('keydown',close,true);};
+  },[bigScreen]);
   const toggleRun = () => setRunning(on => { tavern.current?.setRunning(!on); return !on; });
   const toggleChat = () => { setChatOpen(open => !open); setUnread(0); };
   // The microphone and the camera start off; turning one on asks the browser for it.
@@ -176,7 +196,9 @@ export default function TavernaApp({ tints, loginHref }: Props) {
   const send = (text: string) => roomRef.current?.send('chat', { text });
   // Space (or a click on the offer) next to a thing: a board opens, the dice roll, the dart flies.
   const use = (thing: Thing, sides?: number) => {
-    if (thing.kind === 'mural' || thing.kind === 'tela') setPanel(thing);
+    tavern.current?.clearSelection();
+    if(thing.kind==='assento'){roomRef.current?.send('seat',{id:thing.id});return;}
+    if (thing.kind === 'mural' || thing.kind === 'tela' || thing.kind === 'teleporte') setPanel(thing);
     else roomRef.current?.send('use', { thing: thing.id, sides });
   };
   const memberId = () => (roomRef.current?.state as { travelers?: Map<string, { memberId: string }> } | undefined)?.travelers?.get(roomRef.current!.sessionId)?.memberId ?? '';
@@ -187,9 +209,18 @@ export default function TavernaApp({ tints, loginHref }: Props) {
       <div className="taverna-stage" ref={stage} onPointerDown={() => setGesturesOpen(false)} />
       {/* The cinema's picture plays only while its room is on screen. Blown up, it is the same player
           (only its box changes), so the film doesn't start over. */}
+      <div className="taverna-screen-backdrop" ref={screenBackdrop} style={{display:'none'}} aria-hidden="true" />
+      <button ref={screenHit} style={{display:'none'}} type="button"
+        className={`taverna-screen-hit${showing && !bigScreen?' is-active':''}`}
+        aria-label="Ampliar filme e acessar os controles" title="Ampliar filme e acessar os controles"
+        onClick={()=>setBigScreen(true)} />
       <div className={bigScreen ? 'taverna-screen is-big' : 'taverna-screen'} ref={screenBox} style={{ display: 'none' }}>
         {showing && <CinemaPicture show={show!} />}
       </div>
+      {bigScreen && showing && <button ref={screenClose} type="button" className="taverna-screen-close"
+        onClick={()=>setBigScreen(false)} aria-label="Fechar tela ampliada e voltar ao cinema" title="Fechar tela ampliada (Esc)">
+        <span aria-hidden="true">×</span> Voltar ao cinema
+      </button>}
       {status.kind === 'ready' && (
         <>
           <div className="taverna-hud" aria-live="polite">
@@ -198,7 +229,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
           </div>
           {calls.current && <CallStrip me={{ ...media, stream: calls.current.local }} nearby={nearby} streams={calls.current.streams()} tints={tints} />}
           {notice && <p className="taverna-banner" role="alert">{notice}</p>}
-          {chatOpen && <Chat lines={lines} here={here} tints={tints} input={chatInput} onSend={send} />}
+          {chatOpen && <Chat lines={lines} here={here} tints={tints} input={chatInput} onSend={send} onClose={() => setChatOpen(false)} />}
           {near && !panel && (
             <div className="taverna-use" role="group" aria-label={near.name}>
               <button type="button" onPointerDown={keepFocus} onClick={() => use(near)}>
@@ -209,7 +240,15 @@ export default function TavernaApp({ tints, loginHref }: Props) {
               ))}
             </div>
           )}
-          {panel?.kind === 'mural' && (
+          {(panel?.kind === 'teleporte') && (
+            <div className="taverna-dialog" role="dialog" aria-modal="true" aria-label="Escolha o destino do portal" onKeyDown={e=>{if(e.key==='Escape'){setPanel(null);setNear(null);}}}>
+              <section className="taverna-board"><header><h2>Para onde vamos?</h2><button className="taverna-close" autoFocus aria-label="Fechar" onClick={()=>{setPanel(null);setNear(null);}}>×</button></header>
+                <p>Escolha um portal. A luz arcana levará você ao outro cômodo.</p>
+                <div className="taverna-destinations">{Object.values(maps).filter(m=>m.teleport && m.id!==here).map(m=><button key={m.id} onClick={()=>{tavern.current?.teleport(m.id);setPanel(null);setNear(null);}}><span aria-hidden="true">✦</span> {m.name}</button>)}</div>
+              </section>
+            </div>
+          )}
+          {panel?.kind === 'mural'  && (
             <BoardDialog board={panel} notes={boards[panel.id] ?? []} me={memberId()} tints={tints}
               onPin={text => roomRef.current?.send('pin', { thing: panel.id, text })}
               onUnpin={note => roomRef.current?.send('unpin', { thing: panel.id, note })}
@@ -221,22 +260,20 @@ export default function TavernaApp({ tints, loginHref }: Props) {
               onAction={action => roomRef.current?.send('screen', { thing: panel.id, action })}
               onClose={() => setPanel(null)} />
           )}
-          {gesturesOpen && (
-            <div className="taverna-gestures" role="menu" aria-label="Gestos" onKeyDown={event => { if (event.key === 'Escape') setGesturesOpen(false); }}>
-              {GESTURE_KEYS.map((key, index) => (
-                <button key={key} type="button" role="menuitem" onPointerDown={keepFocus} onClick={() => { tavern.current?.gesture(key); setGesturesOpen(false); }} title={`${GESTURES[key].label} (tecla ${index + 1})`}>
-                  <span aria-hidden="true">{GESTURES[key].emoji}</span>
-                  {GESTURES[key].label}
-                  <kbd className="for-keys">{index + 1}</kbd>
-                </button>
-              ))}
-            </div>
-          )}
+          <ActionWheel open={gesturesOpen} onOpenChange={setGesturesOpen} onUse={action=>tavern.current?.gesture(action)} />
+          {lab && characterOpen && <div className="taverna-dialog" role="dialog" aria-modal="true" aria-labelledby="lab-character-title" onKeyDown={e=>{if(e.key==='Escape')setCharacterOpen(false);}}>
+            <section className="taverna-board taverna-lab"><header><h2 id="lab-character-title">Trocar personagem</h2><button className="taverna-close" autoFocus onClick={()=>setCharacterOpen(false)} aria-label="Fechar">×</button></header>
+              <p>Laboratório local. Troca somente o visual de teste; sua conta e ficha continuam iguais.</p>
+              <div className="taverna-lab-characters">{LAB_CHARACTERS.map(character=><button key={character.id} className={previewSheet===character.id?'is-selected':''} aria-pressed={previewSheet===character.id}
+                onClick={()=>{tavern.current?.previewCharacter(character.id);setCharacterOpen(false);}}><b>{character.name}</b><span>{character.detail}</span></button>)}</div>
+              <small>Artes originais preservadas. Perfis esquerdos espelhados provisoriamente. Vico não integra o elenco.</small>
+            </section>
+          </div>}
           <div className="taverna-bar" role="toolbar" aria-label="Ações na Taverna">
             <button type="button" onPointerDown={keepFocus} className={chatOpen ? 'is-on' : ''} aria-pressed={chatOpen} onClick={toggleChat} title="Conversa (Enter)">
               <span aria-hidden="true">💬</span> Conversa{unread > 0 && <em className="taverna-badge">{unread}</em>}
             </button>
-            <button type="button" onPointerDown={keepFocus} className={gesturesOpen ? 'is-on' : ''} aria-expanded={gesturesOpen} onClick={() => setGesturesOpen(open => !open)} title="Gestos (teclas 1 a 8)">
+            <button type="button" onPointerDown={keepFocus} className={gesturesOpen ? 'is-on' : ''} aria-expanded={gesturesOpen} onClick={() => setGesturesOpen(open => !open)} title="Gestos (segure T ou toque)">
               <span aria-hidden="true">👋</span> Gestos
             </button>
             <button type="button" onPointerDown={keepFocus} className={media.mic ? 'is-on' : ''} aria-pressed={media.mic} onClick={() => void toggleMedia('mic')} title="Quem estiver perto ouve você">
@@ -248,6 +285,7 @@ export default function TavernaApp({ tints, loginHref }: Props) {
             <button type="button" onPointerDown={keepFocus} className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)">
               <span aria-hidden="true">🏃</span> Correr
             </button>
+            {lab && <button type="button" onPointerDown={keepFocus} onClick={()=>{setGesturesOpen(false);setCharacterOpen(true);}} title="Trocar visual somente nesta prévia"><span aria-hidden="true">🧙</span> Trocar personagem</button>}
             {showing && (
               <button type="button" onPointerDown={keepFocus} className={bigScreen ? 'is-on' : ''} aria-pressed={bigScreen} onClick={() => setBigScreen(on => !on)} title="Ver o filme grande, só na sua tela">
                 <span aria-hidden="true">📺</span> Tela grande

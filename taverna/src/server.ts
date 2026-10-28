@@ -15,5 +15,6 @@ export function createTavernServer() {
     express: app => { app.get('/saude', (_req: unknown, res: { json(body: unknown): void }) => { res.json({ ok: true }); }); },
   });
   server.define(ROOM, TavernRoom);
+  server.define('tavernav2', TavernRoom);
   return server;
 }
