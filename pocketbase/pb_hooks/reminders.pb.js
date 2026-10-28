@@ -39,7 +39,7 @@ routerAdd('POST','/api/dc/reminders/dispatch',e=>{
   if(owner.getString('status')!=='active'||owner.getString('role')==='pending')return;
   try{if(!app.findFirstRecordByFilter('dc_reminder_preferences','profile_id = {:p}',{p:id}).getBool('enabled'))return;}catch(_){}
   app.findRecordsByFilter('dc_push_subscriptions','profile_id = {:p}','',0,0,{p:id}).forEach(sub=>{
-   if(jobs.length>=50)return;
+   if(jobs.length>=50 || !require(__hooks+'/lib/reminders.js').pushFresh(note.getString('slot'),sub.getString('created')))return;
    let delivery;try{delivery=app.findFirstRecordByFilter('dc_push_deliveries','notification = {:n} && subscription = {:s}',{n:note.id,s:sub.id});}catch(_){}
    if(delivery&&(delivery.getBool('sent')||delivery.getFloat('lease')>Date.now()))return;
    if(!delivery){delivery=new Record(app.findCollectionByNameOrId('dc_push_deliveries'));delivery.set('notification',note.id);delivery.set('subscription',sub.id);}

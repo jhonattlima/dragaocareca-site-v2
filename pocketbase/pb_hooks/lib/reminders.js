@@ -20,4 +20,12 @@ function generate(app,profile,now){
   try{app.save(row);}catch(err){try{app.findFirstRecordByFilter('dc_notifications','profile_id = {:p} && slot = {:s}',{p:profile.id,s:slot});}catch(_){throw err;}}
  });
 }
-module.exports={SLOTS,MESSAGES,slots,generate,allowedEndpoint};
+// Push only a fresh scheduled reminder that this device had opted into beforehand.
+function pushFresh(slot,subscribedAt,now){
+ if(!/^\d{4}-\d{2}-\d{2}@(10|19)$/.test(slot))return false;
+ const at=Date.parse(slot.slice(0,10)+'T'+slot.slice(11)+':00:00-03:00');
+ const subscribed=Date.parse(String(subscribedAt).replace(' ','T'));
+ const clock=now===undefined?Date.now():now;
+ return Number.isFinite(subscribed)&&subscribed<=at&&clock>=at&&clock-at<=4*3600000;
+}
+module.exports={SLOTS,MESSAGES,slots,generate,allowedEndpoint,pushFresh};

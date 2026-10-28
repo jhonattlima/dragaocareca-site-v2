@@ -65,6 +65,7 @@ test('Guilda R11: migração de notas, fotos privadas, XP diário e lembretes', 
   await assert.rejects(a.send('/api/dc/reminders',{method:'POST',body:{subscription:{endpoint:'https://127.0.0.1/secrets',keys:{auth:'x'.repeat(22),p256dh:'y'.repeat(87)}}}}));
   const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/test-r11',keys:{auth:'x'.repeat(22),p256dh:'y'.repeat(87)}};
   await a.send('/api/dc/reminders',{method:'POST',body:{subscription}});await b.send('/api/dc/reminders',{method:'POST',body:{subscription}});
+  const dispatch=await fetch(url+'/api/dc/reminders/dispatch',{method:'POST',headers:{'Content-Type':'application/json','X-Guild-Dispatch':secret},body:'{}'});assert.equal(dispatch.status,200);assert.ok(Array.isArray((await dispatch.json()).jobs));
   const subs=await root.collection('dc_push_subscriptions').getFullList();assert.equal(subs.length,1);assert.equal(subs[0].profile_id,b.authStore.record.id);
   await assert.rejects(a.collection('dc_push_subscriptions').getFullList());
  });
