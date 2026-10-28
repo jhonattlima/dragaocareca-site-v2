@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { Client } from '@colyseus/sdk';
 import { MAPS, IS_R02 } from '../shared/map.ts';
-import { compileMaps, DIRS, step, findPath, type Dir } from '../shared/movement.ts';
+import { compileMaps, DIRS, step, stepDuration, findPath, type Dir } from '../shared/movement.ts';
 import { teleportLanding, TELEPORT_MS } from '../shared/teleport.ts';
 import { createTavernServer } from '../src/server.ts';
 import { signTicket } from '../shared/ticket.ts';
@@ -32,7 +32,7 @@ test('cinema: 12 assentos distintos, cada um alcançável por clique, e sem reco
   for(const s of maps.cinema.seats!)assert.equal(maps.cinema.seat(s.x,s.y),'up');
   for(const m of Object.values(maps))assert.equal(m.foreground?.length??0,0);
 });
-test('teleporte real: duas contas veem a viagem após luz; pedido remoto não move', {skip:!IS_R02,timeout:25000},async t=>{
+test('teleporte real: duas contas veem a viagem após luz; pedido remoto não move', {skip:!IS_R02,timeout:45000},async t=>{
   const secret='teleporte-teste-local-com-mais-de-32-caracteres';process.env.TAVERNA_SECRET=secret;
   const n=createServer();await new Promise<void>(r=>n.listen(0,'127.0.0.1',r));const port=(n.address() as {port:number}).port;await new Promise<void>(r=>n.close(()=>r()));
   const server=createTavernServer();await server.listen(port,'127.0.0.1');const rooms:any[]=[];
@@ -48,14 +48,24 @@ test('teleporte real: duas contas veem a viagem após luz; pedido remoto não mo
   const key=(p:any)=>`${p.map}:${p.x},${p.y}`;const queue=[start],came=new Map([[key(start),{prev:'',dir:'up' as Dir}]]);
   for(let i=0;i<queue.length&&!came.has(key(goal));i++)for(const dir of Object.keys(DIRS) as Dir[]){const next=step(maps[queue[i].map],queue[i],dir);if(next.moved&&!came.has(key(next))){came.set(key(next),{prev:key(queue[i]),dir});queue.push(next);}}
   assert.ok(came.has(key(goal)));const route:Dir[]=[];for(let at=key(goal);came.get(at)!.prev;at=came.get(at)!.prev)route.unshift(came.get(at)!.dir);
-  let seq=0;for(const dir of route){a.send('step',{dir,seq:++seq,run:true});await sleep(115);}await until(()=>me().seq===seq);
+  // Wait for each authoritative acknowledgement. Fixed sleeps alone can batch steps on a
+  // busy runner and leave the avatar short of the furniture while still acknowledging seq.
+  let seq=0;
+  const walk=async(path:Dir[])=>{for(const dir of path){
+    const before={map:me().map,x:me().x,y:me().y,dir:me().dir};
+    const expected=step(maps[before.map],before,dir);
+    a.send('step',{dir,seq:++seq,run:true});await until(()=>me().seq===seq);
+    assert.deepEqual({map:me().map,x:me().x,y:me().y},{map:expected.map,x:expected.x,y:expected.y},`passo ${seq} confirmado na posição prevista`);
+    await sleep(stepDuration(maps[before.map],true)+10);
+  }};
+  await walk(route);
   assert.equal(me().map,'hall');a.send('teleport',{destination:'cinema'});await until(()=>lights.length>=1);assert.equal(me().map,'hall');
   await until(()=>results.length===2);assert.equal(results[1].ok,true);await until(()=>me().map==='cinema'&&b.state.travelers.get(a.sessionId)?.map==='cinema');
   const pad=maps.cinema.teleport!;assert.ok(Math.hypot(me().x-pad.x,me().y-pad.y)<=5);
   assert.ok(lights.some(e=>e.map==='hall'));await until(()=>lights.some(e=>e.map==='cinema'));
   assert.ok(Math.hypot(me().x-pad.x,me().y-pad.y)>=1.4,'chega ao lado, fora do centro');
   const seat=maps.cinema.seats![0];
-  for(const dir of findPath(maps.cinema,me(),seat)){a.send('step',{dir,seq:++seq,run:true});await sleep(80);}
+  await walk(findPath(maps.cinema,me(),seat));
   await until(()=>me().seq===seq);assert.equal(me().seatId,'','andar até a cadeira não senta automaticamente');
   a.send('seat',{id:seat.id});await until(()=>me().seatId===seat.id);
   const seated={x:me().x,y:me().y};
@@ -63,11 +73,11 @@ test('teleporte real: duas contas veem a viagem após luz; pedido remoto não mo
   await until(()=>b.state.travelers.get(a.sessionId).seatId===seat.id);
   a.send('seat',{id:null});await until(()=>me().seatId==='');
   // Real server: a stool is the only kind that can turn while occupied.
-  for(const dir of findPath(maps.cinema,me(),maps.cinema.teleport!)){a.send('step',{dir,seq:++seq,run:true});await sleep(80);}
+  await walk(findPath(maps.cinema,me(),maps.cinema.teleport!));
   await until(()=>me().seq===seq);a.send('teleport',{destination:'taverna'});
   await until(()=>results.length===3);assert.equal(results[2].ok,true);await until(()=>me().map==='taverna');
   const stool=maps.taverna.seats.find(s=>s.rotatable)!;
-  for(const dir of findPath(maps.taverna,me(),stool)){a.send('step',{dir,seq:++seq,run:true});await sleep(80);}
+  await walk(findPath(maps.taverna,me(),stool));
   await until(()=>me().seq===seq);a.send('seat',{id:stool.id});await until(()=>me().seatId===stool.id);
   const atStool={x:me().x,y:me().y};
   for(const dir of ['up','left','down','right']){a.send('step',{dir,seq:++seq});await until(()=>me().seq===seq);assert.equal(me().dir,dir,'banqueta pode girar');assert.deepEqual({x:me().x,y:me().y},atStool);}
