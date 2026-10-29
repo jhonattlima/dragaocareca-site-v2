@@ -16,17 +16,17 @@ export const MESAS: Mesa[] = [
   {
     key: 'filmao', name: 'Filmão Careca', icon: 'reel', art: '/guild/mesa-filmao.webp', status: 'open',
     rhythm: 'Um filme por semana',
-    blurb: 'O cineclube da Guilda. Toda semana sai uma indicação: a mesa assiste, dá nota de 0 a 5 Dragões Carecas e a conversa rola solta.',
+    blurb: 'Assista, dê sua nota de 0 a 10 e participe da conversa.',
     href: '/filmao', action: 'Entrar no cineclube',
   },
   {
     key: 'quinta-de-jogos', name: 'Quinta de Jogos', icon: 'gamepad', art: '/guild/mesa-top5.webp', status: 'forming',
     rhythm: 'Toda quinta à noite',
-    blurb: 'A mesa se junta online para jogar junto. Alguém sugere o jogo da semana e quem tiver aparece, do cooperativo ao jogo de tabuleiro.',
+    blurb: 'Uma mesa para jogar junto, do cooperativo ao tabuleiro.',
   },
   {
     key: 'clube-de-leitura', name: 'Clube de Leitura', icon: 'book', art: '/guild/mesa-party.webp', status: 'forming',
     rhythm: 'Um livro por mês',
-    blurb: 'Um livro por mês, capítulos combinados e uma boa conversa no fim. De fantasia a quadrinhos, vale tudo que renda história.',
+    blurb: 'Um livro, capítulos combinados e uma boa conversa.',
   },
 ];

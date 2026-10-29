@@ -1,0 +1,41 @@
+/* Approved local preview: notes and table cards only. */
+
+
+.quest-note{--tilt:-.35deg;gap:10px;padding:27px 22px 18px;filter:drop-shadow(0 6px 7px #0005)}
+.quest-note:nth-child(3n+2){--tilt:.4deg}.quest-note:nth-child(3n){--tilt:-.25deg}
+.quest-note:before{background:radial-gradient(ellipse at 15% 5%,#fff9e875,transparent 75%),linear-gradient(180deg,#f3e6c8,#e8d6b0);box-shadow:inset 0 0 14px #a9772520;clip-path:polygon(0 .3%,25% 0,60% .4%,100% 0,99.8% 48%,100% 99%,92% 100%,83% 99.2%,72% 100%,60% 99.2%,49% 100%,38% 99.2%,25% 100%,14% 99.3%,0 100%,.3% 45%)}
+.quest-pin{top:6px;width:10px;height:10px;margin-left:-5px;background:radial-gradient(circle at 35% 25%,#dfac72,#9a593a 65%,#5f301e);box-shadow:0 2px 3px #4b2d1a77}
+.quest-note .quest-top{min-height:32px}.note-drawing{color:#5e7351;display:inline-flex;align-items:center}.note-drawing.blood{color:#984a3b}.note-drawing.movie{color:#78603b}.note-drawing.soon{color:#957f5b}
+.quest-note .quest-xp{padding:0;border:0;border-radius:0;box-shadow:none;background:none;color:#6c4827;font:700 20px var(--title);letter-spacing:0;white-space:nowrap}.quest-xp small{font:500 12px var(--body)}
+.quest-note h2{margin:3px 0 0;font-size:25px;line-height:1.2}.quest-note .quest-blurb{font-size:17px;line-height:1.5;margin:0;color:#5a4329}
+.note-frequency{display:flex;gap:7px;align-items:center;margin:3px 0 0;font-size:14px;color:#7b6546}.note-frequency svg{flex:none}
+.quest-note .quest-foot{padding-top:12px;margin-top:auto;justify-content:stretch}.note-link{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:38px;padding-top:9px;border-top:1px solid #a8874545;color:#7c2117;font:700 13px var(--title)}.note-link:hover{text-decoration:underline;text-underline-offset:4px}.note-link svg{flex:none}
+.quest-note.is-soon .quest-xp{font:700 12px var(--title);color:#8a7350;letter-spacing:.02em}.quest-note.is-soon .quest-later{padding-top:8px;border-top:1px solid #a8874533;width:100%;font-size:14px;color:#85704e}
+.mesa-sign{padding:5px;background:#3c2918;border:1px solid #b68a494d;box-shadow:0 6px 14px #0003;border-radius:5px}
+.mesa-sign .mesa-paper{border-radius:2px;background:linear-gradient(160deg,#f3e6c9,#e8d5ae);box-shadow:inset 0 0 18px #9a682315}
+.mesa-sign .mesa-sign-art{width:min(25%,150px);object-position:center;mask-image:linear-gradient(90deg,#000 70%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent)}
+.mesa-sign .mesa-sign-copy{min-height:194px;padding:20px 23px 18px calc(min(25%,150px) + 15px);gap:9px}
+.mesa-sign .mesa-status{padding:0;border-radius:0;background:none;font-size:10px;letter-spacing:.1em}.mesa-sign .mesa-status.is-open{background:none;color:#426441}
+.mesa-sign .mesa-title h2{font-size:21px;line-height:1.25}.mesa-sign .mesa-title svg{width:22px;height:22px}.mesa-sign .mesa-rhythm{font:600 12px var(--title)!important;letter-spacing:.02em;color:#7a5c39!important}.mesa-sign .mesa-sign-copy>p:not(.mesa-rhythm){font-size:17px;line-height:1.5}.mesa-sign .mesa-now{padding:0;background:none;border-left:0;color:#654728}.mesa-sign .mesa-now b{font-weight:600}
+.mesa-sign .ga-btn{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.03em;padding:9px 14px;box-shadow:none;border:1px solid #8b4e2c;border-radius:3px;white-space:normal}.mesa-sign .mesa-soon{font-size:15px;color:#86704d}
+@media(max-width:600px){.quest-note{padding:25px 21px 18px}.quest-note h2{font-size:25px}.note-link{min-height:44px}.mesa-sign .mesa-title{align-items:start;gap:6px}.mesa-sign .mesa-title h2{font-size:18px;line-height:1.35}.mesa-sign .mesa-title svg{width:19px;height:19px}.mesa-sign .mesa-rhythm{font-size:10px!important;line-height:1.6!important;align-items:start}.mesa-sign .mesa-rhythm svg{margin-top:2px;width:14px;height:14px}.mesa-sign .mesa-sign-copy>p:not(.mesa-rhythm){font-size:16px;line-height:1.45}.mesa-sign .ga-btn{font-size:10px;padding:11px 12px;min-height:44px}.mesa-sign .mesa-soon{font-size:14px}}
+@media(max-width:560px){.mesa-sign .mesa-sign-art{position:relative;display:block;width:100%;height:112px;object-position:center 35%;mask-image:linear-gradient(180deg,#000 65%,transparent);-webkit-mask-image:linear-gradient(180deg,#000 65%,transparent)}.mesa-sign .mesa-sign-copy{padding:0 18px 18px;min-height:0;margin-top:-10px}}
+/* Future missions remain legible, with quieter paper and no hover lift. */
+.quest-note.is-soon {
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .3));
+}
+.quest-note.is-soon::before {
+  background: linear-gradient(160deg, #dedbd1, #c9c6bd);
+  box-shadow: inset 0 0 16px rgba(83, 77, 66, .1);
+}
+.quest-note.is-soon h2 { color: #5e5b54; }
+.quest-note.is-soon .quest-blurb { color: #66635b; }
+.quest-note.is-soon .note-drawing,
+.quest-note.is-soon .note-frequency,
+.quest-note.is-soon .quest-xp,
+.quest-note.is-soon .quest-later { color: #716e65; }
+.quest-note.is-soon .quest-pin {
+  background: radial-gradient(circle at 35% 25%, #c1b6a4, #82796b 65%, #635d52);
+}
+.quest-note.is-soon .quest-later { border-top-color: rgba(100, 95, 82, .2); }
+.quest-note.is-soon:hover { rotate: var(--tilt); translate: none; }

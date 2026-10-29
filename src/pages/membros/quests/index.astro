@@ -3,7 +3,7 @@ import GuildLayout from '../../../guild/GuildLayout.astro';
 import Glyph from '../../../site/Glyph.astro';
 import { guildSession } from '../../../guild/app';
 import { GAME_ART } from '../../../guild/games';
-import { QUESTS, dailyLog, dailyStreak, findQuest, questLogs, questState, taskProgress } from '../../../guild/quests';
+import { QUESTS, bloodNext, dailyLog, dailyStreak, findQuest, questLogs, questState, taskProgress } from '../../../guild/quests';
 
 const { session, profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
@@ -18,7 +18,11 @@ const board = QUESTS.map(quest => {
   return { quest, state, earned: log?.xp ?? 0, streak: quest.kind === 'game' ? dailyStreak(logs, quest.key) : 0 };
 });
 const open = board.filter(item => item.state === 'open' || item.state === 'ready').length;
-const stamp: Record<string, string> = { done: 'Concluída', soon: 'Em breve' };
+const bloodDate=bloodNext(logs);
+const labelDate=(day:string)=>day?day.split('-').reverse().join('/'):'';
+const noteText:Record<string,string>={fruta:'Coma uma fruta e registre uma foto.',sangue:'Registre sua doação com uma foto.',filmao:'Dê sua nota aos filmes que assistiu.',ficha:'Monte a sua história de aventureiro.',top5:'Compartilhe os cinco jogos da sua vida.','quem-e-quem':'Reconheça os personagens da Guilda.',campanhas:'Relembre as aventuras da nossa turma.',palavra:'Descubra a palavra do dia.',desafio:'Encare uma cena e role os dados.',trivia:'Teste sua memória dos episódios.','quem-disse':'Descubra quem disse a frase.','musica-troah':'Reconheça as músicas das aventuras.','formas-bron':'Relembre as formas do Bárbaro.'};
+const period=(key:string,daily?:boolean)=>key==='sangue'?(bloodDate && bloodDate>new Date(Date.now()-3*3600000).toISOString().slice(0,10)?`Disponível em ${labelDate(bloodDate)}`:'A cada 3 meses'):key==='filmao'?'Uma recompensa por filme':daily||['palavra','desafio','trivia','quem-disse'].includes(key)?'Uma vez por dia':'Missão da Guilda';
+const glyph=(key:string)=>key==='fruta'?'fruit':key==='sangue'?'drop':key==='filmao'?'reel':'quill';
 const daily = board.filter(item => item.quest.kind === 'game' && item.state !== 'soon');
 const streakLabel = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'} seguidos`;
 ---
@@ -60,31 +64,18 @@ const streakLabel = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'} se
         <article class:list={['quest-note', `is-${state}`, { 'is-daily': quest.kind === 'game' }]}>
           <span class="quest-pin" aria-hidden="true"></span>
           <div class="quest-top">
-            <span class="quest-tag">{quest.tag}</span>
-            <span class="quest-xp">{state === 'done' ? `+${earned}` : `+${quest.xp}`} XP</span>
+            <span class:list={['note-drawing',quest.key==='sangue'?'blood':quest.key==='filmao'?'movie':state==='soon'?'soon':'fruit']}><Glyph name={glyph(quest.key)} size={27}/></span>
+            <span class="quest-xp">{state==='soon'?'Em breve':`+${state==='done'?earned:quest.xp} XP`}{quest.kind==='film' && <small> / filme</small>}</span>
           </div>
           <h2>{quest.title}</h2>
-          <p class="quest-giver">Pedido por {quest.giver}</p>
-          <p class="quest-blurb">{quest.blurb}</p>
-          {quest.goal && state !== 'done' && <p class="quest-goal"><Glyph name="arrow" size={14}/>{quest.goal}</p>}
-          {streak > 0 && <p class="quest-streak"><Glyph name="spark" size={14}/>{streakLabel(streak)}</p>}
+          <p class="quest-blurb">{noteText[quest.key]??quest.blurb}</p>
+          <p class="note-frequency"><Glyph name="clock" size={15}/>{period(quest.key,quest.daily)}</p>
+          {streak>0 && <p class="quest-streak">{streakLabel(streak)}</p>}
           <div class="quest-foot">
-            {state === 'soon' && <span class="quest-later">O pergaminho ainda está sendo escrito.</span>}
-            {state === 'done' && quest.kind === 'game' && <a class="quest-link" href={`${base}${quest.href}`}>Ver o resultado de hoje →</a>}
-            {state === 'done' && quest.kind === 'photo' && <a class="quest-link" href={`${base}/quests/fruta`}>Ver meu registro de hoje →</a>}
-            {state === 'done' && quest.kind !== 'game' && quest.kind !== 'photo' && (quest.kind === 'quiz'
-              ? <a class="quest-link" href={`${base}/quests/${quest.key}`}>Ver minhas respostas →</a>
-              : <span class="quest-later">Entregue. Bom trabalho, aventureiro.</span>)}
-            {state === 'ready' && !pending && (
-              <form method="post" action={`/api/quests/${quest.key}`}>
-                <button class="ga-btn is-red" type="submit">Entregar quest · +{quest.xp} XP</button>
-              </form>
-            )}
-            {state === 'open' && !pending && (quest.kind !== 'task'
-              ? <a class="ga-btn is-teal" href={(quest.kind === 'game' || quest.kind === 'photo') ? `${base}${quest.href}` : `${base}/quests/${quest.key}`}>{(quest.kind === 'game' || quest.kind === 'photo') ? `${quest.action} →` : 'Aceitar quest →'}</a>
-              : <a class="ga-btn is-teal" href={`${base}${quest.href}`}>{quest.action} →</a>)}
+            {state==='soon'?<span class="quest-later">Em preparação</span>:pending?<span class="quest-later">Aguardando aprovação</span>:state==='waiting'?<a class="note-link" href={`${base}${quest.href}`}>Ver meu registro<Glyph name="arrow" size={17}/></a>:state==='ready'?<form method="post" action={`/api/quests/${quest.key}`}><button class="ga-btn is-red" type="submit">Entregar · +{quest.xp} XP</button></form>:state==='done'?(
+              (quest.href||quest.kind==='quiz')?<a class="note-link" href={`${base}${quest.href??`/quests/${quest.key}`}`}>{quest.kind==='photo'?'Ver meu registro':quest.kind==='game'?'Ver resultado':'Ver minhas respostas'}<Glyph name="arrow" size={17}/></a>:<span class="quest-later">Concluída</span>
+            ):<a class="note-link" href={`${base}${quest.href??`/quests/${quest.key}`}`}>{quest.action??'Aceitar missão'}<Glyph name="arrow" size={17}/></a>}
           </div>
-          {stamp[state] && <span class:list={['quest-stamp', { 'is-soon': state === 'soon' }]} aria-hidden="true">{quest.kind === 'game' && state === 'done' ? 'Feito hoje' : stamp[state]}</span>}
         </article>
       ))}
     </div>

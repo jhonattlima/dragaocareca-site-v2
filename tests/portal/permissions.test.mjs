@@ -1,4 +1,5 @@
 import test from 'node:test';
+import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
@@ -300,13 +301,13 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(await first.text(), /Membro 1/); assert.match(await second.text(), /Membro 2/);
     const directory = await (await request('/membros/aventureiros?q=Membro+2', a)).text();
     assert.match(directory, /Membros da Guilda/); assert.match(directory, /Membro 2/); assert.match(directory, /1 membro encontrado/);
-    // Rankings: member a earned 75 XP on the quest board; b has none yet and is told where they stand.
+    // Rankings include mission XP and each distinct film already rated by this account.
     const ranks = await (await request('/membros/rankings', a)).text();
     assert.doesNotMatch(ranks,/name="(?:feitos|apoio)_(?:mode|start|end)"/);
     const fruitPage=await (await request('/membros/quests/fruta',b)).text();
     assert.match(fruitPage,/type="file"/);assert.match(fruitPage,/name="shared"/);assert.match(fruitPage,/5 XP/);
     const remindersPage=await (await request('/membros/notificacoes',b)).text();assert.match(remindersPage,/10h e às 19h/);
-    assert.match(ranks, /Rankings da Guilda/); assert.match(ranks, /75 XP/); assert.match(ranks, /href="\/membros\/top5"/);
+    assert.match(ranks, /Rankings da Guilda/); const earned=(await a.collection('dc_quest_log').getFullList()).reduce((sum,row)=>sum+row.xp,0);assert.ok(earned>=85);assert.match(ranks,new RegExp(`${earned} XP`)); assert.match(ranks, /href="\/membros\/top5"/);
     assert.match(await (await request('/membros/rankings', b)).text(), /Você ainda não aparece neste quadro/);
   });
   await t.test('a wiki abre em /wiki e lista os lugares do atlas', async () => {
@@ -476,6 +477,26 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     }
     assert.equal((await b.collection('dc_profiles').getOne(identities[2].id)).xp,0);
     const mesas=await (await request('/membros/mesas',b)).text();assert.match(mesas,/Filmão Careca/);
+  });
+  await t.test('missões R14 pelo Astro: upload seguro, espera de três meses e fotos privadas entre sessões',async()=>{
+    for(const route of ['/membros/quests/sangue','/membros/quests/filmao']) {
+      assert.equal((await request(route)).status,302);
+      const page=await request(route,listener);assert.equal(page.status,200);assert.match(await page.text(),route.endsWith('sangue')?/75 XP/:/10 XP por filme/);
+    }
+    const filmMission=await (await request('/membros/quests/filmao',a)).text();assert.match(filmMission,/10 XP recebidos/);assert.match(filmMission,/filme-teste/);
+    assert.equal((await request('/api/quests/sangue',listener,{method:'POST',headers:{origin:'https://outro.example'},body:form({})})).status,403);
+    const invalid=await request('/api/quests/sangue',listener,{method:'POST',body:form({photo:new File(['texto'],'falsa.jpg',{type:'image/jpeg'})})});assert.match(invalid.headers.get('location'),/erro=foto/);
+    assert.equal((await root.collection('dc_blood_photos').getFullList()).length,0);
+    const jpeg=await sharp({create:{width:16,height:12,channels:3,background:'#80452d'}}).jpeg().withMetadata({exif:{IFD0:{Artist:'metadata-removida'}}}).toBuffer();
+    const uploaded=await request('/api/quests/sangue',listener,{method:'POST',body:form({photo:new File([jpeg],'doacao.jpg',{type:'image/jpeg'})})});assert.equal(uploaded.status,303);assert.match(uploaded.headers.get('location'),/entregue=1/);
+    const rows=await listener.collection('dc_blood_photos').getFullList();assert.equal(rows.length,1);assert.equal(rows[0].shared,false);
+    const photo=await request('/api/quests/sangue-foto/'+rows[0].id,listener);assert.equal(photo.status,200);assert.equal(photo.headers.get('cache-control'),'private, no-store');
+    const metadata=await sharp(Buffer.from(await photo.arrayBuffer())).metadata();assert.equal(metadata.format,'webp');assert.equal(metadata.exif,undefined);assert.equal(metadata.xmp,undefined);
+    assert.equal((await request('/api/quests/sangue-foto/'+rows[0].id,a)).status,404);assert.equal((await request('/api/quests/sangue-foto/'+rows[0].id)).status,401);
+    const done=await (await request('/membros/quests/sangue',listener)).text();assert.match(done,/Próxima recompensa disponível/);assert.doesNotMatch(done,/action="\/api\/quests\/sangue"/);
+    assert.match(await (await request('/membros/quests',listener)).text(),/Ver meu registro/);
+    const repeat=await request('/api/quests/sangue',listener,{method:'POST',body:form({photo:new File([jpeg],'doacao.jpg',{type:'image/jpeg'})})});assert.match(repeat.headers.get('location'),/erro=foto/);
+    assert.equal((await root.collection('dc_profiles').getOne(identities[3].id)).xp,75);
   });
   await t.test('importação preserva links, datas, fotos e JSON original sem duplicar listas', async () => {
     const legacyId = 'a89ecb50-8533-4d9b-98d5-52a89b8ad064';

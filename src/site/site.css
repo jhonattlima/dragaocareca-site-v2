@@ -1298,3 +1298,22 @@ body.site.has-player { padding-bottom: 96px; }
 .character-profile-facts dt { min-width: 140px; color: var(--cream-soft); }
 .character-profile-facts dd { margin: 0; color: #fff0c9; font-weight: 700; }
 @media (max-width: 800px) { .character-profile-grid { grid-template-columns: 1fr; } .character-profile-art { min-height: 0; max-height: 480px; } .character-profile-art img { max-height: 470px; } }
+
+/* Home only: preserve the carousel and every other portrait. Original PNGs stay intact. */
+.party .hero-card-upcoming[data-hero="aurin"] .hero-frame img {
+  /* Keep the portrait at its natural width and crop the lower body at the frame edge.
+     Fitting the whole figure into 50% height incorrectly shows its legs and feet. */
+  top: 50%;
+  bottom: auto;
+  width: 100%;
+  height: auto;
+  object-fit: initial;
+  object-position: center;
+}
+
+.party .hero-card-upcoming[data-hero="galdrim"] .hero-frame img {
+  top: 16%;
+  bottom: auto;
+  width: 140%;
+  height: auto;
+}

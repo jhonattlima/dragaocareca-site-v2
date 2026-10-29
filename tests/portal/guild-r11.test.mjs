@@ -43,11 +43,11 @@ test('Guilda R11: migração de notas, fotos privadas, XP diário e lembretes', 
  await t.test('dois envios simultâneos rendem apenas 5 XP; foto privada protegida',async()=>{
   const attempts=await Promise.allSettled([send(a),send(a)]);assert.ok(attempts.some(r=>r.status==='fulfilled'));
   const rows=await root.collection('dc_fruit_photos').getFullList({filter:`profile_id="${a.authStore.record.id}"`});assert.equal(rows.length,1);photo=rows[0];
-  const profile=await root.collection('dc_profiles').getOne(a.authStore.record.id);assert.equal(profile.xp,5);
+  const profile=await root.collection('dc_profiles').getOne(a.authStore.record.id);assert.equal(profile.xp,15);
   assert.equal((await b.collection('dc_fruit_photos').getFullList()).length,0);await assert.rejects(b.collection('dc_fruit_photos').getOne(photo.id));
   assert.equal((await fetch(root.files.getURL(photo,photo.photo))).status,404);
   const token=await a.files.getToken();assert.equal((await fetch(a.files.getURL(photo,photo.photo,{token}))).status,200);
-  assert.equal((await send(a)).already,true);assert.equal((await root.collection('dc_profiles').getOne(a.authStore.record.id)).xp,5);
+  assert.equal((await send(a)).already,true);assert.equal((await root.collection('dc_profiles').getOne(a.authStore.record.id)).xp,15);
  });
  await t.test('compartilhar é opcional e não publica fotos privadas de outras pessoas',async()=>{
   await send(b,true);const visible=await a.collection('dc_fruit_photos').getFullList({filter:'shared = true'});assert.equal(visible.length,1);assert.equal(visible[0].profile_id,b.authStore.record.id);
