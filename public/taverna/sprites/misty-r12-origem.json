@@ -1,0 +1,94 @@
+{
+  "character": "misty",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/misty/frente-parado.png",
+      "sha256": "0cf2b0e8f2e18d8b3f0510b069ef38708a99e139c530c84385a774fc9262f851"
+    },
+    {
+      "file": "poses/misty/frente-andar.png",
+      "sha256": "f3f47e9d3b87b6a545743a839f728c1d46053ad687985adbd945ee93fe51e261"
+    },
+    {
+      "file": "poses/misty/frente-acenar.png",
+      "sha256": "1678c902fa3718989dd86a7ff1db0204b7fff88e4067ec0eb93c00c7cdabf3a7"
+    },
+    {
+      "file": "poses/misty/frente-sentar.png",
+      "sha256": "023d2dd3d23c8fd95d4fab8fd95aeec87a5b1c78e6dc32d60c9acaae27329bf5"
+    },
+    {
+      "file": "poses/misty/frente-expressoes.png",
+      "sha256": "54806fe78d8390a5125e06661f99a62be0b9d31dd89118c55d5e05739365308a"
+    },
+    {
+      "file": "poses/misty/perfil-parado.png",
+      "sha256": "3c6bebe5e2080e1ca24e3bc70e7a6a1ec286c873e9e2dda5eee97401f089d1f1"
+    },
+    {
+      "file": "poses/misty/perfil-andar.png",
+      "sha256": "45df4dcddb5e793912bd1dc22c18fce2c30d502112ad927f7b13f1ed93f9c475"
+    },
+    {
+      "file": "poses/misty/perfil-acenar.png",
+      "sha256": "5a4faeac373ca3dae1cfaeda418beacae0f7a2e7607184210b16b892c39a7a0c"
+    },
+    {
+      "file": "poses/misty/perfil-sentar.png",
+      "sha256": "278b8be14e61e440e99c1812d56982a15a9542cf7a45eeba9041bf8570e650ba"
+    },
+    {
+      "file": "poses/misty/perfil-expressoes.png",
+      "sha256": "ea2699b3143a0aaa6f55ce2356e264e98d988773b36888822bf38006f1de4a02"
+    },
+    {
+      "file": "poses/misty/costas-parado.png",
+      "sha256": "a4caa4f4ee3d86fc5126a17c844761d7ca1a06ba39d7202804677b8bd1d2892d"
+    },
+    {
+      "file": "poses/misty/costas-andar.png",
+      "sha256": "367b3b13de805783f923ade4e3cf9ebcc3e2d51a1d97c3347cb67b19b640e6cc"
+    },
+    {
+      "file": "poses/misty/costas-acenar.png",
+      "sha256": "340c032dee5173671e949f591fec25f24f197671030dfc8bca44d1f5f284fb22"
+    },
+    {
+      "file": "poses/misty/costas-sentar.png",
+      "sha256": "41963d192c75e6f7e41dbee558079d3cd5060762d02d93871dcd5544f390466e"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.2376237623762376,
+  "headAlignment": {
+    "frente": {
+      "score": 0.1148161068558693,
+      "box": [
+        336,
+        504,
+        344,
+        352
+      ]
+    },
+    "perfil": {
+      "score": 0.09828739613294601,
+      "box": [
+        352,
+        512,
+        304,
+        344
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

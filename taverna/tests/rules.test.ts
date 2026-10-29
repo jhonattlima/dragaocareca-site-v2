@@ -51,7 +51,7 @@ test('mapas: do portão dá para chegar a todo ladrilho andável de todos os map
   // Door cells themselves are never stood on: stepping there lands you elsewhere.
   for (const map of Object.values(maps)) {
     const doors = doorCells(map.id);
-    const missed = map.grid.flatMap((row, y) => [...row].flatMap((cell, x) => (cell === '#' || doors.has(`${x},${y}`) || seen.has(`${map.id}:${x},${y}`) ? [] : [`${x},${y}`])));
+    const missed = map.grid.flatMap((row, y) => [...row].flatMap((cell, x) => (cell === '#' || doors.has(`${x},${y}`) || map.portals.some(p=>p.from.some(door=>Math.abs(door.x-x)+Math.abs(door.y-y)<=(map.doorReach??0))) || seen.has(`${map.id}:${x},${y}`) ? [] : [`${x},${y}`])));
     assert.deepEqual(missed, [], `${map.id}: ladrilhos que não dá para alcançar`);
   }
 });
@@ -83,10 +83,10 @@ test('assentos: andam-se como chão, sentam virado para o lado do banco e ficam 
 test('passo: parede só vira o rosto, chão anda, porta leva ao outro mapa e de volta', () => {
   assert.deepEqual(step(chegada, { x: 20, y: 29 }, 'left'), { map: FIRST_MAP, x: 20, y: 29, dir: 'left', moved: false, portal: null });
   assert.deepEqual(step(chegada, { x: 20, y: 29 }, 'up'), { map: FIRST_MAP, x: 20, y: 28, dir: 'up', moved: true, portal: null });
-  const inside = walk({ x: 21, y: 18 }, ['up', 'up']);
+  const inside = walk({ x: 21, y: 18 }, IS_R02?['up']:['up','up']);
   assert.deepEqual([inside.map, inside.x, inside.y, inside.dir], ['hall', 24, 28, 'up']);
   assert.equal(inside.portal?.name, 'Hall de boas-vindas');
-  const out = walk(inside, ['down', 'down']);
+  const out = walk(inside, IS_R02?['down']:['down','down']);
   assert.deepEqual([out.map, out.x, out.y, out.dir], [FIRST_MAP, 21, 18, 'down']);
   assert.deepEqual([chegada.areaName(21, 18), chegada.areaName(9, 8), chegada.areaName(0, 0), chegada.areaName(-1, 5)], ['Entrada da sede', 'Horta e poço', '', '']);
   assert.equal(maps.hall.areaName(24, 22), 'Hall de boas-vindas');
@@ -108,7 +108,7 @@ test('caminho: leva ao destino desviando de portas e para perto quando não dá 
     const at = todo.pop()!;
     for (const d of Object.values(DIRS)) {
       const x = at.x + d.x, y = at.y + d.y;
-      if (chegada.walkable(x, y) && !chegada.portalAt(x, y) && !outside.has(`${x},${y}`)) { outside.add(`${x},${y}`); todo.push({ x, y }); }
+      if (chegada.walkable(x, y) && !chegada.transitionAt(x,y,at) && !outside.has(`${x},${y}`)) { outside.add(`${x},${y}`); todo.push({ x, y }); }
     }
   }
   const closest = Math.min(...[...outside].map(cell => distance(...(cell.split(',').map(Number) as [number, number]))));

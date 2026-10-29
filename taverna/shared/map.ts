@@ -55,6 +55,7 @@ export type MapDefinition = {
   spawns?: Spot[];
   scale?: number;
   movement?:{walkMs:number;runMs:number};
+  doorReach?:number;
   things?: Thing[];
   // Painting and camera bounds in cells. The original aspect ratio is preserved.
   painting?: Box & { src: string };
@@ -75,7 +76,7 @@ export const LEGACY_MAPS: Record<string, MapDefinition> = Object.fromEntries([
 declare const __TAVERNA_LAYOUT__: string | undefined;
 export const IS_R02 = (typeof __TAVERNA_LAYOUT__ !== 'undefined' && __TAVERNA_LAYOUT__ === 'r02')
   || (typeof process !== 'undefined' && process.env.TAVERNA_LAYOUT === 'r02');
-export const V2_MAPS: Record<string, MapDefinition> = { chegada, ...R02_MAPS };
+export const V2_MAPS: Record<string, MapDefinition> = { chegada:{...chegada,doorReach:1}, ...R02_MAPS };
 export const MAPS: Record<string, MapDefinition> = IS_R02 ? V2_MAPS : LEGACY_MAPS;
 
 export const mapImage = (id: string) => MAPS[id]?.painting?.src ?? `/taverna/mapas/${id}.webp`;

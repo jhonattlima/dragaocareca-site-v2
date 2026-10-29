@@ -6,6 +6,8 @@
   ],
   "exclude": [
     "dist",
+    ".local-taverna",
+    ".local-build-cache",
     "taverna"
   ],
   "compilerOptions": {

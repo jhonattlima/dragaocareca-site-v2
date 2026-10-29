@@ -63,6 +63,16 @@ export function compileMap(definition: MapDefinition) {
     // What the player is told about where they stand: the area's name, or the room's.
     areaName: (x: number, y: number) => (area(x, y) ? (definition.areas?.[seat(x, y) ? around(x, y) : area(x, y)] ?? definition.name) : ''),
     walkable: (x: number, y: number) => area(x, y) !== '',
+    // One cell (32 map pixels) inside the painted door line, only while approaching it.
+    // Exact portals retain their behavior. Walking away from a landing cannot bounce back.
+    transitionAt: (x:number,y:number,from:Spot):Portal|null=>{
+      if(!inside(x,y))return null;
+      const exact=portals.get(y*width+x);if(exact)return exact;
+      return definition.portals.find(p=>p.from.some(door=>{
+        const next=Math.abs(door.x-x)+Math.abs(door.y-y),before=Math.abs(door.x-from.x)+Math.abs(door.y-from.y);
+        return next<=(definition.doorReach??0)&&next<before;
+      }))??null;
+    },
     portalAt: (x: number, y: number): Portal | null => (inside(x, y) ? (portals.get(y * width + x) ?? null) : null),
   };
 }
@@ -77,7 +87,7 @@ export type Step = Place & { map: string; moved: boolean; portal: Portal | null 
 export function step(map: TavernMap, from: Spot, dir: Dir): Step {
   const x = from.x + DIRS[dir].x, y = from.y + DIRS[dir].y;
   if (!map.walkable(x, y)) return { map: map.id, x: from.x, y: from.y, dir, moved: false, portal: null };
-  const portal = map.portalAt(x, y);
+  const portal = map.transitionAt(x, y, from);
   return portal ? { ...portal.to, moved: true, portal } : { map: map.id, x, y, dir, moved: true, portal: null };
 }
 
@@ -87,6 +97,7 @@ export function step(map: TavernMap, from: Spot, dir: Dir): Step {
 export function findPath(map: TavernMap, from: Spot, to: Spot): Dir[] {
   const key = (x: number, y: number) => y * map.width + x;
   const came = new Map<number, { prev: number; dir: Dir }>();
+  const doorTarget=map.portalAt(to.x,to.y) ?? map.portals.find(p=>p.from.some(s=>Math.abs(s.x-to.x)+Math.abs(s.y-to.y)<=1));
   const start = key(from.x, from.y);
   const distance = (x: number, y: number) => Math.abs(x - to.x) + Math.abs(y - to.y);
   let best = start, bestDistance = distance(from.x, from.y);
@@ -97,11 +108,12 @@ export function findPath(map: TavernMap, from: Spot, to: Spot): Dir[] {
     for (const dir of Object.keys(DIRS) as Dir[]) {
       const x = cell.x + DIRS[dir].x, y = cell.y + DIRS[dir].y, next = key(x, y);
       if (came.has(next) || !map.walkable(x, y)) continue;
-      const target = x === to.x && y === to.y;
-      if (map.portalAt(x, y) && !target) continue;
+      const transition=map.transitionAt(x,y,cell);
+      const target=(x===to.x&&y===to.y)||!!(doorTarget&&transition===doorTarget);
+      if(transition&&!target)continue;
       came.set(next, { prev: key(cell.x, cell.y), dir });
-      if (distance(x, y) < bestDistance) { best = next; bestDistance = distance(x, y); }
-      if (!map.portalAt(x, y)) queue.push({ x, y });
+      if(target || distance(x,y)<bestDistance){best=next;bestDistance=target?0:distance(x,y);}
+      if (!map.transitionAt(x,y,cell)) queue.push({ x, y });
     }
   }
   const path: Dir[] = [];

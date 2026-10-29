@@ -1,0 +1,94 @@
+{
+  "character": "astatine",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/astatine/frente-parado.png",
+      "sha256": "7654c623020c5330ec16c6e3dc9a52fc713373d4b0f0233534a7c615981c12ac"
+    },
+    {
+      "file": "poses/astatine/frente-andar.png",
+      "sha256": "0a1c271d286858087dd5155d2330fd8d3e602827f33302e969f1138b60e7dbc3"
+    },
+    {
+      "file": "poses/astatine/frente-acenar.png",
+      "sha256": "f0bbf1d4b9bcd5e1c83285ba0af06369db095e7fcf6dc51139f75ead64e1d17b"
+    },
+    {
+      "file": "poses/astatine/frente-sentar.png",
+      "sha256": "a3a342b13d68aeb8012ee00b741eaa2b68448c493f42a65c1ca2f63a3f6cf512"
+    },
+    {
+      "file": "poses/astatine/frente-expressoes.png",
+      "sha256": "bc0d062b9560a0a1140cb585b1cd3099678ff84f60ff4533c15e38a8ec1000e5"
+    },
+    {
+      "file": "poses/astatine/perfil-parado.png",
+      "sha256": "dc7b1716271cc3ec8dddb00c7fe8ac04da21d86684f49fea0a9789500609c078"
+    },
+    {
+      "file": "poses/astatine/perfil-andar.png",
+      "sha256": "17bfca7b21cab0dc483c04d9b06b874f666e1b3960e7aecdbd531031cba97e12"
+    },
+    {
+      "file": "poses/astatine/perfil-acenar.png",
+      "sha256": "d25bfc0d13f44053db6b4701edd33f29ca2707d744566b4f38004e189c8f4362"
+    },
+    {
+      "file": "poses/astatine/perfil-sentar.png",
+      "sha256": "2e7256a2fa7a37eb08a3bbed268953352770292ffdfbb8651898008f0c9e3de2"
+    },
+    {
+      "file": "poses/astatine/perfil-expressoes.png",
+      "sha256": "ca5e07920f551614d4e55bcedbf55096ffcad288cac80126b4d0471d82bbfe80"
+    },
+    {
+      "file": "poses/astatine/costas-parado.png",
+      "sha256": "3107d49e686d19f3173741df00595c41ea4adc56c89180f522cdb048a8436670"
+    },
+    {
+      "file": "poses/astatine/costas-andar.png",
+      "sha256": "be3bd861cffce0d60feabb63826a8c28ec57402ce21c8357737ddf08dc5a570b"
+    },
+    {
+      "file": "poses/astatine/costas-acenar.png",
+      "sha256": "ab2e952da9477409fd7d14b62cc4ea414c0eb02c17b7d4902e7f035792cfce15"
+    },
+    {
+      "file": "poses/astatine/costas-sentar.png",
+      "sha256": "404c0d890c4a8fb33b69bdf8ed91b04011c876857d3a071f6dd00bfbad71af63"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.2273342354533153,
+  "headAlignment": {
+    "frente": {
+      "score": 0.07232697308063507,
+      "box": [
+        360,
+        480,
+        312,
+        320
+      ]
+    },
+    "perfil": {
+      "score": 0.06004258617758751,
+      "box": [
+        352,
+        480,
+        320,
+        320
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

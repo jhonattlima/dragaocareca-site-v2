@@ -1,0 +1,94 @@
+{
+  "character": "darini",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/darini/frente-parado.png",
+      "sha256": "3614e0d0de6d0288270039844b9b85bb4073fe5004ce1bbde903e68d34fad1ce"
+    },
+    {
+      "file": "poses/darini/frente-andar.png",
+      "sha256": "99accc7717d0ece4bf41b144208b10910603b5be002e844bff93d91003ecaff2"
+    },
+    {
+      "file": "poses/darini/frente-acenar.png",
+      "sha256": "96b35417254a0b9f5b1f67ba8369ff033074902972d819ca98830995d3a7ea6d"
+    },
+    {
+      "file": "poses/darini/frente-sentar.png",
+      "sha256": "2a8c31c14161848725bffea173f1134b5681767301b0b6ab3653aae2ffe9b990"
+    },
+    {
+      "file": "poses/darini/frente-expressoes.png",
+      "sha256": "623ba982f71cdc3b9576f04574bd26b1144ad79f598ecd9fa3bb8741ca471c44"
+    },
+    {
+      "file": "poses/darini/perfil-parado.png",
+      "sha256": "d1dc7d08ac6224569064c01b32778cad4e657f6eff9e1ed9378cfed02a35a5c8"
+    },
+    {
+      "file": "poses/darini/perfil-andar.png",
+      "sha256": "52d90dbe6208e24e4ad7139fc21123de86565b5637bc57ba8835291527d93540"
+    },
+    {
+      "file": "poses/darini/perfil-acenar.png",
+      "sha256": "8ffd77d7a536d8d4be08f782a8a280a2e8399ab6599c8ad463b352bd74079edf"
+    },
+    {
+      "file": "poses/darini/perfil-sentar.png",
+      "sha256": "c3348cff33cd68213fc4ea26e9576f8642a810f3124bcb7835bef5adc8885b93"
+    },
+    {
+      "file": "poses/darini/perfil-expressoes.png",
+      "sha256": "17a19d812a4ee15694b549c637634da13d83d5a16228e12d562a545ed733a3a9"
+    },
+    {
+      "file": "poses/darini/costas-parado.png",
+      "sha256": "192841d62f5a9710a96bea51d2e245323439a4ac179ec7216fec8e0b33b5b4b4"
+    },
+    {
+      "file": "poses/darini/costas-andar.png",
+      "sha256": "9be24bc5819ea02ca0a983d20ce7fa988be1bd8ed16ff513fe6c9acf3036e820"
+    },
+    {
+      "file": "poses/darini/costas-acenar.png",
+      "sha256": "8db955e785a11fcafe022142dd12d890bc2cfed71abb33034842de965a27fe5b"
+    },
+    {
+      "file": "poses/darini/costas-sentar.png",
+      "sha256": "a9ffa3c7bf6d39441b50e3d956f6f59d916e8121e29bb28ec28c822375918084"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.22982216142270862,
+  "headAlignment": {
+    "frente": {
+      "score": 0.07331681996583939,
+      "box": [
+        360,
+        488,
+        288,
+        280
+      ]
+    },
+    "perfil": {
+      "score": 0.0642915666103363,
+      "box": [
+        376,
+        488,
+        280,
+        280
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

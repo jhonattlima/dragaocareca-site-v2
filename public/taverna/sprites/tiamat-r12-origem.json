@@ -1,0 +1,94 @@
+{
+  "character": "tiamat",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/tiamat/frente-parado.png",
+      "sha256": "6133dc1529e4015919e59a37a8215595017d59f2ec1597051ae9fb29c7a05671"
+    },
+    {
+      "file": "poses/tiamat/frente-andar.png",
+      "sha256": "3b0cfc0a96c3bb4b887212124137120f6531e70ce60a78a9827023c3545db8d4"
+    },
+    {
+      "file": "poses/tiamat/frente-acenar.png",
+      "sha256": "d857deddb02aba9bb702a6a47edef8f63ea2bd0bc8b0af83c696a02106d310e0"
+    },
+    {
+      "file": "poses/tiamat/frente-sentar.png",
+      "sha256": "6c09527b3b47c03f5f410b7f1e0adc2b221353badd7f92a9e6511425de8a5820"
+    },
+    {
+      "file": "poses/tiamat/frente-expressoes.png",
+      "sha256": "77332909109dac268297d90fc078ccd60be9d8185c2c2fecf655599041e54680"
+    },
+    {
+      "file": "poses/tiamat/perfil-parado.png",
+      "sha256": "c0d78d5853a72e9b45657f0ec36076e1b274f5b36da839bb05843614da7acf52"
+    },
+    {
+      "file": "poses/tiamat/perfil-andar.png",
+      "sha256": "3d31301727efa578fe7d07d32749009d159b35abbe5f1b6b9ba55ff7802f3807"
+    },
+    {
+      "file": "poses/tiamat/perfil-acenar.png",
+      "sha256": "f51aeae6e26a5babe3260080bf42f90d1a69d850cc9f13708baa8720017413f3"
+    },
+    {
+      "file": "poses/tiamat/perfil-sentar.png",
+      "sha256": "c801dd7fa98382381fc1268e14d670cf33055803b78e71930dbd330d683fe3de"
+    },
+    {
+      "file": "poses/tiamat/perfil-expressoes.png",
+      "sha256": "77e41b8ff6524288d88fdeeefd51d1ef87f0aae36b57e848b5c56dbaaa17f77c"
+    },
+    {
+      "file": "poses/tiamat/costas-parado.png",
+      "sha256": "60c17c9c3f4c0be906e1c68829d496cdf9e38e543a6513497cd5be83476387d5"
+    },
+    {
+      "file": "poses/tiamat/costas-andar.png",
+      "sha256": "134f8bcbe356269d68623c4c90bfdb1d4c99749ccee374d7728675ba2a06ceb1"
+    },
+    {
+      "file": "poses/tiamat/costas-acenar.png",
+      "sha256": "611bdc98d56754ac18fff50961ae48183f9f6bda375026aaee9cf15903eeae97"
+    },
+    {
+      "file": "poses/tiamat/costas-sentar.png",
+      "sha256": "a5101c5220db78dbe968a62d685ce2d15230ea2d4e29c95f982714bc49adc225"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.22950819672131148,
+  "headAlignment": {
+    "frente": {
+      "score": 0.08509717881679535,
+      "box": [
+        344,
+        488,
+        336,
+        288
+      ]
+    },
+    "perfil": {
+      "score": 0.06916061788797379,
+      "box": [
+        360,
+        480,
+        288,
+        296
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

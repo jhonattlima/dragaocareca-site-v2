@@ -60,7 +60,7 @@ function assemble(spec: Spec): MapDefinition {
     seats=points.map(([u,v,dir],i)=>{const cx=Math.floor(x+u*w),y=Math.floor(v*H);grid[y][cx]=dir==='up'?'^':'v';return {id:`taverna-cadeira-${i}`,x:cx,y,dir,anchor:{x:x+u*w,y:(v+.012)*H},area:{x:x+(u-.045)*w,y:(v-.025)*H,w:.09*w,h:.075*H}};});
   }
   return {
-    id: spec.id, name: spec.name, scale: 1.55, grid: grid.map(row => row.join('')),
+    id: spec.id, name: spec.name, scale: 1.55, doorReach:1, grid: grid.map(row => row.join('')),
     painting: { src: `/taverna/${spec.id==='taverna'?'r05':['cinema','jardim'].includes(spec.id)?'r04':'r03'}/${spec.image}.png`, x, y: 0, w, h: H },
     teleport:pad, seats,
     decoration:[{src:'/taverna/r03/portal.png',x:x+u*w,y:v*H,w:4.3,h:6.6},

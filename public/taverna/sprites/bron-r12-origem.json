@@ -1,0 +1,94 @@
+{
+  "character": "bron",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/bron/frente-parado.png",
+      "sha256": "7bcdf6c90e5ccdfe0e04a11988b1c1ce2a055c43516e437de8275ff792fb25c3"
+    },
+    {
+      "file": "poses/bron/frente-andar.png",
+      "sha256": "bbecdc71d464f3b2a86b187b73e493b47347f1bac023ac718d3111ca2db28203"
+    },
+    {
+      "file": "poses/bron/frente-acenar.png",
+      "sha256": "df45e0ed14fcbf22551e0eb4ab5cb933c16b55a1cc6ecfbcb20b7275fd9bf80b"
+    },
+    {
+      "file": "poses/bron/frente-sentar.png",
+      "sha256": "0ae9d4dc5483847f134a2c5ce238969ffcf7d5c6d61885795eb593be7a97cab4"
+    },
+    {
+      "file": "poses/bron/frente-expressoes.png",
+      "sha256": "f65fb9860ba313a6c74a62b04513390a1f122c831446643e4f91cfd6d429b647"
+    },
+    {
+      "file": "poses/bron/perfil-parado.png",
+      "sha256": "69fb41a5c5c4f7bd8843eea679c265392ed03ecc5d1baa2d44d2c60aceafbb7f"
+    },
+    {
+      "file": "poses/bron/perfil-andar.png",
+      "sha256": "4c07c0dd25bada1f2d30338dbf5fac938e724cc5ddd67816ed1c4a9778877b7c"
+    },
+    {
+      "file": "poses/bron/perfil-acenar.png",
+      "sha256": "17569ca5404f9829fcabb51db6673c6fc96d8a5572fd4b9e966cfd81db229ad5"
+    },
+    {
+      "file": "poses/bron/perfil-sentar.png",
+      "sha256": "8cd071dda1a76d34c39fb5698e4f685cd8e47719014822aefd923218771dcc63"
+    },
+    {
+      "file": "poses/bron/perfil-expressoes.png",
+      "sha256": "74a9af76ed282f5d37882b32b8f3dca4cbbf08153f1a45563a13b016434e0bee"
+    },
+    {
+      "file": "poses/bron/costas-parado.png",
+      "sha256": "44647aef322482102b507082dd09633f8eabc14f6a612c908c152e5636af26d6"
+    },
+    {
+      "file": "poses/bron/costas-andar.png",
+      "sha256": "d30e5532fdf9799845e7efac72e96940a9e98075a4c3b8bb5904c786b67cd6a9"
+    },
+    {
+      "file": "poses/bron/costas-acenar.png",
+      "sha256": "516a9b6c57c683272d170654a66492c2bb40e652004a21be951ca6788266bb7b"
+    },
+    {
+      "file": "poses/bron/costas-sentar.png",
+      "sha256": "89b5567c8cb470029837563eedd7f8f7dfe74e2aa5a2f6c75801ce4f8b36a5cf"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.23661971830985915,
+  "headAlignment": {
+    "frente": {
+      "score": 0.06761512160301208,
+      "box": [
+        368,
+        512,
+        288,
+        264
+      ]
+    },
+    "perfil": {
+      "score": 0.0666683167219162,
+      "box": [
+        392,
+        512,
+        240,
+        272
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

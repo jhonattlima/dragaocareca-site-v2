@@ -1,0 +1,94 @@
+{
+  "character": "are",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/are/frente-parado.png",
+      "sha256": "57b632f38c75ccd7e36027155f930c9701f979a11ae093b5b3e2193e3a810f00"
+    },
+    {
+      "file": "poses/are/frente-andar.png",
+      "sha256": "617451ca3901bb9cd84ffbf4e452ab62c35b81040f394debf59c0299eda65b9a"
+    },
+    {
+      "file": "poses/are/frente-acenar.png",
+      "sha256": "5841a60a189583acff77dfdd2b9014d79eb29b3226a11ecddac01ac223e9bb2f"
+    },
+    {
+      "file": "poses/are/frente-sentar.png",
+      "sha256": "cf55165735b19d97ab9182e9e5a39c99255e38717566bbe4c33c9c89708ad9b3"
+    },
+    {
+      "file": "poses/are/frente-expressoes.png",
+      "sha256": "72fae388fb6f0ecb681f8ae7cfb3e64004a9cc22a5ef0a9bff800c4dba663de4"
+    },
+    {
+      "file": "poses/are/perfil-parado.png",
+      "sha256": "a1ba67b0b8d0dce46709706b1e1790b29809a60ff612b6cb8dea98e5df11f8b4"
+    },
+    {
+      "file": "poses/are/perfil-andar.png",
+      "sha256": "27a92ee3c1e01e1594f7f8ed32da6d479b5117b7adab4df51acdf71cf1f44e39"
+    },
+    {
+      "file": "poses/are/perfil-acenar.png",
+      "sha256": "ed5b8000a7f9397034d48e074901c0499c822d7ebbcfd49fc902d7bd6fabc252"
+    },
+    {
+      "file": "poses/are/perfil-sentar.png",
+      "sha256": "a12249c9a775457c2d7222fe4bbe1540e764b381d2a3cebbc7d62a558551fa20"
+    },
+    {
+      "file": "poses/are/perfil-expressoes.png",
+      "sha256": "a1bdbbb864688ce038ac31b9db89a127bbc076be4e06d8dd1779cf42d120c189"
+    },
+    {
+      "file": "poses/are/costas-parado.png",
+      "sha256": "8a099ad50df4af585f9b1ac76dc9747be5fe75869f211af5c550be6b4115db38"
+    },
+    {
+      "file": "poses/are/costas-andar.png",
+      "sha256": "a588b718bbb00b7fe4cbc538d95dabf6c2bf352ce8ddb85dc928a9dde40e69c9"
+    },
+    {
+      "file": "poses/are/costas-acenar.png",
+      "sha256": "804c15c529430a8ae28640483262ae7dfb361b813af4d96d232b47c2fc621a5b"
+    },
+    {
+      "file": "poses/are/costas-sentar.png",
+      "sha256": "da636764c5d417f52bf82d217fb2aadb5d22f657955a7fd6dce25364939482c8"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.23728813559322035,
+  "headAlignment": {
+    "frente": {
+      "score": 0.06692135334014893,
+      "box": [
+        320,
+        512,
+        384,
+        288
+      ]
+    },
+    "perfil": {
+      "score": 0.062219176441431046,
+      "box": [
+        344,
+        504,
+        328,
+        288
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

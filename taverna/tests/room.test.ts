@@ -170,7 +170,7 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
     await until(() => me(bron).seq === seq, 'passos até a porta confirmados');
     assert.deepEqual(placeOf(bron), MAPS[FIRST_MAP].portals[0].to);
     await until(() => lusa.state.travelers.get(bron.sessionId).map === 'hall', 'Lusa vê Bron entrar no hall');
-    for (const dir of ['down', 'down'] as Dir[]) {
+    for (const dir of (maps.hall.doorReach?['down']:['down','down']) as Dir[]) {
       const pace=stepDuration(maps[me(bron).map]);
       bron.send('step', { dir, seq: ++seq });
       await new Promise(resolve => setTimeout(resolve,pace+15));
