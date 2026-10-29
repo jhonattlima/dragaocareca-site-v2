@@ -1,0 +1,94 @@
+{
+  "character": "frederik",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/frederik/frente-parado.png",
+      "sha256": "3e43071ed4cd84470c341d94295ba6e6401b6545fe93ca46d4d880f8ffdf70e7"
+    },
+    {
+      "file": "poses/frederik/frente-andar.png",
+      "sha256": "6eed06681bad809f469e3428198c63f0be77edf258123d240a5493792073e39f"
+    },
+    {
+      "file": "poses/frederik/frente-acenar.png",
+      "sha256": "08c9adb4946996849cc64669d76dffc5f053ac6cf531a708a21de11df09a5893"
+    },
+    {
+      "file": "poses/frederik/frente-sentar.png",
+      "sha256": "43c26460ba7a23386b35fe410728b10ad174575f8e7717f53f737686a35187af"
+    },
+    {
+      "file": "poses/frederik/frente-expressoes.png",
+      "sha256": "191f9a9cdf81b51605fefb37c2f3519daa319e3645cdbb1290a0a20cec2d12a8"
+    },
+    {
+      "file": "poses/frederik/perfil-parado.png",
+      "sha256": "8b241fa826a71af3e14262cf9604e96f03620e0dc8f990b0f7a16f8478f244a5"
+    },
+    {
+      "file": "poses/frederik/perfil-andar.png",
+      "sha256": "50c6e73ac67273b5e6a70a111714a5d23ba7d553f0f161a45dad963f119e30d3"
+    },
+    {
+      "file": "poses/frederik/perfil-acenar.png",
+      "sha256": "c5656ff0a7686d1fa6f15eb10bae8bcba8c25a81c4953ed657236d9cd2bc022b"
+    },
+    {
+      "file": "poses/frederik/perfil-sentar.png",
+      "sha256": "43fd462fc74a3440651dad13f4202f9ebde87f28ca97ea8823cbdc8b5572cc35"
+    },
+    {
+      "file": "poses/frederik/perfil-expressoes.png",
+      "sha256": "2a55cc5249e2f911309189117c9d571703bb67463312bc40e5ad5371575f0e69"
+    },
+    {
+      "file": "poses/frederik/costas-parado.png",
+      "sha256": "8f5bbabbbde56872253b20f2b5a68c0fad98ae9e37e4cc0dc33d7f3fcb20463c"
+    },
+    {
+      "file": "poses/frederik/costas-andar.png",
+      "sha256": "bbf01e33e83627e4ad8472dd065d6f04fa5b28aa822864e065693e1f555027a0"
+    },
+    {
+      "file": "poses/frederik/costas-acenar.png",
+      "sha256": "e4d6802d59fedcb3a89302d05008278cf719a254c76497361d9bdcb0ed8cb6f9"
+    },
+    {
+      "file": "poses/frederik/costas-sentar.png",
+      "sha256": "7f1c62a70fac8475a2bce73f7247435bb0122b8ae11b63467dd7bb89a781f281"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.2248995983935743,
+  "headAlignment": {
+    "frente": {
+      "score": 0.07191022485494614,
+      "box": [
+        376,
+        464,
+        280,
+        296
+      ]
+    },
+    "perfil": {
+      "score": 0.06584715843200684,
+      "box": [
+        368,
+        472,
+        280,
+        296
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

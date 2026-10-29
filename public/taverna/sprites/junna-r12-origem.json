@@ -1,0 +1,94 @@
+{
+  "character": "junna",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/junna/frente-parado.png",
+      "sha256": "ba0cd2a0c22f9c0bb83db317052a47422e21ec0971637249078d85b1e01075e0"
+    },
+    {
+      "file": "poses/junna/frente-andar.png",
+      "sha256": "8aad21ea72e2439029d5d884057551ee7e1a31f893370358a898c9b343511e9a"
+    },
+    {
+      "file": "poses/junna/frente-acenar.png",
+      "sha256": "dbf7ebf3eabbe1c5c72901631f6f9211c2ecf5ee627260754f8efc3512fd6768"
+    },
+    {
+      "file": "poses/junna/frente-sentar.png",
+      "sha256": "ddb0070cc9bf502c415eae83498302cbc9577099d5f1ccd87a2a378cbfb44523"
+    },
+    {
+      "file": "poses/junna/frente-expressoes.png",
+      "sha256": "2c3bb42fd22de75a73437e5b2ecf1f31e5712463479ca49061471e8e3a4b8ca8"
+    },
+    {
+      "file": "poses/junna/perfil-parado.png",
+      "sha256": "71dd952d48b463417912468946e14387ef7820b1e5ebc89914a1cc895b0cc84d"
+    },
+    {
+      "file": "poses/junna/perfil-andar.png",
+      "sha256": "117579082a30255c0cdb21f0f479b0143991a323ce98c6f39d91e6d9e921d9ed"
+    },
+    {
+      "file": "poses/junna/perfil-acenar.png",
+      "sha256": "aa8a50667499e2f09228fc437cade48d1adecc559b2727e682993362af9687d6"
+    },
+    {
+      "file": "poses/junna/perfil-sentar.png",
+      "sha256": "3007ede9950c952e6606eb52521758587cf57e3a68c387c91f2a25f9787b994d"
+    },
+    {
+      "file": "poses/junna/perfil-expressoes.png",
+      "sha256": "4e0c2f35efc7a2e7b8fc620dade02f6c094771c24a13e419c7e9a1cb6237ec88"
+    },
+    {
+      "file": "poses/junna/costas-parado.png",
+      "sha256": "1046eff1c0241ab636e294927102cb9ed86b105999091c34a1dbfb109c09194b"
+    },
+    {
+      "file": "poses/junna/costas-andar.png",
+      "sha256": "24693a62d80fa6242f72c2491beb9193e3aff0486deebc9f7f444f3aad13aa20"
+    },
+    {
+      "file": "poses/junna/costas-acenar.png",
+      "sha256": "0b162d0282b471a7b9fb7f4fcab03a943268296f0b427ca356be5493dd0a9e15"
+    },
+    {
+      "file": "poses/junna/costas-sentar.png",
+      "sha256": "3487d6041dbc2e860bdd362dd3c3cfc55d221677d6fb1bf94a13c9961ab61cd5"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.2288698955365622,
+  "headAlignment": {
+    "frente": {
+      "score": 0.0566968098282814,
+      "box": [
+        336,
+        536,
+        336,
+        280
+      ]
+    },
+    "perfil": {
+      "score": 0.06403733044862747,
+      "box": [
+        360,
+        544,
+        312,
+        288
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

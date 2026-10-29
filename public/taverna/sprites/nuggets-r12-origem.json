@@ -1,0 +1,94 @@
+{
+  "character": "nuggets",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/nuggets/frente-parado.png",
+      "sha256": "009754d6e8ba0127b84908ede59d0f883ae81657f545c98d7c38d40aed601aee"
+    },
+    {
+      "file": "poses/nuggets/frente-andar.png",
+      "sha256": "280ca658b5b2ea04e9140eb41763e984bbf90a697816f74a4947b881ca8e3646"
+    },
+    {
+      "file": "poses/nuggets/frente-acenar.png",
+      "sha256": "ae93d818fe14d55afa2c497d3d57fa9a6d9f87a95f377eab6a6d68acf61267b2"
+    },
+    {
+      "file": "poses/nuggets/frente-sentar.png",
+      "sha256": "c6c9fe4b154e40fe01d955f8227042c1eb048d3c9242523d2f828562ed88ea60"
+    },
+    {
+      "file": "poses/nuggets/frente-expressoes.png",
+      "sha256": "c77057e2a0c5ab912e3289e133e9772c1a52c5d289e0ee7ef5f6079f62656596"
+    },
+    {
+      "file": "poses/nuggets/perfil-parado.png",
+      "sha256": "9521123c70d97a4b88175fcf38cf4915a984dd9f3882b2744d81cf176e4f6dc1"
+    },
+    {
+      "file": "poses/nuggets/perfil-andar.png",
+      "sha256": "f2d2b27bfd91f2842b87246197ef7e17de048701fcbb75bdf87dee99d1b031fa"
+    },
+    {
+      "file": "poses/nuggets/perfil-acenar.png",
+      "sha256": "c285953c2d3324fbf8b132b4ea847d5555f32bad38fc6c52c5def0e8bec35c84"
+    },
+    {
+      "file": "poses/nuggets/perfil-sentar.png",
+      "sha256": "4edab8b8dff5fead4542efc46341eb80d23d9b2e179fa56044f7692afb0ab8b3"
+    },
+    {
+      "file": "poses/nuggets/perfil-expressoes.png",
+      "sha256": "af7d791a548cd9c2c1d9856853e54d06dbcac081426254f0f850329036bdcd75"
+    },
+    {
+      "file": "poses/nuggets/costas-parado.png",
+      "sha256": "48f0fbff192dd1dd98e40990efce73a895a5c69674bc8e393e1af38387449bcc"
+    },
+    {
+      "file": "poses/nuggets/costas-andar.png",
+      "sha256": "441d1e2c34e4610f9000371b01871bbb18ea9119474b671407ac35fe916d40ca"
+    },
+    {
+      "file": "poses/nuggets/costas-acenar.png",
+      "sha256": "10fada8c29e95c985396f6260053435d01658d286730a96ccb4439b3496eec07"
+    },
+    {
+      "file": "poses/nuggets/costas-sentar.png",
+      "sha256": "ee3c4807a30a8c11e26e8647e1c65b7a57c247404c9159a36fc46872c2dd419a"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.23829787234042554,
+  "headAlignment": {
+    "frente": {
+      "score": 0.08211106806993484,
+      "box": [
+        336,
+        504,
+        352,
+        304
+      ]
+    },
+    "perfil": {
+      "score": 0.05341418832540512,
+      "box": [
+        336,
+        512,
+        344,
+        296
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

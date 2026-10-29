@@ -1,0 +1,94 @@
+{
+  "character": "rodoy",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/rodoy/frente-parado.png",
+      "sha256": "550a3e5d86c4fadeb1fa697eeb08e943b48ca92f5d577c006b02aec491c4288f"
+    },
+    {
+      "file": "poses/rodoy/frente-andar.png",
+      "sha256": "a0eba3befcae75f1e55d7b89ecf5cc5bef00af408a6b1ec7ef5821fb131000a4"
+    },
+    {
+      "file": "poses/rodoy/frente-acenar.png",
+      "sha256": "25cf4ae4e1f032e40ce5d1ea0c130895b544e7246c262f420ca6a58d4d6d8dfc"
+    },
+    {
+      "file": "poses/rodoy/frente-sentar.png",
+      "sha256": "f35651bf764211df204ba2db47cc63c2b1b11fc9c612d800182091c72c513135"
+    },
+    {
+      "file": "poses/rodoy/frente-expressoes.png",
+      "sha256": "91650f7094d6d3fedc2ff6649c8f265782b6402ec854db257d9e97ea9030077f"
+    },
+    {
+      "file": "poses/rodoy/perfil-parado.png",
+      "sha256": "f57090318b438213fb39f1336d0dd6b8f9b9dab78add7f8e90b10db852e83a40"
+    },
+    {
+      "file": "poses/rodoy/perfil-andar.png",
+      "sha256": "46af42e5bd7a9a2cc824f71c80d8743093d69f5918d643e579fb74f306a0a71b"
+    },
+    {
+      "file": "poses/rodoy/perfil-acenar.png",
+      "sha256": "0ba21f07bc036f2ba4fe3eee8e8e47c9a4156426f3e4c668c13f0f990e5f736f"
+    },
+    {
+      "file": "poses/rodoy/perfil-sentar.png",
+      "sha256": "470519c831e0256de02c6278dd919c568fe2c63636432127f0edbe9bebde4424"
+    },
+    {
+      "file": "poses/rodoy/perfil-expressoes.png",
+      "sha256": "111bb62e7704df36dded6126c8b0625ee352ccbf71ca26606fb412fcf9c3f1f7"
+    },
+    {
+      "file": "poses/rodoy/costas-parado.png",
+      "sha256": "b987a6a0b8f64a16550db89888cc5bb7419afb316da3a56dc133f444afec76ca"
+    },
+    {
+      "file": "poses/rodoy/costas-andar.png",
+      "sha256": "7a345fe366cdfd6a7dece83f9ce0ec160f2cc9e7a16cd8ac4ba3b50994d96e8c"
+    },
+    {
+      "file": "poses/rodoy/costas-acenar.png",
+      "sha256": "ce365b68fb73cba8929d54eac6dd42a389ed500ec2fbe85c7e6141a31e1db969"
+    },
+    {
+      "file": "poses/rodoy/costas-sentar.png",
+      "sha256": "0747546383474630f411781bae165c7b3e92450da05bd8d13db3bd43c91ad4e4"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.25846153846153846,
+  "headAlignment": {
+    "frente": {
+      "score": 0.09336765110492706,
+      "box": [
+        344,
+        568,
+        336,
+        288
+      ]
+    },
+    "perfil": {
+      "score": 0.0854199007153511,
+      "box": [
+        368,
+        568,
+        288,
+        272
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

@@ -1,0 +1,106 @@
+[
+  {
+    "id": "misty",
+    "native": {
+      "costas-andar.png": {
+        "count": 4,
+        "poses": [
+          {
+            "scale": 1.1666666666666667,
+            "cx": 280.0,
+            "match": {
+              "erro_correspondencia": 0.09998363256454468,
+              "cabeca_detectada": [
+                96,
+                56,
+                368,
+                288
+              ],
+              "altura_cabeca_referencia": 336
+            }
+          },
+          {
+            "scale": 1.1666666666666667,
+            "cx": 264.0,
+            "match": {
+              "erro_correspondencia": 0.07786357402801514,
+              "cabeca_detectada": [
+                80,
+                56,
+                368,
+                288
+              ],
+              "altura_cabeca_referencia": 336
+            }
+          },
+          {
+            "scale": 1.1666666666666667,
+            "cx": 280.0,
+            "match": {
+              "erro_correspondencia": 0.08613154292106628,
+              "cabeca_detectada": [
+                96,
+                56,
+                368,
+                288
+              ],
+              "altura_cabeca_referencia": 336
+            }
+          },
+          {
+            "scale": 1.1666666666666667,
+            "cx": 280.0,
+            "match": {
+              "erro_correspondencia": 0.07381945103406906,
+              "cabeca_detectada": [
+                96,
+                56,
+                368,
+                288
+              ],
+              "altura_cabeca_referencia": 336
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "troah",
+    "native": {
+      "costas-sentar.png": {
+        "count": 2,
+        "poses": [
+          {
+            "scale": 0.8209459459459459,
+            "cx": 472.0,
+            "match": {
+              "erro_correspondencia": 0.07522549480199814,
+              "cabeca_detectada": [
+                304,
+                168,
+                336,
+                296
+              ],
+              "altura_cabeca_referencia": 243
+            }
+          },
+          {
+            "scale": 0.7788461538461539,
+            "cx": 352.0,
+            "match": {
+              "erro_correspondencia": 0.06881266832351685,
+              "cabeca_detectada": [
+                176,
+                168,
+                352,
+                312
+              ],
+              "altura_cabeca_referencia": 243
+            }
+          }
+        ]
+      }
+    }
+  }
+]

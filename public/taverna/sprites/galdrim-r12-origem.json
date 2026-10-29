@@ -1,0 +1,94 @@
+{
+  "character": "galdrim",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/galdrim/frente-parado.png",
+      "sha256": "4c653bb766be8bffed4b6023da2229dc9f946acec118bf3c6f2e41b51366c5a9"
+    },
+    {
+      "file": "poses/galdrim/frente-andar.png",
+      "sha256": "d8f2f64ef7578138ee3c90be39cdce849756c124d9083635fbd4309e80096ec0"
+    },
+    {
+      "file": "poses/galdrim/frente-acenar.png",
+      "sha256": "b973207af6c2f4eeb433b2bd56b897f68f2160553adec7b9cb93754d6c6e1913"
+    },
+    {
+      "file": "poses/galdrim/frente-sentar.png",
+      "sha256": "e24d1eee13c9cba3b21d591fee04e9f797491e5f3c648701f20f6ca146bfd766"
+    },
+    {
+      "file": "poses/galdrim/frente-expressoes.png",
+      "sha256": "6bceb7579802894a1f698f074a267d2d7dad7355af8a246e31384d8dbd704c79"
+    },
+    {
+      "file": "poses/galdrim/perfil-parado.png",
+      "sha256": "89eefeb05de55264e7b757c412f4adcdd5896c11b07b88a4b0b8dfd9487925c5"
+    },
+    {
+      "file": "poses/galdrim/perfil-andar.png",
+      "sha256": "640f5be2751f40a21f53fcad3e4445c32edecb43d742273b8c3aeba086f33f3f"
+    },
+    {
+      "file": "poses/galdrim/perfil-acenar.png",
+      "sha256": "5957873ce585f117c608f47af3c60d9b4e382d895fcf8bdbc8c90cc4a124ac3c"
+    },
+    {
+      "file": "poses/galdrim/perfil-sentar.png",
+      "sha256": "fbb3d16447581919b061a597e8442781108a4d8d1335d0d19d1b818055f8027a"
+    },
+    {
+      "file": "poses/galdrim/perfil-expressoes.png",
+      "sha256": "fe635d0cdecc34e06f4c2c74ffcd3a0b5cb1107ae41a4ab59a6ec9689b483679"
+    },
+    {
+      "file": "poses/galdrim/costas-parado.png",
+      "sha256": "0625922692c6ca37e35ee49f0ee20557641cd58234bb530b72978cd7458c69ff"
+    },
+    {
+      "file": "poses/galdrim/costas-andar.png",
+      "sha256": "a82bac2263ed3929156b31ea56f5dab8a68bd0b93e9c1c9385ee55c7ca36fd3e"
+    },
+    {
+      "file": "poses/galdrim/costas-acenar.png",
+      "sha256": "d24aa89fbf939b39c652cca157d15a18df57a03adee0a40b73ff8ae35bd49f8e"
+    },
+    {
+      "file": "poses/galdrim/costas-sentar.png",
+      "sha256": "8880ed0aabdad82d746669fb756888ab140ad62154636a862c5d2c2e42d2d796"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.23628691983122363,
+  "headAlignment": {
+    "frente": {
+      "score": 0.07090064883232117,
+      "box": [
+        360,
+        504,
+        304,
+        288
+      ]
+    },
+    "perfil": {
+      "score": 0.05911251902580261,
+      "box": [
+        376,
+        504,
+        272,
+        296
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

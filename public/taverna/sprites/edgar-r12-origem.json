@@ -1,0 +1,94 @@
+{
+  "character": "edgar",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/edgar/frente-parado.png",
+      "sha256": "7f95d68e417a7d0928a5d1cbd2e328169496f9cc6baa06b953b91195571221e5"
+    },
+    {
+      "file": "poses/edgar/frente-andar.png",
+      "sha256": "b87f70a21a3888f9a8f606d8354dd4be5e5b232de95706832299c770c5dde205"
+    },
+    {
+      "file": "poses/edgar/frente-acenar.png",
+      "sha256": "f220ee99271e46b7b5c73badc176a4d2896e8064dc28ee6bb00c19db4e1fbce6"
+    },
+    {
+      "file": "poses/edgar/frente-sentar.png",
+      "sha256": "aa4e0fda852a576acd11f33032ec173461dbc83a2f17d4d1f99d24d5608ab669"
+    },
+    {
+      "file": "poses/edgar/frente-expressoes.png",
+      "sha256": "4ad1bca880493992f79977e2427860c681eb4191641a7651b0b64dffb0d16721"
+    },
+    {
+      "file": "poses/edgar/perfil-parado.png",
+      "sha256": "4ca577f3a99fde8abe861d542370d533722583502513ac42367d3414f9d48599"
+    },
+    {
+      "file": "poses/edgar/perfil-andar.png",
+      "sha256": "4ad9aab62c8c72585cfaaba22c26aa517fcfd5783f3976010bd53f6800be6389"
+    },
+    {
+      "file": "poses/edgar/perfil-acenar.png",
+      "sha256": "23cb7ac2297de854326f2047665b9f243bd5a4d7dac780d99e105a9e02cb78e5"
+    },
+    {
+      "file": "poses/edgar/perfil-sentar.png",
+      "sha256": "071a8ebf64311f6f25df2b58900205c4502433b96d385304fa36e815e66b51d9"
+    },
+    {
+      "file": "poses/edgar/perfil-expressoes.png",
+      "sha256": "55ca11a84c391551aad6291582cb605f93b73fed21f0eb22cc99d7dc595f892a"
+    },
+    {
+      "file": "poses/edgar/costas-parado.png",
+      "sha256": "57ae851ce007d35ce73a0150ba630c9310fa639b739de584d3d0035311989f85"
+    },
+    {
+      "file": "poses/edgar/costas-andar.png",
+      "sha256": "0881150da5f2796d222ce992165e86d34602fe0ef552d8ed177d0f5d947800dd"
+    },
+    {
+      "file": "poses/edgar/costas-acenar.png",
+      "sha256": "715554e5739ed2cc079d538b1d3fa7409e7331db67f0e0d63ca10724b2235004"
+    },
+    {
+      "file": "poses/edgar/costas-sentar.png",
+      "sha256": "9f69b2a921ca0718ed4df5e66c26690ed63c355997aacaf9a69e57cd8ef4d155"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.2317241379310345,
+  "headAlignment": {
+    "frente": {
+      "score": 0.03126093000173569,
+      "box": [
+        312,
+        488,
+        376,
+        312
+      ]
+    },
+    "perfil": {
+      "score": 0.05026841536164284,
+      "box": [
+        320,
+        488,
+        392,
+        304
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

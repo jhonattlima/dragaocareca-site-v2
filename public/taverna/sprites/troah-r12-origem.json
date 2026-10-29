@@ -1,0 +1,94 @@
+{
+  "character": "troah",
+  "revision": "r12",
+  "sourceManifestUpdated": "2026-10-28T21:52:12.977884",
+  "sources": [
+    {
+      "file": "poses/troah/frente-parado.png",
+      "sha256": "0bc650799018d14e735ac9f6b7a6ee978ae35526a920157978d5a2813b0876b6"
+    },
+    {
+      "file": "poses/troah/frente-andar.png",
+      "sha256": "0a83e21465ba591a8b46bb69f8ed5f1900e3254cc0607046f3742df86037643c"
+    },
+    {
+      "file": "poses/troah/frente-acenar.png",
+      "sha256": "0eb18bc82a0c242eaf816b91b292813488731495a04737cebebbacbc7d7edfac"
+    },
+    {
+      "file": "poses/troah/frente-sentar.png",
+      "sha256": "37d906060923a4eadc8908c212674564218d506a507d145e0045179e0c1ccd27"
+    },
+    {
+      "file": "poses/troah/frente-expressoes.png",
+      "sha256": "130c1cd4f0779828c48cd4fe6039ff84c9156f34f7eddb629ded931c4203b2a3"
+    },
+    {
+      "file": "poses/troah/perfil-parado.png",
+      "sha256": "2a2acac91ccd4ea2e8c812b7a5bf38e587302da5fee70f369b6dfddf57545040"
+    },
+    {
+      "file": "poses/troah/perfil-andar.png",
+      "sha256": "5558349b3b5b612e047eef1a2650e9dc113ac214df8c6313dc07bf9247148f31"
+    },
+    {
+      "file": "poses/troah/perfil-acenar.png",
+      "sha256": "c18f895309501377f9a8cc9ec06bd92cff6c778c0df37c210ab2e92069670016"
+    },
+    {
+      "file": "poses/troah/perfil-sentar.png",
+      "sha256": "e7b2e8215711990d281e119763880e1812ed773df7275ed269b6128295b0182d"
+    },
+    {
+      "file": "poses/troah/perfil-expressoes.png",
+      "sha256": "4a77a9cbcaed62fc763fe9245996051b5e62d98546d0af90175a8a8ce8962eb2"
+    },
+    {
+      "file": "poses/troah/costas-parado.png",
+      "sha256": "1cbf6ddf09121f47edfabf0637bedf27a0f6210a6fcb4fcec127f732ff40dcf8"
+    },
+    {
+      "file": "poses/troah/costas-andar.png",
+      "sha256": "2786041f000adb955d284833fe38b48e88dab67eced87ace431bdc47f3a0cfe7"
+    },
+    {
+      "file": "poses/troah/costas-acenar.png",
+      "sha256": "2029b22b11b92f3a1350a6835cbb02aefbbfda288b80dacc065cf8e05361e5dd"
+    },
+    {
+      "file": "poses/troah/costas-sentar.png",
+      "sha256": "722698e05236401c68564c13e09f6738657f020d8d392428b579b17accc89bb9"
+    }
+  ],
+  "frames": 77,
+  "density": 2,
+  "baseline": 244,
+  "frame": [
+    256,
+    256
+  ],
+  "scale": 0.24633431085043989,
+  "headAlignment": {
+    "frente": {
+      "score": 0.080304354429245,
+      "box": [
+        368,
+        544,
+        288,
+        280
+      ]
+    },
+    "perfil": {
+      "score": 0.08332135528326035,
+      "box": [
+        376,
+        552,
+        264,
+        280
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}
