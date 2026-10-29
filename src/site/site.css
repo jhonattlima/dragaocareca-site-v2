@@ -1281,16 +1281,19 @@ body.site.has-player { padding-bottom: 96px; }
 .party-carousel-controls { display: flex; justify-content: center; align-items: center; gap: 13px; margin: 8px 0 16px; color: var(--cream-soft); font: 700 11px var(--title); letter-spacing: .1em; text-transform: uppercase; }
 .party-carousel-controls button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--gold-deep); border-radius: 50%; background: #302014; color: var(--gold); font: 30px/1 Georgia,serif; cursor: pointer; }
 .party-carousel-controls button:hover { background: #57391d; }
-.party { display: flex; width: 100%; gap: 0; margin: 0; padding: 10px 0 18px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: none; overscroll-behavior-x: contain; scrollbar-width: none; cursor: grab; }
+.party { --party-card-width: clamp(160px, 17vw, 210px); --party-gap: 18px; display: flex; width: 100%; gap: 0; margin: 0; padding: 10px 0 18px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: none; overscroll-behavior-x: contain; scrollbar-width: none; cursor: grab; }
 .party::-webkit-scrollbar { display: none; }
 .party.is-dragging { cursor: grabbing; user-select: none; scroll-behavior: auto; }
-.party-carousel-group { display: flex; flex: none; gap: 18px; padding-right: 18px; }
-.party .hero-card { flex: 0 0 clamp(160px, 17vw, 210px); min-width: 0; scroll-snap-align: none; }
+/* Each repeated group owns the full width of its cards. Intrinsic flex sizing can
+   measure a narrower group while its fixed-basis children overflow into the next copy. */
+.party-carousel-group { display: grid; grid-auto-flow: column; grid-auto-columns: var(--party-card-width); width: max-content; flex: none; gap: var(--party-gap); padding-right: var(--party-gap); }
+.party .hero-card { width: var(--party-card-width); min-width: var(--party-card-width); max-width: var(--party-card-width); flex: none; scroll-snap-align: none; }
+.party .hero-card h3, .party .hero-class, .party .hero-sheet { max-width: 100%; overflow-wrap: anywhere; }
 .party .hero-frame { display: block; width: 100%; }
 .party .hero-sheet { opacity: 1; }
 .party .hero-card-upcoming .hero-frame img { top: -2%; bottom: auto; left: 50%; width: 165%; height: auto; max-width: none; object-fit: initial; object-position: center; filter: brightness(0); }
 .party .hero-card-upcoming:hover .hero-frame img, .party .hero-card-upcoming:focus-visible .hero-frame img { transform: none; filter: brightness(0); }
-@media (max-width: 800px) { .party { display: flex; margin: 0; padding: 10px 0 18px; } .party-carousel-group { gap: 12px; padding-right: 12px; } .party .hero-card { flex: 0 0 clamp(156px, 43vw, 205px); } .party-carousel-controls span { font-size: 10px; } }
+@media (max-width: 800px) { .party { --party-card-width: clamp(156px, 43vw, 205px); --party-gap: 12px; } .party-carousel-controls span { font-size: 10px; } }
 .character-profile-copy h1 { margin: 6px 0 0; color: #fff0c9; font: 900 clamp(3rem, 7vw, 6rem)/1 var(--display); }
 .character-profile-class { color: var(--gold-soft); font: 700 clamp(1.4rem, 3vw, 2rem) var(--title); }
 .character-profile-facts { display: grid; gap: 12px; margin: 28px 0 36px; }
@@ -1298,3 +1301,22 @@ body.site.has-player { padding-bottom: 96px; }
 .character-profile-facts dt { min-width: 140px; color: var(--cream-soft); }
 .character-profile-facts dd { margin: 0; color: #fff0c9; font-weight: 700; }
 @media (max-width: 800px) { .character-profile-grid { grid-template-columns: 1fr; } .character-profile-art { min-height: 0; max-height: 480px; } .character-profile-art img { max-height: 470px; } }
+
+/* Home only: preserve the carousel and every other portrait. Original PNGs stay intact. */
+.party .hero-card-upcoming[data-hero="aurin"] .hero-frame img {
+  /* Keep the portrait at its natural width and crop the lower body at the frame edge.
+     Fitting the whole figure into 50% height incorrectly shows its legs and feet. */
+  top: 50%;
+  bottom: auto;
+  width: 100%;
+  height: auto;
+  object-fit: initial;
+  object-position: center;
+}
+
+.party .hero-card-upcoming[data-hero="galdrim"] .hero-frame img {
+  top: 16%;
+  bottom: auto;
+  width: 140%;
+  height: auto;
+}

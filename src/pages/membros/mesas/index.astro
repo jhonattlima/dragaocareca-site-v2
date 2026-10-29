@@ -32,7 +32,7 @@ const film = current && db ? ((await db.one<Film>('dc_films', { id: current.film
               {mesa.key === 'filmao' && film && <p class="mesa-now"><b>Na tela agora:</b> {film.title}</p>}
               {mesa.href
                 ? <a class="ga-btn is-red" href={`${base}${mesa.href}`}>{mesa.action} →</a>
-                : <span class="mesa-soon">A mesa está sendo montada. Logo dá para sentar.</span>}
+                : <span class="mesa-soon">A mesa está sendo montada.</span>}
             </div>
           </div>
         </article>

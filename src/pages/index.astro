@@ -8,7 +8,7 @@ import { campaignsFrom } from '../lib/rpg';
 import { LANDSCAPE, LANDSCAPE_SMALL, partyArt } from '../lib/art';
 import { PARTY, UPCOMING, PLATFORMS, PODCAST_EMAIL, PODCAST_SPOTIFY } from '../lib/podcast';
 import { hostLinks } from '../guild/host';
-import HostBadge from '../site/HostBadge.astro';
+
 
 const { guildLogin } = hostLinks(Astro);
 const episodes: Episode[] = await listEpisodes().catch(() => []);
@@ -42,7 +42,7 @@ const showcase = [...UPCOMING, ...PARTY];
       </div>
     </div>
     <div class="hero-party">
-      {PARTY.map(hero => <a class="hero-hero" href="#party" aria-label={`${hero.name}, ${hero.title}`}><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 560px) 33vw, 21vw" alt="" width="480" height="628" decoding="async"/>{['bron', 'tiamat', 'troah'].includes(hero.key) && <HostBadge class="hero-host-badge"/>}<span>{hero.name}<small>{hero.title}</small></span></a>)}
+      {PARTY.map(hero => <a class="hero-hero" href="#party" aria-label={`${hero.name}, ${hero.title}`}><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 560px) 33vw, 21vw" alt="" width="480" height="628" decoding="async"/><span>{hero.name}<small>{hero.title}</small></span></a>)}
     </div>
   </section>
 
@@ -88,7 +88,7 @@ const showcase = [...UPCOMING, ...PARTY];
       <div class="section-head">
         <p class="eyebrow">Conheça a party</p>
         <h2 class="section-title" id="party-title">Os aventureiros da mesa</h2>
-        <p class="section-lead">Cada integrante do podcast tem sua ficha, sua classe e seus defeitos de caráter. Toque em um deles para ver a ficha completa.</p>
+        <p class="section-lead">Cada integrante do podcast tem seu personagem, suas histórias e seus defeitos de caráter. Toque em um deles para conhecer sua apresentação.</p>
       </div>
       <div class="party-carousel-controls" aria-label="Controles dos aventureiros">
         <button type="button" data-party-previous aria-label="Aventureiro anterior">‹</button>
@@ -374,8 +374,11 @@ const showcase = [...UPCOMING, ...PARTY];
     viewport.addEventListener('click', event => { if (suppressClick) { event.preventDefault(); event.stopPropagation(); } }, true);
     for (const [direction, selector] of [[-1, '[data-party-previous]'], [1, '[data-party-next]']] as const) {
       document.querySelector<HTMLButtonElement>(selector)?.addEventListener('click', () => {
-        const card = viewport.querySelector<HTMLElement>('.hero-card');
-        viewport.scrollBy({ left: direction * ((card?.getBoundingClientRect().width ?? 190) + 18), behavior: 'smooth' });
+        // Use the rendered pitch: mobile spacing, browser zoom and fractional pixels included.
+        const card = groups[1]?.querySelector<HTMLElement>('.hero-card');
+        const next = card?.nextElementSibling;
+        const pitch = card && next ? next.getBoundingClientRect().left - card.getBoundingClientRect().left : 190;
+        viewport.scrollBy({ left: direction * pitch, behavior: 'smooth' });
       });
     }
     window.addEventListener('resize', center);

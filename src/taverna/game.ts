@@ -5,7 +5,7 @@ import { boundary, facing, usable, InteractionIntent } from '../../taverna/share
 import { Callbacks, type Room } from '@colyseus/sdk';
 import { FIRST_MAP, MAPS, V2_MAPS, TILE, type Thing, type Furniture } from '../../taverna/shared/map.ts';
 import { compileMaps, DIRS, findPath, isDir, stepDuration, smoothMoveDuration, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
-import { PROVISIONAL_SHEET, SHEETS, sheetFor, modernSheetFor } from '../../taverna/shared/sprites.ts';
+import { PROVISIONAL_SHEET, SHEETS } from '../../taverna/shared/sprites.ts';
 import type { ChatKind, ChatLine } from '../../taverna/shared/chat.ts';
 import type { Screening } from '../../taverna/shared/cinema.ts';
 import { HANG_UP_RADIUS } from '../../taverna/shared/calls.ts';
@@ -24,14 +24,13 @@ const seatAt = (at: {map:string;x:number;y:number;seatId?:string;dir?:string}) =
 // The fade between maps goes through the page's dark brown.
 const FADE = { ms: 200, red: 13, green: 9, blue: 5 };
 
-export type TravelerState = { memberId: string; name: string; species: string; className: string; emblem: string; level: number; map: string; x: number; y: number; dir: string; seatId:string; previewSheet:string; seq: number; run: boolean; mic: boolean; cam: boolean };
+export type TravelerState = { memberId: string; name: string; species: string; className: string; emblem: string; level: number; map: string; x: number; y: number; dir: string; seatId:string; characterSheet:string; previewSheet:string; seq: number; run: boolean; mic: boolean; cam: boolean };
 // Another member near enough for a call (taverna/shared/calls.ts), `distance` cells away.
 export type Nearby = { sessionId: string; name: string; emblem: string; distance: number; mic: boolean; cam: boolean };
 type Located = Place & { map: string };
 export type TavernHooks = {
   v2?: boolean;
   tints: Record<string, string>; // emblem key → color, from the character sheet
-  sheet: string | null; // a sprite sheet in public/taverna/sprites to try on the player's own avatar
   onHint(message:string):void;
   onPreview?(sheet:string):void;
   onArea(name: string): void;
@@ -447,9 +446,9 @@ class TavernScene extends Phaser.Scene {
 
   private loadedSheets=new Set<string>();
   private pendingSheets=new Set<string>();
-  private sheets(){return new Set([PROVISIONAL_SHEET,...SHEETS,...(this.lab?['galdrim-r12']:[]),...this.loadedSheets,this.hooks.sheet??PROVISIONAL_SHEET]);}
-  private requestedSheet(traveler:TravelerState,mine:boolean){
-    return (this.lab&&isLabCharacter(traveler.previewSheet)?traveler.previewSheet:null)||(mine&&this.hooks.sheet)||(this.lab?modernSheetFor(traveler.name):sheetFor(traveler.name));
+  private sheets(){return new Set([PROVISIONAL_SHEET,...SHEETS,...(this.lab?['galdrim-r12']:[]),...this.loadedSheets]);}
+  private requestedSheet(traveler:TravelerState,_mine:boolean){
+    return (isLabCharacter(traveler.previewSheet)?traveler.previewSheet:null)||traveler.characterSheet||PROVISIONAL_SHEET;
   }
   private sheetOf(traveler:TravelerState,mine:boolean){
     const sheet=this.requestedSheet(traveler,mine);
@@ -803,7 +802,7 @@ class TavernScene extends Phaser.Scene {
   }
 
   setActionsOpen(open:boolean){this.controlsPaused=open;if(open){this.cancelPointer();this.tapped=null;}}
-  previewCharacter(sheet:string){if(this.lab && isLabCharacter(sheet))this.room.send('preview-character',{sheet});}
+  previewCharacter(sheet:string){if(isLabCharacter(sheet))this.room.send('preview-character',{sheet});}
   gesture(gesture: Gesture) { this.room.send('gesture', { gesture }); }
 
   // A click or tap walks there along the paths (a tap on a roof walks to the nearest reachable spot).

@@ -2,12 +2,14 @@ import type { Profile } from '../portal/domain';
 import type { PortalRepository } from '../portal/repository';
 // CommonJS shared with PocketBase hooks, read through the default export like portal/domain does.
 import quests from '@guilda/rules/quests.js';
+import blood from '@guilda/rules/blood.js';
+export const nextBloodDay:typeof import('@guilda/rules/blood.js').nextBloodDay=blood.nextBloodDay;
 export type { PublicQuest, Quest } from '@guilda/rules/quests.js';
 export const { QUESTS, findQuest, playable, publicQuest, answerKey }: typeof import('@guilda/rules/quests.js') = quests;
 
 export type QuestLog = { id: string; quest: string; xp: number; score: number; total: number; answers: number[] };
 // done: XP paid (today, for a daily game) · ready: a task already fulfilled, waiting to be handed in · open: to do · soon: teaser.
-export type QuestState = 'done' | 'ready' | 'open' | 'soon';
+export type QuestState = 'done' | 'ready' | 'open' | 'soon' | 'waiting';
 
 // The daily games' calendar, as the hooks keep it: days turn at midnight in Brasília.
 export const gameDay = (now = Date.now()) => new Date(now - 3 * 3600000).toISOString().slice(0, 10);
@@ -36,8 +38,11 @@ export async function taskProgress(db: PortalRepository | null, profile: Profile
   return { sheet, top5, error: Boolean(entries?.error) };
 }
 
+export const bloodNext=(logs:QuestLog[])=>{const day=logs.filter(l=>l.quest.startsWith('sangue@')).map(l=>l.quest.slice(7)).sort().at(-1);return day?nextBloodDay(day):'';};
+
 export function questState(quest: import('@guilda/rules/quests.js').Quest, logs: QuestLog[], tasks: { sheet: boolean; top5: boolean }): QuestState {
   if (!playable(quest)) return 'soon';
+  if (quest.key==='sangue')return bloodNext(logs)>gameDay()?'waiting':'open';
   if (quest.daily || quest.kind === 'game') return dailyLog(logs, quest.key) ? 'done' : 'open';
   if (logs.some(log => log.quest === quest.key)) return 'done';
   if (quest.kind === 'task' && quest.task && tasks[quest.task]) return 'ready';

@@ -1,5 +1,6 @@
 const rules = require(__hooks + '/lib/rules.js');
 function isAdmin(auth) { return auth && (auth.isSuperuser() || (auth.getString('role') === 'admin' && auth.getString('status') === 'active')); }
+function isTavernMaster(auth) { const id=$os.getenv('TAVERNA_MASTER_ID').trim();return !!auth && (auth.isSuperuser() || (isAdmin(auth) && (auth.getBool('tavern_master') || (!!id && auth.id===id)))); }
 function request(e) {
   const record = e.record, name = e.collection.name;
   const original = record.original();
@@ -13,6 +14,8 @@ function request(e) {
       if (!isAdmin(e.auth) && record.getInt('support_months_prior') !== original.getInt('support_months_prior')) throw new BadRequestError('Só um administrador pode alterar o tempo anterior de apoio.');
       if (!isAdmin(e.auth) && record.getBool('is_host') !== original.getBool('is_host')) throw new BadRequestError('Só um administrador pode alterar a insígnia da bancada.');
     }
+    if ((!e.auth || !e.auth.isSuperuser()) && record.getBool('tavern_master') !== original.getBool('tavern_master')) throw new BadRequestError('A autorização de personagens só pode ser alterada pelo operador do banco.');
+    if (!isTavernMaster(e.auth) && record.getString('tavern_character') !== original.getString('tavern_character')) throw new BadRequestError('Só o Mestre pode vincular personagens.');
     record.set('emailVisibility', false);
     if (record.getInt('support_months_prior') < 0 || record.getInt('support_months_prior') > 1200) throw new BadRequestError('O tempo anterior de apoio deve ser de 0 a 1200 meses.');
     const abilities = rules.validAbilities(record.getString('abilities'));
@@ -27,6 +30,7 @@ function request(e) {
   if (dates) for (const field of dates) { const value = record.getString(field); if (value && !rules.validDate(value)) throw new BadRequestError('Data inválida.'); }
   if (name === 'dc_support_periods' && record.getString('end_date') && record.getString('end_date') < record.getString('start_date')) throw new BadRequestError('O fim deve ser igual ou posterior ao início.');
   if (name === 'dc_film_reviews') {
+    if (!record.isNew() && ['profile_id','film_id'].some(field=>record.getString(field)!==original.getString(field))) throw new BadRequestError('O autor e o filme de uma avaliação não podem ser alterados.');
     if (record.getFloat('rating_original_five') !== original.getFloat('rating_original_five')) throw new BadRequestError('A nota original é preservada automaticamente.');
     if (!rules.validRating(record.getFloat('rating'))) throw new BadRequestError('A nota deve estar entre 0 e 10, em passos de 0,5.');
   }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import type { Room } from '@colyseus/sdk';
 import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
 import type { ChatLine } from '../../taverna/shared/chat.ts';
-import {IS_TAVERNA_LAB,LAB_CHARACTERS} from '../../taverna/shared/lab.ts';
+import {LAB_CHARACTERS} from '../../taverna/shared/lab.ts';
 import ActionWheel from './ActionWheel';
 import { MAPS, V2_MAPS, type Thing } from '../../taverna/shared/map.ts';
 import type { Screening } from '../../taverna/shared/cinema.ts';
@@ -27,14 +27,13 @@ const KEEP_LINES = 100;
 const typing = () => { const el = document.activeElement as HTMLElement | null; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName)); };
 
 
-// ?boneco=<name> in the address tries a sprite sheet from public/taverna/sprites (npm run taverna:sprite)
-// on the player's own avatar, in this window only.
-const askedSheet = () => new URLSearchParams(location.search).get('boneco')?.match(/^[a-z0-9-]+$/)?.[0] ?? null;
+// Visuals come from the signed account assignment; URL parameters cannot change them.
 
 // Opens the Taverna: asks the site for an entry ticket, joins the room and starts the map. Phaser and
 // the Colyseus client load only here, so the rest of the Guild doesn't carry them.
 export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
-  const maps=v2 ? V2_MAPS : MAPS, lab=v2 || IS_TAVERNA_LAB;
+  const maps=v2 ? V2_MAPS : MAPS;
+  const [canPreview,setCanPreview]=useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const [area, setArea] = useState('');
@@ -82,6 +81,7 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
         const body = await response.json().catch(() => ({}));
         if (cancelled) return;
         if (!response.ok) return setStatus({ kind: 'error', message: body.error ?? 'Não deu para abrir a Taverna agora.', login: response.status === 401 });
+        setCanPreview(body.canPreview===true && new URLSearchParams(location.search).get('personagens')==='1');
         const [{ Client }, { startTavern }, { Calls }] = await Promise.all([import('@colyseus/sdk'), import('./game'), import('./calls'), document.fonts?.load('700 11px Cinzel').catch(() => null)]);
         if (cancelled) return;
         room = await new Client(body.server).joinOrCreate(v2?'tavernav2':ROOM, { ticket: body.ticket });
@@ -116,7 +116,7 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
           setDropped(false);
           setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
         });
-        game = tavern.current = startTavern(stage.current, room, { v2, tints, sheet: askedSheet(), onArea: setArea, onCount: setCount, onMap: setHere,
+        game = tavern.current = startTavern(stage.current, room, { v2, tints, onArea: setArea, onCount: setCount, onMap: setHere,
           onThing: thing => { setNear(thing); setPanel(open => (open && open.id === thing?.id ? open : null)); },
           onUse: thing => use(thing),
           onNearby: setNearby, onHint:setNotice,onPreview:setPreviewSheet,
@@ -261,9 +261,10 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
               onClose={() => setPanel(null)} />
           )}
           <ActionWheel open={gesturesOpen} onOpenChange={setGesturesOpen} onUse={action=>tavern.current?.gesture(action)} />
-          {lab && characterOpen && <div className="taverna-dialog" role="dialog" aria-modal="true" aria-labelledby="lab-character-title" onKeyDown={e=>{if(e.key==='Escape')setCharacterOpen(false);}}>
+          {canPreview && characterOpen && <div className="taverna-dialog" role="dialog" aria-modal="true" aria-labelledby="lab-character-title" onKeyDown={e=>{if(e.key==='Escape')setCharacterOpen(false);}}>
             <section className="taverna-board taverna-lab"><header><h2 id="lab-character-title">Trocar personagem</h2><button className="taverna-close" autoFocus onClick={()=>setCharacterOpen(false)} aria-label="Fechar">×</button></header>
-              <p>Ambiente de testes. Troca somente o visual de teste; sua conta e ficha continuam iguais.</p>
+              <p>Teste exclusivo dos administradores autorizados. Sua conta, ficha e personagem vinculado continuam iguais; ao entrar novamente, volta o seu personagem.</p>
+              <button className="btn btn-ghost" onClick={()=>{roomRef.current?.send('preview-character',{sheet:null});setCharacterOpen(false);}}>Voltar ao meu personagem</button>
               <div className="taverna-lab-characters">{LAB_CHARACTERS.map(character=><button key={character.id} className={previewSheet===character.id?'is-selected':''} aria-pressed={previewSheet===character.id}
                 onClick={()=>{tavern.current?.previewCharacter(character.id);setCharacterOpen(false);}}><b>{character.name}</b><span>{character.detail}</span></button>)}</div>
               <small>Artes originais preservadas. Perfis esquerdos espelhados provisoriamente.</small>
@@ -285,7 +286,7 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
             <button type="button" onPointerDown={keepFocus} className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)">
               <span aria-hidden="true">🏃</span> Correr
             </button>
-            {lab && <button type="button" onPointerDown={keepFocus} onClick={()=>{setGesturesOpen(false);setCharacterOpen(true);}} title="Trocar visual somente nesta prévia"><span aria-hidden="true">🧙</span> Trocar personagem</button>}
+            {canPreview && <button type="button" onPointerDown={keepFocus} onClick={()=>{setGesturesOpen(false);setCharacterOpen(true);}} title="Testar personagens · acesso exclusivo"><span aria-hidden="true">🧙</span> Trocar personagem</button>}
             {showing && (
               <button type="button" onPointerDown={keepFocus} className={bigScreen ? 'is-on' : ''} aria-pressed={bigScreen} onClick={() => setBigScreen(on => !on)} title="Ver o filme grande, só na sua tela">
                 <span aria-hidden="true">📺</span> Tela grande

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import sharp from 'sharp';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
@@ -71,7 +72,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   t.after(() => new Promise(resolve => tmdb.close(resolve)));
   t.after(async () => { await stop(astro); await stop(pocketbase); if (provider) await new Promise(resolve => provider.close(resolve)); await rm(directory, { recursive: true, force: true }); });
   await execute(binaryPath, ['superuser', 'create', 'tests@example.test', password, '--dir', directory, ...backendArgs]);
-  pocketbase = spawn(binaryPath, ['serve', `--http=127.0.0.1:${port}`, '--dir', directory, ...backendArgs, '--hooksWatch=false', '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DC_OTP_DEV_LOG: 'true', TELEGRAM_CLIENT_ID: 'tg-client', TELEGRAM_CLIENT_SECRET: 'tg-secret', TELEGRAM_OAUTH_URL: telegramUrl, TMDB_API_KEY: 'tmdb-test-key', DC_TMDB_URL: `http://127.0.0.1:${tmdb.address().port}` } });
+  pocketbase = spawn(binaryPath, ['serve', `--http=127.0.0.1:${port}`, '--dir', directory, ...backendArgs, '--hooksWatch=false', '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TAVERNA_MASTER_ID: '', DC_OTP_DEV_LOG: 'true', TELEGRAM_CLIENT_ID: 'tg-client', TELEGRAM_CLIENT_SECRET: 'tg-secret', TELEGRAM_OAUTH_URL: telegramUrl, TMDB_API_KEY: 'tmdb-test-key', DC_TMDB_URL: `http://127.0.0.1:${tmdb.address().port}` } });
   pocketbase.stdout.on('data', data => logs.push(String(data)));
   pocketbase.stderr.on('data', data => logs.push(String(data)));
   await ready(backend + '/api/health', pocketbase);
@@ -81,7 +82,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   const identities = [];
   for (const role of ['admin', 'guilder', 'guilder', 'teleouvinte', 'pending']) {
     const i = identities.length;
-    identities.push(await root.collection('dc_profiles').create({ email: `member${i}@example.test`, password, passwordConfirm: password, verified: true, display_name: `Membro ${i}`, slug: `membro-${i}`, role, status: 'active' }));
+    identities.push(await root.collection('dc_profiles').create({ ...(i===0?{id:'master000000001',tavern_master:true}:{}), email: `member${i}@example.test`, password, passwordConfirm: password, verified: true, display_name: `Membro ${i}`, slug: `membro-${i}`, role, status: 'active' }));
   }
   const users = await Promise.all(identities.map(async record => { const pb = client(backend); await pb.collection('dc_profiles').authWithPassword(record.email, password); return pb; }));
   const [admin, a, b, listener, pending] = users;
@@ -95,11 +96,24 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   await t.test('membro só lê seu cadastro e não promove a própria conta', async () => {
     assert.equal((await a.collection('dc_profiles').getFullList()).length, 1);
     await assert.rejects(a.collection('dc_profiles').update(identities[1].id, { role: 'admin' }));
+    await assert.rejects(a.collection('dc_profiles').update(identities[1].id, { tavern_master: true }));
+    await assert.rejects(admin.collection('dc_profiles').update(identities[0].id, { tavern_master: false }));
     await assert.rejects(a.collection('dc_profiles').update(identities[1].id, { support_months: 99 }));
     await a.collection('dc_profiles').update(identities[1].id, { bio: 'Aventureiro da Guilda' });
   });
+  await t.test('personagem é exclusivo da conta, só admin atribui e o nome não pode usurpar outro visual', async()=>{
+    await admin.collection('dc_profiles').update(identities[1].id,{tavern_character:'oria'});
+    await assert.rejects(a.collection('dc_profiles').update(identities[1].id,{tavern_character:'bron'}));
+    await assert.rejects(admin.collection('dc_profiles').update(identities[2].id,{tavern_character:'oria'}));
+    await assert.rejects(admin.collection('dc_profiles').update(identities[2].id,{tavern_character:'vico'}));
+    await a.collection('dc_profiles').update(identities[1].id,{character_name:'Bron'});
+    assert.equal((await a.collection('dc_profiles').getOne(identities[1].id)).tavern_character,'oria');
+    await a.collection('dc_profiles').update(identities[1].id,{character_name:''});
+    await assert.rejects(anonymous.collection('dc_profiles').create({email:'forged@example.test',password,passwordConfirm:password,display_name:'Bron',slug:'fake-bron',tavern_character:'bron',role:'guilder',status:'active'}));
+    assert.ok((await anonymous.collection('dc_members_public').getFullList()).every(p=>!('tavern_character' in p) && !('tavern_master' in p)));
+  });
   await t.test('pré-cadastro por administrador cria uma conta e não altera o próprio acesso', async () => {
-    const invitation = await admin.collection('dc_profiles').create({ email: 'invited@example.test', display_name: 'Convidado', slug: 'convidado', role: 'guilder', status: 'active', password, passwordConfirm: password });
+    const invitation = await admin.collection('dc_profiles').create({ email: 'invited@example.test', display_name: 'Convidado', slug: 'convidado', tavern_character:'troah', role: 'guilder', status: 'active', password, passwordConfirm: password });
     assert.equal(invitation.account_linked, false);
     await assert.rejects(admin.collection('dc_profiles').update(identities[0].id, { status: 'blocked' }));
   });
@@ -219,7 +233,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal((await call(a, '/api/dc/filmao')).data.films.find(f => f.slug === 'proximo-filme').fresh, 1);
     assert.equal((await call(a, '/api/dc/filmao/nao-existe')).status, 404);
   });
-  astro = spawn(process.execPath, [path.join(process.env.PORTAL_TEST_DIST || path.join(projectRoot,'dist'),'server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), POCKETBASE_URL: backend, PORTAL_ENABLED: 'true', TAVERNA_SECRET: tavernaSecret, TAVERNA_URL: 'https://taverna.example.test/', TAVERNA_ALLOW: `${identities[1].id}, ${identities[2].id}` }, stdio: ['ignore', 'pipe', 'pipe'] });
+  astro = spawn(process.execPath, [path.join(process.env.PORTAL_TEST_DIST || path.join(projectRoot,'dist'),'server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), POCKETBASE_URL: backend, PORTAL_ENABLED: 'true', TAVERNA_MASTER_ID: '', TAVERNA_SECRET: tavernaSecret, TAVERNA_URL: 'https://taverna.example.test/', TAVERNA_ALLOW: `${identities[1].id}, ${identities[2].id}` }, stdio: ['ignore', 'pipe', 'pipe'] });
   astro.stderr.on('data', data => logs.push(String(data)));
   await ready(site + '/api/entries', astro);
   const request = (path, pb, options = {}) => fetch(site + path, { redirect: 'manual', ...options, headers: { origin: site, ...(pb ? { cookie: `dc_auth=${pb.authStore.token}` } : {}), ...options.headers } });
@@ -287,13 +301,13 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(await first.text(), /Membro 1/); assert.match(await second.text(), /Membro 2/);
     const directory = await (await request('/membros/aventureiros?q=Membro+2', a)).text();
     assert.match(directory, /Membros da Guilda/); assert.match(directory, /Membro 2/); assert.match(directory, /1 membro encontrado/);
-    // Rankings: member a earned 75 XP on the quest board; b has none yet and is told where they stand.
+    // Rankings include mission XP and each distinct film already rated by this account.
     const ranks = await (await request('/membros/rankings', a)).text();
     assert.doesNotMatch(ranks,/name="(?:feitos|apoio)_(?:mode|start|end)"/);
     const fruitPage=await (await request('/membros/quests/fruta',b)).text();
     assert.match(fruitPage,/type="file"/);assert.match(fruitPage,/name="shared"/);assert.match(fruitPage,/5 XP/);
     const remindersPage=await (await request('/membros/notificacoes',b)).text();assert.match(remindersPage,/10h e às 19h/);
-    assert.match(ranks, /Rankings da Guilda/); assert.match(ranks, /75 XP/); assert.match(ranks, /href="\/membros\/top5"/);
+    assert.match(ranks, /Rankings da Guilda/); const earned=(await a.collection('dc_quest_log').getFullList()).reduce((sum,row)=>sum+row.xp,0);assert.ok(earned>=85);assert.match(ranks,new RegExp(`${earned} XP`)); assert.match(ranks, /href="\/membros\/top5"/);
     assert.match(await (await request('/membros/rankings', b)).text(), /Você ainda não aparece neste quadro/);
   });
   await t.test('a wiki abre em /wiki e lista os lugares do atlas', async () => {
@@ -350,6 +364,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(server, 'https://taverna.example.test');
     const traveler = readTicket(ticket, tavernaSecret);
     assert.deepEqual([traveler?.id, traveler?.name], [identities[1].id, 'Membro 1']);
+    assert.equal(traveler.characterId,'oria');assert.notEqual(traveler.canPreview,true);
     assert.equal(readTicket(ticket, randomBytes(32).toString('base64url')), null, 'outro segredo não confere');
     const { ticket: other } = await (await request('/api/taverna/ticket', b)).json();
     assert.equal(readTicket(other, tavernaSecret)?.id, identities[2].id);
@@ -360,6 +375,32 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     const page = await request('/membros/taverna', a);
     assert.equal(page.status, 200);
     assert.match(await page.text(), /<astro-island[^>]+TavernaApp/);
+  });
+  await t.test('administração mostra vínculos, bloqueia membros e não libera teste a outro administrador',async()=>{
+    assert.equal((await request('/membros/admin/personagens',a)).status,403);
+    const page=await request('/membros/admin/personagens',admin);assert.equal(page.status,200);
+    const html=await page.text();assert.match(html,/Personagens da Taverna/);assert.match(html,/Testar todos os personagens/);
+    const original=await root.collection('dc_profiles').getOne(identities[1].id);
+    await root.collection('dc_profiles').update(identities[1].id,{role:'admin'});
+    try {await assert.rejects(a.collection('dc_profiles').update(identities[1].id,{tavern_character:'bron'}));const issued=await (await request('/api/taverna/ticket',a)).json();assert.equal(issued.canPreview,false);assert.notEqual(readTicket(issued.ticket,tavernaSecret).canPreview,true);assert.doesNotMatch(await (await request('/membros/admin/personagens',a)).text(),/Testar todos os personagens/);}
+    finally {await root.collection('dc_profiles').update(identities[1].id,{role:original.role});}
+  });
+  await t.test('segundo administrador autorizado usa seletor e edita vínculos sem variável de ambiente',async()=>{
+    const old=await root.collection('dc_profiles').getOne(identities[2].id);
+    await root.collection('dc_profiles').update(old.id,{role:'admin',tavern_master:true});
+    try {
+      const issued=await (await request('/api/taverna/ticket',b)).json();assert.equal(issued.canPreview,true);assert.equal(readTicket(issued.ticket,tavernaSecret).canPreview,true);
+      assert.match(await (await request('/membros/admin/personagens',b)).text(),/Testar todos os personagens/);
+      await b.collection('dc_profiles').update(old.id,{tavern_character:'molina'});
+      await b.collection('dc_profiles').update(old.id,{display_name:'Nome novo de Rodrigo'});
+      assert.equal((await (await request('/api/taverna/ticket',b)).json()).canPreview,true);
+      await assert.rejects(b.collection('dc_profiles').update(identities[1].id,{tavern_master:true}));
+      await root.collection('dc_profiles').update(old.id,{status:'blocked'});
+      assert.equal((await request('/api/taverna/ticket',b)).status,401);
+    } finally {
+      await root.collection('dc_profiles').update(old.id,{role:old.role,status:old.status,tavern_master:old.tavern_master,tavern_character:old.tavern_character,display_name:old.display_name});
+      await b.collection('dc_profiles').authWithPassword(old.email,password);
+    }
   });
   await t.test('Dragão Hero: o endereço secreto só abre para administradores', async () => {
     const route = '/membros/bastidores/dragao-hero-haq2ck2ijm';
@@ -437,6 +478,26 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal((await b.collection('dc_profiles').getOne(identities[2].id)).xp,0);
     const mesas=await (await request('/membros/mesas',b)).text();assert.match(mesas,/Filmão Careca/);
   });
+  await t.test('missões R14 pelo Astro: upload seguro, espera de três meses e fotos privadas entre sessões',async()=>{
+    for(const route of ['/membros/quests/sangue','/membros/quests/filmao']) {
+      assert.equal((await request(route)).status,302);
+      const page=await request(route,listener);assert.equal(page.status,200);assert.match(await page.text(),route.endsWith('sangue')?/75 XP/:/10 XP por filme/);
+    }
+    const filmMission=await (await request('/membros/quests/filmao',a)).text();assert.match(filmMission,/10 XP recebidos/);assert.match(filmMission,/filme-teste/);
+    assert.equal((await request('/api/quests/sangue',listener,{method:'POST',headers:{origin:'https://outro.example'},body:form({})})).status,403);
+    const invalid=await request('/api/quests/sangue',listener,{method:'POST',body:form({photo:new File(['texto'],'falsa.jpg',{type:'image/jpeg'})})});assert.match(invalid.headers.get('location'),/erro=foto/);
+    assert.equal((await root.collection('dc_blood_photos').getFullList()).length,0);
+    const jpeg=await sharp({create:{width:16,height:12,channels:3,background:'#80452d'}}).jpeg().withMetadata({exif:{IFD0:{Artist:'metadata-removida'}}}).toBuffer();
+    const uploaded=await request('/api/quests/sangue',listener,{method:'POST',body:form({photo:new File([jpeg],'doacao.jpg',{type:'image/jpeg'})})});assert.equal(uploaded.status,303);assert.match(uploaded.headers.get('location'),/entregue=1/);
+    const rows=await listener.collection('dc_blood_photos').getFullList();assert.equal(rows.length,1);assert.equal(rows[0].shared,false);
+    const photo=await request('/api/quests/sangue-foto/'+rows[0].id,listener);assert.equal(photo.status,200);assert.equal(photo.headers.get('cache-control'),'private, no-store');
+    const metadata=await sharp(Buffer.from(await photo.arrayBuffer())).metadata();assert.equal(metadata.format,'webp');assert.equal(metadata.exif,undefined);assert.equal(metadata.xmp,undefined);
+    assert.equal((await request('/api/quests/sangue-foto/'+rows[0].id,a)).status,404);assert.equal((await request('/api/quests/sangue-foto/'+rows[0].id)).status,401);
+    const done=await (await request('/membros/quests/sangue',listener)).text();assert.match(done,/Próxima recompensa disponível/);assert.doesNotMatch(done,/action="\/api\/quests\/sangue"/);
+    assert.match(await (await request('/membros/quests',listener)).text(),/Ver meu registro/);
+    const repeat=await request('/api/quests/sangue',listener,{method:'POST',body:form({photo:new File([jpeg],'doacao.jpg',{type:'image/jpeg'})})});assert.match(repeat.headers.get('location'),/erro=foto/);
+    assert.equal((await root.collection('dc_profiles').getOne(identities[3].id)).xp,75);
+  });
   await t.test('importação preserva links, datas, fotos e JSON original sem duplicar listas', async () => {
     const legacyId = 'a89ecb50-8533-4d9b-98d5-52a89b8ad064';
     const filename = path.join(directory, 'entries.json');
@@ -463,12 +524,12 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     const base = `http://127.0.0.1:${provider.address().port}`;
     await root.collections.update('dc_profiles', { oauth2: { enabled: true, providers: [{ name: 'google', clientId: 'test-client', clientSecret: 'test-secret', authURL: base + '/authorize', tokenURL: base + '/token', userInfoURL: base + '/user', pkce: true }] } });
     const oauth = client(backend);
-    const newUser = await oauth.collection('dc_profiles').authWithOAuth2Code('google', 'test-code', 'test-verifier', site + '/auth/callback', { role: 'admin', status: 'blocked', display_name: 'Tentativa', slug: 'tentativa' }).catch(async error => { await new Promise(resolve => setTimeout(resolve, 100)); t.diagnostic(logs.slice(-5).join('')); throw error; });
-    assert.equal(newUser.record.role, 'pending'); assert.equal(newUser.record.status, 'active'); assert.equal(newUser.record.account_linked, true);
+    const newUser = await oauth.collection('dc_profiles').authWithOAuth2Code('google', 'test-code', 'test-verifier', site + '/auth/callback', { role: 'admin', status: 'blocked', display_name: 'Tentativa', slug: 'tentativa', tavern_character:'bron', tavern_master:true }).catch(async error => { await new Promise(resolve => setTimeout(resolve, 100)); t.diagnostic(logs.slice(-5).join('')); throw error; });
+    assert.equal(newUser.record.role, 'pending'); assert.equal(newUser.record.status, 'active'); assert.equal(newUser.record.account_linked, true);assert.equal(newUser.record.tavern_character,'');assert.equal(newUser.record.tavern_master,false);
     oauthEmail = 'invited@example.test'; oauthId = 'test-google-invited';
     oauth.authStore.clear();
     const linked = await oauth.collection('dc_profiles').authWithOAuth2Code('google', 'test-code', 'test-verifier', site + '/auth/callback');
-    assert.equal(linked.record.role, 'guilder'); assert.equal(linked.record.account_linked, true);
+    assert.equal(linked.record.role, 'guilder'); assert.equal(linked.record.account_linked, true);assert.equal(linked.record.tavern_character,'troah');
     await assert.rejects(admin.collection('dc_profiles').update(linked.record.id, { email: 'other@example.test' }));
     const start = await request('/auth/google', null, { method: 'POST', body: form({ next: '/membros/ficha' }) });
     assert.equal(start.status, 303); assert.match(start.headers.get('set-cookie'), /HttpOnly/);

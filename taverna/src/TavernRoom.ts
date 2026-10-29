@@ -1,4 +1,6 @@
-import { IS_TAVERNA_LAB, isLabCharacter } from '../shared/lab.ts';
+import { isLabCharacter } from '../shared/lab.ts';
+import { characterSheet } from '../shared/characters.ts';
+import { positions, restorePlace } from './positions.ts';
 import { boundary } from '../shared/interaction.ts';
 import { teleportLanding, TELEPORT_MS } from '../shared/teleport.ts';
 import { randomInt, randomUUID } from 'node:crypto';
@@ -38,7 +40,7 @@ type Limited = keyof typeof LIMITS;
 
 export class TavernRoom extends Room<{ state: TavernState; client: TavernClient }> {
   private maps=compileMaps(MAPS);
-  private get lab(){return this.roomName==='tavernav2' || IS_TAVERNA_LAB;}
+  private locations!:ReturnType<typeof positions>;
   private get boardKey(){return this.roomName==='tavernav2'?'v2-murais':'murais';}
   maxClients = 60;
   state = new TavernState();
@@ -68,11 +70,12 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
 
   onCreate() {
     this.maps=compileMaps(this.roomName==='tavernav2'?V2_MAPS:MAPS);
+    this.locations=positions(this.roomName);
     this.boards=new Map(Object.entries(load<Record<string,Note[]>>(this.boardKey,{})));
     this.onMessage('preview-character',(client:TavernClient,message:{sheet?:unknown}|null)=>{
-      if(!this.lab || !isLabCharacter(message?.sheet))return;
+      if(client.auth?.canPreview!==true || (message?.sheet!==null && !isLabCharacter(message?.sheet)))return;
       const traveler=this.state.travelers.get(client.sessionId);if(!traveler)return;
-      traveler.previewSheet=message.sheet;
+      traveler.previewSheet=message?.sheet??'';
     });
     this.onMessage('teleport', (client: TavernClient, message: {destination?:unknown}|null) => this.teleport(client,message?.destination));
     this.onMessage('seat',(client:TavernClient,message:{id?:unknown}|null)=>this.sit(client,message?.id));
@@ -93,12 +96,11 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     });
   }
 
-  // A member who is already in the room (another window, a reload) takes over that avatar's place;
-  // anyone else arrives at the first map's gate.
+  // Returning accounts restore their last safe point. A live tab takeover keeps the current point;
   onJoin(client: TavernClient) {
     const member = client.auth;
     if (!member) return;
-    let place = this.arrival();
+    let place = restorePlace(this.locations.get(member.id),this.maps,[...this.state.travelers.values()].filter(t=>t.memberId!==member.id).map(t=>({...t,dir:isDir(t.dir)?t.dir:'down'}))) ?? this.arrival();
     for (const other of this.clients) {
       if (other === client || other.auth?.id !== member.id) continue;
       this.replaced.add(other.sessionId);
@@ -110,16 +112,19 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
       place = this.takeOver(sessionId) ?? place;
       this.stopWaiting(sessionId)?.reject();
     }
+    place=restorePlace(place,this.maps,[...this.state.travelers.values()].map(t=>({...t,dir:isDir(t.dir)?t.dir:'down'})))??this.arrival();
     this.state.travelers.set(client.sessionId, new Traveler({
       memberId: member.id, name: member.name, species: member.species, className: member.className, emblem: member.emblem, level: member.level,
-      ...place, seatId:place.seatId??'', previewSheet:this.lab && member.name==='Galdrim'?'galdrim-r12':'', seq: 0, run: false, mic: false, cam: false,
+      ...place, seatId:place.seatId??'', characterSheet:characterSheet(member.characterId), previewSheet:'', seq: 0, run: false, mic: false, cam: false,
     }));
+    this.remember(client.sessionId);
     this.paces.set(client.sessionId, { tokens: STEP_BURST, at: Date.now() });
   }
 
   // Removes the member's old avatar and tells where it stood.
   private takeOver(sessionId: string): Located | null {
     const old = this.state.travelers.get(sessionId);
+    this.remember(sessionId);
     this.forget(sessionId);
     return old && isDir(old.dir) && this.maps[old.map] ? { map: old.map, x: old.x, y: old.y, dir: old.dir, seatId:old.seatId } : null;
   }
@@ -137,7 +142,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     const traveler = this.state.travelers.get(client.sessionId), pace = this.paces.get(client.sessionId);
     const map = this.maps[traveler?.map ?? ''], seq = message?.seq;
     if (!traveler || !pace || !map || !isDir(message?.dir) || typeof seq !== 'number' || !Number.isInteger(seq) || seq <= traveler.seq || seq > 0x7fffffff) return;
-    if(traveler.seatId){const seat=map.seats.find(s=>s.id===traveler.seatId);traveler.dir=seat?.rotatable?message.dir:seat?.dir??traveler.dir;traveler.run=false;traveler.seq=seq;return;}
+    if(traveler.seatId){const seat=map.seats.find(s=>s.id===traveler.seatId);traveler.dir=seat?.rotatable?message.dir:seat?.dir??traveler.dir;traveler.run=false;traveler.seq=seq;this.remember(client.sessionId);return;}
     const now = Date.now();
     pace.tokens = Math.min(STEP_BURST, pace.tokens + (now - pace.at) / stepDuration(map,true));
     pace.at = now;
@@ -148,6 +153,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
       traveler.run = message.run === true;
     }
     traveler.seq = seq;
+    this.remember(client.sessionId);
   }
 
   private sit(client:TavernClient,id:unknown) {
@@ -160,7 +166,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
       for(let y=t.y-2;y<=t.y+2;y++)for(let x=t.x-2;x<=t.x+2;x++)candidates.push({x,y});
       const exit=candidates.find(p=>map.walkable(p.x,p.y)&&!map.portalAt(p.x,p.y)&&![...this.state.travelers.values()].some(o=>o!==t&&o.map===t.map&&o.x===p.x&&o.y===p.y));
       if(!exit){client.send('seat-error',{message:'Aguarde um espaço livre ao lado do assento.'});return;}
-      t.x=exit.x;t.y=exit.y;t.seatId='';this.seatOrigins.delete(client.sessionId);return;
+      t.x=exit.x;t.y=exit.y;t.seatId='';this.seatOrigins.delete(client.sessionId);this.remember(client.sessionId);return;
     }
     const seat=this.maps[t.map]?.seats?.find(s=>s.id===id);
     const object=this.maps[t.map]?.furniture?.find(o=>o.id===seat?.objectId);
@@ -169,7 +175,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
       client.send('seat-error',{message:'Aproxime-se de um assento livre e aperte Espaço.'});return;
     }
     this.seatOrigins.set(client.sessionId,{x:t.x,y:t.y});
-    t.x=seat.x;t.y=seat.y;t.dir=seat.dir;t.seatId=seat.id;t.run=false;
+    t.x=seat.x;t.y=seat.y;t.dir=seat.dir;t.seatId=seat.id;t.run=false;this.remember(client.sessionId);
   }
 
   private teleport(client:TavernClient,destination:unknown) {
@@ -189,7 +195,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
       if(this.state.travelers.get(client.sessionId)!==traveler || !this.clients.includes(client)) return;
       const landing=teleportLanding(this.maps,traveler,destination,occupied());
       if(!landing) return reject();
-      Object.assign(traveler,landing); traveler.seatId=''; traveler.run=false;
+      Object.assign(traveler,landing); traveler.seatId=''; traveler.run=false;this.remember(client.sessionId);
       client.send('teleport-result',{ok:true,...landing});
       this.broadcast('portal-light',{sessionId:client.sessionId,...landing});
     },TELEPORT_MS);
@@ -312,6 +318,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   // The room's clock times the wait, so a wait given up early leaves no timer running.
   onDrop(client: TavernClient) {
     const { sessionId } = client;
+    this.remember(sessionId);this.locations.flush();
     if (this.replaced.has(sessionId)) return;
     const reconnection = this.allowReconnection(client, 'manual');
     this.waiting.set(sessionId, { reconnection, timeout: this.clock.setTimeout(() => this.stopWaiting(sessionId)?.reject(), RECONNECT_SECONDS * 1000) });
@@ -322,6 +329,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   }
 
   onLeave(client: TavernClient) {
+    this.remember(client.sessionId);this.locations.flush();
     this.replaced.delete(client.sessionId);
     this.stopWaiting(client.sessionId);
     this.forget(client.sessionId);
@@ -332,6 +340,13 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     wait?.timeout.clear();
     this.waiting.delete(sessionId);
     return wait?.reconnection;
+  }
+
+  onDispose(){for(const id of this.state.travelers.keys())this.remember(id);this.locations.flush();}
+
+  private remember(sessionId:string){
+    const t=this.state.travelers.get(sessionId);if(!t||!isDir(t.dir))return;
+    this.locations.set(t.memberId,{map:t.map,x:t.x,y:t.y,dir:t.dir,...(t.seatId?{seatId:t.seatId}:{})});
   }
 
   private forget(sessionId: string) {

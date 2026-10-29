@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { isTavernMaster } from '../../../portal/tavern-master';
+import { isCharacterId } from '../../../../taverna/shared/characters.ts';
 import type { APIRoute } from 'astro';
 import { contextSession } from '../../../portal/server';
 import { sameOrigin, validRating, safeImage, normalizePhone, validAbilities, hasContactEmail } from '../../../portal/domain';
@@ -71,7 +73,11 @@ export const POST: APIRoute = async context => {
       const rawPhone=text('phone',24,true), phone=normalizePhone(rawPhone); if (!phone) throw new Error('Celular inválido. Use +55, 0DD ou DDD e número, como (11) 91234-5678.');
       const level=Number(text('level',2)||'0'); if (!Number.isInteger(level) || level<0 || level>20) throw new Error('O nível vai de 0 a 20.');
       const prior=Number(text('support_months_prior',4)||'0'); if (!Number.isInteger(prior) || prior<0 || prior>1200) throw new Error('O tempo anterior deve ser de 0 a 1200 meses.');
-      const values={phone,display_name:text('display_name',80,true),slug:slug(),role,status,level,support_months_prior:prior,sheet_sealed:form.get('sheet_sealed')==='on',is_host:form.get('is_host')==='on'};
+      if(form.has('tavern_character') && !isTavernMaster(profile))return response({error:'Só o Mestre pode vincular personagens.'},403);
+      const character=text('tavern_character',30);
+      if(character && !isCharacterId(character))throw new Error('Personagem inválido.');
+      if(character){const existing=await db.one('dc_profiles',{tavern_character:character});if(existing.error)throw new Error('Não foi possível conferir o vínculo.');if(existing.data && existing.data.id!==id)throw new Error('Este personagem já está vinculado a outra conta.');}
+      const values={...(form.has('tavern_character')?{tavern_character:character}:{}),phone,display_name:text('display_name',80,true),slug:slug(),role,status,level,support_months_prior:prior,sheet_sealed:form.get('sheet_sealed')==='on',is_host:form.get('is_host')==='on'};
       // The login email is set once, at pre-registration. PocketBase hides it from admins and only lets its
       // superuser change it, so updates leave it alone.
       if (id) return saved(await db.save('dc_profiles', values, id));

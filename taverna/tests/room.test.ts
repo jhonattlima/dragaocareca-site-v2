@@ -30,7 +30,7 @@ async function until(check: () => boolean, label: string) {
   for (let i = 0; i < 100; i++) { if (check()) return; await new Promise(resolve => setTimeout(resolve, 20)); }
   assert.fail(`não aconteceu: ${label}`);
 }
-const me = (room: Room) => room.state.travelers.get(room.sessionId);
+const me = (room: Room) => room.state?.travelers?.get(room.sessionId);
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 type At = { map: string; x: number; y: number };
 // The directions from one place to another, through doors when needed (breadth-first over every map).

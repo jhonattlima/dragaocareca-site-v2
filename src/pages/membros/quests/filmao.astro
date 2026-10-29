@@ -1,0 +1,26 @@
+---
+import GuildLayout from '../../../guild/GuildLayout.astro';
+import Glyph from '../../../site/Glyph.astro';
+import {guildSession} from '../../../guild/app';
+import {loadShelf} from '../../../guild/filmao';
+const {profile,redirect,base,session}=await guildSession(Astro);if(redirect)return redirect;
+const {data,error}=await loadShelf(Astro.request);
+const films=[...(data?.films??[])].sort((a,b)=>Number(a.rated)-Number(b.rated)||b.since.localeCompare(a.since));
+const canRate=['guilder','admin'].includes(profile.role);
+const credits=session.db?await session.db.list<{quest:string}>('dc_quest_log',{where:{profile_id:profile.id}}):null;
+const credited=new Set((credits?.data??[]).map(row=>row.quest));
+---
+<GuildLayout title="Avaliar o Filmão" profile={profile} section="quests">
+ <div class="ga-page"><nav class="ga-crumbs"><a href={`${base}/quests`}>Missões</a><span>›</span><span>Avaliar o Filmão</span></nav>
+  <header class="ga-head"><p class="eyebrow">Missão · Filmão Careca</p><h1>Assistiu? Deixe sua nota.</h1><p><strong>10 XP por filme avaliado.</strong> Suas avaliações anteriores também contam. Alterar uma nota mantém a mesma recompensa.</p></header>
+  {!canRate&&<p class="ga-notice">Somente Guilders e administradores podem dar notas. Você pode acompanhar as conversas do Filmão.</p>}
+  {(error||credits?.error)?<p class="ga-error">Não foi possível carregar as avaliações. Tente novamente.</p>:!films.length?<p class="ga-notice">Os filmes disponíveis aparecerão aqui assim que a primeira sessão for publicada.</p>:<div class="film-quest-list">{films.map(film=><a class="film-quest-row" href={`${base}/filmao/${film.slug}`}>
+   {film.poster?<img src={film.poster} alt="" width="64" height="88" loading="lazy"/>:<span class="film-quest-empty"><Glyph name="reel" size={32}/></span>}
+   <span class="film-quest-copy"><strong>{film.title}</strong><small>{film.rated?'Você já avaliou este filme.':film.status==='proximo'?'Próxima sessão':film.status==='em_andamento'?'Em cartaz na Guilda':'No arquivo do Filmão'}</small></span>
+   <span class="film-quest-action">{credited.has(`filmao@${film.id}`)?'✓ 10 XP recebidos':film.rated?'Avaliado':canRate?'Avaliar · +10 XP':'Ver conversa'}<Glyph name="arrow" size={18}/></span>
+  </a>)}</div>}
+ </div>
+</GuildLayout>
+<style>
+.film-quest-list{display:grid;gap:14px}.film-quest-row{display:flex;align-items:center;gap:18px;padding:16px;border:1px solid var(--ga-line);border-radius:8px;background:var(--ga-panel);color:var(--cream);text-decoration:none}.film-quest-row>img{width:64px;height:88px;object-fit:cover;border-radius:4px;flex:none}.film-quest-empty{width:64px;height:88px;display:grid;place-items:center;color:var(--gold-deep);flex:none}.film-quest-copy{flex:1;min-width:0}.film-quest-copy strong{display:block;font:700 19px/1.4 var(--title)}.film-quest-copy small{display:block;color:var(--cream-soft);font-size:16px;margin-top:7px}.film-quest-action{display:flex;align-items:center;gap:12px;color:var(--gold-soft);font-size:16px}@media(max-width:600px){.film-quest-row{gap:12px;flex-wrap:wrap}.film-quest-copy strong{font-size:17px}.film-quest-action{width:100%;justify-content:space-between;padding-top:12px;border-top:1px solid var(--ga-line);min-height:44px}.film-quest-copy small{font-size:15px}}
+</style>

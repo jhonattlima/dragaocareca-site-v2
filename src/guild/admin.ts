@@ -4,12 +4,13 @@ import type { Profile, Role } from '../portal/domain';
 
 // The team's back office, inside the Guild app: a settings-style area with a vertical menu. Pages live under
 // /membros/admin (on the Guild's host, /admin) and write through /api/portal, which checks the role again.
-export type AdminKey = 'painel' | 'membros' | 'apoios' | 'feitos' | 'filmao' | 'top5' | 'historico';
+export type AdminKey = 'painel' | 'membros' | 'apoios' | 'feitos' | 'filmao' | 'top5' | 'historico' | 'personagens';
 export type AdminItem = { key: AdminKey; path: string; label: string; hint: string; icon: string; tabs?: { key: string; label: string }[] };
 
 export const ADMIN_NAV: { group: string; items: AdminItem[] }[] = [
   { group: 'Geral', items: [{ key: 'painel', path: '', label: 'Painel', hint: 'O que precisa de atenção agora', icon: 'spark' }] },
   { group: 'Comunidade', items: [
+    { key: 'personagens', path: '/personagens', label: 'Personagens', hint: 'Vínculos das contas e teste do Mestre', icon: 'users' },
     { key: 'membros', path: '/membros', label: 'Membros', hint: 'Pré-cadastros, papéis e acesso', icon: 'users' },
     { key: 'apoios', path: '/apoios', label: 'Apoios', hint: 'Períodos de apoio de cada Guilder', icon: 'shield' },
   ] },

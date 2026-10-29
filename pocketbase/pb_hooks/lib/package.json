@@ -8,6 +8,8 @@
     "rules.js",
     "rules.d.ts",
     "quests.js",
-    "quests.d.ts"
+    "quests.d.ts",
+    "blood.js",
+    "blood.d.ts"
   ]
 }

@@ -10,11 +10,12 @@ test('laboratório: troca visual sincroniza sem alterar identidade, posição ou
  const tcp=createServer();await new Promise<void>(r=>tcp.listen(0,'127.0.0.1',r));const port=(tcp.address() as {port:number}).port;await new Promise<void>(r=>tcp.close(()=>r()));
  const server=createTavernServer();await server.listen(port,'127.0.0.1');const rooms:any[]=[];
  t.after(async()=>{for(const r of rooms)if(r.connection.isOpen)await r.leave();await server.gracefullyShutdown(false);});
- const join=async(id:string,name:string)=>{const r=await new Client(`http://127.0.0.1:${port}`).joinOrCreate('taverna',{ticket:signTicket({id,name,species:'Elfo',className:'Mago',emblem:'trovador',level:3},secret)});r.onMessage('*',()=>{});rooms.push(r);return r;};
+ const join=async(id:string,name:string)=>{const r=await new Client(`http://127.0.0.1:${port}`).joinOrCreate('taverna',{ticket:signTicket({id,name,characterId:'galdrim',canPreview:id==='piloto',species:'Elfo',className:'Mago',emblem:'trovador',level:3},secret)});r.onMessage('*',()=>{});rooms.push(r);return r;};
  const a=await join('piloto','Galdrim'),b=await join('outro','Molina');
  const until=async(fn:()=>boolean)=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,20));}assert.fail('tempo limite');};
  await until(()=>a.state.travelers?.size===2);const me=()=>a.state.travelers.get(a.sessionId);
- assert.equal(me().previewSheet,'galdrim-r12');const before={id:me().memberId,name:me().name,level:me().level,x:me().x,y:me().y,map:me().map};
+ assert.equal(me().characterSheet,'galdrim-r12');assert.equal(me().previewSheet,'');
+ b.send('preview-character',{sheet:'oria-r12'});await new Promise(r=>setTimeout(r,100));assert.equal(b.state.travelers.get(b.sessionId).previewSheet,'');const before={id:me().memberId,name:me().name,level:me().level,x:me().x,y:me().y,map:me().map};
  a.send('preview-character',{sheet:'molina'});await until(()=>b.state.travelers.get(a.sessionId)?.previewSheet==='molina');
  assert.deepEqual({id:me().memberId,name:me().name,level:me().level,x:me().x,y:me().y,map:me().map},before);
  a.send('preview-character',{sheet:'../../segredo'});await new Promise(r=>setTimeout(r,100));assert.equal(me().previewSheet,'molina');
