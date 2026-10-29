@@ -40,3 +40,7 @@ taverna/arte/*/
 .local-taverna/
 .local-build-cache/
 astro.local.config.mjs
+
+# Python atlas builder cache
+__pycache__/
+*.pyc
