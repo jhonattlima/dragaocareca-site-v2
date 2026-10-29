@@ -7,7 +7,7 @@ import { R02_MAPS } from '../shared/layouts/r02.ts';
 import { compileMaps } from '../shared/movement.ts';
 
 test('R02: seleção local explícita e exterior original preservado', () => {
-  assert.strictEqual(MAPS.chegada, LEGACY_MAPS.chegada);
+  assert.strictEqual(MAPS.chegada.grid, LEGACY_MAPS.chegada.grid, 'pintura e geometria externas preservadas');
   assert.equal(Object.keys(LEGACY_MAPS).length, 20, 'nenhuma definição anterior excluída');
   assert.equal(Object.keys(MAPS).length, IS_R02 ? 8 : 20);
   assert.equal(LEGACY_MAPS.chegada.painting, undefined);

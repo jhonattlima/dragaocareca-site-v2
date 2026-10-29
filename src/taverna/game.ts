@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
-import {IS_TAVERNA_LAB,LAB_CHARACTERS,isLabCharacter,labCharacterScale} from '../../taverna/shared/lab.ts';
+import {IS_TAVERNA_LAB,isLabCharacter,labCharacterScale,spriteDensity,spriteFeet} from '../../taverna/shared/lab.ts';
 import { screenPanels } from './screen-panels';
 import { boundary, facing, usable, InteractionIntent } from '../../taverna/shared/interaction.ts';
 import { Callbacks, type Room } from '@colyseus/sdk';
 import { FIRST_MAP, MAPS, V2_MAPS, TILE, type Thing, type Furniture } from '../../taverna/shared/map.ts';
 import { compileMaps, DIRS, findPath, isDir, stepDuration, smoothMoveDuration, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
-import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../../taverna/shared/sprites.ts';
+import { PROVISIONAL_SHEET, SHEETS, sheetFor, modernSheetFor } from '../../taverna/shared/sprites.ts';
 import type { ChatKind, ChatLine } from '../../taverna/shared/chat.ts';
 import type { Screening } from '../../taverna/shared/cinema.ts';
 import { HANG_UP_RADIUS } from '../../taverna/shared/calls.ts';
@@ -87,14 +87,16 @@ class Avatar {
   private walk?: Phaser.Tweens.Tween;
   private rest?: Phaser.Time.TimerEvent;
   private gone = false; // off the map on screen, or on the way out through a door
+  private species='';
   private media = '';
   private labelSize = 0;
 
   constructor(private readonly scene: Phaser.Scene, private sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>, scale: number) {
+    this.species=traveler.species;
     const emblem = colorOf(tints[traveler.emblem], 0xe9c06a);
     this.ground = scene.add.graphics().fillStyle(0x000000, 0.3).fillEllipse(0, 0, 40, 14).lineStyle(2, emblem, 0.9).strokeEllipse(0, 0, 40, 14);
     if (mine) this.ground.lineStyle(2, 0xf2c14e, 0.95).strokeEllipse(0, 0, 52, 20);
-    this.body = scene.add.sprite(0, 2, sheet, 'frente-parado').setOrigin(0.5, SHEET.feet);
+    this.body = scene.add.sprite(0, 2, sheet, 'frente-parado').setOrigin(0.5, spriteFeet(sheet));
     if (traveler.species === 'Fantasma') this.body.setAlpha(0.65);
     this.label = scene.add.text(0, 0, traveler.name, {
       fontFamily: 'Cinzel, serif', fontSize: '11px', fontStyle: '700', color: mine ? '#ffe3a6' : '#fff6e0',
@@ -110,9 +112,9 @@ class Avatar {
   // The size characters are drawn at on the map on screen. The ring stays big enough to see outside.
   resize(mapScale: number) {
     this.mapScale=mapScale;
-    const scale=mapScale*labCharacterScale(this.sheet);
+    const scale=mapScale*labCharacterScale(this.sheet,this.species);
     this.scale = scale;
-    this.body.setScale(scale);
+    this.body.setScale(scale/spriteDensity(this.sheet));
     this.ground.setScale(Math.max(scale, 0.65));
     this.label.setY(-SHEET.head * scale - 4);
     this.stand();
@@ -145,7 +147,7 @@ class Avatar {
   private stand() {
     const profile=this.seat==='left'?'sentado-esquerda':this.seat==='right'?'sentado-direita':null;
     const sit=this.seat && SIT[this.seat];
-    this.body.setAngle(0).setScale(this.scale).setFlipX(this.seat==='left' && !this.body.texture.has('sentado-esquerda'));
+    this.body.setAngle(0).setOrigin(.5,spriteFeet(this.sheet)).setScale(this.scale/spriteDensity(this.sheet)).setFlipX(this.seat==='left' && !this.body.texture.has('sentado-esquerda'));
     if(sit){this.body.stop().setFrame(profile && this.body.texture.has(profile)?profile:sit.frame).setY(2+sit.drop*this.scale);}
     else if(this.body.texture.has(`${SIDES[this.dir]}-parado-2`))this.body.play(`${this.sheet}:parado-${SIDES[this.dir]}`,true).setY(2);
     else this.body.stop().setFrame(`${SIDES[this.dir]}-parado`).setY(2);
@@ -370,6 +372,7 @@ class TavernScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
     this.background = this.add.image(0, 0, mapKey(FIRST_MAP)).setOrigin(0).setDepth(-10).setVisible(false);
     this.dim = this.add.graphics().setDepth(-9).setAlpha(0);
+    this.loadedSheets.add('galdrim-r12');
     this.makeWalks();
     this.fitZoom();
     this.scale.on('resize', this.fitZoom, this);
@@ -420,6 +423,7 @@ class TavernScene extends Phaser.Scene {
   // poses per step.
   private makeWalks() {
     for (const sheet of this.sheets()) {
+      if(this.anims.exists(`${sheet}:andar-frente`))continue;
       if (!this.textures.exists(sheet)) continue;
       for (const side of Object.values(SIDES)) {
         this.anims.create({
@@ -441,13 +445,40 @@ class TavernScene extends Phaser.Scene {
     }
   }
 
-  private sheets() { return new Set([PROVISIONAL_SHEET,...SHEETS,...(this.lab?LAB_CHARACTERS.map(c=>c.id):[]),this.hooks.sheet??PROVISIONAL_SHEET]); }
+  private loadedSheets=new Set<string>();
+  private pendingSheets=new Set<string>();
+  private sheets(){return new Set([PROVISIONAL_SHEET,...SHEETS,...(this.lab?['galdrim-r12']:[]),...this.loadedSheets,this.hooks.sheet??PROVISIONAL_SHEET]);}
+  private requestedSheet(traveler:TravelerState,mine:boolean){
+    return (this.lab&&isLabCharacter(traveler.previewSheet)?traveler.previewSheet:null)||(mine&&this.hooks.sheet)||(this.lab?modernSheetFor(traveler.name):sheetFor(traveler.name));
+  }
+  private sheetOf(traveler:TravelerState,mine:boolean){
+    const sheet=this.requestedSheet(traveler,mine);
+    if(this.textures.exists(sheet))return sheet;
+    this.ensureSheet(sheet);return PROVISIONAL_SHEET;
+  }
+  // Mobile devices load only the cast actually present, rather than every HD texture in the menu.
+  private ensureSheet(sheet:string){
+    if(this.pendingSheets.has(sheet)||this.textures.exists(sheet))return;
+    this.pendingSheets.add(sheet);
+    this.load.atlas(sheet,`${SHEETS_PATH}/${sheet}.png`,`${SHEETS_PATH}/${sheet}.json`);
+    this.load.once(Phaser.Loader.Events.COMPLETE,()=>{
+      for(const name of this.pendingSheets)if(this.textures.exists(name)){this.loadedSheets.add(name);this.pendingSheets.delete(name);}
+      this.makeWalks();
+      for(const [id,t] of this.travelers){const wanted=this.requestedSheet(t,id===this.room.sessionId);if(this.textures.exists(wanted)){this.avatars.get(id)?.changeSheet(wanted);if(id===this.room.sessionId)this.hooks.onPreview?.(wanted);}}
+      this.trimUnusedSheets();
+    });
+    if(!this.load.isLoading())this.load.start();
+  }
 
-  // Each character walks as their own sheet; ?boneco= tries another one on the player's own avatar. A
-  // sheet that failed to load leaves the provisional one.
-  private sheetOf(traveler: TravelerState, mine: boolean) {
-    const sheet=(this.lab && isLabCharacter(traveler.previewSheet)?traveler.previewSheet:null) || (mine && this.hooks.sheet) || sheetFor(traveler.name);
-    return this.textures.exists(sheet) ? sheet : PROVISIONAL_SHEET;
+  private trimUnusedSheets(){
+    const used=new Set([...this.travelers].map(([id,t])=>this.requestedSheet(t,id===this.room.sessionId)));
+    // Keep a short comparison cache. Every additional 256×256-frame atlas occupies about20MB on the GPU.
+    for(const sheet of [...this.loadedSheets]){
+      if(this.loadedSheets.size<=3)break;
+      if(used.has(sheet)||!sheet.endsWith('-r12'))continue;
+      for(const side of Object.values(SIDES))for(const action of ['andar','parado','gesto-acenar','gesto-rir','gesto-bravo','gesto-susto','gesto-amei','gesto-pensar'])this.anims.remove(`${sheet}:${action}-${side}`);
+      this.anims.remove(`${sheet}:acenar`);this.textures.remove(sheet);this.loadedSheets.delete(sheet);
+    }
   }
 
   // The painting fills the view; around 1000 × 700 px of it shows on a desktop, a bit closer on phones.
@@ -472,12 +503,7 @@ class TavernScene extends Phaser.Scene {
     this.tweens.killTweensOf(this.doors);
     for (const item of this.doors) item.destroy();
     this.doors = [];this.screenText=[];
-    for (const portal of map.portals) {
-      const ring = this.add.graphics().setDepth(-5);
-      for (const spot of portal.from) ring.lineStyle(2, 0xffe3a6, 0.9).strokeCircle(center(spot.x), center(spot.y), 10).fillStyle(0xf2c14e, 0.25).fillCircle(center(spot.x), center(spot.y), 10);
-      this.tweens.add({ targets: ring, alpha: 0.35, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      this.doors.push(ring);
-    }
+    // Doorways transition by proximity; no floor markers cover the painting.
     // A twinkle over each thing that can be used; its name shows when the player is next to it.
     this.marks.clear();
     for (const thing of map.things ?? []) {
@@ -908,6 +934,7 @@ export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks)
     type: Phaser.AUTO,
     parent,
     transparent: true,
+    render: { antialias:true, pixelArt:false },
     scale: { mode: Phaser.Scale.RESIZE, width: parent.clientWidth, height: parent.clientHeight },
     scene,
     banner: false,

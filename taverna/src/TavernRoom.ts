@@ -112,7 +112,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     }
     this.state.travelers.set(client.sessionId, new Traveler({
       memberId: member.id, name: member.name, species: member.species, className: member.className, emblem: member.emblem, level: member.level,
-      ...place, seatId:place.seatId??'', previewSheet:this.lab && member.name==='Galdrim'?'galdrim-r08':'', seq: 0, run: false, mic: false, cam: false,
+      ...place, seatId:place.seatId??'', previewSheet:this.lab && member.name==='Galdrim'?'galdrim-r12':'', seq: 0, run: false, mic: false, cam: false,
     }));
     this.paces.set(client.sessionId, { tokens: STEP_BURST, at: Date.now() });
   }
