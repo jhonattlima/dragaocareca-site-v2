@@ -3,30 +3,53 @@ import SiteLayout from '../../site/SiteLayout.astro';
 import Glyph from '../../site/Glyph.astro';
 import { partyArt } from '../../lib/art';
 import { PARTY, UPCOMING } from '../../lib/podcast';
-
-const hero = [...UPCOMING, ...PARTY].find(item => item.key === Astro.params.slug);
+import { CHARACTER_PRESENTATIONS } from '../../lib/character-profiles';
+const heroes = [...UPCOMING, ...PARTY];
+const hero = heroes.find(item => item.key === Astro.params.slug);
 if (!hero) return Astro.redirect('/#party', 302);
+const presentation = CHARACTER_PRESENTATIONS[hero.key];
 const coming = UPCOMING.some(item => item.key === hero.key);
 const art = coming ? { src: `/site/party/${hero.key}-coming-soon.png`, srcset: undefined } : partyArt(hero.key);
+const index = heroes.indexOf(hero);
+const previous = heroes[(index + heroes.length - 1) % heroes.length];
+const next = heroes[(index + 1) % heroes.length];
 ---
-<SiteLayout title={`${hero.name} · ${hero.title}`} description={`Conheça ${hero.name}, ${hero.title}, personagem de ${hero.player} no Dragão Careca.`}>
+<SiteLayout title={`${hero.name} · ${hero.title}`} description={presentation.description}>
   <section class="dark band character-profile" aria-labelledby="character-name">
-    <div class="wrap character-profile-grid">
-      <div class:list={['character-profile-art', coming && 'is-silhouette']}>
-        <img src={art.src} srcset={art.srcset} sizes="(max-width: 800px) 80vw, 450px" width={coming ? 1096 : 480} height={coming ? 1435 : 628} alt={`Arte de ${hero.name}`} />
+    <div class="wrap">
+      <nav class="profile-crumbs" aria-label="Caminho da página"><a href="/">Início</a><span aria-hidden="true">/</span><a href="/personagens">Personagens</a><span aria-hidden="true">/</span><span aria-current="page">{hero.name}</span></nav>
+      <div class="character-profile-grid">
+        <div class:list={['character-profile-art', coming && 'is-silhouette']}>
+          <img src={art.src} srcset={art.srcset} sizes="(max-width: 800px) 80vw, 450px" width={coming ? 1096 : 480} height={coming ? 1435 : 628} alt={coming ? `Silhueta de ${hero.name}` : `Arte de ${hero.name}`} />
+        </div>
+        <div class="character-profile-copy">
+          <p class="eyebrow">Ficha de apresentação</p>
+          <h1 id="character-name">{hero.name}</h1>
+          <p class="character-profile-class">{hero.title}</p>
+          <p class="profile-player">Interpretado por <strong>{hero.player}</strong></p>
+          <article class="profile-paper" aria-labelledby="profile-about">
+            <span class="profile-paper-mark" aria-hidden="true"><Glyph name="quill" size={24}/></span>
+            <h2 id="profile-about">Sobre o personagem</h2>
+            <p>{presentation.description}</p>
+          </article>
+          <a class="profile-back" href="/#party"><Glyph name="arrow" size={18}/> Voltar à party</a>
+        </div>
       </div>
-      <div class="character-profile-copy">
-        <p class="eyebrow">A party do Dragão Careca</p>
-        <h1 id="character-name">{hero.name}</h1>
-        <p class="character-profile-class">{hero.title}</p>
-        <p class="lead">{hero.line}</p>
-        <dl class="character-profile-facts">
-          <div><dt>Personagem</dt><dd>{hero.name}</dd></div>
-          <div><dt>Interpretado por</dt><dd>{hero.player}</dd></div>
-          <div><dt>Na mesa</dt><dd>{hero.title}</dd></div>
-        </dl>
-        <a class="btn btn-gold" href="/#party"><Glyph name="arrow" size={18}/> Voltar à party</a>
-      </div>
+      {presentation.episodes.length > 0 && <section class="profile-stories" aria-labelledby="profile-stories-title">
+        <header><p class="eyebrow">Direto do acervo</p><h2 id="profile-stories-title">Nos pergaminhos do Dragão</h2><p>Um pouco deste personagem nas histórias do podcast.</p></header>
+        <div class="profile-stories-grid">{presentation.episodes.map(episode => <a class="profile-story" href={`/podcast/${episode.id}`}>
+          <span class="profile-story-number">DC {episode.number}</span><h3>{episode.title}</h3><p>{episode.note}</p><span class="profile-story-link">Conhecer o episódio <Glyph name="arrow" size={18}/></span>
+        </a>)}</div>
+      </section>}
+      <nav class="profile-next" aria-label="Outros personagens">
+        <a href={`/personagens/${previous.key}`}><small>Anterior</small><strong>← {previous.name}</strong></a>
+        <a href="/personagens" class="profile-all">Ver todos</a>
+        <a href={`/personagens/${next.key}`}><small>Próximo</small><strong>{next.name} →</strong></a>
+      </nav>
     </div>
   </section>
 </SiteLayout>
+<style>
+.profile-crumbs{display:flex;flex-wrap:wrap;gap:10px;color:var(--cream-soft);font-size:16px;margin:0 0 32px}.profile-crumbs a{color:inherit;text-underline-offset:4px}.character-profile-grid{align-items:start;gap:clamp(24px,5vw,72px)}.character-profile-copy{min-width:0;padding-top:16px}.character-profile-copy h1{font-size:clamp(2.7rem,6vw,5.5rem);overflow-wrap:anywhere}.character-profile-class{margin:16px 0 10px}.profile-player{font-size:19px;color:var(--cream-soft);margin:0 0 28px}.profile-player strong{color:var(--gold-soft)}.profile-paper{position:relative;padding:clamp(24px,4vw,40px);background:linear-gradient(135deg,#f6ecd2,#e4cda3);color:#382819;border:1px solid #b59054;box-shadow:0 9px 25px #0004,inset 0 0 24px #9b632315;border-radius:3px 14px 4px 4px}.profile-paper h2{font:700 clamp(22px,3vw,28px) var(--title);margin:0 24px 18px 0}.profile-paper p{font:400 21px/1.65 var(--body);margin:0}.profile-paper-mark{position:absolute;right:20px;top:20px;color:#947343}.profile-back{display:inline-flex;align-items:center;gap:10px;color:var(--gold-soft);font:700 14px var(--title);min-height:44px;margin-top:22px}.profile-back svg{rotate:180deg}.profile-stories{margin-top:64px}.profile-stories header>p:last-child{color:var(--cream-soft);font-size:20px}.profile-stories h2{font:700 clamp(24px,4vw,34px) var(--title);color:var(--gold-soft);margin:10px 0}.profile-stories-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}.profile-story{display:flex;flex-direction:column;gap:12px;padding:26px;border:1px solid #a47b3c55;border-radius:8px;background:#fff1c705;color:var(--cream);text-decoration:none}.profile-story:hover{border-color:var(--gold);background:#fff1c70a}.profile-story-number{font:700 12px var(--title);letter-spacing:.12em;color:var(--gold-soft)}.profile-story h3{font:700 21px/1.35 var(--title);margin:0}.profile-story p{font:400 19px/1.5 var(--body);margin:0;color:var(--cream-soft)}.profile-story-link{display:flex;align-items:center;gap:10px;font:700 12px var(--title);color:var(--gold-soft);margin-top:auto;padding-top:12px}.profile-next{display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:1px solid #a47b3c55;margin-top:48px;padding-top:24px}.profile-next a{color:var(--gold-soft);text-decoration:none;min-height:44px}.profile-next a:last-child{text-align:right}.profile-next small{display:block;color:var(--cream-soft);margin-bottom:5px;font-size:15px}.profile-next strong,.profile-all{font:700 15px var(--title)}
+@media(max-width:800px){.character-profile-art{width:min(100%,340px);justify-self:center;max-height:400px}.character-profile-art img{max-height:400px}.character-profile-copy{padding-top:0}.profile-crumbs{font-size:15px;margin-bottom:24px}.profile-paper p{font-size:20px}.profile-stories{margin-top:40px}.profile-stories-grid{grid-template-columns:1fr}.profile-next{gap:10px;flex-wrap:wrap}.profile-all{order:1;width:100%;text-align:center;padding-top:14px}}
+</style>
