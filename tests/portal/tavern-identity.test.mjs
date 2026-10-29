@@ -20,3 +20,26 @@ test('migração preenche só correspondências únicas, ignora contas ambíguas
  assert.deepEqual(rows.map(r=>r.data.tavern_character),['','','oria','','','astatine','troah','']);
  assert.match(collection.updateRule,/tavern_character:changed = false/);assert.match(collection.indexes[0],/UNIQUE INDEX/);
 });
+
+test('permissão persistente vale para os dois administradores, sem depender de nomes ou variável',()=>{
+ for(const id of ['conta-galdrim','conta-molina']){
+  const p={id,role:'admin',status:'active',tavern_master:true};
+  assert.equal(isTavernMaster(p,''),true);
+  assert.equal(isTavernMaster({...p,role:'guilder'},''),false);
+  assert.equal(isTavernMaster({...p,status:'blocked'},''),false);
+  assert.equal(isTavernMaster({...p,tavern_master:false},''),false);
+ }
+});
+test('migração autoriza só Galdrim e Rodrigo administradores atuais, sem promover duplicatas ou membros',async()=>{
+ let up;const collection={updateRule:'@request.body.tavern_character:changed = false',fields:{add(){}}};
+ const make=(id,name,role='admin',status='active',character='')=>({id,data:{display_name:name,role,status,tavern_character:character,tavern_master:false},getString(key){return this.data[key]||'';},set(key,v){this.data[key]=v;}});
+ const source=await readFile(new URL('../../pocketbase/pb_migrations/1791331218_tavern_masters.js',import.meta.url),'utf8');
+ vm.runInNewContext(source,{migrate(fn){up=fn;},BoolField:class{constructor(data){Object.assign(this,data);}}});
+ const apply=rows=>up({findCollectionByNameOrId(){return collection;},findAllRecords(){return rows;},save(){}});
+ const rows=[make('g','Gáldrim'),make('r','Rodrigo Molina'),make('other','Outro admin'),make('member','Galdrim','guilder'),make('blocked','Molina','admin','blocked')];
+ apply(rows);assert.deepEqual(rows.map(p=>p.data.tavern_master),[true,true,false,false,false]);assert.deepEqual(rows.slice(0,2).map(p=>p.data.tavern_character),['galdrim','molina']);
+ rows[0].data.display_name='Outro nome';assert.equal(isTavernMaster({id:rows[0].id,...rows[0].data},''),true);
+ const ambiguous=[make('a','Galdrim'),make('b','Galdrim'),make('c','Rodrigo','admin','active','bron')];
+ apply(ambiguous);assert.ok(ambiguous.every(p=>!p.data.tavern_master));
+ const conflict=[make('c1','Galdrim','admin','active','molina')];apply(conflict);assert.equal(conflict[0].data.tavern_master,false);
+});

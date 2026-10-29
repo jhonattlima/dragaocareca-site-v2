@@ -263,7 +263,7 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
           <ActionWheel open={gesturesOpen} onOpenChange={setGesturesOpen} onUse={action=>tavern.current?.gesture(action)} />
           {canPreview && characterOpen && <div className="taverna-dialog" role="dialog" aria-modal="true" aria-labelledby="lab-character-title" onKeyDown={e=>{if(e.key==='Escape')setCharacterOpen(false);}}>
             <section className="taverna-board taverna-lab"><header><h2 id="lab-character-title">Trocar personagem</h2><button className="taverna-close" autoFocus onClick={()=>setCharacterOpen(false)} aria-label="Fechar">×</button></header>
-              <p>Teste exclusivo do administrador. Sua conta, ficha e personagem vinculado continuam iguais; ao entrar novamente, volta o seu personagem.</p>
+              <p>Teste exclusivo dos administradores autorizados. Sua conta, ficha e personagem vinculado continuam iguais; ao entrar novamente, volta o seu personagem.</p>
               <button className="btn btn-ghost" onClick={()=>{roomRef.current?.send('preview-character',{sheet:null});setCharacterOpen(false);}}>Voltar ao meu personagem</button>
               <div className="taverna-lab-characters">{LAB_CHARACTERS.map(character=><button key={character.id} className={previewSheet===character.id?'is-selected':''} aria-pressed={previewSheet===character.id}
                 onClick={()=>{tavern.current?.previewCharacter(character.id);setCharacterOpen(false);}}><b>{character.name}</b><span>{character.detail}</span></button>)}</div>

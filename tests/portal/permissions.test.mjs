@@ -71,7 +71,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   t.after(() => new Promise(resolve => tmdb.close(resolve)));
   t.after(async () => { await stop(astro); await stop(pocketbase); if (provider) await new Promise(resolve => provider.close(resolve)); await rm(directory, { recursive: true, force: true }); });
   await execute(binaryPath, ['superuser', 'create', 'tests@example.test', password, '--dir', directory, ...backendArgs]);
-  pocketbase = spawn(binaryPath, ['serve', `--http=127.0.0.1:${port}`, '--dir', directory, ...backendArgs, '--hooksWatch=false', '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TAVERNA_MASTER_ID: 'master000000001', DC_OTP_DEV_LOG: 'true', TELEGRAM_CLIENT_ID: 'tg-client', TELEGRAM_CLIENT_SECRET: 'tg-secret', TELEGRAM_OAUTH_URL: telegramUrl, TMDB_API_KEY: 'tmdb-test-key', DC_TMDB_URL: `http://127.0.0.1:${tmdb.address().port}` } });
+  pocketbase = spawn(binaryPath, ['serve', `--http=127.0.0.1:${port}`, '--dir', directory, ...backendArgs, '--hooksWatch=false', '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TAVERNA_MASTER_ID: '', DC_OTP_DEV_LOG: 'true', TELEGRAM_CLIENT_ID: 'tg-client', TELEGRAM_CLIENT_SECRET: 'tg-secret', TELEGRAM_OAUTH_URL: telegramUrl, TMDB_API_KEY: 'tmdb-test-key', DC_TMDB_URL: `http://127.0.0.1:${tmdb.address().port}` } });
   pocketbase.stdout.on('data', data => logs.push(String(data)));
   pocketbase.stderr.on('data', data => logs.push(String(data)));
   await ready(backend + '/api/health', pocketbase);
@@ -81,7 +81,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   const identities = [];
   for (const role of ['admin', 'guilder', 'guilder', 'teleouvinte', 'pending']) {
     const i = identities.length;
-    identities.push(await root.collection('dc_profiles').create({ ...(i===0?{id:'master000000001'}:{}), email: `member${i}@example.test`, password, passwordConfirm: password, verified: true, display_name: `Membro ${i}`, slug: `membro-${i}`, role, status: 'active' }));
+    identities.push(await root.collection('dc_profiles').create({ ...(i===0?{id:'master000000001',tavern_master:true}:{}), email: `member${i}@example.test`, password, passwordConfirm: password, verified: true, display_name: `Membro ${i}`, slug: `membro-${i}`, role, status: 'active' }));
   }
   const users = await Promise.all(identities.map(async record => { const pb = client(backend); await pb.collection('dc_profiles').authWithPassword(record.email, password); return pb; }));
   const [admin, a, b, listener, pending] = users;
@@ -95,6 +95,8 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   await t.test('membro só lê seu cadastro e não promove a própria conta', async () => {
     assert.equal((await a.collection('dc_profiles').getFullList()).length, 1);
     await assert.rejects(a.collection('dc_profiles').update(identities[1].id, { role: 'admin' }));
+    await assert.rejects(a.collection('dc_profiles').update(identities[1].id, { tavern_master: true }));
+    await assert.rejects(admin.collection('dc_profiles').update(identities[0].id, { tavern_master: false }));
     await assert.rejects(a.collection('dc_profiles').update(identities[1].id, { support_months: 99 }));
     await a.collection('dc_profiles').update(identities[1].id, { bio: 'Aventureiro da Guilda' });
   });
@@ -107,7 +109,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal((await a.collection('dc_profiles').getOne(identities[1].id)).tavern_character,'oria');
     await a.collection('dc_profiles').update(identities[1].id,{character_name:''});
     await assert.rejects(anonymous.collection('dc_profiles').create({email:'forged@example.test',password,passwordConfirm:password,display_name:'Bron',slug:'fake-bron',tavern_character:'bron',role:'guilder',status:'active'}));
-    assert.ok((await anonymous.collection('dc_members_public').getFullList()).every(p=>!('tavern_character' in p)));
+    assert.ok((await anonymous.collection('dc_members_public').getFullList()).every(p=>!('tavern_character' in p) && !('tavern_master' in p)));
   });
   await t.test('pré-cadastro por administrador cria uma conta e não altera o próprio acesso', async () => {
     const invitation = await admin.collection('dc_profiles').create({ email: 'invited@example.test', display_name: 'Convidado', slug: 'convidado', tavern_character:'troah', role: 'guilder', status: 'active', password, passwordConfirm: password });
@@ -230,7 +232,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal((await call(a, '/api/dc/filmao')).data.films.find(f => f.slug === 'proximo-filme').fresh, 1);
     assert.equal((await call(a, '/api/dc/filmao/nao-existe')).status, 404);
   });
-  astro = spawn(process.execPath, [path.join(process.env.PORTAL_TEST_DIST || path.join(projectRoot,'dist'),'server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), POCKETBASE_URL: backend, PORTAL_ENABLED: 'true', TAVERNA_MASTER_ID: identities[0].id, TAVERNA_SECRET: tavernaSecret, TAVERNA_URL: 'https://taverna.example.test/', TAVERNA_ALLOW: `${identities[1].id}, ${identities[2].id}` }, stdio: ['ignore', 'pipe', 'pipe'] });
+  astro = spawn(process.execPath, [path.join(process.env.PORTAL_TEST_DIST || path.join(projectRoot,'dist'),'server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), POCKETBASE_URL: backend, PORTAL_ENABLED: 'true', TAVERNA_MASTER_ID: '', TAVERNA_SECRET: tavernaSecret, TAVERNA_URL: 'https://taverna.example.test/', TAVERNA_ALLOW: `${identities[1].id}, ${identities[2].id}` }, stdio: ['ignore', 'pipe', 'pipe'] });
   astro.stderr.on('data', data => logs.push(String(data)));
   await ready(site + '/api/entries', astro);
   const request = (path, pb, options = {}) => fetch(site + path, { redirect: 'manual', ...options, headers: { origin: site, ...(pb ? { cookie: `dc_auth=${pb.authStore.token}` } : {}), ...options.headers } });
@@ -382,6 +384,23 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     try {await assert.rejects(a.collection('dc_profiles').update(identities[1].id,{tavern_character:'bron'}));const issued=await (await request('/api/taverna/ticket',a)).json();assert.equal(issued.canPreview,false);assert.notEqual(readTicket(issued.ticket,tavernaSecret).canPreview,true);assert.doesNotMatch(await (await request('/membros/admin/personagens',a)).text(),/Testar todos os personagens/);}
     finally {await root.collection('dc_profiles').update(identities[1].id,{role:original.role});}
   });
+  await t.test('segundo administrador autorizado usa seletor e edita vínculos sem variável de ambiente',async()=>{
+    const old=await root.collection('dc_profiles').getOne(identities[2].id);
+    await root.collection('dc_profiles').update(old.id,{role:'admin',tavern_master:true});
+    try {
+      const issued=await (await request('/api/taverna/ticket',b)).json();assert.equal(issued.canPreview,true);assert.equal(readTicket(issued.ticket,tavernaSecret).canPreview,true);
+      assert.match(await (await request('/membros/admin/personagens',b)).text(),/Testar todos os personagens/);
+      await b.collection('dc_profiles').update(old.id,{tavern_character:'molina'});
+      await b.collection('dc_profiles').update(old.id,{display_name:'Nome novo de Rodrigo'});
+      assert.equal((await (await request('/api/taverna/ticket',b)).json()).canPreview,true);
+      await assert.rejects(b.collection('dc_profiles').update(identities[1].id,{tavern_master:true}));
+      await root.collection('dc_profiles').update(old.id,{status:'blocked'});
+      assert.equal((await request('/api/taverna/ticket',b)).status,401);
+    } finally {
+      await root.collection('dc_profiles').update(old.id,{role:old.role,status:old.status,tavern_master:old.tavern_master,tavern_character:old.tavern_character,display_name:old.display_name});
+      await b.collection('dc_profiles').authWithPassword(old.email,password);
+    }
+  });
   await t.test('Dragão Hero: o endereço secreto só abre para administradores', async () => {
     const route = '/membros/bastidores/dragao-hero-haq2ck2ijm';
     const outside = await request(route);
@@ -484,8 +503,8 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     const base = `http://127.0.0.1:${provider.address().port}`;
     await root.collections.update('dc_profiles', { oauth2: { enabled: true, providers: [{ name: 'google', clientId: 'test-client', clientSecret: 'test-secret', authURL: base + '/authorize', tokenURL: base + '/token', userInfoURL: base + '/user', pkce: true }] } });
     const oauth = client(backend);
-    const newUser = await oauth.collection('dc_profiles').authWithOAuth2Code('google', 'test-code', 'test-verifier', site + '/auth/callback', { role: 'admin', status: 'blocked', display_name: 'Tentativa', slug: 'tentativa', tavern_character:'bron' }).catch(async error => { await new Promise(resolve => setTimeout(resolve, 100)); t.diagnostic(logs.slice(-5).join('')); throw error; });
-    assert.equal(newUser.record.role, 'pending'); assert.equal(newUser.record.status, 'active'); assert.equal(newUser.record.account_linked, true);assert.equal(newUser.record.tavern_character,'');
+    const newUser = await oauth.collection('dc_profiles').authWithOAuth2Code('google', 'test-code', 'test-verifier', site + '/auth/callback', { role: 'admin', status: 'blocked', display_name: 'Tentativa', slug: 'tentativa', tavern_character:'bron', tavern_master:true }).catch(async error => { await new Promise(resolve => setTimeout(resolve, 100)); t.diagnostic(logs.slice(-5).join('')); throw error; });
+    assert.equal(newUser.record.role, 'pending'); assert.equal(newUser.record.status, 'active'); assert.equal(newUser.record.account_linked, true);assert.equal(newUser.record.tavern_character,'');assert.equal(newUser.record.tavern_master,false);
     oauthEmail = 'invited@example.test'; oauthId = 'test-google-invited';
     oauth.authStore.clear();
     const linked = await oauth.collection('dc_profiles').authWithOAuth2Code('google', 'test-code', 'test-verifier', site + '/auth/callback');
