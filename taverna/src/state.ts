@@ -16,6 +16,7 @@ export const Traveler = schema({
   y: t.uint8(),
   dir: t.string(),
   seatId: t.string(),
+  characterSheet:t.string(),
   previewSheet:t.string(),
   seq: t.uint32(),
   run: t.boolean(),

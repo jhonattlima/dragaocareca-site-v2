@@ -1,10 +1,11 @@
 ---
 import { ROLE_INFO, phoneLabel } from '../admin';
+import { CHARACTERS } from '../../../taverna/shared/characters.ts';
 import type { Profile, Role } from '../../portal/domain';
 
 // Who a member is to the Guild: how they sign in, their role and whether they can come in.
-interface Props { member: Profile | null; me: string; go?: string }
-const { member, me, go } = Astro.props;
+interface Props { member: Profile | null; me: string; go?: string; canLink?:boolean }
+const { member, me, go, canLink=false } = Astro.props;
 const self = member?.id === me;
 const role = member?.role ?? 'teleouvinte';
 ---
@@ -58,6 +59,7 @@ const role = member?.role ?? 'teleouvinte';
       <div class="ad-stepper"><button type="button" data-ad-step="-1" aria-label="Diminuir nível">−</button><input name="level" type="number" min="0" max="20" step="1" value={member?.level ?? 0} aria-labelledby="ad-level" /><button type="button" data-ad-step="1" aria-label="Aumentar nível">+</button></div>
     </div>
     <label class="ad-switch"><input name="sheet_sealed" type="checkbox" checked={!!member?.sheet_sealed} /><i aria-hidden="true"></i><span>Ficha selada pelo Mestre<small>Trava o atributo e as habilidades. O membro ainda edita nome, retrato e história.</small></span></label>
+    <label class="ad-field"><span>Personagem na Taverna</span><select name="tavern_character" disabled={!canLink}><option value="">Aguardando personagem</option>{CHARACTERS.map(c=><option value={c.id} selected={member?.tavern_character===c.id}>{c.name}</option>)}</select><small>Somente o Mestre altera este vínculo exclusivo. Renomear a ficha não troca o personagem. Personagem já atribuído a outra pessoa não pode ser repetido.</small></label>
     <label class="ad-switch"><input name="is_host" type="checkbox" checked={!!member?.is_host} /><i aria-hidden="true"></i><span>Integrante da bancada do DC<small>O selo DC substitui a medalha de tempo nas fotos e na ficha.</small></span></label>
   </div>
 

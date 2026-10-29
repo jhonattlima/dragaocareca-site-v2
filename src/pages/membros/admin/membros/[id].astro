@@ -1,4 +1,5 @@
 ---
+import { isTavernMaster } from '../../../../portal/tavern-master';
 import AdminLayout from '../../../../guild/admin/AdminLayout.astro';
 import MemberForm from '../../../../guild/admin/MemberForm.astro';
 import SupportForm from '../../../../guild/admin/SupportForm.astro';
@@ -69,12 +70,12 @@ const kicker = member ? [member.species, member.class_name].filter(Boolean).join
         <p class="ad-profile-links"><a href={`${base}/aventureiros/${member.slug}`}>Ver a ficha completa ↗</a></p>
       </section>
   )}
-  {fresh ? <MemberForm member={null} me={gate.profile.id} go={`${admin}/membros/:id`} /> : !member ? (
+  {fresh ? <MemberForm canLink={isTavernMaster(gate.profile)} member={null} me={gate.profile.id} go={`${admin}/membros/:id`} /> : !member ? (
     <div class="ad-empty"><b>{found?.error ? 'Não foi possível carregar' : 'Esse membro não existe'}</b><a href={`${admin}/membros`}>Voltar para a lista</a></div>
   ) : (
     <>
 
-      {tab === 'acesso' && <MemberForm member={member} me={gate.profile.id} />}
+      {tab === 'acesso' && <MemberForm canLink={isTavernMaster(gate.profile)} member={member} me={gate.profile.id} />}
 
       {tab === 'apoios' && (
         <div class="ad-stack">

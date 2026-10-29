@@ -1,0 +1,19 @@
+---
+import AdminLayout from '../../../guild/admin/AdminLayout.astro';
+import { adminGate } from '../../../guild/admin';
+import { CHARACTERS } from '../../../../taverna/shared/characters.ts';
+import { isTavernMaster } from '../../../portal/tavern-master';
+import type { Profile } from '../../../portal/domain';
+const gate=await adminGate(Astro);if(gate.redirect)return gate.redirect;
+const result=gate.db?await gate.db.list<Profile>('dc_profiles',{sort:'display_name'}):null;
+const people=result?.data??[];
+const mine=isTavernMaster(gate.profile);
+---
+<AdminLayout profile={gate.profile} admin={gate.admin} active="personagens" title="Personagens da Taverna" lead="Cada conta tem um personagem próprio. O Mestre pode abrir o membro para corrigir o vínculo." denied={gate.denied}>
+  {mine && <a slot="actions" class="btn btn-gold" href={`${gate.base}/tavernav2?personagens=1`}>Testar todos os personagens</a>}
+  {!gate.denied && !mine && <p class="ad-hint">O teste com outros personagens é exclusivo da conta do Mestre. Código desta conta: <code>{gate.profile.id}</code>.</p>}
+  {result?.error ? <p class="ad-error" role="alert">Não foi possível carregar os vínculos. Atualize a página.</p> : <div class="ad-stack">
+    <section class="ad-card"><h2>Personagens disponíveis</h2><ul class="ad-rows">{CHARACTERS.map(c=>{const owner=people.find(p=>p.tavern_character===c.id);return <li class="ad-row"><span class="ad-row-main"><b>{c.name}</b><span>{owner?`Vinculado a ${owner.display_name}`:'Sem conta vinculada'}</span></span>{owner && <a class="btn btn-ghost" href={`${gate.admin}/membros/${owner.id}`}>Conferir</a>}</li>;})}</ul></section>
+    <section class="ad-card"><h2>Contas aguardando personagem</h2><ul class="ad-rows">{people.filter(p=>!p.tavern_character && p.status==='active').map(p=><li class="ad-row"><span class="ad-row-main"><b>{p.display_name}</b><span>{p.character_name||'Ficha ainda sem nome de personagem'}</span></span><a class="btn btn-ghost" href={`${gate.admin}/membros/${p.id}`}>Vincular</a></li>)}</ul></section>
+  </div>}
+</AdminLayout>

@@ -1,4 +1,6 @@
 import type { APIRoute } from 'astro';
+import { isCharacterId } from '../../../../taverna/shared/characters.ts';
+import { isTavernMaster } from '../../../portal/tavern-master';
 import { contextSession, privateHeaders } from '../../../portal/server';
 import { signTicket, tavernSecret } from '../../../../taverna/shared/ticket.ts';
 
@@ -41,11 +43,13 @@ export const GET: APIRoute = async context => {
   if (!invited(profile.id)) return reply(403, { error: `A Taverna está num teste fechado e abre para todos em breve. Seu código de membro é ${profile.id}.` });
   const ticket = signTicket({
     id: profile.id,
+    characterId: isCharacterId(profile.tavern_character)?profile.tavern_character:undefined,
+    canPreview: isTavernMaster(profile),
     name: profile.character_name || profile.display_name,
     species: profile.species ?? '',
     className: profile.class_name ?? '',
     emblem: profile.emblem ?? '',
     level: profile.level ?? 0,
   }, secret);
-  return reply(200, { ticket, server, ice: iceServers() });
+  return reply(200, { ticket, server, ice: iceServers(), canPreview:isTavernMaster(profile) });
 };

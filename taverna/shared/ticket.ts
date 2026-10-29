@@ -2,8 +2,9 @@
 // they are with TAVERNA_SECRET; the room server checks the signature with the same secret before
 // letting anyone in. Tickets live for a minute and the server accepts each one only once.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { isCharacterId } from './characters.ts';
 
-export type Traveler = { id: string; name: string; species: string; className: string; emblem: string; level: number };
+export type Traveler = { id: string; name: string; species: string; className: string; emblem: string; level: number; characterId?: string; canPreview?: boolean };
 export type Ticket = Traveler & { exp: number; nonce: string };
 
 export const TICKET_SECONDS = 60;
@@ -37,6 +38,8 @@ export function readTicket(value: unknown, secret: string, now = Date.now()): Ti
   if (typeof data.id !== 'string' || !data.id || typeof data.nonce !== 'string' || !data.nonce) return null;
   return {
     id: data.id, nonce: data.nonce, exp: data.exp,
+    ...(isCharacterId(data.characterId)?{characterId:data.characterId}:{}),
+    ...(data.canPreview===true?{canPreview:true}:{}),
     name: text(data.name, 60) || 'Aventureiro', species: text(data.species, 40), className: text(data.className, 40), emblem: text(data.emblem, 24),
     level: Number.isInteger(data.level) ? Math.min(Math.max(data.level as number, 0), 99) : 0,
   };

@@ -1,5 +1,6 @@
 const rules = require(__hooks + '/lib/rules.js');
 function isAdmin(auth) { return auth && (auth.isSuperuser() || (auth.getString('role') === 'admin' && auth.getString('status') === 'active')); }
+function isTavernMaster(auth) { const id=$os.getenv('TAVERNA_MASTER_ID').trim();return !!auth && (auth.isSuperuser() || (isAdmin(auth) && !!id && auth.id===id)); }
 function request(e) {
   const record = e.record, name = e.collection.name;
   const original = record.original();
@@ -13,6 +14,7 @@ function request(e) {
       if (!isAdmin(e.auth) && record.getInt('support_months_prior') !== original.getInt('support_months_prior')) throw new BadRequestError('Só um administrador pode alterar o tempo anterior de apoio.');
       if (!isAdmin(e.auth) && record.getBool('is_host') !== original.getBool('is_host')) throw new BadRequestError('Só um administrador pode alterar a insígnia da bancada.');
     }
+    if (!isTavernMaster(e.auth) && record.getString('tavern_character') !== original.getString('tavern_character')) throw new BadRequestError('Só o Mestre pode vincular personagens.');
     record.set('emailVisibility', false);
     if (record.getInt('support_months_prior') < 0 || record.getInt('support_months_prior') > 1200) throw new BadRequestError('O tempo anterior de apoio deve ser de 0 a 1200 meses.');
     const abilities = rules.validAbilities(record.getString('abilities'));
