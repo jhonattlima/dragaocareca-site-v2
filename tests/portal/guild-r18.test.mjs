@@ -1,3 +1,5 @@
+// Existing isolated fixtures do not import the real member roster.
+process.env.DC_SUPPORT_IMPORT='0';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';

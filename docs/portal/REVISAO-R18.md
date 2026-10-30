@@ -40,3 +40,9 @@ As fontes permanecem fora do Git. Os arquivos `*-r18-origem.json` registram hash
 Conferir dois usuários com personagens diferentes, reconexão e retorno ao último ponto; vínculo não pode ser trocado por um membro. Verificar bancada fora do XP, ranking completo e linha da própria posição. Conferir data, mural com HTML tratado como texto, privacidade e recado preservado após o dia.
 
 Validação local: Astro check e build; testes do portal; testes da Taverna nos mapas originais e R02; 726 comparações de alfa das expressões. A sessão atual não disponibilizou teste visual em navegador nem entrega push em aparelho real. Validar o aspecto final e a permissão de notificações após o deploy.
+
+## Complemento — períodos e retratos
+
+A revisão inclui agora a migração dos 36 registros de apoio com datas conhecidas: períodos abertos, preservação de linhas manuais e auditoria privada do crédito anterior substituído. Conta bloqueada ou correspondência ambígua não é alterada. A tela Apoios informa exceções da conferência. Cadastros sem telefone são permitidos para completar o contato depois.
+
+Foram incluídos 29 retratos frontais dos personagens com modelo disponível, usados onde não existe imagem personalizada. Em Editar ficha → Retrato, o membro pode voltar para a arte padrão sempre que quiser. A identidade do personagem continua restrita à administração. A missão Doar sangue passa a indicar “(pode substituir por outro ato de caridade)”. Ver `CORRECOES-APOIOS-RETRATOS-R18.md`.

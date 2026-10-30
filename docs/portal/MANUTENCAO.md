@@ -20,7 +20,7 @@
 
 - `pending` aguarda aprovação. Teleouvinte acompanha o Filmão; Guilder avalia; admin cadastra e modera. Membros aprovados podem publicar Top 5.
 - Apoios somam períodos completos, com fim inclusivo. Meses usam aniversários de calendário; dias restantes somam em blocos de 30 dias. Sobreposições são unidas e datas futuras não contam.
-- O tempo agregado é recalculado ao criar, editar ou remover apoios, ao alterar o crédito histórico e diariamente às 00:05 no fuso do processo PocketBase. O crédito `support_months_prior` representa meses antigos sem período cadastrado e só o administrador pode alterá-lo.
+- O tempo agregado é recalculado ao criar, editar ou remover apoios, ao alterar o crédito histórico e a cada hora, usando a data de Brasília. O crédito `support_months_prior` representa meses antigos sem período cadastrado e só o administrador pode alterá-lo.
 - Medalhas: 1, 2, 3 e 6 meses; 1, 2, 3, 4, 5, 6, 8 e 10 anos. A primeira só aparece depois de um mês completo. O maior marco é “Dragão Ancião Lendário”. Feitos são concedidos manualmente.
 - O pré-cadastro exige celular e permite e-mail em branco na interface. Como a coleção de autenticação exige um endereço internamente, o servidor grava um endereço aleatório `@noemail.invalid`, que não é contato do membro. Após entrar pelo Telegram, o membro pode acrescentar um `contact_email` privado na própria ficha. Isso não muda a identidade de login nem vincula uma conta Google. O endereço nunca aparece nas views públicas.
 - A sessão é renovada a cada visita. O token usa o limite máximo aceito pelo PocketBase (94.670.856 segundos) e o cookie dura até 400 dias por renovação; navegadores podem impor um limite menor. “Sair” invalida o cookie no navegador, e bloquear o membro impede o próximo acesso.

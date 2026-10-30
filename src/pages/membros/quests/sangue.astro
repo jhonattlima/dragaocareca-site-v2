@@ -13,7 +13,7 @@ const name=profile.character_name||profile.display_name;
 <GuildLayout title="Doar sangue" profile={profile} section="quests">
  <div class="ga-page fruit-page">
   <nav class="ga-crumbs"><a href={`${base}/quests`}>Missões</a><span>›</span><span>Doar sangue</span></nav>
-  <header class="ga-head"><p class="eyebrow">Um gesto que faz diferença</p><h1>Doar sangue</h1><p>Registre sua doação com uma foto. <strong>+75 XP</strong>, uma vez a cada três meses.</p></header>
+  <header class="ga-head"><p class="eyebrow">Um gesto que faz diferença</p><h1>Doar sangue</h1><p>(pode substituir por outro ato de caridade)</p><p>Registre sua doação ou ato de caridade com uma foto. <strong>+75 XP</strong>, uma vez a cada três meses.</p></header>
   {Astro.url.searchParams.has('erro')&&<p class="ga-error" role="alert">Não foi possível salvar. Confira se a missão já foi registrada nos últimos três meses e envie uma foto JPG, PNG ou WebP de até 8 MB.</p>}
   {own?.error&&<p class="ga-error" role="alert">Não foi possível consultar seu registro. Tente novamente em instantes.</p>}
   {profile.role==='pending'?<p class="ga-notice">A missão abre após a aprovação da sua conta.</p>:locked&&latest?<section class="ga-paper fruit-done"><h2>Doação registrada · +75 XP</h2><img src={`/api/quests/sangue-foto/${latest.id}`} alt="Seu registro de doação" width="640" height="480"/><p>{latest.shared?'Você compartilhou este registro com a Guilda.':'Este registro está visível apenas para você e a administração.'}</p><p>Próxima recompensa disponível em <strong>{nextLabel}</strong>.</p><a class="ga-btn" href={`${base}/quests`}>Voltar às missões</a></section>:<form class="fruit-form" action="/api/quests/sangue" method="post" enctype="multipart/form-data" data-astro-reload>

@@ -5,6 +5,7 @@ function request(e) {
   const record = e.record, name = e.collection.name;
   const original = record.original();
   if (name === 'dc_profiles') {
+    if((!e.auth||!e.auth.isSuperuser())&&['portrait_default','support_roster_key'].some(f=>record.getString(f)!==original.getString(f)))throw new BadRequestError('O retrato padrão e a origem do apoio são definidos pela equipe.');
     if ((!e.auth || !e.auth.isSuperuser()) && ['birthday_md','birthday_hidden'].some(f=>record.getString(f)!==original.getString(f))) throw new BadRequestError('Altere seu aniversário na página de aniversários.');
     if (!record.isNew() && e.auth && !e.auth.isSuperuser()) {
       if (original.getBool('account_linked') && original.email() !== record.email()) throw new BadRequestError('O e-mail de uma conta associada não pode ser alterado.');

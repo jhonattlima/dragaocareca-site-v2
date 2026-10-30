@@ -1,3 +1,5 @@
+// Existing isolated fixtures do not import the real member roster.
+process.env.DC_SUPPORT_IMPORT='0';
 import test from 'node:test';
 import sharp from 'sharp';
 import assert from 'node:assert/strict';
@@ -714,6 +716,15 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(await (await request('/membros/ficha',b)).text(),/Parabéns &lt;script&gt;/);
     await b.send('/api/dc/birthdays/date',{method:'POST',body:{md,hidden:true}});
     assert.doesNotMatch(await (await request(`/membros/aventureiros/${target.slug}`,a)).text(),/Parabéns &lt;script&gt;/);
+  });
+  await t.test('R18: retrato frontal restaurável, upload personalizado preservado e pré-cadastro sem telefone',async()=>{
+    const create=await request('/api/portal/member',admin,{method:'POST',body:form({display_name:'Membro sem telefone',slug:'sem-telefone-r18',role:'guilder',status:'active'})});assert.equal(create.status,200);const id=(await create.json()).id;const created=await root.collection('dc_profiles').getOne(id);assert.equal(created.phone,'');assert.match(created.email,/@noemail.invalid$/);
+    await root.collection('dc_profiles').update(identities[1].id,{avatar_url:'https://example.test/portrait.png'});
+    const current=await root.collection('dc_profiles').getOne(identities[1].id);assert.equal(current.portrait_default,'/guild/portraits/oria.png');
+    assert.match(await (await request('/membros/ficha/editar',a)).text(),/Voltar para a arte do meu personagem/);
+    const reset=await request('/api/portal/profile',a,{method:'POST',body:form({display_name:'Personagem',use_character_portrait:'on'})});assert.equal(reset.status,200);const restored=await root.collection('dc_profiles').getOne(identities[1].id);assert.equal(restored.avatar,'');assert.equal(restored.avatar_url,'/guild/portraits/oria.png');
+    assert.equal((await request(restored.avatar_url)).status,200);
+    const blood=await (await request('/membros/quests/sangue',a)).text();assert.match(blood,/\(pode substituir por outro ato de caridade\)/);
   });
   await t.test('R18: cada quadro tem ranking completo e Taverna exige personagem pronto',async()=>{
     const ranking=await (await request('/membros/rankings?completo=xp',a)).text();
