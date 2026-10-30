@@ -72,7 +72,9 @@ try {
   await call('/api/collections/dc_profiles', { passwordAuth: { enabled: true, identityFields: ['email'] } }, root, 'PATCH');
   const tokens = [];
   for (const member of members) {
-    await call('/api/collections/dc_profiles/records', { ...member, password, passwordConfirm: password, verified: true, role: 'guilder', status: 'active' }, root);
+    // The first member is the Mestre: /tavernav2?personagens=1 lets them try every character.
+    const master = member === members[0] ? { role: 'admin', tavern_master: true } : { role: 'guilder' };
+    await call('/api/collections/dc_profiles/records', { ...member, password, passwordConfirm: password, verified: true, status: 'active', ...master }, root);
     tokens.push((await call('/api/collections/dc_profiles/auth-with-password', { identity: member.email, password })).token);
   }
 

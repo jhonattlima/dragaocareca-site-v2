@@ -116,7 +116,37 @@ export const LAB_CHARACTERS=[
   {
     "id": "anya-r18",
     "name": "Anya",
-    "detail": "R4 provisória: parado, andar, acenar e sentar; expressões e ações em produção."
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "sr-composto-r18",
+    "name": "Sr. Composto",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "olziro-r18",
+    "name": "Olziro",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "mr-flowers-r18",
+    "name": "Mr. Flowers",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "pramex-r18",
+    "name": "Pramex",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "ultra-mesmo-r18",
+    "name": "Ultra Mesmo",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "mana-francis-r18",
+    "name": "Mana Francis",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
   }
 ] as const;
 export const isLabCharacter=(value:unknown):value is typeof LAB_CHARACTERS[number]['id']=>

@@ -1,0 +1,950 @@
+{
+  "character": "pramex",
+  "revision": "r18",
+  "delivery": "D:\\CODEX\\Trabalhos\\20261030-pr11-artes-r4",
+  "sources": [
+    {
+      "file": "pramex/frente-parado.png",
+      "sha256": "115b5af8f8409e8ed4a50b416361913227195abef3ea362f93072ebc2b85054d",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-parado.png",
+      "sha256": "3c9ead34c2889bf5fbdf626887e9350a1ab0537344313d9df298bce7600b8bed",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/costas-parado.png",
+      "sha256": "270f2e9e6ec9f1da741571ca4612d30180d36f4afcf9706e143c38c20703b459",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/frente-andar.png",
+      "sha256": "6889dd3e7ace7678ff327dfbdf8ee92be1a660231b7292ece1c26ffdad50d13a",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-andar.png",
+      "sha256": "32ce27b3ac6594c85dbaf05e26e1547ef5ee3968a070229387bbde71bf68b849",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/costas-andar.png",
+      "sha256": "42daa0ae19a132ef8d3ff406321b0346e04ac708b20177895561e499c647ec38",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/frente-sentar.png",
+      "sha256": "4831e008cefd0699b44935b93c9c363f77520494ac4901f09ec0ac245c91ece3",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-sentar.png",
+      "sha256": "1cea528677c33d0b8a0eb24476c7f94616a659a72c4813d784a9cdebacd326cf",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/costas-sentar.png",
+      "sha256": "896cdf6da36954c6af4d5e4de10ff323038eb62190e48e385ad1f769b63569c6",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/frente-acenar.png",
+      "sha256": "ea7fedb892e36c6730af9db75bf5834196bd90bd32a16e76b9c7612b6c538e57",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-acenar.png",
+      "sha256": "e22f943e8a5b4af056b500140ddc2ec22905d854e8f570994a71fd847f817bad",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/costas-acenar.png",
+      "sha256": "d613c2649e66f0f8201180e5610966e61717d8304724d6329085036c0669fb9a",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/frente-comemorar.png",
+      "sha256": "f15478c7283f2f61daa1e133d8eaacccac8f6f1d27badabc05b8ef678e6b3d4d",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-comemorar.png",
+      "sha256": "3736414c963e389f6756424073f6211eb3668db2ac8df78611cacc6c7b986184",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/costas-comemorar.png",
+      "sha256": "ef61d155e1676c66532fa2a7377bd3908f8bed89a4c26663bb4d7cbf7344a500",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/frente-falar.png",
+      "sha256": "88dd601bccda4ac89c1195727697af38f79d42fb8c9f6708caa21d5544b8aa64",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-falar.png",
+      "sha256": "b9aef58378afa8422636c3916f86527b11cccfc9fcea92e1b8d5d032d08f6d76",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/costas-falar.png",
+      "sha256": "e0a93eb1be8b24a9844732699d18455a0447d5b1250bef73bd5018cc4b41fbd7",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/frente-beber.png",
+      "sha256": "020c902391a584cc33e10add7d0a51c73f8a44067c85f3bc27b9d350eb5942eb",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-beber.png",
+      "sha256": "123cbabf228902b579456b3feecf79ef20c671c1ea63ed44e5983fbbeeee7376",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/costas-beber.png",
+      "sha256": "0245470a647fdd7a9d82a33dceb399028bad3b630d40c9918b05506f049e04b5",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/frente-combate.png",
+      "sha256": "0782c25d316cebc570377e1a5314c57d8d9ba5019462b520538d8220cf4f3f4f",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-combate.png",
+      "sha256": "da0c28f87477ccc38cf7930bbc3f646a912e8e36245d090c01fbde11b9a1b91b",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/costas-combate.png",
+      "sha256": "f75db407fffff83c7ff7674a2ca6593c03a94f2628c7b74c5aa72cbbd895a0b6",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/frente-dano.png",
+      "sha256": "210a75c526c1e22c198f102a352deb30a513a2107b1b5142277bdff0e8909192",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-dano.png",
+      "sha256": "38a8c134361a6d025934a3ae7ed22e4b232da77f27ee01666ae672cdafe8d901",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/costas-dano.png",
+      "sha256": "c89195b21ca5afa63242d53452c9c555499187f2e04acdb6d816eb1c1d9c7b45",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/frente-nocaute.png",
+      "sha256": "38fa5a664bd1c3c6c2d6688767d9976a48001d7bb1d3372374b77320fc7a3ed6",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-nocaute.png",
+      "sha256": "c7d85646cbd138b6ccc62a54092e55eaf2268466a62ee5284a160d0b50aa61d9",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/costas-nocaute.png",
+      "sha256": "6afa50900eb42aaa996ab6299f75a46ab6a1cf90606822dacb2c74c3bd13f98a",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/frente-expressoes.png",
+      "sha256": "64a73f9f09911fe0ac0ba6172dbaefcb15619f99665edc4a1d0abb0c0cc5f1bd",
+      "origin": "nova"
+    },
+    {
+      "file": "pramex/perfil-expressoes.png",
+      "sha256": "2fad13d65e34462e8651566a88f6272569001183f516395cf1130849767fe7e2",
+      "origin": "nova"
+    }
+  ],
+  "frames": 133,
+  "density": 2,
+  "baseline": 340,
+  "frame": [
+    384,
+    384
+  ],
+  "placement": {
+    "frente-parado": {
+      "factor": 0.6132879045996593,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 957,
+          "y": 499,
+          "w": 545,
+          "h": 718
+        },
+        {
+          "pose": 2,
+          "x": 950,
+          "y": 495,
+          "w": 553,
+          "h": 722
+        }
+      ]
+    },
+    "perfil-parado": {
+      "factor": 0.5389221556886228,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1069,
+          "y": 497,
+          "w": 498,
+          "h": 720
+        },
+        {
+          "pose": 2,
+          "x": 1069,
+          "y": 497,
+          "w": 500,
+          "h": 720
+        }
+      ]
+    },
+    "costas-parado": {
+      "factor": 0.602258469259724,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1057,
+          "y": 498,
+          "w": 567,
+          "h": 719
+        },
+        {
+          "pose": 2,
+          "x": 1044,
+          "y": 496,
+          "w": 568,
+          "h": 721
+        }
+      ]
+    },
+    "frente-andar": {
+      "factor": 0.5787781350482315,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 998,
+          "y": 496,
+          "w": 509,
+          "h": 721
+        },
+        {
+          "pose": 2,
+          "x": 1010,
+          "y": 501,
+          "w": 482,
+          "h": 716
+        },
+        {
+          "pose": 3,
+          "x": 998,
+          "y": 496,
+          "w": 492,
+          "h": 721
+        },
+        {
+          "pose": 4,
+          "x": 1009,
+          "y": 498,
+          "w": 475,
+          "h": 719
+        }
+      ]
+    },
+    "perfil-andar": {
+      "factor": 0.5224963715529753,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1082,
+          "y": 497,
+          "w": 479,
+          "h": 720
+        },
+        {
+          "pose": 2,
+          "x": 1071,
+          "y": 497,
+          "w": 479,
+          "h": 720
+        },
+        {
+          "pose": 3,
+          "x": 1058,
+          "y": 497,
+          "w": 504,
+          "h": 720
+        },
+        {
+          "pose": 4,
+          "x": 1061,
+          "y": 444,
+          "w": 500,
+          "h": 773
+        }
+      ]
+    },
+    "costas-andar": {
+      "factor": 0.58679706601467,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1040,
+          "y": 497,
+          "w": 526,
+          "h": 720
+        },
+        {
+          "pose": 2,
+          "x": 1051,
+          "y": 496,
+          "w": 502,
+          "h": 721
+        },
+        {
+          "pose": 3,
+          "x": 1053,
+          "y": 497,
+          "w": 500,
+          "h": 720
+        },
+        {
+          "pose": 4,
+          "x": 1053,
+          "y": 497,
+          "w": 502,
+          "h": 720
+        }
+      ]
+    },
+    "frente-sentar": {
+      "factor": 0.5889813311688312,
+      "head": {
+        "correction": 1.0078125,
+        "matches": 2
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 948,
+          "y": 538,
+          "w": 557,
+          "h": 679
+        },
+        {
+          "pose": 2,
+          "x": 949,
+          "y": 540,
+          "w": 551,
+          "h": 677
+        }
+      ]
+    },
+    "perfil-sentar": {
+      "factor": 0.5287152966793686,
+      "head": {
+        "correction": 0.9810606060606061,
+        "matches": 2
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1043,
+          "y": 494,
+          "w": 566,
+          "h": 723
+        },
+        {
+          "pose": 2,
+          "x": 1056,
+          "y": 509,
+          "w": 530,
+          "h": 708
+        }
+      ]
+    },
+    "costas-sentar": {
+      "factor": 0.6421487603305785,
+      "head": {
+        "correction": 1.0791666666666666,
+        "matches": 2
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1042,
+          "y": 508,
+          "w": 571,
+          "h": 709
+        },
+        {
+          "pose": 2,
+          "x": 1039,
+          "y": 563,
+          "w": 555,
+          "h": 654
+        }
+      ]
+    },
+    "frente-acenar": {
+      "factor": 0.6040268456375839,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 980,
+          "y": 496,
+          "w": 612,
+          "h": 721
+        },
+        {
+          "pose": 2,
+          "x": 978,
+          "y": 497,
+          "w": 547,
+          "h": 720
+        },
+        {
+          "pose": 3,
+          "x": 976,
+          "y": 497,
+          "w": 559,
+          "h": 720
+        }
+      ]
+    },
+    "perfil-acenar": {
+      "factor": 0.5405405405405406,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1066,
+          "y": 498,
+          "w": 508,
+          "h": 719
+        },
+        {
+          "pose": 2,
+          "x": 1067,
+          "y": 497,
+          "w": 506,
+          "h": 720
+        },
+        {
+          "pose": 3,
+          "x": 1068,
+          "y": 496,
+          "w": 506,
+          "h": 721
+        }
+      ]
+    },
+    "costas-acenar": {
+      "factor": 0.6045340050377834,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 997,
+          "y": 497,
+          "w": 588,
+          "h": 720
+        },
+        {
+          "pose": 2,
+          "x": 1005,
+          "y": 497,
+          "w": 569,
+          "h": 720
+        },
+        {
+          "pose": 3,
+          "x": 983,
+          "y": 497,
+          "w": 570,
+          "h": 720
+        }
+      ]
+    },
+    "frente-comemorar": {
+      "factor": 0.6380172555915811,
+      "head": {
+        "correction": 1.0403225806451613,
+        "matches": 1
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 940,
+          "y": 459,
+          "w": 589,
+          "h": 758
+        },
+        {
+          "pose": 2,
+          "x": 947,
+          "y": 97,
+          "w": 653,
+          "h": 1000
+        },
+        {
+          "pose": 3,
+          "x": 927,
+          "y": 321,
+          "w": 654,
+          "h": 895
+        }
+      ]
+    },
+    "perfil-comemorar": {
+      "factor": 0.5456716138395993,
+      "head": {
+        "correction": 1.0443548387096775,
+        "matches": 1
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1027,
+          "y": 531,
+          "w": 618,
+          "h": 685
+        },
+        {
+          "pose": 2,
+          "x": 957,
+          "y": 140,
+          "w": 626,
+          "h": 957
+        },
+        {
+          "pose": 3,
+          "x": 976,
+          "y": 407,
+          "w": 594,
+          "h": 810
+        }
+      ]
+    },
+    "costas-comemorar": {
+      "factor": 0.6289715465252763,
+      "head": {
+        "correction": 1.0443548387096775,
+        "matches": 3
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 987,
+          "y": 474,
+          "w": 663,
+          "h": 743
+        },
+        {
+          "pose": 2,
+          "x": 983,
+          "y": 83,
+          "w": 622,
+          "h": 1011
+        },
+        {
+          "pose": 3,
+          "x": 957,
+          "y": 447,
+          "w": 670,
+          "h": 769
+        }
+      ]
+    },
+    "frente-falar": {
+      "factor": 0.5806451612903226,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 957,
+          "y": 497,
+          "w": 663,
+          "h": 720
+        }
+      ]
+    },
+    "perfil-falar": {
+      "factor": 0.5056179775280899,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1019,
+          "y": 497,
+          "w": 584,
+          "h": 720
+        }
+      ]
+    },
+    "costas-falar": {
+      "factor": 0.5950413223140496,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 945,
+          "y": 497,
+          "w": 653,
+          "h": 720
+        }
+      ]
+    },
+    "frente-beber": {
+      "factor": 0.5844155844155845,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 992,
+          "y": 497,
+          "w": 529,
+          "h": 720
+        },
+        {
+          "pose": 2,
+          "x": 993,
+          "y": 497,
+          "w": 557,
+          "h": 720
+        },
+        {
+          "pose": 3,
+          "x": 960,
+          "y": 509,
+          "w": 577,
+          "h": 708
+        }
+      ]
+    },
+    "perfil-beber": {
+      "factor": 0.50597329585383,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1038,
+          "y": 497,
+          "w": 523,
+          "h": 720
+        },
+        {
+          "pose": 2,
+          "x": 1085,
+          "y": 491,
+          "w": 499,
+          "h": 726
+        },
+        {
+          "pose": 3,
+          "x": 1073,
+          "y": 504,
+          "w": 487,
+          "h": 713
+        }
+      ]
+    },
+    "costas-beber": {
+      "factor": 0.5853658536585367,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 957,
+          "y": 497,
+          "w": 643,
+          "h": 720
+        },
+        {
+          "pose": 2,
+          "x": 998,
+          "y": 497,
+          "w": 604,
+          "h": 720
+        },
+        {
+          "pose": 3,
+          "x": 1012,
+          "y": 497,
+          "w": 636,
+          "h": 720
+        }
+      ]
+    },
+    "frente-combate": {
+      "factor": 0.6282467532467533,
+      "head": {
+        "correction": 1.075,
+        "matches": 3
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 986,
+          "y": 473,
+          "w": 556,
+          "h": 744
+        },
+        {
+          "pose": 2,
+          "x": 268,
+          "y": 537,
+          "w": 1363,
+          "h": 680
+        },
+        {
+          "pose": 3,
+          "x": 981,
+          "y": 473,
+          "w": 545,
+          "h": 744
+        }
+      ]
+    },
+    "perfil-combate": {
+      "factor": 0.5295091634911994,
+      "head": {
+        "correction": 0.9810606060606061,
+        "matches": 3
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1038,
+          "y": 524,
+          "w": 606,
+          "h": 693
+        },
+        {
+          "pose": 2,
+          "x": 969,
+          "y": 525,
+          "w": 999,
+          "h": 692
+        },
+        {
+          "pose": 3,
+          "x": 873,
+          "y": 513,
+          "w": 707,
+          "h": 704
+        }
+      ]
+    },
+    "costas-combate": {
+      "factor": 0.6214342841908825,
+      "head": {
+        "correction": 1.0443548387096775,
+        "matches": 3
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 971,
+          "y": 489,
+          "w": 625,
+          "h": 728
+        },
+        {
+          "pose": 2,
+          "x": 936,
+          "y": 485,
+          "w": 1266,
+          "h": 732
+        },
+        {
+          "pose": 3,
+          "x": 1061,
+          "y": 477,
+          "w": 546,
+          "h": 740
+        }
+      ]
+    },
+    "frente-dano": {
+      "factor": 0.5844155844155845,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 836,
+          "y": 475,
+          "w": 760,
+          "h": 742
+        }
+      ]
+    },
+    "perfil-dano": {
+      "factor": 0.5284156597828306,
+      "head": {
+        "correction": 1.0443548387096775,
+        "matches": 1
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 1003,
+          "y": 451,
+          "w": 588,
+          "h": 766
+        }
+      ]
+    },
+    "costas-dano": {
+      "factor": 0.6710617227084293,
+      "head": {
+        "correction": 1.2451923076923077,
+        "matches": 1
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 779,
+          "y": 289,
+          "w": 1018,
+          "h": 928
+        }
+      ]
+    },
+    "frente-nocaute": {
+      "factor": 0.5844155844155845,
+      "head": null,
+      "poses": [
+        {
+          "pose": 1,
+          "x": 961,
+          "y": 522,
+          "w": 639,
+          "h": 695
+        },
+        {
+          "pose": 2,
+          "x": 1023,
+          "y": 575,
+          "w": 515,
+          "h": 642
+        },
+        {
+          "pose": 3,
+          "x": 852,
+          "y": 880,
+          "w": 856,
+          "h": 337
+        }
+      ]
+    },
+    "perfil-nocaute": {
+      "factor": 0.5824600798403193,
+      "head": {
+        "correction": 1.0791666666666666,
+        "matches": 1
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 973,
+          "y": 516,
+          "w": 614,
+          "h": 701
+        },
+        {
+          "pose": 2,
+          "x": 914,
+          "y": 683,
+          "w": 732,
+          "h": 534
+        },
+        {
+          "pose": 3,
+          "x": 807,
+          "y": 907,
+          "w": 946,
+          "h": 310
+        }
+      ]
+    },
+    "costas-nocaute": {
+      "factor": 0.6811875807476983,
+      "head": {
+        "correction": 1.1447735732009927,
+        "matches": 2
+      },
+      "poses": [
+        {
+          "pose": 1,
+          "x": 908,
+          "y": 453,
+          "w": 745,
+          "h": 764
+        },
+        {
+          "pose": 2,
+          "x": 901,
+          "y": 518,
+          "w": 758,
+          "h": 699
+        },
+        {
+          "pose": 3,
+          "x": 719,
+          "y": 876,
+          "w": 1123,
+          "h": 341
+        }
+      ]
+    }
+  },
+  "standingHeight": 84.0,
+  "scale": 0.233983286908078,
+  "headAlignment": {
+    "frente": {
+      "score": 0.07727565616369247,
+      "box": [
+        1112,
+        504,
+        336,
+        288
+      ]
+    },
+    "perfil": {
+      "score": 0.06717556715011597,
+      "box": [
+        1136,
+        504,
+        304,
+        280
+      ]
+    }
+  },
+  "reducedPoses": {
+    "frente-combate-2": 0.798,
+    "costas-combate-2": 0.876
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true,
+  "approvedByUser": false
+}

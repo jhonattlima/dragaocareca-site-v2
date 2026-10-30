@@ -8,7 +8,7 @@ test('R18: porte visível respeita ALTURAS-ELENCO mesmo com margens diferentes n
  const small=new Set(['junna','misty','oria','zores','gus','rodoy']);
  for(const entry of LAB_CHARACTERS){
   const id=entry.id.replace('-r18',''),atlas=JSON.parse(readFileSync(new URL(`../../public/taverna/sprites/${entry.id}.json`,import.meta.url),'utf8'));
-  const desired=84*(small.has(id)?.9:id==='aleph'?1.5:1.2);
+  const desired=84*(small.has(id)?.9:['aleph','olziro','mr-flowers'].includes(id)?1.5:1.2);
   assert.ok(Math.abs(atlas.meta.bodyHeight*labCharacterScale(entry.id)-desired)<.01,entry.id);
   assert.equal(spriteDensity(entry.id),2);assert.equal(spriteFeet(entry.id),340/384);
   for(const [key,frame] of Object.entries(atlas.frames) as [string,any][]){
@@ -17,7 +17,7 @@ test('R18: porte visível respeita ALTURAS-ELENCO mesmo com margens diferentes n
    assert.ok(frame.spriteSourceSize.x+frame.spriteSourceSize.w<=384);assert.ok(frame.spriteSourceSize.y+frame.spriteSourceSize.h<=384);
   }
  }
- assert.equal(characterSheet('molina'),'rodrigo-humano-r18');assert.equal(characterSheet('vico'),'provisorio');assert.equal(CHARACTER_IDS.length,23);
+ assert.equal(characterSheet('molina'),'rodrigo-humano-r18');assert.equal(characterSheet('vico'),'provisorio');assert.equal(CHARACTER_IDS.length,29);
 });
 test('R18: ações especiais só aparecem com suas folhas; olhos do ARE e poses sem substituição de identidade',()=>{
  for(const entry of LAB_CHARACTERS){

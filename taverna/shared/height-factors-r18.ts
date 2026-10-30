@@ -22,5 +22,11 @@ export const HEIGHT_FACTORS:Record<string,number>={
   "troah-r18": 1.0,
   "wal-r18": 1.0,
   "zores-r18": 1.0,
-  "anya-r18": 1.0
+  "anya-r18": 1.0,
+  "sr-composto-r18": 1.0,
+  "olziro-r18": 1.0,
+  "mr-flowers-r18": 1.0,
+  "pramex-r18": 1.0,
+  "ultra-mesmo-r18": 1.0,
+  "mana-francis-r18": 1.0
 };
