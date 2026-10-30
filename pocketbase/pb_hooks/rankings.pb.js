@@ -12,7 +12,7 @@ routerAdd('GET', '/api/dc/rankings', e => {
   const app = e.app;
   const members = app.findRecordsByFilter('dc_profiles', 'status = "active" && role != "pending"', '', 0, 0);
   const eligible = {};
-  members.forEach(row => { if (key !== 'apoio' || !row.getBool('is_host')) eligible[row.id] = true; });
+  members.forEach(row => { if (!['apoio','xp'].includes(key) || !row.getBool('is_host')) eligible[row.id] = true; });
   if (key === 'xp') {
     const logs = app.findRecordsByFilter('dc_quest_log', 'created >= {:a} && created < {:b}', '', 0, 0, { a: range.from, b: range.until });
     logs.forEach(row => { const id = row.getString('profile_id'); if (eligible[id]) scores[id] = (scores[id] || 0) + row.getInt('xp'); });

@@ -4,7 +4,7 @@ import Portrait from '../../../guild/Portrait.astro';
 import { guildSession } from '../../../guild/app';
 import { roleNames, type Profile } from '../../../portal/domain';
 import { levelTitle } from '../../../lib/sheet';
-import { birthdayForProfile, birthdayLabel } from '../../../portal/birthdays';
+import {birthdayData} from '../../../guild/birthdays';
 
 const { session, profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
@@ -13,6 +13,7 @@ const requestedPage = Number(Astro.url.searchParams.get('pagina') ?? '1');
 const page = Number.isInteger(requestedPage) ? Math.max(1, Math.min(1000, requestedPage)) : 1;
 const result = session.db ? await session.db.membersPage<Profile>(page, 18, query) : { data: { items: [] as Profile[], page, totalPages: 0, totalItems: 0 }, error: null };
 const roster = result.data.items;
+const dates=new Map((await birthdayData(Astro.request))?.people.map(p=>[p.id,p.md])??[]);
 const totalPages = result.data.totalPages;
 const pageHref = (value: number) => `${base}/aventureiros?${new URLSearchParams({ ...(query ? { q: query } : {}), pagina: String(value) })}`;
 ---
@@ -37,7 +38,7 @@ const pageHref = (value: number) => `${base}/aventureiros?${new URLSearchParams(
             <strong>{person.character_name || person.display_name}</strong>
             <span>{[person.species, person.class_name].filter(Boolean).join(' · ') || (person.character_name ? person.display_name : 'Ficha em branco')}</span>
             <small>{roleNames[person.role]} · {levelTitle(person.level ?? 0)}</small>
-            {birthdayForProfile(person) && <small>🎂 {birthdayLabel(birthdayForProfile(person)!)}</small>}
+            {dates.has(person.id)&&<small>🎂 {dates.get(person.id)!.slice(3)}/{dates.get(person.id)!.slice(0,2)}</small>}
           </a>
         ))}
       </div>

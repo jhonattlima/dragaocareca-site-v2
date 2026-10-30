@@ -247,6 +247,10 @@ class Avatar {
 
   // A balloon over the head with what the member said, for a few seconds (longer for longer lines).
   say(text: string, kind: ChatKind) {
+    const talking=`${SIDES[this.dir]}-falar-1`;
+    if(kind==='fala'&&!this.walk?.isPlaying()&&!this.seat&&!this.gone&&this.body.texture.has(talking)){
+      this.still();this.body.stop().setFrame(talking);this.acting=this.scene.time.delayedCall(1700,()=>this.still());
+    }
     this.bubble?.destroy();
     const words = this.scene.add.text(0, 0, `${BUBBLE_ICONS[kind]}${text}`, {
       fontFamily: BUBBLE.font, fontSize: `${Math.round(22 / this.scene.cameras.main.zoom)}px`, color: '#2a1a0c', align: 'center', resolution: 2,
@@ -371,7 +375,7 @@ class TavernScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
     this.background = this.add.image(0, 0, mapKey(FIRST_MAP)).setOrigin(0).setDepth(-10).setVisible(false);
     this.dim = this.add.graphics().setDepth(-9).setAlpha(0);
-    this.loadedSheets.add('galdrim-r12');
+    this.loadedSheets.add('galdrim-r18');
     this.makeWalks();
     this.fitZoom();
     this.scale.on('resize', this.fitZoom, this);
@@ -432,11 +436,19 @@ class TavernScene extends Phaser.Scene {
       }
       const texture=this.textures.get(sheet);
       for(const side of Object.values(SIDES))if(texture.has(`${side}-parado-2`)){
-        this.anims.create({key:`${sheet}:parado-${side}`,repeat:-1,frameRate:2,frames:[1,2].map(i=>({key:sheet,frame:`${side}-parado-${i}`}))});
+        this.anims.create({key:`${sheet}:parado-${side}`,repeat:-1,frameRate:2,frames:texture.has(`${side}-olho-1`)?[{key:sheet,frame:`${side}-parado-1`,duration:1800},{key:sheet,frame:`${side}-parado-2`,duration:1800},{key:sheet,frame:`${side}-olho-2`,duration:100},{key:sheet,frame:`${side}-olho-1`,duration:100}]:[1,2].map(i=>({key:sheet,frame:`${side}-parado-${i}`}))});
         this.anims.create({key:`${sheet}:gesto-acenar-${side}`,frameRate:7,frames:[1,2,3,2,3,2,1].map(i=>({key:sheet,frame:`${side}-acenar-${i}`}))});
         const expressions={rir:[3,2,3,2,3],bravo:[8,8,8,8],susto:[7,7,1],amei:[2,2,1],pensar:[1,6,1]};
         for(const [gesture,poses] of Object.entries(expressions))if(texture.has(`${side}-expressao-${poses[0]}`))
           this.anims.create({key:`${sheet}:gesto-${gesture}-${side}`,frameRate:3,frames:poses.map(i=>({key:sheet,frame:`${side}-expressao-${i}`}))});
+      }
+      // Root-registered body frames share one canvas, scale and feet anchor.
+      const bodyActions:Record<string,string[]>={brindar:['beber'],aplaudir:['comemorar'],combate:['combate'],dano:['dano'],nocaute:['nocaute'],especial:['tocar-musica','manipular-bonecos','transformar','conjurar']};
+      for(const side of Object.values(SIDES))for(const [gesture,groups] of Object.entries(bodyActions)){
+        const group=groups.find(g=>texture.has(`${side}-${g}-1`));if(!group)continue;
+        const frames=[];for(let i=1;texture.has(`${side}-${group}-${i}`);i++)frames.push({key:sheet,frame:`${side}-${group}-${i}`});
+        const loop=frames.length>1?[...frames,...frames.slice(1,-1).reverse()]:frames;
+        this.anims.create({key:`${sheet}:gesto-${gesture}-${side}`,frameRate:Math.max(2,loop.length/1.5),frames:loop});
       }
       if (this.textures.get(sheet).has('acenar-1')) {
         this.anims.create({ key: `${sheet}:acenar`, repeat: 3, frameRate: 6, frames: [{ key: sheet, frame: 'acenar-1' }, { key: sheet, frame: 'acenar-2' }] });
@@ -446,7 +458,7 @@ class TavernScene extends Phaser.Scene {
 
   private loadedSheets=new Set<string>();
   private pendingSheets=new Set<string>();
-  private sheets(){return new Set([PROVISIONAL_SHEET,...SHEETS,...(this.lab?['galdrim-r12']:[]),...this.loadedSheets]);}
+  private sheets(){return new Set([PROVISIONAL_SHEET,...SHEETS,...(this.lab?['galdrim-r18']:[]),...this.loadedSheets]);}
   private requestedSheet(traveler:TravelerState,_mine:boolean){
     return (isLabCharacter(traveler.previewSheet)?traveler.previewSheet:null)||traveler.characterSheet||PROVISIONAL_SHEET;
   }
@@ -474,8 +486,8 @@ class TavernScene extends Phaser.Scene {
     // Keep a short comparison cache. Every additional 256×256-frame atlas occupies about20MB on the GPU.
     for(const sheet of [...this.loadedSheets]){
       if(this.loadedSheets.size<=3)break;
-      if(used.has(sheet)||!sheet.endsWith('-r12'))continue;
-      for(const side of Object.values(SIDES))for(const action of ['andar','parado','gesto-acenar','gesto-rir','gesto-bravo','gesto-susto','gesto-amei','gesto-pensar'])this.anims.remove(`${sheet}:${action}-${side}`);
+      if(used.has(sheet)||!/-r(?:12|18)$/.test(sheet))continue;
+      for(const side of Object.values(SIDES))for(const action of ['andar','parado','gesto-acenar','gesto-rir','gesto-bravo','gesto-susto','gesto-amei','gesto-pensar','gesto-brindar','gesto-aplaudir','gesto-especial','gesto-combate','gesto-dano','gesto-nocaute'])this.anims.remove(`${sheet}:${action}-${side}`);
       this.anims.remove(`${sheet}:acenar`);this.textures.remove(sheet);this.loadedSheets.delete(sheet);
     }
   }

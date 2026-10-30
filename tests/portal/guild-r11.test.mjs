@@ -60,7 +60,7 @@ test('Guilda R11: migração de notas, fotos privadas, XP diário e lembretes', 
  });
  await t.test('lembretes privados, sem duplicação, preferência e isolamento dos dispositivos',async()=>{
   const first=await a.send('/api/dc/reminders',{method:'GET'}),again=await a.send('/api/dc/reminders',{method:'GET'});assert.deepEqual(first,again);assert.ok(first.notifications.length<=2);
-  await assert.rejects(pending.send('/api/dc/reminders',{method:'GET'}));await assert.rejects(a.send('/api/dc/reminders/dispatch',{method:'POST',body:{}}));
+  assert.ok(Array.isArray((await pending.send('/api/dc/reminders',{method:'GET'})).notifications));await assert.rejects(a.send('/api/dc/reminders/dispatch',{method:'POST',body:{}}));
   await a.send('/api/dc/reminders',{method:'POST',body:{enabled:false}});assert.equal((await a.send('/api/dc/reminders',{method:'GET'})).enabled,false);
   await assert.rejects(a.send('/api/dc/reminders',{method:'POST',body:{subscription:{endpoint:'https://127.0.0.1/secrets',keys:{auth:'x'.repeat(22),p256dh:'y'.repeat(87)}}}}));
   const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/test-r11',keys:{auth:'x'.repeat(22),p256dh:'y'.repeat(87)}};

@@ -4,15 +4,15 @@ import {readFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {radialGesture} from '../shared/radial.ts';
-import {GESTURE_KEYS} from '../shared/gestures.ts';
+import {WHEEL_KEYS} from '../shared/gestures.ts';
 
 test('roda T: cada direção escolhe uma ação; centro e fora da roda cancelam',()=>{
- for(const [i,key] of GESTURE_KEYS.entries()){
-  const a=i/GESTURE_KEYS.length*2*Math.PI-Math.PI/2;
+ for(const [i,key] of WHEEL_KEYS.entries()){
+  const a=i/WHEEL_KEYS.length*2*Math.PI-Math.PI/2;
   assert.equal(radialGesture(Math.cos(a)*120,Math.sin(a)*120),key);
  }
  assert.equal(radialGesture(0,0),null);assert.equal(radialGesture(20,20),null);assert.equal(radialGesture(500,0),null);
- assert.ok(GESTURE_KEYS.includes('bravo'));
+ assert.ok(WHEEL_KEYS.includes('bravo'));
 });
 
 test('laboratório: desativado por padrão e ativado apenas por configuração explícita',()=>{

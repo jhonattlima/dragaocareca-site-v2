@@ -1,7 +1,7 @@
-// Account ownership is stored by id in PocketBase, never inferred at login from an editable name.
+// Immutable account IDs; visual revisions never change account ownership.
 import { LAB_CHARACTERS } from './lab.ts';
-export const CHARACTER_IDS = ["galdrim", "are", "astatine", "bron", "darini", "edgar", "frederik", "gus", "junna", "misty", "nuggets", "oria", "rodoy", "tiamat", "troah", "wal", "zores", "molina"] as const;
+export const CHARACTER_IDS = ["aleph", "are", "astatine", "bron", "darini", "diego", "edgar", "filha-jaci", "fpmilk", "frederik", "galdrim", "gus", "junna", "misty", "nuggets", "oria", "rodoy", "tiamat", "troah", "wal", "zores", "molina"] as const;
 export type CharacterId = typeof CHARACTER_IDS[number];
 export const isCharacterId = (id:unknown):id is CharacterId => typeof id==='string' && CHARACTER_IDS.some(key=>key===id);
-export const characterSheet = (id:unknown) => isCharacterId(id) ? id==='molina'?'molina':`${id}-r12` : 'provisorio';
-export const CHARACTERS = CHARACTER_IDS.map(id=>({id,name:LAB_CHARACTERS.find(c=>c.id===characterSheet(id))!.name.replace(' · base anterior','')}));
+export const characterSheet=(id:unknown)=>isCharacterId(id)?`${id==='molina'?'rodrigo-humano':id}-r18`:'provisorio';
+export const CHARACTERS=CHARACTER_IDS.map(id=>({id,name:LAB_CHARACTERS.find(c=>c.id===characterSheet(id))!.name}));

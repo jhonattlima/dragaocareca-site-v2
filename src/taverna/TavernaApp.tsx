@@ -1,3 +1,4 @@
+import {extraActionsFor} from '../../taverna/shared/actions-r18.ts';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Room } from '@colyseus/sdk';
 import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
@@ -47,7 +48,7 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
   const [unread, setUnread] = useState(0);
   const [gesturesOpen, setGesturesOpen] = useState(false);
   const [characterOpen,setCharacterOpen]=useState(false);
-  const [previewSheet,setPreviewSheet]=useState('galdrim-r12');
+  const [previewSheet,setPreviewSheet]=useState('galdrim-r18');
   const [near, setNear] = useState<Thing | null>(null);
   const [boards, setBoards] = useState<Boards>({});
   const [panel, setPanel] = useState<Thing | null>(null); // the board or the screen controls open on the page
@@ -260,7 +261,7 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
               onAction={action => roomRef.current?.send('screen', { thing: panel.id, action })}
               onClose={() => setPanel(null)} />
           )}
-          <ActionWheel open={gesturesOpen} onOpenChange={setGesturesOpen} onUse={action=>tavern.current?.gesture(action)} />
+          <ActionWheel extras={extraActionsFor(previewSheet)} open={gesturesOpen} onOpenChange={setGesturesOpen} onUse={action=>tavern.current?.gesture(action)} />
           {canPreview && characterOpen && <div className="taverna-dialog" role="dialog" aria-modal="true" aria-labelledby="lab-character-title" onKeyDown={e=>{if(e.key==='Escape')setCharacterOpen(false);}}>
             <section className="taverna-board taverna-lab"><header><h2 id="lab-character-title">Trocar personagem</h2><button className="taverna-close" autoFocus onClick={()=>setCharacterOpen(false)} aria-label="Fechar">×</button></header>
               <p>Teste exclusivo dos administradores autorizados. Sua conta, ficha e personagem vinculado continuam iguais; ao entrar novamente, volta o seu personagem.</p>

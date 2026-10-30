@@ -1,4 +1,6 @@
 ---
+import BirthdayWall from '../../../guild/BirthdayWall.astro';
+import {birthdayData,type Wish} from '../../../guild/birthdays';
 import GuildLayout from '../../../guild/GuildLayout.astro';
 import CharacterSheet from '../../../site/CharacterSheet.astro';
 import Glyph from '../../../site/Glyph.astro';
@@ -19,6 +21,11 @@ const next = medalSteps(months).find(value => value > months) ?? 120;
 const ratings = reviews.data ?? [];
 const average = ratings.length ? (ratings.reduce((sum, item) => sum + Number(item.rating), 0) / ratings.length).toFixed(1).replace('.', ',') : '—';
 const fresh = !profile.character_name && !profile.species && !profile.class_name && abilitiesOf(profile).length === 0;
+const birthdayInfo=await birthdayData(Astro.request);
+const wallDb=session.db;
+const wallMembers=wallDb?await wallDb.list<{id:string;slug:string;character_name:string;display_name:string}>('dc_members_public'):null;
+const wallNames=new Map((wallMembers?.data??[]).map(p=>[p.id,{name:p.character_name||p.display_name,slug:p.slug}]));
+const wallWishes=profile&&wallDb?await wallDb.list<Wish>('dc_birthday_wishes',{where:{recipient:profile.id},sort:'-year,-created'}):null;
 ---
 <GuildLayout title="Minha ficha" profile={profile} section="ficha">
   <section class="sheet-page dark">
@@ -34,6 +41,7 @@ const fresh = !profile.character_name && !profile.species && !profile.class_name
       </div>
       {profile.role === 'pending' && <p class="sheet-notice">Sua conta está aguardando aprovação. Você já pode montar a ficha; ela fica visível para a Guilda quando a equipe confirmar seu cargo.</p>}
       <CharacterSheet profile={profile} awards={(awards.data ?? []) as never[]} months={months}/>
+      {birthdayInfo?.people.some(p=>p.id===profile.id)&&<BirthdayWall recipient={profile.id} viewer={profile} wishes={wallWishes?.data??[]} names={wallNames} base={base}/>}
       <div class="backstage">
         <h2>Bastidores <small>só você e a equipe veem</small></h2>
         <div class="backstage-grid">

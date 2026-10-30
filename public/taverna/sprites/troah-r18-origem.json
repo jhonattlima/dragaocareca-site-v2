@@ -1,0 +1,591 @@
+{
+  "character": "troah",
+  "revision": "r18",
+  "sourceManifestUpdated": "2026-10-29T20:27:03.076129",
+  "sources": [
+    {
+      "file": "personagens/troah/folhas/costas-acenar.png",
+      "sha256": "2029b22b11b92f3a1350a6835cbb02aefbbfda288b80dacc065cf8e05361e5dd"
+    },
+    {
+      "file": "personagens/troah/folhas/costas-andar.png",
+      "sha256": "2786041f000adb955d284833fe38b48e88dab67eced87ace431bdc47f3a0cfe7"
+    },
+    {
+      "file": "personagens/troah/folhas/costas-beber.png",
+      "sha256": "d09e08799b2ddab51027423b3ad471488f653de4ede671b3b2b210b2fd1e6879"
+    },
+    {
+      "file": "personagens/troah/folhas/costas-comemorar.png",
+      "sha256": "f45e599e173ab0ef20be0d39fcd664129891729a5cb39aaef6e671a66a7cfd6e"
+    },
+    {
+      "file": "personagens/troah/folhas/costas-dano.png",
+      "sha256": "d0ed2e2ce2b66193113c8260eeb61ab525fc5d14a7813c3badb1f65ab7fcbba5"
+    },
+    {
+      "file": "personagens/troah/folhas/costas-falar.png",
+      "sha256": "b904bc1d1595ee965cf1aa78c8f82e215cbf6daf327986c6d30ed943e0a65954"
+    },
+    {
+      "file": "personagens/troah/folhas/costas-nocaute.png",
+      "sha256": "f8790d76407e0e8df18a70befc9056806c39c5f8cbed4359fb6b1f723f18dc14"
+    },
+    {
+      "file": "personagens/troah/folhas/costas-parado.png",
+      "sha256": "1cbf6ddf09121f47edfabf0637bedf27a0f6210a6fcb4fcec127f732ff40dcf8"
+    },
+    {
+      "file": "personagens/troah/folhas/costas-sentar.png",
+      "sha256": "722698e05236401c68564c13e09f6738657f020d8d392428b579b17accc89bb9"
+    },
+    {
+      "file": "personagens/troah/folhas/costas-tocar-musica.png",
+      "sha256": "a064de79d1a5c6a1c50b0ab83f7ccc7252b3c0c53bd3039f5d20df07faac8ed1"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-acenar.png",
+      "sha256": "0eb18bc82a0c242eaf816b91b292813488731495a04737cebebbacbc7d7edfac"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-andar.png",
+      "sha256": "0a83e21465ba591a8b46bb69f8ed5f1900e3254cc0607046f3742df86037643c"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-beber.png",
+      "sha256": "8bfbf04130b93967ecdb2b4ac8a33e31e7cf9fa6b22a837a081b3b01c5570ef0"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-comemorar.png",
+      "sha256": "669f94d190155b6a1b79dc05f68850d1888b803c42ed3cc54e3a8149f8931468"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-dano.png",
+      "sha256": "f01d28c538e0cfcfaa70fd7924d5dd76f97dc349286ad98f3cd3a7a36af684c0"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-expressoes.png",
+      "sha256": "130c1cd4f0779828c48cd4fe6039ff84c9156f34f7eddb629ded931c4203b2a3"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-falar.png",
+      "sha256": "0c8be0c4257c88abb2286d34bd0b009fb77c009ef7b7b368485c4ec407dc026a"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-nocaute.png",
+      "sha256": "cdd175991f0fdc210e5b280bbe66ce318a6a5df282dac5b0dbeada0e336fa304"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-parado.png",
+      "sha256": "0bc650799018d14e735ac9f6b7a6ee978ae35526a920157978d5a2813b0876b6"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-sentar.png",
+      "sha256": "37d906060923a4eadc8908c212674564218d506a507d145e0045179e0c1ccd27"
+    },
+    {
+      "file": "personagens/troah/folhas/frente-tocar-musica.png",
+      "sha256": "22f6944f10415122000713aed78b3e2c84ef81aac23899eb38d9a1267c546b1a"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-acenar.png",
+      "sha256": "c18f895309501377f9a8cc9ec06bd92cff6c778c0df37c210ab2e92069670016"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-andar.png",
+      "sha256": "5558349b3b5b612e047eef1a2650e9dc113ac214df8c6313dc07bf9247148f31"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-beber.png",
+      "sha256": "a991808231798f8888a39b437894c46d48b36869daa76cc590dc243bc4c19886"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-comemorar.png",
+      "sha256": "156087fdccb85235ec9c29128a939bfbeab29b1ccfac6cd2cb4d0f84eb3a894b"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-dano.png",
+      "sha256": "78987a05c28c49e3637167a655543a460df672e4f4f47202b9dc3b73ce44a2dc"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-expressoes.png",
+      "sha256": "4a77a9cbcaed62fc763fe9245996051b5e62d98546d0af90175a8a8ce8962eb2"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-falar.png",
+      "sha256": "5450be3a16737125b12997d499a6f8c4ff4ff3d5f812047582acc9d3edb6335f"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-nocaute.png",
+      "sha256": "ebd603f995473fa0866b76e5b426bd9ba40175055f4b7348f3b97e7992a4fe1b"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-parado.png",
+      "sha256": "2a2acac91ccd4ea2e8c812b7a5bf38e587302da5fee70f369b6dfddf57545040"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-sentar.png",
+      "sha256": "e7b2e8215711990d281e119763880e1812ed773df7275ed269b6128295b0182d"
+    },
+    {
+      "file": "personagens/troah/folhas/perfil-tocar-musica.png",
+      "sha256": "879e3819ac2a5b2843702b95b29e7662cf3f0c123740128e800907985075fc7c"
+    }
+  ],
+  "frames": 129,
+  "density": 2,
+  "baseline": 340,
+  "frame": [
+    384,
+    384
+  ],
+  "translations": {
+    "costas-acenar": [
+      {
+        "pose": 1,
+        "x": -98,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -1,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 1,
+        "y": 0
+      }
+    ],
+    "costas-andar": [
+      {
+        "pose": 1,
+        "x": -11,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 2,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -6,
+        "y": 0
+      },
+      {
+        "pose": 4,
+        "x": 2,
+        "y": 0
+      }
+    ],
+    "costas-beber": [
+      {
+        "pose": 1,
+        "x": -12,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -21,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -3,
+        "y": 0
+      }
+    ],
+    "costas-comemorar": [
+      {
+        "pose": 1,
+        "x": -97,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -4,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 35,
+        "y": 0
+      }
+    ],
+    "costas-dano": [
+      {
+        "pose": 1,
+        "x": 78,
+        "y": 0
+      }
+    ],
+    "costas-falar": [
+      {
+        "pose": 1,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "costas-nocaute": [
+      {
+        "pose": 1,
+        "x": 62,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -48,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "costas-parado": [
+      {
+        "pose": 1,
+        "x": 8,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 9,
+        "y": 0
+      }
+    ],
+    "costas-sentar": [
+      {
+        "pose": 1,
+        "x": 25,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 6,
+        "y": 0
+      }
+    ],
+    "costas-tocar-musica": [
+      {
+        "pose": 1,
+        "x": 9,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "frente-acenar": [
+      {
+        "pose": 1,
+        "x": -16,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -6,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -5,
+        "y": 0
+      }
+    ],
+    "frente-andar": [
+      {
+        "pose": 1,
+        "x": -17,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -27,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -16,
+        "y": 0
+      },
+      {
+        "pose": 4,
+        "x": -20,
+        "y": 0
+      }
+    ],
+    "frente-beber": [
+      {
+        "pose": 1,
+        "x": 0,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 11,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 2,
+        "y": 0
+      }
+    ],
+    "frente-comemorar": [
+      {
+        "pose": 1,
+        "x": -2,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -5,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -28,
+        "y": 0
+      }
+    ],
+    "frente-dano": [
+      {
+        "pose": 1,
+        "x": -87,
+        "y": 0
+      }
+    ],
+    "frente-expressoes": [],
+    "frente-falar": [
+      {
+        "pose": 1,
+        "x": -24,
+        "y": 0
+      }
+    ],
+    "frente-nocaute": [
+      {
+        "pose": 1,
+        "x": -63,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 56,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "frente-parado": [
+      {
+        "pose": 1,
+        "x": -20,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -19,
+        "y": 0
+      }
+    ],
+    "frente-sentar": [
+      {
+        "pose": 1,
+        "x": -18,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -16,
+        "y": 0
+      }
+    ],
+    "frente-tocar-musica": [
+      {
+        "pose": 1,
+        "x": -18,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -18,
+        "y": 0
+      }
+    ],
+    "perfil-acenar": [
+      {
+        "pose": 1,
+        "x": -150,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 12,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 14,
+        "y": 0
+      }
+    ],
+    "perfil-andar": [
+      {
+        "pose": 1,
+        "x": 36,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 14,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 18,
+        "y": 0
+      },
+      {
+        "pose": 4,
+        "x": 13,
+        "y": 0
+      }
+    ],
+    "perfil-beber": [
+      {
+        "pose": 1,
+        "x": 46,
+        "y": 1
+      },
+      {
+        "pose": 2,
+        "x": 50,
+        "y": 1
+      },
+      {
+        "pose": 3,
+        "x": 24,
+        "y": 1
+      }
+    ],
+    "perfil-comemorar": [
+      {
+        "pose": 1,
+        "x": -113,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -3,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 56,
+        "y": 0
+      }
+    ],
+    "perfil-dano": [
+      {
+        "pose": 1,
+        "x": -93,
+        "y": 0
+      }
+    ],
+    "perfil-expressoes": [],
+    "perfil-falar": [
+      {
+        "pose": 1,
+        "x": 8,
+        "y": 0
+      }
+    ],
+    "perfil-nocaute": [
+      {
+        "pose": 1,
+        "x": 59,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 146,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "perfil-parado": [
+      {
+        "pose": 1,
+        "x": 18,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 18,
+        "y": 0
+      }
+    ],
+    "perfil-sentar": [
+      {
+        "pose": 1,
+        "x": 14,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -8,
+        "y": 0
+      }
+    ],
+    "perfil-tocar-musica": [
+      {
+        "pose": 1,
+        "x": 4,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 0,
+        "y": 0
+      }
+    ]
+  },
+  "standingHeight": 84.0,
+  "scale": 0.24633431085043989,
+  "headAlignment": {
+    "frente": {
+      "score": 0.080304354429245,
+      "box": [
+        368,
+        544,
+        288,
+        280
+      ]
+    },
+    "perfil": {
+      "score": 0.08332135528326035,
+      "box": [
+        376,
+        552,
+        264,
+        280
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

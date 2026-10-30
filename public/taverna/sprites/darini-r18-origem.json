@@ -1,0 +1,606 @@
+{
+  "character": "darini",
+  "revision": "r18",
+  "sourceManifestUpdated": "2026-10-29T20:27:03.076129",
+  "sources": [
+    {
+      "file": "personagens/darini/folhas/costas-acenar.png",
+      "sha256": "8db955e785a11fcafe022142dd12d890bc2cfed71abb33034842de965a27fe5b"
+    },
+    {
+      "file": "personagens/darini/folhas/costas-andar.png",
+      "sha256": "9be24bc5819ea02ca0a983d20ce7fa988be1bd8ed16ff513fe6c9acf3036e820"
+    },
+    {
+      "file": "personagens/darini/folhas/costas-beber.png",
+      "sha256": "498aed14240a4d226a180d3f9a9ea3a61ebee2a33db16fbc7e1b126f179fd1e4"
+    },
+    {
+      "file": "personagens/darini/folhas/costas-combate.png",
+      "sha256": "ec20c8ac6d76b8b06fe67b3d2eaa52b25ce944f445ac51cfed619b6b1f1ae07c"
+    },
+    {
+      "file": "personagens/darini/folhas/costas-comemorar.png",
+      "sha256": "fb7af5b0d8d2a54a7ceb4146c2af8d28feb029ead62686c239e7165caef1336d"
+    },
+    {
+      "file": "personagens/darini/folhas/costas-dano.png",
+      "sha256": "e69a519205e6ed1a934efefafc8014530c4451cd3358707c2b164cfad5eef93c"
+    },
+    {
+      "file": "personagens/darini/folhas/costas-falar.png",
+      "sha256": "8727f9cf3b97830633f850bd90163117ae3ad0173189b0f77bd3d962911cd594"
+    },
+    {
+      "file": "personagens/darini/folhas/costas-nocaute.png",
+      "sha256": "33ca40efb1d36c55363cab99ce672797561d1a3bee9da1fc8754935aff84fd1f"
+    },
+    {
+      "file": "personagens/darini/folhas/costas-parado.png",
+      "sha256": "192841d62f5a9710a96bea51d2e245323439a4ac179ec7216fec8e0b33b5b4b4"
+    },
+    {
+      "file": "personagens/darini/folhas/costas-sentar.png",
+      "sha256": "a9ffa3c7bf6d39441b50e3d956f6f59d916e8121e29bb28ec28c822375918084"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-acenar.png",
+      "sha256": "96b35417254a0b9f5b1f67ba8369ff033074902972d819ca98830995d3a7ea6d"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-andar.png",
+      "sha256": "99accc7717d0ece4bf41b144208b10910603b5be002e844bff93d91003ecaff2"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-beber.png",
+      "sha256": "126eb3c5c5e441691516449ee300cae99c84f38c5afee3f09b8470669cb153a6"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-combate.png",
+      "sha256": "d74327f4b7e386fe1d8769b3829cc55a7f7cafd60bd3927b5a2f8ffc6b604e7d"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-comemorar.png",
+      "sha256": "e3fc7c48fa8e951e22e85d1458ad8567d8fe81a4774f76518b475236ba205b48"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-dano.png",
+      "sha256": "a697b915337e64a590c1bd74fd027b8d8e9b29eb3b2841bbab090306c4226b63"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-expressoes.png",
+      "sha256": "623ba982f71cdc3b9576f04574bd26b1144ad79f598ecd9fa3bb8741ca471c44"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-falar.png",
+      "sha256": "2143be2407d29912d13f5b3ee8748ba1b93c6e09e9520f44b9e9d41fb43e43f3"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-nocaute.png",
+      "sha256": "ad44e5733a982e54da09012b8a164a6fc3cc4f36c01f612c275d25f1e2374d13"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-parado.png",
+      "sha256": "3614e0d0de6d0288270039844b9b85bb4073fe5004ce1bbde903e68d34fad1ce"
+    },
+    {
+      "file": "personagens/darini/folhas/frente-sentar.png",
+      "sha256": "2a8c31c14161848725bffea173f1134b5681767301b0b6ab3653aae2ffe9b990"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-acenar.png",
+      "sha256": "8ffd77d7a536d8d4be08f782a8a280a2e8399ab6599c8ad463b352bd74079edf"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-andar.png",
+      "sha256": "52d90dbe6208e24e4ad7139fc21123de86565b5637bc57ba8835291527d93540"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-beber.png",
+      "sha256": "adc257856fc63e755d14fe4967fd52cce6dfec1e6897cdbd2ad2897292300478"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-combate.png",
+      "sha256": "3b32ff95f10456eba35bf962b00c8b77e90a875b15a527bf57fef8ecfdab5515"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-comemorar.png",
+      "sha256": "560c65173fb14427410b4aedd244f64a9903deb35fceed0cc90053b7aa5cfaa1"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-dano.png",
+      "sha256": "cca5c9e7c4f3e4326889b98bcae246e765f5656c1f42d6ea41a9775e0ed0a00e"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-expressoes.png",
+      "sha256": "17a19d812a4ee15694b549c637634da13d83d5a16228e12d562a545ed733a3a9"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-falar.png",
+      "sha256": "a6ee063dec3590384535da84ebf2d5f218ee76e505250c0f6f7e1d5180db2c72"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-nocaute.png",
+      "sha256": "4e2be708807f98a6f3963559dfc3021dc3fc831d3ea06b06643bf5510dcb5a5f"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-parado.png",
+      "sha256": "d1dc7d08ac6224569064c01b32778cad4e657f6eff9e1ed9378cfed02a35a5c8"
+    },
+    {
+      "file": "personagens/darini/folhas/perfil-sentar.png",
+      "sha256": "c3348cff33cd68213fc4ea26e9576f8642a810f3124bcb7835bef5adc8885b93"
+    }
+  ],
+  "frames": 133,
+  "density": 2,
+  "baseline": 340,
+  "frame": [
+    384,
+    384
+  ],
+  "translations": {
+    "costas-acenar": [
+      {
+        "pose": 1,
+        "x": -56,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -50,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -32,
+        "y": 0
+      }
+    ],
+    "costas-andar": [
+      {
+        "pose": 1,
+        "x": -2,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -6,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -12,
+        "y": 0
+      },
+      {
+        "pose": 4,
+        "x": -11,
+        "y": 0
+      }
+    ],
+    "costas-beber": [
+      {
+        "pose": 1,
+        "x": -54,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -54,
+        "y": -1
+      },
+      {
+        "pose": 3,
+        "x": -2,
+        "y": -1
+      }
+    ],
+    "costas-combate": [
+      {
+        "pose": 1,
+        "x": 0,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 152,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 14,
+        "y": 0
+      }
+    ],
+    "costas-comemorar": [
+      {
+        "pose": 1,
+        "x": -3,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -18,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -32,
+        "y": 0
+      }
+    ],
+    "costas-dano": [
+      {
+        "pose": 1,
+        "x": -44,
+        "y": 0
+      }
+    ],
+    "costas-falar": [
+      {
+        "pose": 1,
+        "x": -35,
+        "y": 0
+      }
+    ],
+    "costas-nocaute": [
+      {
+        "pose": 1,
+        "x": -105,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -146,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "costas-parado": [
+      {
+        "pose": 1,
+        "x": -8,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 3,
+        "y": 0
+      }
+    ],
+    "costas-sentar": [
+      {
+        "pose": 1,
+        "x": -14,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -15,
+        "y": 0
+      }
+    ],
+    "frente-acenar": [
+      {
+        "pose": 1,
+        "x": 42,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 36,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 42,
+        "y": 0
+      }
+    ],
+    "frente-andar": [
+      {
+        "pose": 1,
+        "x": 4,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 72,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 2,
+        "y": 0
+      },
+      {
+        "pose": 4,
+        "x": 12,
+        "y": 0
+      }
+    ],
+    "frente-beber": [
+      {
+        "pose": 1,
+        "x": 24,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 42,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -16,
+        "y": 1
+      }
+    ],
+    "frente-combate": [
+      {
+        "pose": 1,
+        "x": -17,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -19,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -13,
+        "y": 0
+      }
+    ],
+    "frente-comemorar": [
+      {
+        "pose": 1,
+        "x": 5,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -8,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": -1,
+        "y": 0
+      }
+    ],
+    "frente-dano": [
+      {
+        "pose": 1,
+        "x": -71,
+        "y": 0
+      }
+    ],
+    "frente-expressoes": [],
+    "frente-falar": [
+      {
+        "pose": 1,
+        "x": 27,
+        "y": 0
+      }
+    ],
+    "frente-nocaute": [
+      {
+        "pose": 1,
+        "x": 55,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 94,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "frente-parado": [
+      {
+        "pose": 1,
+        "x": 8,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 3,
+        "y": 0
+      }
+    ],
+    "frente-sentar": [
+      {
+        "pose": 1,
+        "x": 3,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 76,
+        "y": 0
+      }
+    ],
+    "perfil-acenar": [
+      {
+        "pose": 1,
+        "x": 18,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 20,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 22,
+        "y": 0
+      }
+    ],
+    "perfil-andar": [
+      {
+        "pose": 1,
+        "x": 16,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 20,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 30,
+        "y": 0
+      },
+      {
+        "pose": 4,
+        "x": 1,
+        "y": 0
+      }
+    ],
+    "perfil-beber": [
+      {
+        "pose": 1,
+        "x": 24,
+        "y": 1
+      },
+      {
+        "pose": 2,
+        "x": 24,
+        "y": 1
+      },
+      {
+        "pose": 3,
+        "x": -28,
+        "y": 1
+      }
+    ],
+    "perfil-combate": [
+      {
+        "pose": 1,
+        "x": 12,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 96,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 8,
+        "y": 0
+      }
+    ],
+    "perfil-comemorar": [
+      {
+        "pose": 1,
+        "x": 12,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 51,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 2,
+        "y": 0
+      }
+    ],
+    "perfil-dano": [
+      {
+        "pose": 1,
+        "x": -60,
+        "y": 0
+      }
+    ],
+    "perfil-expressoes": [],
+    "perfil-falar": [
+      {
+        "pose": 1,
+        "x": 16,
+        "y": 0
+      }
+    ],
+    "perfil-nocaute": [
+      {
+        "pose": 1,
+        "x": 0,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 0,
+        "y": 0
+      },
+      {
+        "pose": 3,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "perfil-parado": [
+      {
+        "pose": 1,
+        "x": 19,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": 14,
+        "y": 0
+      }
+    ],
+    "perfil-sentar": [
+      {
+        "pose": 1,
+        "x": 15,
+        "y": 0
+      },
+      {
+        "pose": 2,
+        "x": -29,
+        "y": 0
+      }
+    ]
+  },
+  "standingHeight": 84.0,
+  "scale": 0.22982216142270862,
+  "headAlignment": {
+    "frente": {
+      "score": 0.07331681996583939,
+      "box": [
+        360,
+        488,
+        288,
+        280
+      ]
+    },
+    "perfil": {
+      "score": 0.0642915666103363,
+      "box": [
+        376,
+        488,
+        280,
+        280
+      ]
+    }
+  },
+  "composition": "alpha overlay; original body alpha never erased",
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}
