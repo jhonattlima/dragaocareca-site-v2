@@ -85,6 +85,13 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
       if ([[0,0],[-.18,0],[.18,0],[0,-.18],[0,.18]].some(([dx,dy]) => solidAt(o, px+dx, py+dy))) grid[y][x] = '#';
     }
     for (const s of seats) grid[s.y][s.x] = '#';
+    // A narrow gap at an object's edge can leave a one-cell floor pocket with no
+    // entrance (e.g. beside the Jogos portal). It is not a valid place to walk or
+    // restore an avatar. Keep door cells; never remove a connected floor area.
+    for(let y=0;y<32;y++)for(let x=0;x<48;x++){
+      if(grid[y][x]==='#'||old.portals.some(p=>p.from.some(c=>c.x===x&&c.y===y)))continue;
+      if([[0,-1],[0,1],[-1,0],[1,0]].every(([dx,dy])=>!grid[y+dy]?.[x+dx]||grid[y+dy][x+dx]==='#'))grid[y][x]='#';
+    }
     let teleport=old.teleport;
     const portalObject=objects.find(o=>o.id===`${id}-portal`);
     if(portalObject && teleport) {

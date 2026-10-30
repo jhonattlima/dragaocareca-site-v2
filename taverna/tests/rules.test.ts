@@ -39,6 +39,7 @@ test('mapas: 48 × 32 ladrilhos, com pintura, e portas que levam a chão livre d
 });
 
 test('mapas: do portão dá para chegar a todo ladrilho andável de todos os mapas, passando pelas portas', () => {
+  if(IS_R02)assert.equal(maps.jogos.walkable(10,27),false,'o canto isolado junto ao portal não aceita chegada ou restauração');
   const start = chegada.spawns![0];
   const seen = new Set([`${FIRST_MAP}:${start.x},${start.y}`]), todo = [{ map: FIRST_MAP, ...start }];
   while (todo.length) {
