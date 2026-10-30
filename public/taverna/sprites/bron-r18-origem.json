@@ -580,6 +580,12 @@
   },
   "standingHeight": 84.0,
   "scale": 0.23661971830985915,
+  "scaleFixes": {
+    "costas-acenar-1": 0.943,
+    "costas-acenar-2": 0.943,
+    "costas-acenar-3": 0.943,
+    "direita-falar-1": 0.943
+  },
   "headAlignment": {
     "frente": {
       "score": 0.06761512160301208,

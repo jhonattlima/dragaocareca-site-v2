@@ -580,6 +580,16 @@
   },
   "standingHeight": 84.0,
   "scale": 0.25846153846153846,
+  "scaleFixes": {
+    "costas-beber-1": 0.926,
+    "costas-beber-2": 0.926,
+    "costas-beber-3": 0.926,
+    "costas-comemorar-1": 0.935,
+    "costas-comemorar-2": 0.935,
+    "costas-comemorar-3": 0.935,
+    "direita-falar-1": 0.926,
+    "direita-parado-2": 0.935
+  },
   "headAlignment": {
     "frente": {
       "score": 0.09336765110492706,

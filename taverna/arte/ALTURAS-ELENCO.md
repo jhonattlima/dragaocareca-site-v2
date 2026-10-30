@@ -44,7 +44,7 @@ Dentro do mesmo porte, todos ficam com a mesma altura. As diferenças de corpo (
 | Diego | Ego Ego (Diego) | povo quelônio, morto-vivo | médio | esqueleto, sem a massa do quelônio vivo |
 | Troah | Troah | humano | médio | humano |
 | Wal Killer | Wal Killer | elfa | médio | elfa |
-| Astatine | Mirian / Mipratti | humana | médio | humana |
+| Astatine | Mirian / Mipratti | tiefling | médio | tiefling tem altura humana (corrigido de humana em 30/10/2026) |
 | Anya | Ana / Ana Flávia / Annia | meio-elfa | médio | meio-elfa |
 | Pramex | Pramex | elfo do mar | médio | elfo |
 | Mana Francis (nome provisório) | Mana Francis | changeling com aparência de drow | médio | aparência de elfa |

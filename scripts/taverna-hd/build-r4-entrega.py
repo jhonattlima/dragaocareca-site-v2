@@ -17,6 +17,9 @@ here=Path(__file__).parent
 def load(name,file):
  spec=importlib.util.spec_from_file_location(name,here/file);mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod);return mod
 match=load('head_match','alignment.py')
+# Frames measured against the standing frame of their view (whole silhouette overlap) and found drawn
+# at another scale, with the multiplier that brings each back. Reviewed by eye, shared with build-r18.
+FIXES=json.loads((here/'scale-fixes-r18.json').read_text(encoding='utf-8'))
 manifest=json.loads((ROOT/'manifesto.json').read_text(encoding='utf-8-sig'))
 PEOPLE=['anya','sr-composto','olziro','mr-flowers','pramex','ultra-mesmo','mana-francis']
 # The dogs (Mollie, the cão do Pramex) only have parado, andar, sentar and deitar: no gestures, no faces.
@@ -64,6 +67,12 @@ def torso_centre(im,b):
   xs=np.where(mask[y,b[0]:b[2]])[0]+b[0]
   if len(xs)>20:centres.append(float(np.median(xs)))
  return float(np.median(centres)) if centres else (b[0]+b[2])/2
+def crown(cell,b):
+ # Height of the top of the head over the feet, read in a band around the torso: a hand or a mug
+ # raised beside or above the head does not count (the median column top in the band).
+ mask=np.array(cell)[:,:,3]>80;cx=torso_centre(cell,b);half=max(2,round((b[3]-b[1])*.12))
+ band=mask[:,max(0,round(cx-half)):round(cx+half)];tops=[int(np.argmax(col)) for col in band.T if col.any()]
+ return b[3]-float(np.median(tops)) if tops else b[3]-b[1]
 reduced={}
 def fit(im,scale,name=''):
  # Only a pose that would not fit the frame (a long staff, a shot) is drawn smaller; the character
@@ -72,6 +81,26 @@ def fit(im,scale,name=''):
  if room<scale:reduced[name]=round(room/scale,3);scale=room
  resized=im.resize((round(im.width*scale),round(im.height*scale)),Image.Resampling.LANCZOS)
  canvas=Image.new('RGBA',(W,H));canvas.alpha_composite(resized,(round(W/2-CW/2*scale),round(BASE-FLOOR*scale)));return canvas
+def refine(canvas,template,box):
+ # alignment.locate measures the head in steps of 8 pixels; this looks again around its answer at half
+ # resolution, in 1% steps of scale. Returns the score and the head's scale against the template.
+ x0,y0,w0,h0=box;c=np.asarray(canvas.resize((CW//2,CH//2),Image.Resampling.BOX),dtype=np.float32)/255;best=(1e9,1.)
+ for s in np.arange(.9,1.105,.01):
+  th=max(4,round(h0*s/2));tw=max(4,round(th*template.width/template.height))
+  t=np.asarray(template.resize((tw,th),Image.Resampling.BOX),dtype=np.float32)/255
+  yy,xx=np.mgrid[0:th:2,0:tw:2];yy=yy.ravel();xx=xx.ravel();val=t[yy,xx];mask=val[:,3]>.6
+  cx=round((x0+w0/2)/2-tw/2);cy=round((y0+h0/2)/2-th/2)
+  for dy in range(-6,7):
+   ys=cy+dy+yy
+   if ys.min()<0 or ys.max()>=c.shape[0]:continue
+   xs=np.arange(-6,7)[:,None]+cx+xx[None,:]
+   if xs.min()<0 or xs.max()>=c.shape[1]:continue
+   patches=c[ys[None,:],xs]
+   score=np.abs(patches[:,:,3]-val[None,:,3]).mean(axis=1)*.25+np.abs(patches[:,mask,:3]-val[None,mask,:3]).mean(axis=(1,2))*.75
+   if score.min()<best[0]:best=(float(score.min()),template.height/(th*2))
+ return best
+# Groups scaled pose by pose (standing and walking set the height; a fall turns the head).
+PER_POSE=['acenar','falar','beber','comemorar','sentar','combate','dano','deitar']
 stats=[]
 for id in ids:
  sheets={f"{f['vista']}-{f['grupo']}":f for f in manifest['folhas'] if f['id']==id}
@@ -87,13 +116,21 @@ for id in ids:
    poses.append((cell,b))
   cuts[key]=(f,poses,max(b[3] for _,b in poses))
  # 2. One factor per sheet.
- height=lambda key:statistics.median(b[3]-b[1] for _,b in cuts[key][1])
+ # (A dog's crown in profile would be its back: the dogs are measured whole.)
+ crowns={key:[b[3]-b[1] if id in PETS else crown(cell,b) for cell,b in poses] for key,(f,poses,floor) in cuts.items()}
+ height=lambda key:statistics.median(crowns[key])
  factors={}
  for view in ['frente','perfil','costas']:
   ref=height("frente-parado") # the three views stand equally tall
   for g in UPRIGHT:
    if f'{view}-{g}' in cuts:factors[f'{view}-{g}']=ref/height(f'{view}-{g}')
  base=STAND/height('frente-parado')
+ # Sheets drawn new for this delivery already share the physical scale of the standing figure of their
+ # view (every RELATORIO.md: hair, hood or head as the marker), pose by pose: they take its factor as
+ # they are, when that standing sheet is new as well. Sheets kept from earlier rounds are measured.
+ new=lambda key:sheets[key].get('origem')=='nova'
+ trusted={key for key in cuts if new(key) and not key.endswith('-parado') and new(key.split('-')[0]+'-parado')}
+ for key in trusted:factors[key]=factors[key.split('-')[0]+'-parado']
  for key,(f,poses,floor) in cuts.items():
   if key in factors:continue
   view=key.split('-')[0];h=Image.open(ROOT/f['arquivo']).height
@@ -124,27 +161,38 @@ for id in ids:
  for view in ['frente','perfil','costas']:
   body=place(f'{view}-parado',factors[f'{view}-parado']*base)[0][0];b=bbox(body)
   templates[view]=body.crop((b[0],b[1],b[2],b[1]+round((b[3]-b[1])*.36)))
- heads={}
+ # Within one sheet the poses can come from different rounds, drawn at different scales, so some
+ # groups also get one multiplier per pose: standing ones by the crown height, the others by the head,
+ # relative to the rest of their sheet (the head match is steady within a sheet, not across sheets).
+ # A pose drawn at another scale than the rest of its sheet is not found here: the head match is
+ # fooled by a hood or a tilted head. Those poses are listed by hand in scale-fixes-r18.json (step 4).
+ heads={};each={}
  for key in cuts:
-  if key.split('-',1)[1] in UPRIGHT:continue
+  group=key.split('-',1)[1]
+  if key in trusted:
+   continue
+  if group in UPRIGHT:
+   if group in PER_POSE:each[key]=[height(key)/c for c in crowns[key]]
+   continue
   view=key.split('-')[0];template=templates[view];found=[]
   for canvas,_ in place(key,factors[key]*base):
    score,box=match.locate(centre_of(canvas),template)
-   found.append(template.height/box[3] if box and score<.16 else None)
+   ratio=refine(canvas,template,(box[0]+edge,box[1],box[2],box[3]))[1] if box and score<.16 else None
+   found.append(ratio if ratio and .8<ratio<1.25 else None)
   matched=[c for c in found if c]
   if matched:
    correction=statistics.median(matched);heads[key]={'correction':correction,'matches':len(matched)}
-   if id in PETS:heads[key]['poses']=[c or correction for c in found] # the dogs' poses come from different rounds even within a sheet
    factors[key]*=correction
-  print(id,key,'head correction',heads.get(key),flush=True)
+   if group in PER_POSE:each[key]=[c/correction if c else 1. for c in found]
+  print(id,key,'head correction',heads.get(key),'per pose',[round(m,3) for m in each.get(key,[])],flush=True)
  bodies={};placement={}
  for key in cuts:
-  k=factors[key]*base;placement[key]={'factor':k,'head':heads.get(key),'poses':[]}
-  each=[k/heads[key]['correction']*c for c in heads[key]['poses']] if 'poses' in heads.get(key,{}) else None
-  for i,(canvas,where) in enumerate(place(key,k,each)):bodies[f'{key}-{i+1}']=canvas;placement[key]['poses'].append(where)
- # 4. Into the 384 frame: standing height 84 x 2.
- b=bbox(bodies['frente-parado-1']);scale=84*DENSITY/(b[3]-b[1]);frames={};reduced.clear()
- for name,im in bodies.items():frames[name.replace('perfil-','direita-')]=fit(im,scale,name)
+  k=factors[key]*base;poses=[k*m for m in each[key]] if key in each else None
+  placement[key]={'factor':k,'head':heads.get(key),'perPose':poses,'poses':[]}
+  for i,(canvas,where) in enumerate(place(key,k,poses)):bodies[f'{key}-{i+1}']=canvas;placement[key]['poses'].append(where)
+ # 4. Into the 384 frame: standing height 84 x 2, times the frame's fix when it was drawn at another scale.
+ b=bbox(bodies['frente-parado-1']);scale=84*DENSITY/(b[3]-b[1]);frames={};reduced.clear();fixes=FIXES.get(id,{})
+ for name,im in bodies.items():side=name.replace('perfil-','direita-');frames[side]=fit(im,scale*fixes.get(side,1.),name)
  for name,im in list(frames.items()):
   if name.startswith('direita-'):frames[name.replace('direita-','esquerda-')]=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
  # 5. Expressions: the 11 heads over the neutral body, one scale, clipped to its silhouette.
@@ -179,7 +227,7 @@ for id in ids:
   atlas.alpha_composite(cut,(x,y));data['frames'][key]={'frame':{'x':x,'y':y,'w':cut.width,'h':cut.height},'rotated':False,'trimmed':True,'spriteSourceSize':{'x':bb[0],'y':bb[1],'w':cut.width,'h':cut.height},'sourceSize':{'w':W,'h':H}}
  for alias,target in aliases.items():data['frames'][alias]=data['frames'][target]
  atlas.save(OUT/(name+'.png'),optimize=True);(OUT/(name+'.json')).write_text(json.dumps(data,ensure_ascii=False),encoding='utf-8')
- audit={'character':id,'revision':'r18','delivery':str(ROOT),'sources':[{'file':f['arquivo'],'sha256':f['sha256'],'origin':f.get('origem')} for f in sheets.values()],'frames':len(frames),'density':DENSITY,'baseline':BASE,'frame':[W,H],'placement':placement,'standingHeight':(b[3]-b[1])*scale/DENSITY,'scale':scale,'headAlignment':heads_at,'reducedPoses':dict(reduced),'composition':'alpha overlay; original body alpha never erased','mirroredLeft':True,'originalsPreserved':True,'approvedByUser':False}
+ audit={'character':id,'revision':'r18','delivery':str(ROOT),'sources':[{'file':f['arquivo'],'sha256':f['sha256'],'origin':f.get('origem')} for f in sheets.values()],'frames':len(frames),'density':DENSITY,'baseline':BASE,'frame':[W,H],'placement':placement,'scaleFixes':fixes,'standingHeight':(b[3]-b[1])*scale/DENSITY,'scale':scale,'headAlignment':heads_at,'reducedPoses':dict(reduced),'composition':'alpha overlay; original body alpha never erased','mirroredLeft':True,'originalsPreserved':True,'approvedByUser':False}
  (OUT/(name+'-origem.json')).write_text(json.dumps(audit,ensure_ascii=False,indent=2),encoding='utf-8');stats.append(audit)
  # Review sheet: every body pose of each view in a row, plus faces.
  rows=[[k for k in frames if k.startswith(v+'-') and 'expressao' not in k] for v in ['frente','direita','costas']]+[[f'frente-expressao-{i}' for i in range(1,12) if f'frente-expressao-{i}' in frames]]

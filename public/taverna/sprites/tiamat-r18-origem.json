@@ -580,6 +580,21 @@
   },
   "standingHeight": 84.0,
   "scale": 0.22950819672131148,
+  "scaleFixes": {
+    "costas-beber-1": 1.064,
+    "costas-beber-2": 1.064,
+    "costas-beber-3": 1.064,
+    "direita-andar-1": 0.935,
+    "direita-andar-2": 0.935,
+    "direita-andar-3": 0.935,
+    "direita-andar-4": 0.935,
+    "direita-beber-1": 1.087,
+    "direita-beber-2": 1.087,
+    "direita-beber-3": 1.087,
+    "frente-acenar-1": 0.943,
+    "frente-acenar-2": 0.943,
+    "frente-acenar-3": 0.943
+  },
   "headAlignment": {
     "frente": {
       "score": 0.08509717881679535,

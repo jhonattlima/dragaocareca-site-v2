@@ -6,7 +6,7 @@ export const HEIGHT_FACTORS:Record<string,number>={
   "bron-r18": 1.0,
   "darini-r18": 1.0,
   "diego-r18": 1.0,
-  "edgar-r18": 1.1139261229919166,
+  "edgar-r18": 1.0,
   "filha-jaci-r18": 1.0,
   "fpmilk-r18": 1.0,
   "frederik-r18": 1.0,

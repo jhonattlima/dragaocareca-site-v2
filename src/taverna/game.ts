@@ -74,8 +74,8 @@ const DANCE: Dir[] = ['down', 'right', 'up', 'left', 'down', 'left', 'up', 'righ
 const BUBBLE = { width: 300, font: 'Crimson Pro, Georgia, serif' };
 const BUBBLE_ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ' };
 
-// A pet walking after its owner. It keeps to the trail the owner leaves, a little behind, sits when the
-// owner stops and lies down when the owner sits. Only drawn on screen: the server does not know about it.
+// A pet walking after its owner. It keeps to the trail the owner leaves, a little behind; when the owner
+// stops it comes to the owner's side and sits, in sight, and it lies down when the owner sits. Only drawn on screen: the server does not know about it.
 const PET = { gap: TILE * 0.9, sit: 1200, lie: 900, speed: TILE * 10 / 1000 };
 class Companion {
   readonly root: Phaser.GameObjects.Container;
@@ -86,7 +86,9 @@ class Companion {
   private pose = '';
   private quiet = 0; // ms standing still
   private target = { x: 0, y: 0 };
-  private aside = { x: 0, y: 0 }; // moved to the owner's side when the trail left it hidden right behind
+  private aside = { x: 0, y: 0 }; // from the trail to the owner's side, once the owner stops
+  private beside = false;
+  private scale = 1;
 
   constructor(private readonly scene: Phaser.Scene, readonly sheet: string, owner: Phaser.GameObjects.Container, dir: Dir) {
     this.shadow = scene.add.graphics().fillStyle(0x000000, 0.25).fillEllipse(0, 0, 70, 20);
@@ -97,6 +99,7 @@ class Companion {
 
   resize(mapScale: number) {
     const scale = mapScale * labCharacterScale(this.sheet);
+    this.scale = scale;
     this.body.setScale(scale / spriteDensity(this.sheet));
     this.shadow.setScale(scale);
   }
@@ -109,10 +112,11 @@ class Companion {
     this.root.setPosition(behind.x, behind.y).setDepth(behind.y);
     this.target = behind;
     this.aside = { x: 0, y: 0 };
+    this.beside = false;
     this.show('parado');
   }
 
-  follow(owner: Phaser.GameObjects.Container, dir: Dir, seated: boolean, delta: number) {
+  follow(owner: Phaser.GameObjects.Container, ownerScale: number, dir: Dir, seated: boolean, delta: number) {
     this.root.setVisible(owner.visible).setAlpha(owner.alpha);
     const last = this.trail[this.trail.length - 1];
     const moved = Math.hypot(owner.x - last.x, owner.y - last.y);
@@ -125,9 +129,13 @@ class Companion {
       if (d >= left) { target = { x: a.x + (b.x - a.x) * left / d, y: a.y + (b.y - a.y) * left / d }; this.trail.splice(0, i - 1); break; }
       left -= d; target = b;
     }
-    if (Math.hypot(target.x - this.target.x, target.y - this.target.y) > 0.05) this.aside = { x: 0, y: 0 };
-    else if (!seated && this.quiet > 300 && !this.aside.x && owner.y > target.y && Math.abs(owner.x - target.x) < TILE * 0.6)
-      this.aside = { x: owner.x + (target.x < owner.x ? -1 : 1) * TILE * 0.75 - target.x, y: owner.y + TILE * 0.1 - target.y };
+    if (Math.hypot(target.x - this.target.x, target.y - this.target.y) > 0.05) { this.aside = { x: 0, y: 0 }; this.beside = false; }
+    else if (!seated && this.quiet > 300 && !this.beside) {
+      // Half the owner's width and half its own apart, on the side it already is.
+      const reach = 24 * ownerScale + 36 * this.scale + 2, side = this.root.x < owner.x ? -1 : 1;
+      this.aside = { x: owner.x + side * reach - target.x, y: owner.y + 2 - target.y };
+      this.beside = true;
+    }
     this.target = target;
     const dx = target.x + this.aside.x - this.root.x, dy = target.y + this.aside.y - this.root.y, distance = Math.hypot(dx, dy);
     if (distance > 0.05) {
@@ -138,7 +146,10 @@ class Companion {
       return this.show('andar');
     }
     this.quiet += delta;
-    if (this.quiet > (seated ? PET.lie : PET.sit)) this.show(seated ? 'deitar' : 'sentar');
+    if (this.quiet > (seated ? PET.lie : PET.sit)) {
+      if (this.beside) this.dir = 'down';
+      this.show(seated ? 'deitar' : 'sentar');
+    }
     else if (this.pose.startsWith('andar')) this.show('parado');
   }
 
@@ -343,7 +354,7 @@ class Avatar {
     const size=Math.round(16*DPR()/this.scene.cameras.main.zoom);
     if(size!==this.labelSize){this.labelSize=size;this.label.setFontSize(size).setStroke('#1a0f07',Math.max(2,size/5));}
     this.overlay.setPosition(this.root.x, this.root.y).setVisible(this.root.visible).setAlpha(this.root.alpha);
-    this.pet?.follow(this.root, this.dir, this.seat !== null, this.scene.game.loop.delta);
+    this.pet?.follow(this.root, this.scale, this.dir, this.seat !== null, this.scene.game.loop.delta);
   }
 
   // A balloon over the head with what the member said, for a few seconds (longer for longer lines).
@@ -372,10 +383,10 @@ class Avatar {
     });
   }
 
-  // The emoji floats up over the head. Standing still, the body joins in: waving raises the hand (when
+  // The emoji floats up from just above the name. Standing still, the body joins in: waving raises the hand (when
   // the sheet has the pose), dancing turns to each side with little hops, the others hop or jump.
   gesture(gesture: Gesture) {
-    const emoji = this.scene.add.text(14, -SHEET.head * this.scale - 18, GESTURES[gesture].emoji, { fontSize: '26px', resolution: 2 }).setOrigin(0.5, 1).setScale(0.3);
+    const emoji = this.scene.add.text(0, this.label.y - this.label.height - 2, GESTURES[gesture].emoji, { fontSize: '36px', resolution: 2 }).setOrigin(0.5, 1).setScale(0.3);
     this.overlay.add(emoji);
     this.scene.tweens.add({ targets: emoji, scale: 1, duration: 220, ease: 'Back.easeOut' });
     this.scene.tweens.add({ targets: emoji, y: emoji.y - 34, alpha: 0, delay: 900, duration: 900, ease: 'Quad.easeIn', onComplete: () => emoji.destroy() });

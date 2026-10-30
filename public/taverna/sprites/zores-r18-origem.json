@@ -580,6 +580,12 @@
   },
   "standingHeight": 84.0,
   "scale": 0.22251655629139072,
+  "scaleFixes": {
+    "costas-andar-1": 0.935,
+    "costas-andar-2": 0.935,
+    "costas-andar-3": 0.935,
+    "costas-andar-4": 0.935
+  },
   "headAlignment": {
     "frente": {
       "score": 0.06367219984531403,

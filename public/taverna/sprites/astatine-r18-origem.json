@@ -580,6 +580,20 @@
   },
   "standingHeight": 84.0,
   "scale": 0.2273342354533153,
+  "scaleFixes": {
+    "costas-beber-1": 0.926,
+    "costas-beber-2": 0.926,
+    "costas-beber-3": 0.926,
+    "frente-acenar-1": 0.943,
+    "frente-acenar-2": 0.943,
+    "frente-acenar-3": 0.943,
+    "frente-combate-1": 1.075,
+    "frente-combate-2": 1.075,
+    "frente-combate-3": 1.075,
+    "frente-comemorar-1": 1.064,
+    "frente-comemorar-2": 1.064,
+    "frente-comemorar-3": 1.064
+  },
   "headAlignment": {
     "frente": {
       "score": 0.07232697308063507,
