@@ -583,7 +583,10 @@
   "scaleFixes": {
     "costas-acenar-1": 1.064,
     "costas-acenar-2": 1.064,
-    "costas-acenar-3": 1.064
+    "costas-acenar-3": 1.064,
+    "costas-beber-1": 0.91,
+    "costas-beber-2": 0.91,
+    "costas-beber-3": 0.91
   },
   "headAlignment": {
     "frente": {

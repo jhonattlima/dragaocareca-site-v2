@@ -111,7 +111,10 @@
  "galdrim": {
   "costas-acenar-1": 1.064,
   "costas-acenar-2": 1.064,
-  "costas-acenar-3": 1.064
+  "costas-acenar-3": 1.064,
+  "costas-beber-1": 0.91,
+  "costas-beber-2": 0.91,
+  "costas-beber-3": 0.91
  },
  "junna": {
   "costas-acenar-1": 0.625,
@@ -119,6 +122,11 @@
   "costas-acenar-3": 0.625
  },
  "mana-francis": {
+  "costas-acenar-2": 1.09,
+  "costas-acenar-3": 1.09,
+  "costas-beber-1": 1.09,
+  "costas-beber-2": 1.09,
+  "costas-beber-3": 1.09,
   "frente-beber-1": 0.958,
   "frente-beber-2": 0.958,
   "frente-beber-3": 0.958,
