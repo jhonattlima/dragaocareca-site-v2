@@ -909,15 +909,11 @@
     }
   },
   "scaleFixes": {
-    "costas-acenar-1": 1.075,
-    "costas-acenar-2": 1.075,
-    "costas-acenar-3": 1.075,
-    "costas-andar-1": 1.07,
-    "costas-andar-2": 1.07,
-    "costas-andar-3": 1.07,
-    "costas-andar-4": 1.07,
+    "costas-acenar-1": 1.054,
+    "costas-acenar-2": 1.054,
+    "costas-acenar-3": 1.054,
     "costas-dano-1": 1.099,
-    "frente-andar-2": 0.893,
+    "frente-andar-2": 0.93,
     "frente-beber-2": 0.901
   },
   "standingHeight": 84.0,

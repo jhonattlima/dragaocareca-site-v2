@@ -1,26 +1,24 @@
 {
- "aleph": {
-  "direita-acenar-1": 0.943,
-  "direita-acenar-2": 0.943,
-  "direita-acenar-3": 0.943
- },
  "anya": {
-  "costas-andar-1": 1.06,
-  "costas-andar-2": 1.06
+  "costas-andar-1": 1.082,
+  "costas-andar-2": 1.082
  },
  "astatine": {
-  "costas-beber-1": 0.926,
-  "costas-beber-2": 0.926,
-  "costas-beber-3": 0.926,
-  "frente-acenar-1": 0.943,
-  "frente-acenar-2": 0.943,
-  "frente-acenar-3": 0.943,
-  "frente-combate-1": 1.075,
-  "frente-combate-2": 1.075,
-  "frente-combate-3": 1.075,
-  "frente-comemorar-1": 1.064,
-  "frente-comemorar-2": 1.064,
-  "frente-comemorar-3": 1.064
+  "costas-beber-1": 0.901,
+  "costas-beber-2": 0.901,
+  "costas-beber-3": 0.901,
+  "frente-acenar-1": 0.826,
+  "frente-acenar-2": 0.826,
+  "frente-acenar-3": 0.826,
+  "frente-beber-1": 0.84,
+  "frente-beber-2": 0.84,
+  "frente-beber-3": 0.84,
+  "frente-combate-1": 0.813,
+  "frente-combate-2": 0.813,
+  "frente-combate-3": 0.813,
+  "frente-comemorar-1": 0.82,
+  "frente-comemorar-2": 0.82,
+  "frente-comemorar-3": 0.82
  },
  "bron": {
   "costas-acenar-1": 0.943,
@@ -29,26 +27,22 @@
   "direita-falar-1": 0.943
  },
  "darini": {
-  "costas-acenar-1": 0.935,
-  "costas-acenar-2": 0.935,
-  "costas-acenar-3": 0.935,
+  "costas-acenar-1": 0.954,
+  "costas-acenar-2": 0.954,
+  "costas-acenar-3": 0.954,
   "direita-combate-1": 0.84,
   "direita-combate-2": 0.84,
   "direita-combate-3": 0.84,
-  "direita-falar-1": 0.926,
-  "frente-falar-1": 0.935
- },
- "diego": {
-  "direita-andar-4": 0.893
+  "frente-falar-1": 0.954
  },
  "edgar": {
   "costas-acenar-1": 1.25,
   "costas-acenar-2": 1.25,
   "costas-acenar-3": 1.25,
-  "costas-andar-1": 1.087,
-  "costas-andar-2": 1.087,
-  "costas-andar-3": 1.087,
-  "costas-andar-4": 1.087,
+  "costas-andar-1": 1.055,
+  "costas-andar-2": 1.055,
+  "costas-andar-3": 1.055,
+  "costas-andar-4": 1.055,
   "costas-beber-1": 0.676,
   "costas-beber-2": 0.676,
   "costas-beber-3": 0.676,
@@ -59,13 +53,13 @@
   "costas-comemorar-2": 0.617,
   "costas-comemorar-3": 0.617,
   "costas-dano-1": 0.654,
-  "costas-falar-1": 0.676,
+  "costas-falar-1": 0.663,
   "costas-nocaute-1": 0.645,
   "costas-nocaute-2": 0.645,
   "costas-nocaute-3": 0.645,
-  "direita-beber-1": 0.694,
-  "direita-beber-2": 0.694,
-  "direita-beber-3": 0.694,
+  "direita-beber-1": 0.68,
+  "direita-beber-2": 0.68,
+  "direita-beber-3": 0.68,
   "direita-combate-1": 0.68,
   "direita-combate-2": 0.68,
   "direita-combate-3": 0.68,
@@ -77,12 +71,8 @@
   "direita-nocaute-1": 0.645,
   "direita-nocaute-2": 0.645,
   "direita-nocaute-3": 0.645,
-  "frente-andar-1": 1.075,
-  "frente-andar-2": 1.075,
-  "frente-andar-3": 1.075,
-  "frente-andar-4": 1.075,
   "frente-beber-1": 0.671,
-  "frente-beber-2": 0.599,
+  "frente-beber-2": 0.671,
   "frente-beber-3": 0.671,
   "frente-combate-1": 0.69,
   "frente-combate-2": 0.69,
@@ -91,7 +81,7 @@
   "frente-comemorar-2": 0.662,
   "frente-comemorar-3": 0.662,
   "frente-dano-1": 0.645,
-  "frente-falar-1": 0.69,
+  "frente-falar-1": 0.663,
   "frente-nocaute-1": 0.645,
   "frente-nocaute-2": 0.645,
   "frente-nocaute-3": 0.645
@@ -111,9 +101,6 @@
   "costas-comemorar-1": 1.075,
   "costas-comemorar-2": 1.075,
   "costas-comemorar-3": 1.075,
-  "direita-acenar-1": 0.943,
-  "direita-acenar-2": 0.943,
-  "direita-acenar-3": 0.943,
   "direita-combate-1": 0.935,
   "direita-combate-2": 0.935,
   "direita-combate-3": 0.935,
@@ -124,31 +111,19 @@
  "galdrim": {
   "costas-acenar-1": 1.064,
   "costas-acenar-2": 1.064,
-  "costas-acenar-3": 1.064,
-  "costas-andar-1": 1.075,
-  "costas-andar-2": 1.075,
-  "costas-andar-3": 1.075,
-  "costas-andar-4": 1.075,
-  "direita-falar-1": 0.943
+  "costas-acenar-3": 1.064
  },
  "junna": {
-  "costas-acenar-1": 0.637,
-  "costas-acenar-2": 0.637,
-  "costas-acenar-3": 0.637,
-  "direita-acenar-1": 0.939,
-  "direita-acenar-2": 0.939,
-  "direita-acenar-3": 0.939
+  "costas-acenar-1": 0.625,
+  "costas-acenar-2": 0.625,
+  "costas-acenar-3": 0.625
  },
  "mana-francis": {
-  "frente-acenar-1": 0.935,
-  "frente-acenar-2": 0.935,
-  "frente-acenar-3": 0.935,
-  "frente-beber-1": 0.862,
-  "frente-beber-2": 0.862,
-  "frente-beber-3": 0.862,
+  "frente-beber-1": 0.958,
+  "frente-beber-2": 0.958,
+  "frente-beber-3": 0.958,
   "frente-combate-1": 1.149,
-  "frente-comemorar-3": 0.85,
-  "frente-falar-1": 0.862
+  "frente-comemorar-3": 0.85
  },
  "misty": {
   "direita-combate-1": 0.943,
@@ -159,95 +134,67 @@
   "frente-acenar-3": 0.943
  },
  "mr-flowers": {
-  "costas-acenar-1": 1.075,
-  "costas-acenar-2": 1.075,
-  "costas-acenar-3": 1.075,
-  "costas-andar-1": 1.07,
-  "costas-andar-2": 1.07,
-  "costas-andar-3": 1.07,
-  "costas-andar-4": 1.07,
+  "costas-acenar-1": 1.054,
+  "costas-acenar-2": 1.054,
+  "costas-acenar-3": 1.054,
   "costas-dano-1": 1.099,
-  "frente-andar-2": 0.893,
+  "frente-andar-2": 0.93,
   "frente-beber-2": 0.901
  },
  "nuggets": {
   "costas-combate-1": 0.87,
   "costas-combate-2": 0.87,
   "costas-combate-3": 0.87,
-  "costas-dano-1": 0.935,
-  "direita-acenar-1": 0.943,
-  "direita-acenar-2": 0.943,
-  "direita-acenar-3": 0.943
+  "costas-dano-1": 0.935
  },
  "rodoy": {
-  "costas-beber-1": 0.926,
-  "costas-beber-2": 0.926,
-  "costas-beber-3": 0.926,
   "costas-comemorar-1": 0.935,
   "costas-comemorar-2": 0.935,
   "costas-comemorar-3": 0.935,
-  "direita-falar-1": 0.926,
-  "direita-parado-2": 0.935
+  "direita-parado-2": 0.954
  },
  "rodrigo-humano": {
-  "costas-andar-1": 1.099,
-  "costas-andar-2": 1.099,
-  "costas-andar-3": 1.099,
-  "costas-andar-4": 1.099,
   "direita-acenar-2": 0.909,
   "direita-acenar-3": 0.909,
   "direita-falar-1": 0.893,
-  "frente-falar-1": 0.893
- },
- "sr-composto": {
-  "frente-andar-1": 1.075,
-  "frente-andar-2": 1.075,
-  "frente-andar-3": 1.075,
-  "frente-andar-4": 1.075
+  "frente-falar-1": 0.93
  },
  "tiamat": {
   "costas-beber-1": 1.064,
   "costas-beber-2": 1.064,
   "costas-beber-3": 1.064,
-  "direita-andar-1": 0.935,
-  "direita-andar-2": 0.935,
-  "direita-andar-3": 0.935,
-  "direita-andar-4": 0.935,
-  "direita-beber-1": 1.087,
-  "direita-beber-2": 1.087,
-  "direita-beber-3": 1.087,
+  "direita-andar-1": 0.954,
+  "direita-andar-2": 0.954,
+  "direita-andar-3": 0.954,
+  "direita-andar-4": 0.954,
+  "direita-beber-1": 1.066,
+  "direita-beber-2": 1.066,
+  "direita-beber-3": 1.066,
   "frente-acenar-1": 0.943,
   "frente-acenar-2": 0.943,
   "frente-acenar-3": 0.943
  },
  "troah": {
-  "costas-andar-1": 1.07,
-  "costas-andar-2": 1.07,
-  "costas-andar-3": 1.07,
-  "costas-andar-4": 1.07
+  "costas-andar-1": 1.049,
+  "costas-andar-2": 1.049,
+  "costas-andar-3": 1.049,
+  "costas-andar-4": 1.049
  },
  "ultra-mesmo": {
-  "costas-falar-1": 0.943,
-  "costas-nocaute-1": 0.84,
-  "direita-andar-1": 0.893,
-  "direita-andar-2": 0.893,
-  "direita-andar-3": 0.893,
-  "direita-andar-4": 0.893,
-  "direita-falar-1": 0.926
+  "costas-nocaute-1": 0.84
  },
  "wal": {
-  "costas-acenar-1": 0.893,
-  "costas-acenar-2": 0.893,
-  "costas-acenar-3": 0.893,
+  "costas-acenar-1": 0.93,
+  "costas-acenar-2": 0.93,
+  "costas-acenar-3": 0.93,
   "costas-comemorar-1": 1.099,
   "costas-comemorar-2": 1.099,
-  "costas-comemorar-3": 1.099,
-  "direita-falar-1": 0.943
+  "costas-comemorar-3": 1.099
  },
  "zores": {
-  "costas-andar-1": 0.935,
-  "costas-andar-2": 0.935,
-  "costas-andar-3": 0.935,
-  "costas-andar-4": 0.935
+  "costas-andar-1": 0.944,
+  "costas-andar-2": 0.944,
+  "costas-andar-3": 0.944,
+  "costas-andar-4": 0.944
  }
 }

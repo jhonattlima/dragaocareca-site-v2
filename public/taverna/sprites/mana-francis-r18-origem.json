@@ -909,15 +909,11 @@
     }
   },
   "scaleFixes": {
-    "frente-acenar-1": 0.935,
-    "frente-acenar-2": 0.935,
-    "frente-acenar-3": 0.935,
-    "frente-beber-1": 0.862,
-    "frente-beber-2": 0.862,
-    "frente-beber-3": 0.862,
+    "frente-beber-1": 0.958,
+    "frente-beber-2": 0.958,
+    "frente-beber-3": 0.958,
     "frente-combate-1": 1.149,
-    "frente-comemorar-3": 0.85,
-    "frente-falar-1": 0.862
+    "frente-comemorar-3": 0.85
   },
   "standingHeight": 84.0,
   "scale": 0.23076923076923078,

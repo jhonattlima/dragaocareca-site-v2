@@ -909,13 +909,7 @@
     }
   },
   "scaleFixes": {
-    "costas-falar-1": 0.943,
-    "costas-nocaute-1": 0.84,
-    "direita-andar-1": 0.893,
-    "direita-andar-2": 0.893,
-    "direita-andar-3": 0.893,
-    "direita-andar-4": 0.893,
-    "direita-falar-1": 0.926
+    "costas-nocaute-1": 0.84
   },
   "standingHeight": 84.0,
   "scale": 0.23333333333333334,
