@@ -196,10 +196,12 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
     roomRef.current?.send('media', next);
   };
   const send = (text: string) => roomRef.current?.send('chat', { text });
-  // Space (or a click on the offer) next to a thing: a board opens, the dice roll, the dart flies.
+  // Space (or a click on the offer) next to a thing: a board opens, the dice roll, the dart flies, a
+  // statue's plaque is read (only on this screen).
   const use = (thing: Thing, sides?: number) => {
     tavern.current?.clearSelection();
     if(thing.kind==='assento'){roomRef.current?.send('seat',{id:thing.id});return;}
+    if(thing.kind==='estatua'){tavern.current?.plaque(thing);return;}
     if (thing.kind === 'mural' || thing.kind === 'tela' || thing.kind === 'teleporte') setPanel(thing);
     else roomRef.current?.send('use', { thing: thing.id, sides });
   };

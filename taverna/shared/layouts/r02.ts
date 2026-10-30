@@ -47,7 +47,8 @@ function assemble(spec: Spec): MapDefinition {
   paint(oldPortalBlocks[spec.id],'.');
   // Door corridors are explicit cells shared with the server; they never cross furniture.
   for (const door of spec.doors) for (const cell of door.from) grid[cell.y][cell.x] = '.';
-  const poses: Record<string,[number,number]> = {hall:[.91,.90],cinema:[.89,.93],taverna:[.075,.93],cozinha:[.92,.93],banhos:[.11,.89],jogos:[.115,.875],jardim:[.665,.53]};
+  // The garden's portal stands against the back wall, on the fountain's axis (the lawn holds the statues).
+  const poses: Record<string,[number,number]> = {hall:[.91,.90],cinema:[.89,.93],taverna:[.075,.93],cozinha:[.92,.93],banhos:[.11,.89],jogos:[.115,.875],jardim:[.5,.205]};
   const [u,v] = poses[spec.id];
   // A reachable activation pad close to the independent portal, with no furniture/door overlap.
   const cells = grid.flatMap((row,y) => row.flatMap((c,x) => c === '.' && !spec.doors.some(d => d.from.some(p => p.x===x && p.y===y)) ? [{x,y}] : []));
@@ -77,10 +78,6 @@ function assemble(spec: Spec): MapDefinition {
           {src:'/taverna/r05/mesa.png',x:x+u*w,y:.715*H,w:4.5,h:4.5},
           {src:'/taverna/r05/cadeira-costas.png',x:x+u*w,y:.755*H,w:3,h:2.908},
         ]),
-      ] : []),
-      ...(spec.id==='jardim' ? [
-        {src:'/taverna/r04/banco-jardim.png',x:x+.50*w,y:.275*H,w:6.2,h:3.1},
-        {src:'/taverna/r04/banco-jardim.png',x:x+.61*w,y:.79*H,w:6.2,h:3.1},
       ] : []),
     ],
     portals: spec.doors.map(door => ({ ...door, name: names[door.to.map] })),
@@ -162,11 +159,12 @@ const specs: Spec[] = [
     doors:[{from:line('x',39,16,18),to:{map:'jardim',x:4,y:25,dir:'right'}}],
   },
   {
-    id:'jardim',name:names.jardim,image:'07-jardim',pixels:[1475,1066],
+    // The R08 painting (2950 × 2132, same proportion) is a free lawn: only the fountain is painted on it.
+    // Trees, benches, statues and shrubs are separate objects (layouts/furniture.ts).
+    id:'jardim',name:names.jardim,image:'07-jardim',pixels:[2950,2132],
     floors:[[.04,.15,.96,.85],[0,.75,.10,.84],[.90,.75,1,.84],[.185,.82,.28,.96]],
-    blocks:[[.08,.20,.26,.42],[.73,.20,.90,.42],[.08,.54,.26,.77],[.73,.54,.90,.77],[.405,.40,.59,.61],
-      [.45,.18,.55,.25],[.56,.73,.66,.79],[.86,.15,.95,.27]],
-    frontSeats:[[.45,.246,.55,.272],[.56,.75,.66,.78]], seats:[],
+    blocks:[[.405,.40,.59,.61]],
+    seats:[],
     doors:[
       {from:line('x',2,24,26),to:{map:'banhos',x:37,y:17,dir:'left'}},
       {from:line('x',45,24,26),to:{map:'jogos',x:10,y:17,dir:'right'}},

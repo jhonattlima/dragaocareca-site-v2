@@ -26,11 +26,17 @@ test('móveis: contornos vêm do alfa, e não de caixas com fundo', {skip:!IS_R0
     assert.ok(Math.abs(o.w/o.h-o.bounds.w/o.bounds.h)<1e-10,'proporção preservada');
   }
 });
-test('jardim: bancos alinhados ao eixo da fonte e fora do canteiro inferior direito', {skip:!IS_R02},()=>{
+test('jardim: objetos espelhados em torno da fonte; moitas não bloqueiam, troncos e estátuas sim', {skip:!IS_R02},()=>{
   const map=maps.jardim,art=map.painting!,center=art.x+art.w*.5;
-  for(const b of map.furniture?.filter(o=>o.id.includes('-bench-'))??[])assert.ok(Math.abs(b.x-center)<1e-9);
-  const lower=map.furniture!.find(o=>o.id.endsWith('bench-1'))!;
-  assert.ok(lower.x+lower.w/2<art.x+art.w*.56);
+  const objects=map.furniture!.filter(o=>o.id!=='jardim-portal');
+  for(const o of objects)assert.ok(objects.some(p=>Math.abs(p.x-(2*center-o.x))<1e-9&&Math.abs(p.y-o.y)<1e-9),`${o.id}: sem par espelhado`);
+  assert.equal(objects.filter(o=>o.id.includes('-tree-')).length,4);
+  assert.equal(objects.filter(o=>o.id.includes('-statue-')).length,5);
+  for(const o of objects){
+    const x=Math.floor(o.x),y=Math.floor(o.y-.7); // the cell whose feet (y+.7) stand on the object's base
+    if(o.id.includes('-shrub-'))assert.ok(map.walkable(x,y),`${o.id}: moita sem colisão`);
+    if(o.id.includes('-tree-')||o.id.includes('-statue-'))assert.equal(map.walkable(x,y),false,`${o.id}: base sólida`);
+  }
 });
 
 

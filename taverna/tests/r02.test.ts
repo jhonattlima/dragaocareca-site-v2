@@ -43,8 +43,12 @@ test('R02: PNGs originais íntegros, sem deformação da proporção ou troca de
 test('R02: quatro atividades conservam IDs, e áreas livres não atravessam móveis', () => {
   const maps = compileMaps(R02_MAPS);
   const before = Object.values(LEGACY_MAPS).flatMap(m => m.things ?? []).map(t => [t.id,t.kind]).sort();
-  const after = Object.values(R02_MAPS).flatMap(m => m.things ?? []).filter(t => t.kind !== 'teleporte').map(t => [t.id,t.kind]).sort();
+  const after = Object.values(R02_MAPS).flatMap(m => m.things ?? []).filter(t => t.kind !== 'teleporte' && t.kind !== 'estatua').map(t => [t.id,t.kind]).sort();
   assert.deepEqual(after, before);
+  // New in R02: the garden's five statues, each with its plaque.
+  const statues = R02_MAPS.jardim.things!.filter(t => t.kind === 'estatua');
+  assert.deepEqual(statues.map(t => t.id).sort(), ['estatua-aldabonero','estatua-aurin','estatua-baldur','estatua-kavartu','estatua-lusa']);
+  for (const t of statues) assert.ok(t.text && R02_MAPS.jardim.furniture!.some(o => o.thingId === t.id), t.id);
   for (const [id,x,y] of [['hall',16,7],['hall',32,5],['cozinha',24,17],['jogos',24,18],['jardim',24,16]] as const) {
     assert.equal(maps[id].walkable(x,y), false, `${id}: móvel em ${x},${y}`);
   }

@@ -33,18 +33,20 @@ export type Portal = { name: string; from: Spot[]; to: Spot & { map: string; dir
 
 // Something on the map a member can use: standing on or next to its `area` (a rectangle of cells), Space
 // or E does what its `kind` says (taverna/shared/things.ts). `id` is unique in the whole headquarters. A
-// screen says in `picture` where on the painting the video goes, in cells (fractions allowed).
-export type ThingKind = 'mural' | 'dados' | 'dardos' | 'tela' | 'teleporte' | 'assento';
+// screen says in `picture` where on the painting the video goes, in cells (fractions allowed). A statue's
+// plaque reads `text`.
+export type ThingKind = 'mural' | 'dados' | 'dardos' | 'tela' | 'teleporte' | 'assento' | 'estatua';
 type Box = Spot & { w: number; h: number };
-export type Thing = { id: string; kind: ThingKind; name: string; area: Box; picture?: Box };
+export type Thing = { id: string; kind: ThingKind; name: string; area: Box; picture?: Box; text?: string };
 
 // `grid` has one character per cell: '#' blocks, anything else is walkable. 'v' and '^' are seats (a
 // bench, a chair), facing the viewer and with the back to the viewer. A map split into areas names them in
 // `areas`, one letter each; on the others every walkable cell is just the room. Only the first map has
 // `spawns`, where newcomers arrive. `scale` is how big the characters are drawn: 1, the sprite's own size,
 // fits the furniture of the rooms inside; the grounds outside are painted from farther away. `things` are
-// what can be used there.
-export type Furniture = {id:string;src:string;x:number;y:number;w:number;h:number;depth:number;bounds:{x:number;y:number;w:number;h:number};contours:Spot[][];mask:string[];thingId?:string;frontCut?:number;split?:number;solid?:boolean};
+// what can be used there. A piece of furniture blocks the floor under the lower part of its silhouette:
+// `foot` of it (a tree, only its trunk), none when `solid` is false (a shrub).
+export type Furniture = {id:string;src:string;x:number;y:number;w:number;h:number;depth:number;bounds:{x:number;y:number;w:number;h:number};contours:Spot[][];mask:string[];thingId?:string;frontCut?:number;split?:number;solid?:boolean;foot?:number};
 export type MapDefinition = {
   furniture?:Furniture[];
   id: string;

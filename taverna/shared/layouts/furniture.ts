@@ -1,6 +1,15 @@
 import type { MapDefinition, Furniture } from '../map.ts';
 import { GEOMETRY } from './furniture-geometry.ts';
 
+// The garden's statues: guild members who left, each with a line about where they went.
+const STATUES: Record<string, { name: string; text: string }> = {
+  lusa: { name: 'Lusa', text: 'Lusa, virou uma galinha escrota' },
+  aurin: { name: 'Aurin', text: 'Aurin, infelizmente, faleceu' },
+  aldabonero: { name: 'Aldabonero', text: 'Aldabonero, ninguém mais viu' },
+  baldur: { name: 'Baldur', text: 'Baldur, guardando portões por aí' },
+  kavartu: { name: 'Kavartu', text: 'Kavartu, está aí pelos corredores' },
+};
+
 export function arrangeFurniture(original: Record<string, MapDefinition>): Record<string, MapDefinition> {
   const result = { ...original };
   for (const id of ['hall', 'cinema', 'taverna', 'jardim', 'jogos', 'cozinha', 'banhos']) {
@@ -14,7 +23,6 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
     if (id === 'hall') { floor(.15,.82,.34,.91); floor(.62,.82,.79,.91); }
     if (id === 'cinema') floor(.025,.30,.975,.75);
     if (id === 'taverna') { floor(.28,.52,.40,.83); floor(.61,.52,.73,.83); floor(.09,.31,.37,.37); }
-    if (id === 'jardim') { floor(.445,.18,.555,.275); floor(.55,.71,.67,.80); }
     if (id === 'jogos') { floor(.40,.43,.65,.71); floor(.63,.73,.93,.875); }
     // Furniture keeps its size next to the characters, also in a room shown closer (map.view).
     const near = old.view ?? 1;
@@ -50,10 +58,25 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
       const o = add(`bench-${i}`, '/taverna/r06/banco-vermelho.png',u,.905,5.5);
       chair(o,-.23,'up',.22); chair(o,.23,'up',.22);
     }
-    if (id === 'jardim') for (const [i,v] of [.275,.775].entries()) {
-      const o = add(`bench-${i}`, i === 0 ? '/taverna/r04/banco-jardim.png' : '/taverna/r07/banco-jardim-costas.png',.50,v,5.2);
-      chair(o,-.22,i === 0 ? 'down' : 'up', i === 0 ? .58 : .17);
-      chair(o,.22,i === 0 ? 'down' : 'up', i === 0 ? .58 : .17);
+    // The garden (R08) is a free lawn with loose objects, mirrored about the fountain: trees at the corners,
+    // two benches facing down on the top line and two facing up on the bottom one, the five statues in a
+    // pentagon around the fountain (Baldur, who guards gates, facing the Hall door) and shrubs along the
+    // edges, which avatars walk through. Places are the base of each object on the painting, in its pixels.
+    if (id === 'jardim') {
+      const place = (name: string, art: string, x: number, y: number, size: number, thingId?: string) =>
+        add(name, `/taverna/r08/${art}.png`, x/2950, y/2132, size, thingId);
+      for (const [i,[art,x,y]] of ([['arvore-a',520,700],['arvore-b',2430,700],['arvore-b',500,1640],['arvore-a',2450,1640]] as const).entries())
+        place(`tree-${i}`, art, x, y, art === 'arvore-a' ? 10.78 : 11.79).foot = .3; // only the trunk stands on the lawn
+      for (const [i,[x,y]] of [[1105,590],[1845,590],[1105,1700],[1845,1700]].entries()) {
+        const front = y < 1000, o = place(`bench-${i}`, front ? 'banco-frente' : 'banco-costas', x, y, front ? 5.22 : 4.82);
+        chair(o,-.22,front ? 'down' : 'up',front ? .58 : .17); chair(o,.22,front ? 'down' : 'up',front ? .58 : .17);
+      }
+      for (const [name,x,y,size] of [['lusa',980,890,4.11],['aurin',1970,890,3.94],['aldabonero',880,1340,4.06],['kavartu',2070,1340,4.64],['baldur',1475,1610,4.2]] as const)
+        place(`statue-${name}`, `estatua-${name}`, x, y, size, `estatua-${name}`);
+      for (const [i,[art,x,y,size]] of ([['arbusto-flores',1475,560,4.07],['arbusto-flores',1475,1700,4.07],
+        ['arbusto-verde',790,560,3.05],['arbusto-verde',2160,560,3.05],['arbusto-verde',860,1700,3.05],['arbusto-verde',2090,1700,3.05],
+        ['arbusto-branco',340,850,2.91],['arbusto-branco',340,1240,2.91],['arbusto-branco',2610,850,2.91],['arbusto-branco',2610,1240,2.91]] as const).entries())
+        place(`shrub-${i}`, art, x, y, size).solid = false;
     }
     if (id === 'jogos') {
       const table = add('dice','/taverna/r06/mesa-dados.png',.52,.70,7,'mesa-de-dados');
@@ -75,7 +98,8 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
     // with a small foot radius around the avatar. Above that, avatars walk behind it (depth sorting
     // draws them behind), and the empty corners of its box are floor.
     const solidAt = (o: Furniture, px: number, py: number) => {
-      const foot = o.h > o.w * 1.2 ? .3 : .5;
+      if (o.solid === false) return false;
+      const foot = o.foot ?? (o.h > o.w * 1.2 ? .3 : .5);
       const v = (py - (o.y - o.h)) / o.h, u = (px - (o.x - o.w / 2)) / o.w;
       if (v < 1 - foot || v > 1 || u < 0 || u >= 1) return false;
       return o.mask[Math.min(o.mask.length - 1, Math.floor(v * o.mask.length))]?.[Math.floor(u * o.mask[0].length)] === '1';
@@ -107,7 +131,14 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
       teleport=candidates[0];
     }
     const things=old.things?.map(t=>t.kind==='teleporte' && teleport ? {...t,area:{...teleport,w:1,h:1}} : t);
+    // Each statue has its plaque: a click (or Space by it) shows the line under the name.
+    for (const o of objects) if (o.thingId?.startsWith('estatua-')) {
+      const name = o.thingId.slice('estatua-'.length);
+      things?.push({ id:o.thingId, kind:'estatua', name:`Estátua de ${STATUES[name].name}`, text:STATUES[name].text,
+        area:{ x:Math.floor(o.x-o.w/2), y:Math.floor(o.y)-1, w:Math.ceil(o.w), h:2 } });
+    }
     const painting = { ...art };
+    if (id === 'jardim') painting.src = '/taverna/r08/07-jardim.png';
     if (id === 'hall') painting.src = '/taverna/r06/02-hall.png';
     if (id === 'cinema') painting.src = '/taverna/r06/01-cinema.png';
     if (id === 'jogos') painting.src = '/taverna/r06/06-jogos-musica.png';

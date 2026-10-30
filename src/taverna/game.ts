@@ -61,7 +61,7 @@ const SIT: Partial<Record<Dir, { frame: string; drop: number }>> = {left:{frame:
 const SHEETS_PATH = '/taverna/sprites';
 // The rooms, their furniture and the HD characters download as WebP (scripts/taverna-hd/webp.mjs makes
 // them from the PNG originals, same pixel size).
-const webp = (src: string) => /^\/taverna\/(r0[3-7]\/.*|sprites\/.*-r18)\.png$/.test(src) ? src.replace(/\.png$/, '.webp') : src;
+const webp = (src: string) => /^\/taverna\/(r0[3-8]\/.*|sprites\/.*-r18)\.png$/.test(src) ? src.replace(/\.png$/, '.webp') : src;
 const atlas = (name: string): [string, string] => [webp(`${SHEETS_PATH}/${name}.png`), `${SHEETS_PATH}/${name}.json`];
 // Avatars stand a little below the middle of their cell, so the feet look planted on it.
 const spot = (x: number, y: number) => ({ x: center(x), y: y * TILE + TILE * 0.7 });
@@ -73,6 +73,31 @@ const OVERLAY_DEPTH = 100_000;
 const DANCE: Dir[] = ['down', 'right', 'up', 'left', 'down', 'left', 'up', 'right', 'down'];
 const BUBBLE = { width: 300, font: 'Crimson Pro, Georgia, serif' };
 const BUBBLE_ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ' };
+
+// A balloon whose tip points down at `bottom`: what a member says, or a statue's plaque. The text keeps the
+// same size on screen whatever the zoom.
+function balloon(scene: Phaser.Scene, text: string, fill: number, bottom: number) {
+  const words = scene.add.text(0, 0, text, {
+    fontFamily: BUBBLE.font, fontSize: `${Math.round(22 * DPR() / scene.cameras.main.zoom)}px`, color: '#2a1a0c', align: 'center', resolution: 1,
+    wordWrap: { width: Math.min(480*DPR(),BUBBLE.width*DPR()/scene.cameras.main.zoom), useAdvancedWrap: true },
+  }).setOrigin(0.5, 1);
+  const width = words.width + 18, height = words.height + 10;
+  words.setY(bottom - 5);
+  const frame = scene.add.graphics()
+    .fillStyle(fill, 0.97).lineStyle(1.5, 0x7a5326, 0.9)
+    .fillRoundedRect(-width / 2, bottom - height, width, height, 8).strokeRoundedRect(-width / 2, bottom - height, width, height, 8)
+    .fillTriangle(-6, bottom - 1, 6, bottom - 1, 0, bottom + 7).lineBetween(-6, bottom, 0, bottom + 7).lineBetween(6, bottom, 0, bottom + 7);
+  return scene.add.container(0, 0, [frame, words]).setScale(0.6).setAlpha(0);
+}
+
+// It pops in and fades after a few seconds (longer for longer lines).
+function popBalloon(scene: Phaser.Scene, bubble: Phaser.GameObjects.Container, text: string, gone: () => void) {
+  scene.tweens.add({ targets: bubble, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
+  scene.tweens.add({
+    targets: bubble, alpha: 0, delay: Math.min(10_000, 3500 + text.length * 60), duration: 400,
+    onComplete: () => { bubble.destroy(); gone(); },
+  });
+}
 
 // A pet walking after its owner. It keeps to the trail the owner leaves, a little behind; when the owner
 // stops it comes to the owner's side and sits, in sight, and it lies down when the owner sits. Only drawn on screen: the server does not know about it.
@@ -364,23 +389,9 @@ class Avatar {
       this.still();this.body.stop().setFrame(talking);this.acting=this.scene.time.delayedCall(1700,()=>this.still());
     }
     this.bubble?.destroy();
-    const words = this.scene.add.text(0, 0, `${BUBBLE_ICONS[kind]}${text}`, {
-      fontFamily: BUBBLE.font, fontSize: `${Math.round(22 * DPR() / this.scene.cameras.main.zoom)}px`, color: '#2a1a0c', align: 'center', resolution: 1,
-      wordWrap: { width: Math.min(480*DPR(),BUBBLE.width*DPR()/this.scene.cameras.main.zoom), useAdvancedWrap: true },
-    }).setOrigin(0.5, 1);
-    const width = words.width + 18, height = words.height + 10, bottom = -SHEET.head * this.scale - 22;
-    words.setY(bottom - 5);
-    const frame = this.scene.add.graphics()
-      .fillStyle(kind === 'fala' ? 0xfff6e0 : 0xf6e2b0, 0.97).lineStyle(1.5, 0x7a5326, 0.9)
-      .fillRoundedRect(-width / 2, bottom - height, width, height, 8).strokeRoundedRect(-width / 2, bottom - height, width, height, 8)
-      .fillTriangle(-6, bottom - 1, 6, bottom - 1, 0, bottom + 7).lineBetween(-6, bottom, 0, bottom + 7).lineBetween(6, bottom, 0, bottom + 7);
-    const bubble = this.bubble = this.scene.add.container(0, 0, [frame, words]).setScale(0.6).setAlpha(0);
+    const bubble = this.bubble = balloon(this.scene, `${BUBBLE_ICONS[kind]}${text}`, kind === 'fala' ? 0xfff6e0 : 0xf6e2b0, -SHEET.head * this.scale - 22);
     this.overlay.add(bubble);
-    this.scene.tweens.add({ targets: bubble, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
-    this.scene.tweens.add({
-      targets: bubble, alpha: 0, delay: Math.min(10_000, 3500 + text.length * 60), duration: 400,
-      onComplete: () => { bubble.destroy(); if (this.bubble === bubble) this.bubble = undefined; },
-    });
+    popBalloon(this.scene, bubble, text, () => { if (this.bubble === bubble) this.bubble = undefined; });
   }
 
   // The emoji floats up from just above the name. Standing still, the body joins in: waving raises the hand (when
@@ -470,6 +481,7 @@ class TavernScene extends Phaser.Scene {
   private focusedSeat:string|null=null;
   private outline?:Phaser.GameObjects.Graphics;
   private outlineKey='';
+  private plaqueBubble?:Phaser.GameObjects.Container;
   private seated='';
 
   private travelling = false;
@@ -715,6 +727,7 @@ class TavernScene extends Phaser.Scene {
     this.cameras.main.setBounds(bounds.x * TILE, bounds.y * TILE, bounds.w * TILE, bounds.h * TILE);
     for (const piece of this.furniture) piece.destroy();
     this.furniture = [];
+    this.plaqueBubble?.destroy(); this.plaqueBubble = undefined;
     // Reuse source pixels as individual object layers; no destructive cropping of the source art.
     if (this.textures.exists(key) && map.painting) {
       const texture = this.textures.get(key), source = texture.getSourceImage() as HTMLImageElement;
@@ -894,6 +907,15 @@ class TavernScene extends Phaser.Scene {
     if (at.map !== this.here || this.going) this.goTo(at.map);
     else this.avatars.get(this.room.sessionId)?.moveTo(at.x,at.y,at.dir,seatAt(at),server.run,stepDuration(this.maps[at.map],server.run));
     this.showArea();
+  }
+
+  // A statue's plaque, read by whoever is by it (only on their screen): its line over the statue.
+  plaque(thing:Thing) {
+    const statue=this.maps[this.here]?.furniture?.find(o=>o.thingId===thing.id);
+    if(!statue||!thing.text)return;
+    this.plaqueBubble?.destroy();
+    const bubble=this.plaqueBubble=balloon(this,thing.text,0xf6e2b0,0).setPosition(statue.x*TILE,(statue.y-statue.h)*TILE-4).setDepth(OVERLAY_DEPTH-1);
+    popBalloon(this,bubble,thing.text,()=>{if(this.plaqueBubble===bubble)this.plaqueBubble=undefined;});
   }
 
   teleport(destination:string) {
@@ -1109,7 +1131,7 @@ class TavernScene extends Phaser.Scene {
 }
 
 // What the page around the map can do to it.
-export type Tavern = { setStick(move: Move | null, run: boolean): void; setActionsOpen(open:boolean):void; previewCharacter(sheet:string):void; clearSelection():void; teleport(destination:string):void; destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void; setScreening(value: Screening | null): void };
+export type Tavern = { setStick(move: Move | null, run: boolean): void; setActionsOpen(open:boolean):void; previewCharacter(sheet:string):void; clearSelection():void; teleport(destination:string):void; plaque(thing:Thing):void; destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void; setScreening(value: Screening | null): void };
 
 export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks): Tavern {
   const scene = new TavernScene(room, hooks);
@@ -1134,6 +1156,7 @@ export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks)
     previewCharacter:sheet=>scene.previewCharacter(sheet),
     clearSelection: () => scene.clearSelection(),
     teleport: destination => scene.teleport(destination),
+    plaque: thing => scene.plaque(thing),
     destroy: () => { observer.disconnect(); game.destroy(true); },
     setRunning: on => { scene.running = on; },
     gesture: gesture => scene.gesture(gesture),

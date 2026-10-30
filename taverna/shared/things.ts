@@ -10,6 +10,7 @@ export const THING_ACTIONS: Record<ThingKind, string> = {
   assento:'Sentar',
   teleporte: 'Escolher destino',
   tela: 'Escolher o que passa na tela',
+  estatua: 'Ler a placa',
 };
 
 // The dice on the table; Space rolls the d20.
