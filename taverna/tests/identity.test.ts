@@ -17,7 +17,7 @@ async function until(check:()=>boolean){for(let n=0;n<150;n++){if(check())return
 async function freePort(){const s=createServer();await new Promise<void>(r=>s.listen(0,'127.0.0.1',r));const p=(s.address() as {port:number}).port;await new Promise<void>(r=>s.close(()=>r()));return p;}
 test('vínculo assinado é independente de nome, rejeita id inexistente e não concede teste por strings',()=>{
  const base={id:'u',name:'Bron',species:'Humano',className:'Bardo',emblem:'',level:1};
- assert.equal(characterSheet(readTicket(signTicket({...base,characterId:'oria'},secret),secret)?.characterId),'oria-r12');
+ assert.equal(characterSheet(readTicket(signTicket({...base,characterId:'oria'},secret),secret)?.characterId),'oria-r18');
  assert.equal(characterSheet('vico'),'provisorio');
  assert.equal(readTicket(signTicket({...base,canPreview:'true' as unknown as boolean},secret),secret)?.canPreview,undefined);
  const token=signTicket({...base,canPreview:false},secret),[body,mac]=token.split('.');
@@ -41,9 +41,9 @@ test('contas distintas retomam posição após saída e reinício real do proces
  const join=async(id:string,name:string,characterId:string,canPreview=false,world='tavernav2')=>{const r=await new Client(`http://127.0.0.1:${port}`).joinOrCreate(world,{ticket:signTicket({id,name,characterId,canPreview,species:'Humano',className:'Bardo',emblem:'',level:1},secret),canPreview:true,characterId:'bron'});r.onMessage('*',()=>{});rooms.push(r);await until(()=>!!r.state.travelers?.get(r.sessionId));return r;};
  const me=(r:Room)=>r.state.travelers.get(r.sessionId),at=(r:Room)=>{const {map,x,y,dir}=me(r);return {map,x,y,dir};};
  await start();const a=await join('owner','Nome alterado','galdrim',true),b=await join('guilder','Galdrim','oria');
- assert.equal(me(a).characterSheet,'galdrim-r12');assert.equal(me(b).characterSheet,'oria-r12');
- b.send('preview-character',{sheet:'bron-r12'});await delay(150);assert.equal(me(b).previewSheet,'');
- a.send('preview-character',{sheet:'bron-r12'});await until(()=>me(a).previewSheet==='bron-r12');assert.equal(me(a).characterSheet,'galdrim-r12');
+ assert.equal(me(a).characterSheet,'galdrim-r18');assert.equal(me(b).characterSheet,'oria-r18');
+ b.send('preview-character',{sheet:'bron-r18'});await delay(150);assert.equal(me(b).previewSheet,'');
+ a.send('preview-character',{sheet:'bron-r18'});await until(()=>me(a).previewSheet==='bron-r18');assert.equal(me(a).characterSheet,'galdrim-r18');
  const initialB=at(b),before=at(a),moveDir=(Object.keys(DIRS) as Dir[]).find(d=>{const p=step(maps[before.map],before,d);return p.moved&&!p.portal;})!;
  a.send('step',{dir:moveDir,seq:1});await until(()=>me(a).seq===1);const savedA=at(a);assert.notDeepEqual(savedA,before);assert.deepEqual(at(b),initialB);
  await a.leave();const reload=await join('owner','Outro nome','galdrim',true);assert.deepEqual(at(reload),savedA);assert.equal(me(reload).previewSheet,'');

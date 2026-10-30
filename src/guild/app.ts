@@ -10,6 +10,7 @@ export const GUILD_NAV = [
   { key: 'ficha', path: '/ficha', label: 'Ficha', title: 'Minha ficha', icon: 'scroll' },
   { key: 'membros', path: '/aventureiros', label: 'Membros', title: 'Membros da Guilda', icon: 'users' },
   { key: 'mesas', path: '/mesas', label: 'Mesas', title: 'Mesas', icon: 'table' },
+  { key:'taverna',path:'/taverna',label:'Taverna',title:'Taverna da Guilda',icon:'mug' },
   { key: 'quests', path: '/quests', label: 'Missões', title: 'Missões', icon: 'quest' },
   { key: 'notificacoes', path: '/notificacoes', label: 'Notificações', title: 'Notificações', icon: 'spark' },
   { key: 'rankings', path: '/rankings', label: 'Rankings', title: 'Rankings', icon: 'trophy' },

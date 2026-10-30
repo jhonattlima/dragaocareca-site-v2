@@ -37,7 +37,8 @@ export const POST: APIRoute = async context => {
       const values: Record<string, unknown> = { display_name: text('display_name',80,true), character_name: text('character_name',80), avatar_url: image('avatar_url'), bio: text('bio',600), species: text('species',40), class_name: text('class_name',40), alignment, emblem, ...avatar };
       const newEmail = form.has('email') && !hasContactEmail(profile.email, profile.contact_email) && !profile.account_linked ? text('email',254).toLowerCase() : '';
       if (newEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) throw new Error('E-mail inválido.');
-      if (form.get('remove_avatar') && !avatar.avatar) Object.assign(values, { avatar: null, avatar_url: '' });
+      if (form.get('use_character_portrait')) {if(!profile.portrait_default?.startsWith('/guild/portraits/'))throw new Error('Sua arte padrão ainda não está disponível.');Object.assign(values,{avatar:null,avatar_url:profile.portrait_default});}
+      else if (form.get('remove_avatar') && !avatar.avatar) Object.assign(values, { avatar: null, avatar_url: '' });
       // Attribute and abilities are the sheet's mechanics: locked once the team seals it.
       if (!profile.sheet_sealed) {
         const attribute = text('attribute',1);
@@ -70,7 +71,7 @@ export const POST: APIRoute = async context => {
       const id = uuid('id',true), role=text('role',20,true), status=text('status',20,true);
       if (!['pending','teleouvinte','guilder','admin'].includes(role) || !['active','blocked'].includes(status)) throw new Error('Papel ou status inválido.');
       if (id===profile.id && (role!=='admin' || status!=='active')) throw new Error('Outro administrador deve alterar seu acesso.');
-      const rawPhone=text('phone',24,true), phone=normalizePhone(rawPhone); if (!phone) throw new Error('Celular inválido. Use +55, 0DD ou DDD e número, como (11) 91234-5678.');
+      const rawPhone=text('phone',24), phone=normalizePhone(rawPhone); if (rawPhone && !phone) throw new Error('Celular inválido. Use +55, 0DD ou DDD e número, como (11) 91234-5678.');
       const level=Number(text('level',2)||'0'); if (!Number.isInteger(level) || level<0 || level>20) throw new Error('O nível vai de 0 a 20.');
       const prior=Number(text('support_months_prior',4)||'0'); if (!Number.isInteger(prior) || prior<0 || prior>1200) throw new Error('O tempo anterior deve ser de 0 a 1200 meses.');
       if(form.has('tavern_character') && !isTavernMaster(profile))return response({error:'Só o Mestre pode vincular personagens.'},403);

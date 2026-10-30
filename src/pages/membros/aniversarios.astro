@@ -1,26 +1,21 @@
 ---
 import GuildLayout from '../../guild/GuildLayout.astro';
-import { guildSession } from '../../guild/app';
-import { BIRTHDAYS, birthdayLabel } from '../../portal/birthdays';
-const { profile, redirect, base } = await guildSession(Astro);
-if (redirect) return redirect;
-const months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+import BirthdayWall from '../../guild/BirthdayWall.astro';
+import {guildSession} from '../../guild/app';
+import {birthdayData,type Wish} from '../../guild/birthdays';
+const {profile,session,redirect,base}=await guildSession(Astro);if(redirect)return redirect;
+const data=await birthdayData(Astro.request),db=session.db;
+const members=db?await db.list<{id:string;slug:string;character_name:string;display_name:string}>('dc_members_public'):null;
+const names=new Map((members?.data??[]).map(p=>[p.id,{name:p.character_name||p.display_name,slug:p.slug}]));
+const wishes=db?await db.list<Wish>('dc_birthday_wishes',{sort:'-year,-created'}):null;
+const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const sorted=[...(data?.people??[])].sort((a,b)=>a.md.localeCompare(b.md));
 ---
-<GuildLayout title="Aniversários" profile={profile} section="membros">
-  <div class="ga-page">
-    <header class="ga-head"><p class="eyebrow">Calendário da Guilda</p><h1>Aniversários</h1><p>Datas dos membros atuais, conforme a lista compartilhada pela Guilda. O ano de nascimento não é exibido.</p></header>
-    <p><a class="btn btn-ghost" href={`${base}/aventureiros`}>← Voltar aos membros</a></p>
-    <div class="birthday-months">
-      {months.map((month, index) => BIRTHDAYS.some(person => person.month === index + 1) && <section class="birthday-month"><h2>{month}</h2><ul>{BIRTHDAYS.filter(person => person.month === index + 1).map(person => <li><time datetime={`--${String(person.month).padStart(2,'0')}-${String(person.day).padStart(2,'0')}`}>{birthdayLabel(person)}</time><strong>{person.name}</strong></li>)}</ul></section>)}
-    </div>
-  </div>
-</GuildLayout>
-<style>
-  .birthday-months { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 16px; margin-top: 25px; }
-  .birthday-month { padding: 20px; border: 1px solid #8e704a; border-radius: 10px; background: #2b211a; }
-  .birthday-month h2 { margin: 0 0 12px; color: #efd397; font: 700 21px Georgia,serif; }
-  .birthday-month ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
-  .birthday-month li { display: flex; align-items: baseline; gap: 12px; padding-top: 8px; border-top: 1px solid #8e704a66; }
-  .birthday-month time { flex: none; color: #f1c679; font-weight: 700; }
-  .birthday-month strong { color: #f4e8d1; font-weight: 600; }
-</style>
+<GuildLayout title="Aniversários" profile={profile} section="membros"><div class="ga-page"><header class="ga-head"><p class="eyebrow">Mais uma volta ao sol</p><h1>Aniversários da Guilda</h1><p>Um dia para celebrar a pessoa por trás do personagem. Sem divulgar o ano de nascimento.</p></header>
+{Astro.url.searchParams.has('salvo')&&<p class="ga-notice">Pronto, sua atualização foi salva.</p>}{Astro.url.searchParams.has('erro')&&<p class="ga-error">Não foi possível salvar. Confira os dados; os recados abrem no dia do aniversário.</p>}
+<details class="birthday-settings ga-paper"><summary>Meu aniversário e privacidade</summary><form action="/api/birthdays" method="post" data-astro-reload><input name="kind" type="hidden" value="date"/><label>Dia<input name="day" type="number" min="1" max="31" value={profile.birthday_md?.slice(3)} placeholder="29"/></label><label>Mês<input name="month" type="number" min="1" max="12" value={profile.birthday_md?.slice(0,2)} placeholder="10"/></label><label><input type="checkbox" name="hidden" checked={profile.birthday_hidden}/> Não mostrar meu aniversário nem meu mural</label><button class="ga-btn" type="submit">Salvar data</button></form></details>
+{!data?<p class="ga-notice">{profile.role==='pending'?'O calendário abre após a aprovação da sua conta.':'Não foi possível carregar o calendário agora.'}</p>:<>
+<section class="birthday-today"><h2>🎂 Hoje a festa é de…</h2>{!data.today.length?<p>Hoje não há aniversariantes cadastrados. Veja quem vem a seguir.</p>:data.today.map(person=><div class="birthday-feature"><h3><a href={`${base}/aventureiros/${person.slug}#parabens`}>{person.name}</a></h3><BirthdayWall recipient={person.id} viewer={profile} wishes={(wishes?.data??[]).filter(w=>w.recipient===person.id)} names={names} base={base} open/></div>)}</section>
+<div class="birthday-months">{months.map((month,i)=><section><h2>{month}</h2><ul>{sorted.filter(p=>Number(p.md.slice(0,2))===i+1).map(p=><li><time>{p.md.slice(3)}/{p.md.slice(0,2)}</time><a href={`${base}/aventureiros/${p.slug}#parabens`}>{p.name}</a></li>)}</ul></section>)}</div></>}
+</div></GuildLayout>
+<style>.birthday-settings{padding:20px;margin-bottom:28px}.birthday-settings summary{cursor:pointer;min-height:44px}.birthday-settings form{display:grid;gap:16px}.birthday-settings label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.birthday-settings input:not([type=checkbox]){max-width:130px;padding:10px;font:inherit}.birthday-today{padding:24px;background:linear-gradient(135deg,#5b3520,#2a2117);border:1px solid #bf974e;border-radius:12px}.birthday-today h2,.birthday-feature h3{color:#edc66f}.birthday-feature a{color:inherit}.birthday-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:16px;margin-top:28px}.birthday-months section{padding:20px;border:1px solid #8e704a;border-radius:10px;background:#2b211a}.birthday-months ul{list-style:none;padding:0}.birthday-months li{display:flex;gap:14px;padding:8px 0}.birthday-months a{color:#eee0c9}.birthday-months time{color:#edc66f;white-space:nowrap}</style>

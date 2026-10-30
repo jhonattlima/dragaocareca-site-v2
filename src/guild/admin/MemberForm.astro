@@ -15,7 +15,7 @@ const role = member?.role ?? 'teleouvinte';
   <div class="ad-edit-fields" data-ad-edit-fields inert={!!member}>
   <div class="ad-card-head">
     <h2>Identidade e login</h2>
-    <p>{member ? 'O celular é usado no login pelo Telegram. O e-mail é opcional e pode ser preenchido pelo próprio membro depois.' : 'Cadastre o celular para o login pelo Telegram. O e-mail Google é opcional e pode ser preenchido pelo membro depois.'}</p>
+    <p>{member ? 'O celular é usado no login pelo Telegram. O e-mail é opcional e pode ser preenchido pelo próprio membro depois.' : 'Você pode deixar celular e e-mail para depois. O cadastro e os períodos de apoio já ficam disponíveis.'}</p>
   </div>
   <div class="ad-grid">
     <label class="ad-field"><span>Nome público</span><input name="display_name" value={member?.display_name} required maxlength="80" autocomplete="off" /></label>
@@ -23,8 +23,8 @@ const role = member?.role ?? 'teleouvinte';
     {member
       ? <div class="ad-field"><span>E-mail Google</span><p class="ad-locked">{member.account_linked ? 'Vinculado no primeiro login.' : 'Definido no pré-cadastro.'} Fica escondido por privacidade e não muda por aqui.</p></div>
       : <label class="ad-field"><span>E-mail Google (opcional)</span><input name="email" type="email" maxlength="254" autocomplete="off" placeholder="nome@gmail.com" /></label>}
-    <label class="ad-field"><span>Celular para entrar pelo Telegram</span><input name="phone" type="tel" value={phoneLabel(member?.phone)} required maxlength="24" placeholder="+55 11 91234-5678" autocomplete="off" /><small>Aceita +55, 0DD ou DDD com número.</small></label>
-    <label class="ad-field"><span>Meses de apoio anteriores</span><input name="support_months_prior" type="number" min="0" max="1200" step="1" value={member?.support_months_prior ?? 0} /><small>Use apenas para tempo antigo sem períodos cadastrados. Os períodos registrados são somados automaticamente.</small></label>
+    <label class="ad-field"><span>Celular para entrar pelo Telegram</span><input name="phone" type="tel" value={phoneLabel(member?.phone)} maxlength="24" placeholder="+55 11 91234-5678" autocomplete="off" /><small>Opcional no pré-cadastro. Adicione depois para liberar o login pelo Telegram.</small></label>
+    <label class="ad-field" hidden={(member?.support_months_prior??0)===0}><span>Crédito histórico sem datas</span><input name="support_months_prior" type="number" min="0" max="1200" step="1" value={member?.support_months_prior ?? 0} /><small>Para apoio contínuo, cadastre um período em Apoios com a data inicial e deixe o fim em branco. Este campo é apenas para conferência de crédito antigo sem datas.</small></label>
   </div>
 
   {self ? (

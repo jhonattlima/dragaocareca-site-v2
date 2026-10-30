@@ -1,3 +1,5 @@
+// Existing isolated fixtures do not import the real member roster.
+process.env.DC_SUPPORT_IMPORT='0';
 import test from 'node:test';
 import sharp from 'sharp';
 import assert from 'node:assert/strict';
@@ -103,6 +105,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   });
   await t.test('personagem é exclusivo da conta, só admin atribui e o nome não pode usurpar outro visual', async()=>{
     await admin.collection('dc_profiles').update(identities[1].id,{tavern_character:'oria'});
+    await admin.collection('dc_profiles').update(identities[2].id,{tavern_character:'galdrim'});
     await assert.rejects(a.collection('dc_profiles').update(identities[1].id,{tavern_character:'bron'}));
     await assert.rejects(admin.collection('dc_profiles').update(identities[2].id,{tavern_character:'oria'}));
     await assert.rejects(admin.collection('dc_profiles').update(identities[2].id,{tavern_character:'vico'}));
@@ -369,8 +372,8 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     const { ticket: other } = await (await request('/api/taverna/ticket', b)).json();
     assert.equal(readTicket(other, tavernaSecret)?.id, identities[2].id);
     const closed = await request('/api/taverna/ticket', admin);
-    assert.equal(closed.status, 403, 'no teste fechado, só quem está em TAVERNA_ALLOW entra');
-    assert.ok((await closed.json()).error.includes(identities[0].id), 'quem fica de fora vê o próprio código');
+    assert.equal(closed.status,403,'conta sem personagem vinculado não entra, mesmo sendo administrador');
+    assert.match((await closed.json()).error,/personagem/);
     assert.equal((await request('/membros/taverna')).status, 302);
     const page = await request('/membros/taverna', a);
     assert.equal(page.status, 200);
@@ -699,6 +702,35 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal(reacted.messages.find(row=>row.id===comment.id).reactions['🐉'],1);
     await admin.collection('dc_film_sessions').update(session.id, { status: 'em_andamento', watch_deadline: '2000-01-01' });
     assert.equal((await a.collection('dc_film_reviews').update(review.id, { rating: 4.5 })).rating,4.5);
+  });
+  await t.test('R18: aniversário no Salão, mural com texto escapado, privacidade e CSRF',async()=>{
+    const md=new Date(Date.now()-10800000).toISOString().slice(5,10),bid=identities[2].id;
+    await b.send('/api/dc/birthdays/date',{method:'POST',body:{md}});
+    assert.match(await (await request('/membros',a)).text(),/Hoje tem festa na Guilda/);
+    const form=new URLSearchParams({recipient:bid,body:'Parabéns <script>alert(1)</script>'});
+    assert.equal((await request('/api/birthdays',a,{method:'POST',body:form,headers:{origin:'https://outro.example'}})).status,403);
+    assert.equal((await request('/api/birthdays',a,{method:'POST',body:form})).status,303);
+    const target=await root.collection('dc_profiles').getOne(bid);
+    const page=await (await request(`/membros/aventureiros/${target.slug}`,a)).text();
+    assert.match(page,/Mural de parabéns/);assert.match(page,/Parabéns &lt;script&gt;alert\(1\)&lt;\/script&gt;/);assert.doesNotMatch(page,/<script>alert\(1\)<\/script>/);
+    assert.match(await (await request('/membros/ficha',b)).text(),/Parabéns &lt;script&gt;/);
+    await b.send('/api/dc/birthdays/date',{method:'POST',body:{md,hidden:true}});
+    assert.doesNotMatch(await (await request(`/membros/aventureiros/${target.slug}`,a)).text(),/Parabéns &lt;script&gt;/);
+  });
+  await t.test('R18: retrato frontal restaurável, upload personalizado preservado e pré-cadastro sem telefone',async()=>{
+    const create=await request('/api/portal/member',admin,{method:'POST',body:form({display_name:'Membro sem telefone',slug:'sem-telefone-r18',role:'guilder',status:'active'})});assert.equal(create.status,200);const id=(await create.json()).id;const created=await root.collection('dc_profiles').getOne(id);assert.equal(created.phone,'');assert.match(created.email,/@noemail.invalid$/);
+    await root.collection('dc_profiles').update(identities[1].id,{avatar_url:'https://example.test/portrait.png'});
+    const current=await root.collection('dc_profiles').getOne(identities[1].id);assert.equal(current.portrait_default,'/guild/portraits/oria.png');
+    assert.match(await (await request('/membros/ficha/editar',a)).text(),/Voltar para a arte do meu personagem/);
+    const reset=await request('/api/portal/profile',a,{method:'POST',body:form({display_name:'Personagem',use_character_portrait:'on'})});assert.equal(reset.status,200);const restored=await root.collection('dc_profiles').getOne(identities[1].id);assert.equal(restored.avatar,'');assert.equal(restored.avatar_url,'/guild/portraits/oria.png');
+    assert.equal((await request(restored.avatar_url)).status,200);
+    const blood=await (await request('/membros/quests/sangue',a)).text();assert.match(blood,/\(pode substituir por outro ato de caridade\)/);
+  });
+  await t.test('R18: cada quadro tem ranking completo e Taverna exige personagem pronto',async()=>{
+    const ranking=await (await request('/membros/rankings?completo=xp',a)).text();
+    assert.match(ranking,/Mostrar os cinco primeiros/);assert.equal((ranking.match(/Ver ranking completo/g)||[]).length,4);
+    const unassigned=await (await request('/membros/taverna',admin)).text();assert.match(unassigned,/Seu personagem está a caminho/);assert.equal((await request('/api/taverna/ticket',pending)).status,403);
+    await root.collection('dc_profiles').update(identities[3].id,{tavern_character:'aleph'});assert.equal((await request('/api/taverna/ticket',listener)).status,200,'membro com personagem entra sem estar na antiga TAVERNA_ALLOW');
   });
   await t.test('bloqueio remove perfil público e invalida as permissões do token existente', async () => {
     await admin.collection('dc_profiles').update(identities[1].id, { status: 'blocked' });

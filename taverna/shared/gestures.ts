@@ -11,6 +11,10 @@ export const GESTURES = {
   pensar: { emoji: '🤔', label: 'Pensar' },
   susto: { emoji: '😱', label: 'Susto' },
   bravo: {emoji:'😠',label:'Ficar bravo'},
+  especial:{emoji:'✨',label:'Ação especial'},
+  combate:{emoji:'⚔️',label:'Combate'},
+  dano:{emoji:'💥',label:'Receber dano'},
+  nocaute:{emoji:'💫',label:'Nocaute'},
 } as const;
 
 export type Gesture = keyof typeof GESTURES;
@@ -18,3 +22,7 @@ export const GESTURE_KEYS = Object.keys(GESTURES) as Gesture[];
 export const isGesture = (value: unknown): value is Gesture => typeof value === 'string' && Object.hasOwn(GESTURES, value);
 // What every browser in the room hears when someone gestures.
 export type GestureEvent = { sessionId: string; map: string; gesture: Gesture };
+
+// Nine radial choices keep touch targets readable; additional body actions use buttons below.
+export const WHEEL_KEYS=GESTURE_KEYS.slice(0,9);
+export const EXTRA_KEYS=GESTURE_KEYS.slice(9);

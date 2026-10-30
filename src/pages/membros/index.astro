@@ -7,11 +7,13 @@ import { guildSession } from '../../guild/app';
 import { currentMedalStep, durationLabel, medalName, medalSteps, roleNames, totalSupportMonths, type Film, type FilmSession, type SupportPeriod } from '../../portal/domain';
 import { abilitiesOf, levelTitle } from '../../lib/sheet';
 import { QUESTS, questLogs, questState, taskProgress } from '../../guild/quests';
+import {birthdayData} from '../../guild/birthdays';
 import { MESAS } from '../../guild/mesas';
 
 const { session, profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;
 const db = session.db;
+const birthdays=profile.role!=='pending'?await birthdayData(Astro.request):null;
 const empty = { data: [], error: null };
 const [periods, awards, reviews, sessions] = db ? await Promise.all([
   db.list<SupportPeriod>('dc_support_periods', { where: { profile_id: profile.id } }),
@@ -53,6 +55,8 @@ const feats = awards.data?.length ?? 0;
   </section>
 
   <div class="ga-page salao-body">
+    {!!birthdays?.today.length&&<section class="salao-birthday" aria-labelledby="birthday-title"><span aria-hidden="true">🎂</span><div><p class="eyebrow">Hoje tem festa na Guilda</p><h2 id="birthday-title">{birthdays.today.map(p=>p.name).join(', ')}</h2><p>Mais uma aventura começa. Deixe um recado para celebrar este dia!</p><a class="ga-btn is-teal" href={`${base}/aniversarios`}>Dar os parabéns →</a></div></section>}
+
     <div class="salao-stats ga-paper">
       <a class="salao-stat" href={`${base}/medalhas`}>
         {profile.is_host ? <HostBadge /> : currentMedal && <MedalMark months={currentMedal} size={96}/>}
@@ -124,3 +128,5 @@ const feats = awards.data?.length ?? 0;
     </section>
   </div>
 </GuildLayout>
+
+<style>.salao-birthday{display:flex;gap:22px;align-items:center;padding:24px;margin-bottom:24px;border:1px solid #c69a4c;border-radius:12px;background:linear-gradient(120deg,#57361e,#302017)}.salao-birthday>span{font-size:54px}.salao-birthday h2{color:#edc66f;font:700 27px var(--title);margin:8px 0}.salao-birthday p{font-size:19px}.salao-birthday .eyebrow{font-size:12px}@media(max-width:500px){.salao-birthday{align-items:start;gap:12px;padding:18px}.salao-birthday>span{font-size:30px}}</style>

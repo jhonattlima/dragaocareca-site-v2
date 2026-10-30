@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {LAB_CHARACTERS,labCharacterScale,spriteDensity,spriteFeet} from '../shared/lab.ts';
+import {CHARACTER_IDS,characterSheet} from '../shared/characters.ts';
+import {extraActionsFor} from '../shared/actions-r18.ts';
+test('R18: porte visível respeita ALTURAS-ELENCO mesmo com margens diferentes nas ações',()=>{
+ const small=new Set(['junna','misty','oria','zores','gus','rodoy']);
+ for(const entry of LAB_CHARACTERS){
+  const id=entry.id.replace('-r18',''),atlas=JSON.parse(readFileSync(new URL(`../../public/taverna/sprites/${entry.id}.json`,import.meta.url),'utf8'));
+  const desired=84*(small.has(id)?.9:id==='aleph'?1.5:1.2);
+  assert.ok(Math.abs(atlas.meta.bodyHeight*labCharacterScale(entry.id)-desired)<.01,entry.id);
+  assert.equal(spriteDensity(entry.id),2);assert.equal(spriteFeet(entry.id),340/384);
+  for(const [key,frame] of Object.entries(atlas.frames) as [string,any][]){
+   assert.deepEqual(frame.sourceSize,{w:384,h:384},key);assert.equal(frame.trimmed,true);
+   assert.ok(frame.frame.x+frame.frame.w<=atlas.meta.size.w);assert.ok(frame.frame.y+frame.frame.h<=atlas.meta.size.h);
+   assert.ok(frame.spriteSourceSize.x+frame.spriteSourceSize.w<=384);assert.ok(frame.spriteSourceSize.y+frame.spriteSourceSize.h<=384);
+  }
+ }
+ assert.equal(characterSheet('molina'),'rodrigo-humano-r18');assert.equal(characterSheet('vico'),'provisorio');assert.equal(CHARACTER_IDS.length,22);
+});
+test('R18: ações especiais só aparecem com suas folhas; olhos do ARE e poses sem substituição de identidade',()=>{
+ for(const entry of LAB_CHARACTERS){
+  const atlas=JSON.parse(readFileSync(new URL(`../../public/taverna/sprites/${entry.id}.json`,import.meta.url),'utf8'));
+  for(const action of extraActionsFor(entry.id)){
+   const groups=action==='especial'?['conjurar','tocar-musica','manipular-bonecos','transformar']:[action];
+   assert.ok(groups.some(group=>['frente','direita','costas'].some(side=>atlas.frames[`${side}-${group}-1`])),entry.id+action);
+  }
+ }
+ const are=JSON.parse(readFileSync(new URL('../../public/taverna/sprites/are-r18.json',import.meta.url),'utf8'));
+ for(const side of ['frente','direita','esquerda'])assert.ok(are.frames[`${side}-olho-2`]);
+});

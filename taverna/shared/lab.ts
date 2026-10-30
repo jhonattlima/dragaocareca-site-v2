@@ -1,42 +1,137 @@
+import {HEIGHT_FACTORS} from './height-factors-r18.ts';
 declare const __TAVERNA_LAB__: boolean | undefined;
 export const IS_TAVERNA_LAB=(typeof __TAVERNA_LAB__!=='undefined' && __TAVERNA_LAB__===true)
   || (typeof process!=='undefined' && process.env.TAVERNA_LAB==='1');
 export const LAB_CHARACTERS=[
-  {id:'galdrim-r12',name:'Galdrim',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'are-r12',name:'ARE',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'astatine-r12',name:'Astatine',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'bron-r12',name:'Bron',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'darini-r12',name:'Darini',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'edgar-r12',name:'Edgar',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'frederik-r12',name:'Frederik',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'gus-r12',name:'Gus',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'junna-r12',name:'Junna',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'misty-r12',name:'Misty',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'nuggets-r12',name:'Nuggets',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'oria-r12',name:'Ória',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'rodoy-r12',name:'Rodoy',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'tiamat-r12',name:'Tiamat',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'troah-r12',name:'Troah',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'wal-r12',name:'Wal Killer',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'zores-r12',name:'Zores',detail:'Arte em alta resolução, movimento e expressões revisadas.'},
-  {id:'galdrim',name:'Galdrim · base anterior',detail:'Base preservada para comparação.'},
-  {id:'molina',name:'Molina · base anterior',detail:'Base anterior disponível; pacote novo ainda pendente.'},
+  {
+    "id": "aleph-r18",
+    "name": "Aleph",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "are-r18",
+    "name": "ARE",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "astatine-r18",
+    "name": "Astatine",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "bron-r18",
+    "name": "Bron",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "darini-r18",
+    "name": "Darini",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "diego-r18",
+    "name": "Diego",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "edgar-r18",
+    "name": "Edgar",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "filha-jaci-r18",
+    "name": "Filha de Jaci",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "fpmilk-r18",
+    "name": "FPMilk",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "frederik-r18",
+    "name": "Frederik",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "galdrim-r18",
+    "name": "Galdrim",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "gus-r18",
+    "name": "Gus",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "junna-r18",
+    "name": "Junna",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "misty-r18",
+    "name": "Misty",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "nuggets-r18",
+    "name": "Nuggets",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "oria-r18",
+    "name": "Ória",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "rodoy-r18",
+    "name": "Rodoy",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "rodrigo-humano-r18",
+    "name": "Rodrigo Molina",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "tiamat-r18",
+    "name": "Tiamat",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "troah-r18",
+    "name": "Troah",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "wal-r18",
+    "name": "Wal Killer",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "zores-r18",
+    "name": "Zores",
+    "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  }
 ] as const;
 export const isLabCharacter=(value:unknown):value is typeof LAB_CHARACTERS[number]['id']=>
   typeof value==='string' && LAB_CHARACTERS.some(c=>c.id===value);
 
 // Vico left the Guild: never auto-include him when more source art becomes available.
 export const EXCLUDED_LAB_CHARACTERS=['vico','jheni','guilherme-m','adalbonero','aurin','baldur','lusa'] as const;
-// World size is independent from bitmap density. Small races remain slightly shorter.
-const smallSheets=new Set(['junna','misty','oria','zores']);
-export const spriteDensity=(sheet:string)=>sheet.endsWith('-r12')?2:1;
-export const spriteFeet=(sheet:string)=>sheet.endsWith('-r12')?244/256:92/96;
-export const labCharacterScale=(sheet:string,species='')=>{
-  const id=sheet.replace(/-r\d+$/,''),race=species.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
-  if(smallSheets.has(id))return 1;
-  if(id==='gus')return 1.1;
-  if(LAB_CHARACTERS.some(c=>c.id.replace(/-r\d+$/,'')===id))return 1.2;
-  if(/halfling|hafling|fada|fairy|goblin|gnom/.test(race))return 1;
-  if(/anao|dwarf/.test(race))return 1.1;
-  return 1.2;
+// Height authority: taverna/arte/ALTURAS-ELENCO.md. Bitmap density never changes world height.
+export const spriteDensity=(sheet:string)=>/-r(?:12|18)$/.test(sheet)?2:1;
+export const spriteFeet=(sheet:string)=>sheet.endsWith('-r18')?340/384:sheet.endsWith('-r12')?244/256:92/96;
+const heightCategoryScale=(sheet:string,species='')=>{
+ const id=sheet.replace(/-r\d+$/,''),race=species.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+ if(['junna','misty','oria','zores','gus','rodoy'].includes(id))return .9;
+ if(['aleph','rodrigo-urso','olziro','mr-flowers','mr-flowersalive'].includes(id))return 1.5;
+ if(['mollie','mollie-yorkshire','anya-yorkshire'].includes(id))return .4;
+ if(['pramex-dog','pramex-cao'].includes(id))return .6;
+ if(LAB_CHARACTERS.some(c=>c.id.replace(/-r\d+$/,'')===id))return 1.2;
+ if(/halfling|hafling|fada|fairy|goblin|gnom|anao|dwarf|guaxin/.test(race))return .9;
+ if(/gigante|giant|orc/.test(race))return 1.5;
+ return 1.2;
 };
+
+export const labCharacterScale=(sheet:string,species='')=>heightCategoryScale(sheet,species)*(HEIGHT_FACTORS[sheet]??1);

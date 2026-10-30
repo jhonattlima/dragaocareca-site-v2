@@ -124,11 +124,12 @@ const panel = (key: string) => {
           <div {...panel('retrato')}>
             <fieldset class="forge-step">
               <legend>Retrato</legend>
+              {profile.portrait_default&&<div class="forge-default-portrait"><img src={profile.portrait_default} alt="Arte frontal do seu personagem" width="100" height="100"/><label class="forge-plain"><input type="checkbox" name="use_character_portrait"/> Voltar para a arte do meu personagem</label><small>Marque e salve para usar o retrato em pixel art. Você pode voltar aqui sempre que quiser.</small></div>}
               <div class="forge-portrait">
                 <label class="forge-upload"><Glyph name="user" size={22}/><span>Enviar imagem</span><input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" data-upload/></label>
                 <label class="forge-plain" hidden={!portrait} data-remove-wrap><input type="checkbox" name="remove_avatar" data-remove/> Remover retrato atual</label>
               </div>
-              <small class="forge-hint">JPEG, PNG ou WebP até 2 MB. Sem retrato, a ficha usa um brasão:</small>
+              <small class="forge-hint">JPEG, PNG ou WebP até 2 MB. Sua imagem personalizada é preservada até você escolher outra. Sem imagem, a ficha usa um brasão:</small>
               <div class="emblems">
                 {EMBLEMS.map(item => <label class="emblem" style={`--tint:${item.tint}`}><input type="radio" name="emblem" value={item.key} checked={emblem === item.key}/><span><svg viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={item.path}/><small>{item.name}</small></span></label>)}
               </div>
@@ -365,3 +366,5 @@ const panel = (key: string) => {
     }
   });
 </script>
+
+<style>.forge-default-portrait{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:12px;padding:14px;border:1px solid #a78549;border-radius:10px;margin-bottom:18px}.forge-default-portrait img{object-fit:contain;image-rendering:pixelated;grid-row:span 2}.forge-default-portrait .forge-plain{margin:0;min-height:44px}.forge-default-portrait small{line-height:1.4}@media(max-width:420px){.forge-default-portrait{grid-template-columns:70px minmax(0,1fr);padding:10px}.forge-default-portrait img{width:70px;height:80px}}</style>

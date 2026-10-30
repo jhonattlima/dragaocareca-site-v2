@@ -3,28 +3,26 @@ import AdminLayout from '../../../guild/admin/AdminLayout.astro';
 import Face from '../../../guild/admin/Face.astro';
 import SupportForm from '../../../guild/admin/SupportForm.astro';
 import { adminGate, dayLabel, supportActive } from '../../../guild/admin';
-import { durationLabel, type Profile, type SupportPeriod } from '../../../portal/domain';
+import { durationLabel, supportMonths, type Profile, type SupportPeriod } from '../../../portal/domain';
 
 // Every support period, newest first. The months of support on each sheet are recalculated by PocketBase
 // whenever a period changes.
 const gate = await adminGate(Astro);
 if (gate.redirect) return gate.redirect;
 const { db, admin } = gate;
-const [periods, members] = db ? await Promise.all([
+const [periods, members, reconciliation] = db ? await Promise.all([
   db.list<SupportPeriod>('dc_support_periods', { sort: '-start_date' }),
   db.list<Profile>('dc_profiles', { sort: 'display_name' }),
+  db.list<{source_key:string;result:string}>('dc_support_reconciliation'),
 ]) : [];
 const list = (periods?.data ?? []) as SupportPeriod[];
 const people = (members?.data ?? []) as Profile[];
 const byId = new Map(people.map(person => [person.id, person]));
 const running = list.filter(supportActive).length;
-const months = (period: SupportPeriod) => {
-  const end = period.end_date ? new Date(`${period.end_date}T00:00:00Z`) : new Date();
-  const start = new Date(`${period.start_date}T00:00:00Z`);
-  return Math.max(0, (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth() + 1);
-};
+const months=(period:SupportPeriod)=>supportMonths([period]);
 ---
 <AdminLayout profile={gate.profile} admin={admin} active="apoios" title="Apoios" lead="Os períodos em que cada Guilder apoiou. Os meses de apoio e as medalhas da ficha são recalculados sozinhos." denied={gate.denied}>
+  {!!reconciliation?.data.length&&<details class="ad-card"><summary>Conferência do histórico importado</summary><p>Os períodos confirmados ficam ativos, com fim em branco. Registros manuais foram preservados; contas sem telefone podem ser completadas em Membros.</p><p>{reconciliation.data.filter(r=>r.result==='imported').length} membros conciliados.</p>{reconciliation.data.filter(r=>r.result!=='imported').map(r=><p class="ad-error">{r.source_key.replace('historico-20261021/','')}: {r.result==='ambiguous'?'mais de uma conta corresponde ao mesmo nome. Confira os períodos e os cadastros.':'conta bloqueada preservada; nenhum apoio importado.'}</p>)}</details>}
   {(periods?.error || members?.error) && <p class="ad-error" role="alert">Alguns dados não carregaram. Atualize a página antes de editar.</p>}
   <div class="ad-stack">
     <details class="ad-new" open={!list.length}>

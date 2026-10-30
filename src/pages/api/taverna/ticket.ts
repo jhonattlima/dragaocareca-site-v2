@@ -21,13 +21,6 @@ function iceServers(): unknown[] {
   return [{ urls: 'stun:stun.l.google.com:19302' }];
 }
 
-// Who may enter while the Taverna is in a closed test: TAVERNA_ALLOW, member ids separated by commas or
-// spaces (the id is at the end of the member's address in the admin). Empty, every member enters.
-function invited(id: string) {
-  const ids = (process.env.TAVERNA_ALLOW ?? '').split(/[\s,]+/).filter(Boolean);
-  return ids.length === 0 || ids.includes(id);
-}
-
 function reply(status: number, body: object) {
   const headers = new Headers({ 'Content-Type': 'application/json' });
   privateHeaders(headers);
@@ -40,7 +33,7 @@ export const GET: APIRoute = async context => {
   if (!secret || !server) return reply(503, { error: 'A Taverna ainda não foi aberta neste servidor.' });
   const { profile, error } = await contextSession(context);
   if (!profile) return reply(error ? 503 : 401, { error: error ?? 'Entre na Guilda para abrir a Taverna.' });
-  if (!invited(profile.id)) return reply(403, { error: `A Taverna está num teste fechado e abre para todos em breve. Seu código de membro é ${profile.id}.` });
+  if(profile.role==='pending'||profile.status!=='active'||!isCharacterId(profile.tavern_character))return reply(403,{error:'Seu personagem ainda não está disponível. A equipe precisa vincular uma arte pronta à sua conta para liberar a Taverna.'});
   const ticket = signTicket({
     id: profile.id,
     characterId: isCharacterId(profile.tavern_character)?profile.tavern_character:undefined,

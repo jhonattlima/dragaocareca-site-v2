@@ -75,7 +75,7 @@ onRecordAfterUpdateSuccess(e => {
 }, 'dc_support_periods');
 onRecordAfterDeleteSuccess(e => { e.next(); require(__hooks + '/lib/validate.js').refreshSupport(e.app, e.record.getString('profile_id')); }, 'dc_support_periods');
 
-cronAdd('guilda_support_months', '5 0 * * *', () => {
+cronAdd('guilda_support_months', '5 * * * *', () => {
   const helper = require(__hooks + '/lib/validate.js');
   for (const record of $app.findAllRecords('dc_profiles')) helper.refreshSupport($app, record.id);
 });

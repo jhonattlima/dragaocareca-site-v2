@@ -22,10 +22,12 @@ const [members, awards, entries, shelf] = await Promise.all([
   loadShelf(Astro.request),
 ]);
 const data = { feats: featsByMember(awards.data) };
-const games = entries ? rankGames(entries).slice(0, 5) : [];
-const films = rankFilms(shelf.data?.films ?? []).slice(0, 5);
+const full=Astro.url.searchParams.get('completo')||'';
+const limit=(key:string)=>full===key?Number.MAX_SAFE_INTEGER:5;
+const games = entries ? rankGames(entries).slice(0,limit('jogos')) : [];
+const films = rankFilms(shelf.data?.films ?? []).slice(0,limit('filmes'));
 const periodResults = new Map(await Promise.all(RANKINGS.filter(ranking => ranking.kind === 'members').map(async ranking => [ranking.key, await loadPeriodScores(Astro.request, ranking.key, Astro.url.searchParams)] as const)));
-const boards = RANKINGS.map(ranking => ranking.kind === 'members' ? { ...rankMembers(ranking, members.data as Profile[], { feats: data.feats, scores: periodResults.get(ranking.key)?.scores }, profile.id), kind: ranking.kind } : { ranking, kind: ranking.kind });
+const boards = RANKINGS.map(ranking => ranking.kind === 'members' ? { ...rankMembers(ranking, members.data as Profile[], { feats: data.feats, scores: periodResults.get(ranking.key)?.scores }, profile.id,limit(ranking.key)), kind: ranking.kind } : { ranking, kind: ranking.kind });
 const failed = Boolean(members.error);
 const place = (position: number) => position === 1 ? 'is-gold' : position === 2 ? 'is-silver' : position === 3 ? 'is-bronze' : '';
 ---
@@ -97,9 +99,8 @@ const place = (position: number) => position === 1 ? 'is-gold' : position === 2 
                 ))}
               </ol>
             ) : <p class="rank-empty">{entries ? board.ranking.empty : 'Não foi possível carregar as listas de Top 5 agora.'}</p>)}
-            {board.kind === 'members' && !periodResults.get(board.ranking.key)?.error && board.eligible && !board.top.some(row => row.member.id === profile.id) && (
-              <p class="rank-me">{board.me ? <>Você está em <strong>{board.me.position}º</strong> · {board.ranking.value(board.me.score)}</> : 'Você ainda não aparece neste quadro.'}</p>
-            )}
+            {board.kind==='members' && !periodResults.get(board.ranking.key)?.error && board.eligible && !board.top.some(row=>row.member.id===profile.id) && (board.me ? <div class="rank-own"><p>Sua posição neste ranking</p><ol class="rank-list"><li class="rank-row is-me"><span class="rank-place">{board.me.position}º</span><a class="rank-who" href={`${base}/aventureiros/${profile.slug}`}><span class="rank-name"><strong>{displayName(profile)}</strong><small>Você · {board.me.detail}</small></span></a><span class="rank-value">{board.ranking.value(board.me.score)}</span></li></ol></div>:<p class="rank-me">Você ainda não aparece neste quadro.</p>)}
+            <a class="rank-more ga-btn" href={(()=>{const q=new URLSearchParams(Astro.url.searchParams);if(full===board.ranking.key)q.delete('completo');else q.set('completo',board.ranking.key);return `${base}/rankings?${q}#${board.ranking.key}`;})()}>{full===board.ranking.key?'Mostrar os cinco primeiros':'Ver ranking completo'} <Glyph name="arrow" size={16}/></a>
             <a class="rank-more" href={`${base}${board.ranking.link.path}`}>{board.ranking.link.label} <Glyph name="arrow" size={16}/></a>
           </section>
         ))}
@@ -107,3 +108,5 @@ const place = (position: number) => position === 1 ? 'is-gold' : position === 2 
     )}
   </div>
 </GuildLayout>
+
+<style>.rank-own{border-top:1px dashed #ac864a;margin-top:14px;padding-top:14px}.rank-own>p{margin:0 22px 10px;color:#694a28;font-size:15px}.rank-more.ga-btn{display:flex;min-height:44px;margin:12px 20px}.rank-row .rank-name{overflow-wrap:anywhere}</style>

@@ -1,0 +1,289 @@
+{
+  "date": "2026-10-29T20:55:19-03:00",
+  "characters": [
+    {
+      "id": "aleph",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3457024,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "are",
+      "frames": 157,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3917824,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "astatine",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 2631680,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "bron",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 4392960,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "darini",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 4065280,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "diego",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3360768,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "edgar",
+      "frames": 151,
+      "bodyHeight": 75.40895061728395,
+      "correction": 1.1139261229919166,
+      "atlasPixels": 4358144,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "filha-jaci",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3760128,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "fpmilk",
+      "frames": 159,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3033088,
+      "actions": [
+        "especial",
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "frederik",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3801088,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "galdrim",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3008512,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "gus",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 2961408,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "junna",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3633152,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "misty",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3348480,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "nuggets",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3045376,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "oria",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3094528,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "rodoy",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3848192,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "rodrigo-humano",
+      "frames": 159,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 3096576,
+      "actions": [
+        "especial",
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "tiamat",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 2945024,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "troah",
+      "frames": 147,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 2506752,
+      "actions": [
+        "especial",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "wal",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 2627584,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    },
+    {
+      "id": "zores",
+      "frames": 151,
+      "bodyHeight": 84.0,
+      "correction": 1.0,
+      "atlasPixels": 2998272,
+      "actions": [
+        "combate",
+        "dano",
+        "nocaute"
+      ]
+    }
+  ],
+  "missing": [
+    "pavel",
+    "rodrigo-urso",
+    "anya",
+    "anya-yorkshire",
+    "sr-composto",
+    "olziro",
+    "mr-flowers",
+    "pramex",
+    "pramex-cao",
+    "ultra-mesmo",
+    "mana-francis"
+  ],
+  "heightAuthority": "ALTURAS-ELENCO.md",
+  "originalsPreserved": true,
+  "wingsLayerPending": [
+    "misty"
+  ]
+}

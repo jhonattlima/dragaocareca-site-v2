@@ -1,0 +1,25 @@
+// Pixel registration correction; the height category remains authoritative.
+export const HEIGHT_FACTORS:Record<string,number>={
+  "aleph-r18": 1.0,
+  "are-r18": 1.0,
+  "astatine-r18": 1.0,
+  "bron-r18": 1.0,
+  "darini-r18": 1.0,
+  "diego-r18": 1.0,
+  "edgar-r18": 1.1139261229919166,
+  "filha-jaci-r18": 1.0,
+  "fpmilk-r18": 1.0,
+  "frederik-r18": 1.0,
+  "galdrim-r18": 1.0,
+  "gus-r18": 1.0,
+  "junna-r18": 1.0,
+  "misty-r18": 1.0,
+  "nuggets-r18": 1.0,
+  "oria-r18": 1.0,
+  "rodoy-r18": 1.0,
+  "rodrigo-humano-r18": 1.0,
+  "tiamat-r18": 1.0,
+  "troah-r18": 1.0,
+  "wal-r18": 1.0,
+  "zores-r18": 1.0
+};

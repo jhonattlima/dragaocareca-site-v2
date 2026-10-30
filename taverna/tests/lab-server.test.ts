@@ -14,11 +14,11 @@ test('laboratório: troca visual sincroniza sem alterar identidade, posição ou
  const a=await join('piloto','Galdrim'),b=await join('outro','Molina');
  const until=async(fn:()=>boolean)=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,20));}assert.fail('tempo limite');};
  await until(()=>a.state.travelers?.size===2);const me=()=>a.state.travelers.get(a.sessionId);
- assert.equal(me().characterSheet,'galdrim-r12');assert.equal(me().previewSheet,'');
- b.send('preview-character',{sheet:'oria-r12'});await new Promise(r=>setTimeout(r,100));assert.equal(b.state.travelers.get(b.sessionId).previewSheet,'');const before={id:me().memberId,name:me().name,level:me().level,x:me().x,y:me().y,map:me().map};
- a.send('preview-character',{sheet:'molina'});await until(()=>b.state.travelers.get(a.sessionId)?.previewSheet==='molina');
+ assert.equal(me().characterSheet,'galdrim-r18');assert.equal(me().previewSheet,'');
+ b.send('preview-character',{sheet:'oria-r18'});await new Promise(r=>setTimeout(r,100));assert.equal(b.state.travelers.get(b.sessionId).previewSheet,'');const before={id:me().memberId,name:me().name,level:me().level,x:me().x,y:me().y,map:me().map};
+ a.send('preview-character',{sheet:'rodrigo-humano-r18'});await until(()=>b.state.travelers.get(a.sessionId)?.previewSheet==='rodrigo-humano-r18');
  assert.deepEqual({id:me().memberId,name:me().name,level:me().level,x:me().x,y:me().y,map:me().map},before);
- a.send('preview-character',{sheet:'../../segredo'});await new Promise(r=>setTimeout(r,100));assert.equal(me().previewSheet,'molina');
- a.send('preview-character',{sheet:'galdrim'});await until(()=>me().previewSheet==='galdrim');
+ a.send('preview-character',{sheet:'../../segredo'});await new Promise(r=>setTimeout(r,100));assert.equal(me().previewSheet,'rodrigo-humano-r18');
+ a.send('preview-character',{sheet:'galdrim-r18'});await until(()=>me().previewSheet==='galdrim-r18');
  a.send('gesture',{gesture:'bravo'});let seen=false;b.onMessage('gesture',(e:any)=>{if(e.gesture==='bravo')seen=true;});await until(()=>seen);
 });

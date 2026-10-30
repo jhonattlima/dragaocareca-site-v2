@@ -6,7 +6,7 @@
 // kind 'game': a daily game (lib/games.js plays and pays it); xp is the most a day can pay.
 // status 'soon': on the board as a teaser, not playable yet.
 const QUESTS = [
-  { key:'sangue',kind:'photo',xp:75,tag:'Missão',giver:'A Guilda',title:'Doar sangue',blurb:'Registre sua doação com uma foto.',goal:'Uma recompensa a cada três meses.',href:'/quests/sangue',action:'Registrar doação' },
+  { key:'sangue',kind:'photo',xp:75,tag:'Missão',giver:'A Guilda',title:'Doar sangue',blurb:'(pode substituir por outro ato de caridade). Registre com uma foto.',goal:'Uma recompensa a cada três meses.',href:'/quests/sangue',action:'Registrar doação' },
   { key:'filmao',kind:'film',xp:10,tag:'Filmão Careca',giver:'A Guilda',title:'Avaliar o Filmão',blurb:'Dê sua nota aos filmes que assistiu.',goal:'10 XP por filme, uma única vez. Avaliações anteriores também contam.',href:'/quests/filmao',action:'Escolher filme' },
   { key: 'fruta', kind: 'photo', daily: true, xp: 5, tag: 'Missão diária', giver: 'Tiamat, o Careca',
     title: 'Uma fruta por dia', blurb: 'Coma uma fruta, registre uma foto e ganhe 5 XP. Um pequeno cuidado também faz parte da aventura.',

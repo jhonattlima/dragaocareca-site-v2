@@ -12,7 +12,7 @@ test('somente o id exato de administrador ativo recebe permissão do Mestre, sem
  assert.equal(isTavernMaster({...owner,status:'blocked'},'conta-imutavel'),false);
 });
 test('migração preenche só correspondências únicas, ignora contas ambíguas e mantém catálogo aprovado',async()=>{
- let up;const collection={updateRule:'(@request.body.sheet_sealed:changed = false)',indexes:[],fields:{add(field){assert.deepEqual([...field.values],[...CHARACTER_IDS]);},removeByName(){}}};
+ let up;const collection={updateRule:'(@request.body.sheet_sealed:changed = false)',indexes:[],fields:{add(field){assert.equal(field.values.length,18);assert.ok(field.values.every(id=>CHARACTER_IDS.includes(id)));},removeByName(){}}};
  const make=(name,status='active',display_name='')=>({data:{character_name:name,status,display_name,tavern_character:''},getString(key){return this.data[key]||'';},set(key,value){this.data[key]=value;}});
  const rows=[make('Galdrim'),make('Gáldrim'),make('Ória'),make('Vico'),make('Tiamat','blocked'),make('Astatine'),make('','','Troah'),make('Personagem novo','active','Bron')];rows[6].data.status='active';
  const app={findCollectionByNameOrId(){return collection;},findAllRecords(){return rows;},save(){}};
@@ -42,4 +42,14 @@ test('migração autoriza só Galdrim e Rodrigo administradores atuais, sem prom
  const ambiguous=[make('a','Galdrim'),make('b','Galdrim'),make('c','Rodrigo','admin','active','bron')];
  apply(ambiguous);assert.ok(ambiguous.every(p=>!p.data.tavern_master));
  const conflict=[make('c1','Galdrim','admin','active','molina')];apply(conflict);assert.equal(conflict[0].data.tavern_master,false);
+});
+
+test('R18: catálogo completo preserva vínculo existente e só associa novos nomes únicos aprovados',async()=>{
+ let up;const field={values:[]},collection={fields:{getByName(){return field;}}};
+ const make=(id,name,role='guilder',status='active',character='')=>({id,data:{display_name:name,role,status,tavern_character:character},getString(k){return this.data[k]||'';},set(k,v){this.data[k]=v;}});
+ const rows=[make('leo','Léo'),make('old','Personagem renomeado','guilder','active','oria'),make('a','Nyx'),make('b','Filha de Jaci'),make('blocked','Diego','guilder','blocked'),make('pending','FPMilk','pending'),make('milk','Felipe Milk')];
+ vm.runInNewContext(await readFile(new URL('../../pocketbase/pb_migrations/1791331221_ready_characters.js',import.meta.url),'utf8'),{migrate(fn){up=fn;}});
+ const app={findCollectionByNameOrId(){return collection;},findAllRecords(){return rows;},save(){}};up(app);
+ assert.deepEqual([...field.values],[...CHARACTER_IDS]);assert.deepEqual(rows.map(p=>p.data.tavern_character),['aleph','oria','','','','','fpmilk']);
+ rows[0].data.display_name='Novo nome';up(app);assert.equal(rows[0].data.tavern_character,'aleph');
 });

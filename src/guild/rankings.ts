@@ -1,4 +1,4 @@
-import { currentMedalStep, medalName, type Profile } from '../portal/domain';
+import { currentMedalStep, medalName, type Profile } from '../portal/domain.ts';
 
 // The Guild's rankings page. Each board is one entry in RANKINGS: a new ranking is a new item here, scored
 // from the members, their feats or the Top 5 lists the page already reads (or from one more query there).
@@ -29,7 +29,8 @@ const count = (value: number, one: string, many: string) => `${value.toLocaleStr
 export const RANKINGS: (MemberRanking | GameRanking)[] = [
   {
     kind: 'members', key: 'xp', title: 'Experiência', eyebrow: 'Quem mais cumpriu quests', art: '/guild/xp-dado.webp',
-    description: 'XP ganho no quadro de quests.',
+    description: 'XP dos membros da Guilda. A bancada não participa deste ranking.',
+    include: member => !member.is_host,
     link: { path: '/quests', label: 'Ver o quadro de quests' },
     empty: 'Ninguém entregou uma quest ainda. O primeiro lugar está vago.',
     score: member => member.xp ?? 0,

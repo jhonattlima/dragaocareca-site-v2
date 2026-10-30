@@ -1,6 +1,6 @@
 // Shared by PocketBase's JSVM and the Astro domain code.
 function supportMonths(periods, today) {
-  today = today || new Date().toISOString().slice(0, 10);
+  today = today || new Date(Date.now()-10800000).toISOString().slice(0, 10); // Calendar day in Brasília.
   const parse = text => Date.parse(text.slice(0, 10) + 'T00:00:00Z');
   const ranges = periods.map(p => [parse(p.start_date), parse(p.end_date && p.end_date.slice(0, 10) < today ? p.end_date : today) + 86400000])
     .filter(range => Number.isFinite(range[0]) && Number.isFinite(range[1]) && range[0] < range[1]).sort((a, b) => a[0] - b[0]);
