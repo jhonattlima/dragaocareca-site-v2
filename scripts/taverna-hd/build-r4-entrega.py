@@ -18,9 +18,10 @@ def load(name,file):
  spec=importlib.util.spec_from_file_location(name,here/file);mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod);return mod
 match=load('head_match','alignment.py')
 manifest=json.loads((ROOT/'manifesto.json').read_text(encoding='utf-8-sig'))
-# People only: the dogs (anya-yorkshire, pramex-cao) have no gestures or faces and need a pet mode first.
 PEOPLE=['anya','sr-composto','olziro','mr-flowers','pramex','ultra-mesmo','mana-francis']
-ids=sys.argv[3].split(',') if len(sys.argv)>3 else PEOPLE
+# The dogs (Mollie, the cão do Pramex) only have parado, andar, sentar and deitar: no gestures, no faces.
+PETS=['anya-yorkshire','pramex-cao']
+ids=sys.argv[3].split(',') if len(sys.argv)>3 else PEOPLE+PETS
 W=H=384;BASE=340;DENSITY=2
 CW,CH,FLOOR,STAND=2560,1280,1217,720 # working canvas: wide for weapons; alignment.locate gets its central 1024 x 1280
 UPRIGHT=['parado','andar','acenar','falar','beber']
@@ -104,9 +105,10 @@ for id in ids:
   factors[key]=statistics.median(same)
  # 3. Each pose on the working canvas: one scale per sheet, centred on the torso, feet on the floor
  #    (a jump keeps its lift above the sheet's lowest feet).
- def place(key,k):
+ def place(key,k,each=None):
   f,poses,floor=cuts[key];out=[]
   for i,(cell,b) in enumerate(poses):
+   k=each[i] if each else k
    cut=cell.crop(b);cut=cut.resize((max(1,round(cut.width*k)),max(1,round(cut.height*k))),Image.Resampling.LANCZOS)
    centre=(b[0]+b[2])/2 if f['grupo']=='nocaute' else torso_centre(cell,b)
    lift=round((floor-b[3])*k) if f['grupo']=='comemorar' else 0
@@ -128,15 +130,18 @@ for id in ids:
   view=key.split('-')[0];template=templates[view];found=[]
   for canvas,_ in place(key,factors[key]*base):
    score,box=match.locate(centre_of(canvas),template)
-   if box and score<.16:found.append(template.height/box[3])
-  if found:
-   correction=statistics.median(found);heads[key]={'correction':correction,'matches':len(found)}
+   found.append(template.height/box[3] if box and score<.16 else None)
+  matched=[c for c in found if c]
+  if matched:
+   correction=statistics.median(matched);heads[key]={'correction':correction,'matches':len(matched)}
+   if id in PETS:heads[key]['poses']=[c or correction for c in found] # the dogs' poses come from different rounds even within a sheet
    factors[key]*=correction
   print(id,key,'head correction',heads.get(key),flush=True)
  bodies={};placement={}
  for key in cuts:
   k=factors[key]*base;placement[key]={'factor':k,'head':heads.get(key),'poses':[]}
-  for i,(canvas,where) in enumerate(place(key,k)):bodies[f'{key}-{i+1}']=canvas;placement[key]['poses'].append(where)
+  each=[k/heads[key]['correction']*c for c in heads[key]['poses']] if 'poses' in heads.get(key,{}) else None
+  for i,(canvas,where) in enumerate(place(key,k,each)):bodies[f'{key}-{i+1}']=canvas;placement[key]['poses'].append(where)
  # 4. Into the 384 frame: standing height 84 x 2.
  b=bbox(bodies['frente-parado-1']);scale=84*DENSITY/(b[3]-b[1]);frames={};reduced.clear()
  for name,im in bodies.items():frames[name.replace('perfil-','direita-')]=fit(im,scale,name)
@@ -163,6 +168,7 @@ for id in ids:
  for side in ['frente','costas','direita','esquerda']:
   aliases[f'{side}-parado']=f'{side}-parado-1';aliases[f'{side}-passo-1']=f'{side}-andar-1';aliases[f'{side}-passo-2']=f'{side}-andar-3'
  aliases.update({'acenar-1':'frente-acenar-2','acenar-2':'frente-acenar-3','sentado-frente':'frente-sentar-2','sentado-costas':'costas-sentar-2','sentado-direita':'direita-sentar-2','sentado-esquerda':'esquerda-sentar-2'})
+ aliases={alias:target for alias,target in aliases.items() if target in frames}
  name=id+'-r18';placements=[];px=py=rowheight=0;atlaswidth=2048
  for key,im in frames.items():
   bb=bbox(im);cut=im.crop(bb)

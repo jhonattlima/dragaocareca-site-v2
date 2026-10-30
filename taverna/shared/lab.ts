@@ -160,7 +160,7 @@ export const spriteFeet=(sheet:string)=>sheet.endsWith('-r18')?340/384:sheet.end
 const heightCategoryScale=(sheet:string,species='')=>{
  const id=sheet.replace(/-r\d+$/,''),race=species.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
  if(['junna','misty','oria','zores','gus','rodoy'].includes(id))return .9;
- if(['aleph','rodrigo-urso','olziro','mr-flowers','mr-flowersalive'].includes(id))return 1.5;
+ if(['aleph','rodrigo-urso','olziro'].includes(id))return 1.5;
  if(['mollie','mollie-yorkshire','anya-yorkshire'].includes(id))return .4;
  if(['pramex-dog','pramex-cao'].includes(id))return .6;
  if(LAB_CHARACTERS.some(c=>c.id.replace(/-r\d+$/,'')===id))return 1.2;
@@ -169,4 +169,6 @@ const heightCategoryScale=(sheet:string,species='')=>{
  return 1.2;
 };
 
+// Pets walking after their owner (taverna/arte/ALTURAS-ELENCO.md): Mollie after Anya, the cão after Pramex.
+export const COMPANIONS:Record<string,string>={'anya-r18':'anya-yorkshire-r18','pramex-r18':'pramex-cao-r18'};
 export const labCharacterScale=(sheet:string,species='')=>heightCategoryScale(sheet,species)*(HEIGHT_FACTORS[sheet]??1);

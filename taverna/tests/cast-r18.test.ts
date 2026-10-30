@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {LAB_CHARACTERS,labCharacterScale,spriteDensity,spriteFeet} from '../shared/lab.ts';
+import {COMPANIONS,LAB_CHARACTERS,labCharacterScale,spriteDensity,spriteFeet} from '../shared/lab.ts';
 import {CHARACTER_IDS,characterSheet} from '../shared/characters.ts';
 import {extraActionsFor} from '../shared/actions-r18.ts';
 test('R18: porte visível respeita ALTURAS-ELENCO mesmo com margens diferentes nas ações',()=>{
  const small=new Set(['junna','misty','oria','zores','gus','rodoy']);
  for(const entry of LAB_CHARACTERS){
   const id=entry.id.replace('-r18',''),atlas=JSON.parse(readFileSync(new URL(`../../public/taverna/sprites/${entry.id}.json`,import.meta.url),'utf8'));
-  const desired=84*(small.has(id)?.9:['aleph','olziro','mr-flowers'].includes(id)?1.5:1.2);
+  const desired=84*(small.has(id)?.9:['aleph','olziro'].includes(id)?1.5:1.2);
   assert.ok(Math.abs(atlas.meta.bodyHeight*labCharacterScale(entry.id)-desired)<.01,entry.id);
   assert.equal(spriteDensity(entry.id),2);assert.equal(spriteFeet(entry.id),340/384);
   for(const [key,frame] of Object.entries(atlas.frames) as [string,any][]){
@@ -29,4 +29,17 @@ test('R18: ações especiais só aparecem com suas folhas; olhos do ARE e poses 
  }
  const are=JSON.parse(readFileSync(new URL('../../public/taverna/sprites/are-r18.json',import.meta.url),'utf8'));
  for(const side of ['frente','direita','esquerda'])assert.ok(are.frames[`${side}-olho-2`]);
+});
+test('R18: Mollie e o cão do Pramex seguem os donos, com um terço e metade da altura deles',()=>{
+ assert.deepEqual(COMPANIONS,{'anya-r18':'anya-yorkshire-r18','pramex-r18':'pramex-cao-r18'});
+ for(const [owner,pet] of Object.entries(COMPANIONS)){
+  assert.ok(!LAB_CHARACTERS.some(c=>c.id===pet),pet+' não é personagem escolhível');
+  const atlas=JSON.parse(readFileSync(new URL(`../../public/taverna/sprites/${pet}.json`,import.meta.url),'utf8'));
+  for(const side of ['frente','direita','esquerda','costas']){
+   assert.ok(atlas.frames[`${side}-parado`],pet+side);
+   for(const [group,poses] of [['parado',2],['andar',4],['sentar',2],['deitar',2]] as const)for(let i=1;i<=poses;i++)assert.ok(atlas.frames[`${side}-${group}-${i}`],`${pet} ${side}-${group}-${i}`);
+  }
+  const ownerHeight=84*labCharacterScale(owner),height=atlas.meta.bodyHeight*labCharacterScale(pet);
+  assert.ok(Math.abs(height/ownerHeight-(pet.startsWith('anya')?1/3:1/2))<.01,pet);
+ }
 });

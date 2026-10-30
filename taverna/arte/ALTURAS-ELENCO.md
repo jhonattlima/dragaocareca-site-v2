@@ -12,7 +12,7 @@ Só existem três alturas. A referência é o **Galdrim**:
 | **Baixo** | **25% menor** que o médio |
 | **Alto** | **25% maior** que o médio |
 
-O porte vem da **raça** e, quando houver, de uma **característica** do personagem que muda o tamanho (a senhorinha do Olziro, a forma de urso do Rodrigo, os 1,98 m do Mr. Flowers).
+O porte vem da **raça** e, quando houver, de uma **característica** do personagem que muda o tamanho (a senhorinha do Olziro, a forma de urso do Rodrigo).
 
 - **Baixo:** halflings, gnomos, anões, fadas e animais pequenos (guaxiniano).
 - **Médio:** humanos, elfos, meio-elfos, tieflings, povos-pássaro, warforged e o quelônio esqueleto. Ou seja, tudo o que tem altura de humano ou elfo. Os povos-pássaro são médios mesmo sendo animais.
@@ -27,7 +27,7 @@ Dentro do mesmo porte, todos ficam com a mesma altura. As diferenças de corpo (
 | Aleph | Léo / Leonardo | gigante | **alto** | gigante |
 | Rodrigo (urso) | Rodrigo Molina | troca-peles, forma de urso polar | **alto** | forma de urso |
 | Olziro + senhorinha | Olziro | humano | **alto** (conjunto) | ele é médio; com a senhorinha nos ombros, o conjunto chega ao alto |
-| Mr. Flowers | Gabriel Floriano | povo quelônio (vivo) | **alto** | 1,98 m, casco robusto |
+| Mr. Flowers | Gabriel Floriano | povo quelônio (vivo) | **médio** | médio, como pediu o jogador (30/10/2026) |
 | Galdrim | Galdrim | elfo | médio | **referência do médio** |
 | Tiamat | Tomate / Jhonnat Lima | draconato | médio | confirmado pelo usuário: fica médio |
 | Filha de Jaci | Nyx | humana | médio | humana |
