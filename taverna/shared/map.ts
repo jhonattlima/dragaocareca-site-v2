@@ -54,6 +54,8 @@ export type MapDefinition = {
   portals: Portal[];
   spawns?: Spot[];
   scale?: number;
+  // Extra camera zoom for a room painted from farther away than the others (the Garden).
+  view?: number;
   movement?:{walkMs:number;runMs:number};
   doorReach?:number;
   things?: Thing[];

@@ -1,0 +1,65 @@
+{
+  "character": "anya",
+  "revision": "r18",
+  "provisional": true,
+  "sources": [
+    {
+      "file": "frente-parado.png",
+      "sha256": "6c8f0446080ebe59ecbe6528cc854d590442184ca9df1473bd2b324ebae6282c"
+    },
+    {
+      "file": "frente-andar.png",
+      "sha256": "c77e2280c68cf526f0b294d46fdfa8bc3cee1e378933b696db09df41915d2a32"
+    },
+    {
+      "file": "frente-acenar.png",
+      "sha256": "93f6eef2480d93370d68d4427a935614f7ecdaf4758ff491fc940d1bd3b315c8"
+    },
+    {
+      "file": "frente-sentar.png",
+      "sha256": "fbe236663804e8371eff55c8b5ef9314c348c3fd18b26c36032563ada9b66581"
+    },
+    {
+      "file": "perfil-parado.png",
+      "sha256": "db63dfaa211b9e2ce869e10d8401b3d4ec62257ab2da625c73a5bbd5b255c6c0"
+    },
+    {
+      "file": "perfil-andar.png",
+      "sha256": "1f20e3d86fbe055f943300c7aeb60921e57637646c9662f0d34c9861057f3fd1"
+    },
+    {
+      "file": "perfil-acenar.png",
+      "sha256": "91c2385cbd1b19cffbfbb0c2bc4ec185b8732dd005deec79d497c8ef3ac979c9"
+    },
+    {
+      "file": "perfil-sentar.png",
+      "sha256": "cb80d6cc3daa3b7f5edae67746d668fb91b25fa8396362fc19575852647a592d"
+    },
+    {
+      "file": "costas-parado.png",
+      "sha256": "d10ba30696deea805fea8f84b772a12d8af79f4b0a4dc6bf84d9a440e142f868"
+    },
+    {
+      "file": "costas-andar.png",
+      "sha256": "d9ab2b37abdf0186c04010f80d6a9077c0a71171c694dc7f6cb9ba9afe72fecb"
+    },
+    {
+      "file": "costas-acenar.png",
+      "sha256": "0788c7b0003c7ce8a47b51a6bbed820912eff7558468e26660d34e88cad61663"
+    },
+    {
+      "file": "costas-sentar.png",
+      "sha256": "450903f0f9b9629a8925b95e782da1c96798c2461cfc797e632b7f5b0ed96521"
+    }
+  ],
+  "frames": 44,
+  "density": 2,
+  "baseline": 340,
+  "frame": [
+    384,
+    384
+  ],
+  "standingHeight": 84,
+  "mirroredLeft": true,
+  "originalsPreserved": true
+}

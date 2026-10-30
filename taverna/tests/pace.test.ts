@@ -7,10 +7,12 @@ import {stepDuration,smoothMoveDuration} from '../shared/movement.ts';
 import {createTavernServer} from '../src/server.ts';
 import {signTicket} from '../shared/ticket.ts';
 
-test('ritmo: exterior mais lento; interiores e jardim interno conservam caminhada e corrida',()=>{
+test('ritmo: exterior mais lento; interiores conservam o ritmo e jardim compensa a ampliação visual',()=>{
  assert.equal(stepDuration(MAPS.chegada),160);assert.equal(stepDuration(MAPS.chegada,true),100);
  for(const map of Object.values(MAPS).filter(m=>m.id!=='chegada')){
-  assert.equal(stepDuration(map),100,map.id);assert.equal(stepDuration(map,true),60,map.id);
+  const view=map.view??1;
+  assert.equal(stepDuration(map)/view,100,map.id);assert.equal(stepDuration(map,true)/view,60,map.id);
+  assert.equal(view,map.id==='jardim'&&process.env.TAVERNA_LAYOUT==='r02'?1.5:1,map.id);
  }
 });
 

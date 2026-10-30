@@ -5,6 +5,7 @@ import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
 import type { ChatLine } from '../../taverna/shared/chat.ts';
 import {LAB_CHARACTERS} from '../../taverna/shared/lab.ts';
 import ActionWheel from './ActionWheel';
+import Joystick from './Joystick';
 import { MAPS, V2_MAPS, type Thing } from '../../taverna/shared/map.ts';
 import type { Screening } from '../../taverna/shared/cinema.ts';
 import { TABLE_DICE, THING_ACTIONS, type Boards } from '../../taverna/shared/things.ts';
@@ -145,7 +146,7 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
     };
   }, [attempt, tints]);
 
-  useEffect(()=>{tavern.current?.setActionsOpen(gesturesOpen || characterOpen);},[gesturesOpen,characterOpen]);
+  useEffect(()=>{tavern.current?.setActionsOpen(characterOpen);},[characterOpen]);
 
   // Calls follow the members within reach.
   useEffect(() => { calls.current?.reach(new Map(nearby.map(person => [person.sessionId, person.distance]))); }, [nearby]);
@@ -271,28 +272,32 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
               <small>Artes originais preservadas. Perfis esquerdos espelhados provisoriamente.</small>
             </section>
           </div>}
+          <Joystick onStick={(move, run) => tavern.current?.setStick(move, run)} />
+          {/* Compact icons: the label is the tooltip and what screen readers say. */}
           <div className="taverna-bar" role="toolbar" aria-label="Ações na Taverna">
-            <button type="button" onPointerDown={keepFocus} className={chatOpen ? 'is-on' : ''} aria-pressed={chatOpen} onClick={toggleChat} title="Conversa (Enter)">
-              <span aria-hidden="true">💬</span> Conversa{unread > 0 && <em className="taverna-badge">{unread}</em>}
+            <button type="button" onPointerDown={keepFocus} className={chatOpen ? 'is-on' : ''} aria-pressed={chatOpen} onClick={toggleChat} title="Conversa (Enter)" aria-label="Conversa">
+              <span aria-hidden="true">💬</span>{unread > 0 && <em className="taverna-badge">{unread}</em>}
             </button>
-            <button type="button" onPointerDown={keepFocus} className={gesturesOpen ? 'is-on' : ''} aria-expanded={gesturesOpen} onClick={() => setGesturesOpen(open => !open)} title="Gestos (segure T ou toque)">
-              <span aria-hidden="true">👋</span> Gestos
+            <button type="button" onPointerDown={keepFocus} className={gesturesOpen ? 'is-on' : ''} aria-expanded={gesturesOpen} onClick={() => setGesturesOpen(open => !open)} title="Gestos (T, ou as teclas 1 a 8)" aria-label="Gestos">
+              <span aria-hidden="true">👋</span>
             </button>
-            <button type="button" onPointerDown={keepFocus} className={media.mic ? 'is-on' : ''} aria-pressed={media.mic} onClick={() => void toggleMedia('mic')} title="Quem estiver perto ouve você">
-              <span aria-hidden="true">{media.mic ? '🎙' : '🔇'}</span> Microfone
+            <button type="button" onPointerDown={keepFocus} className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)" aria-label="Correr">
+              <span aria-hidden="true">🏃</span>
             </button>
-            <button type="button" onPointerDown={keepFocus} className={media.cam ? 'is-on' : ''} aria-pressed={media.cam} onClick={() => void toggleMedia('cam')} title="Quem estiver perto vê você">
-              <span aria-hidden="true">📷</span> Câmera
-            </button>
-            <button type="button" onPointerDown={keepFocus} className={running ? 'is-on' : ''} aria-pressed={running} onClick={toggleRun} title="Correr (ou segure Shift)">
-              <span aria-hidden="true">🏃</span> Correr
-            </button>
-            {canPreview && <button type="button" onPointerDown={keepFocus} onClick={()=>{setGesturesOpen(false);setCharacterOpen(true);}} title="Testar personagens · acesso exclusivo"><span aria-hidden="true">🧙</span> Trocar personagem</button>}
+            {canPreview && <button type="button" onPointerDown={keepFocus} onClick={()=>{setGesturesOpen(false);setCharacterOpen(true);}} title="Testar personagens · acesso exclusivo" aria-label="Trocar personagem"><span aria-hidden="true">🧙</span></button>}
             {showing && (
-              <button type="button" onPointerDown={keepFocus} className={bigScreen ? 'is-on' : ''} aria-pressed={bigScreen} onClick={() => setBigScreen(on => !on)} title="Ver o filme grande, só na sua tela">
-                <span aria-hidden="true">📺</span> Tela grande
+              <button type="button" onPointerDown={keepFocus} className={bigScreen ? 'is-on' : ''} aria-pressed={bigScreen} onClick={() => setBigScreen(on => !on)} title="Ver o filme grande, só na sua tela" aria-label="Tela grande">
+                <span aria-hidden="true">📺</span>
               </button>
             )}
+          </div>
+          <div className="taverna-media" role="group" aria-label="Microfone e câmera">
+            <button type="button" onPointerDown={keepFocus} className={media.mic ? 'is-on' : ''} aria-pressed={media.mic} onClick={() => void toggleMedia('mic')} title={media.mic ? 'Microfone ligado: quem estiver perto ouve você' : 'Ligar o microfone'} aria-label="Microfone">
+              <span aria-hidden="true">{media.mic ? '🎙' : '🔇'}</span>
+            </button>
+            <button type="button" onPointerDown={keepFocus} className={media.cam ? 'is-on' : ''} aria-pressed={media.cam} onClick={() => void toggleMedia('cam')} title={media.cam ? 'Câmera ligada: quem estiver perto vê você' : 'Ligar a câmera'} aria-label="Câmera">
+              <span aria-hidden="true">📷</span>
+            </button>
           </div>
         </>
       )}

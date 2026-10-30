@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { CHAT_MAX, cleanText, type ChatKind, type ChatLine } from '../../taverna/shared/chat.ts';
 import { MAPS } from '../../taverna/shared/map.ts';
 
@@ -14,7 +14,8 @@ type Props = {
 };
 
 // The headquarters' conversation: everything said anywhere in it, newest at the bottom. Enter (on the
-// map) opens the box, Enter sends and goes back to walking, Esc goes back without sending.
+// map) opens the box, Enter sends and goes back to walking, Esc goes back without sending. What people
+// type and what happens (dice, darts) are two tabs.
 export default function Chat({ lines, here, tints, input, onSend, onClose }: Props) {
   const close = useRef(onClose);
   close.current = onClose;
@@ -29,18 +30,29 @@ export default function Chat({ lines, here, tints, input, onSend, onClose }: Pro
     return () => clearTimeout(timer);
   }, [input]);
   const log = useRef<HTMLOListElement>(null);
-  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines]);
+  const [tab, setTab] = useState<'conversas' | 'notificacoes'>('conversas');
+  const shown = lines.filter(line => (line.kind === 'fala') === (tab === 'conversas'));
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines, tab]);
 
   return (
     <section className="taverna-chat" aria-label="Conversa da sede">
+      <div className="taverna-chat-tabs" role="tablist" aria-label="Mensagens">
+        {(['conversas', 'notificacoes'] as const).map(key => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} className={tab === key ? 'is-on' : ''}
+            onPointerDown={event => event.preventDefault()} onClick={() => setTab(key)}>
+            {key === 'conversas' ? 'Conversas' : 'Notificações'}
+          </button>
+        ))}
+      </div>
       <ol ref={log} className="taverna-chat-log" aria-live="polite">
-        {lines.length === 0 && (
+        {tab === 'notificacoes' && shown.length === 0 && <li className="is-tip">Dados rolados e dardos lançados aparecem aqui.</li>}
+        {tab === 'conversas' && shown.length === 0 && (
           <li className="is-tip">
             <span className="for-keys">Setas ou WASD andam, Shift corre e Enter abre a conversa. Os círculos dourados são portas.</span>
             <span className="for-touch">Toque no mapa para andar. Os círculos dourados são portas.</span>
           </li>
         )}
-        {lines.map(line => (
+        {shown.map(line => (
           <li key={line.id} className={line.kind === 'fala' ? '' : 'is-roll'}>
             <b style={{ color: tints[line.emblem] ?? undefined }}>{line.name}</b>
             {line.map !== here && <small> · {MAPS[line.map]?.name ?? 'sede'}</small>}{' '}

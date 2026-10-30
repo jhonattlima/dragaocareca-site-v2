@@ -50,6 +50,6 @@ test('R18: catálogo completo preserva vínculo existente e só associa novos no
  const rows=[make('leo','Léo'),make('old','Personagem renomeado','guilder','active','oria'),make('a','Nyx'),make('b','Filha de Jaci'),make('blocked','Diego','guilder','blocked'),make('pending','FPMilk','pending'),make('milk','Felipe Milk')];
  vm.runInNewContext(await readFile(new URL('../../pocketbase/pb_migrations/1791331221_ready_characters.js',import.meta.url),'utf8'),{migrate(fn){up=fn;}});
  const app={findCollectionByNameOrId(){return collection;},findAllRecords(){return rows;},save(){}};up(app);
- assert.deepEqual([...field.values],[...CHARACTER_IDS]);assert.deepEqual(rows.map(p=>p.data.tavern_character),['aleph','oria','','','','','fpmilk']);
+ assert.deepEqual([...field.values],CHARACTER_IDS.filter(id=>id!=='anya'));assert.deepEqual(rows.map(p=>p.data.tavern_character),['aleph','oria','','','','','fpmilk']);
  rows[0].data.display_name='Novo nome';up(app);assert.equal(rows[0].data.tavern_character,'aleph');
 });

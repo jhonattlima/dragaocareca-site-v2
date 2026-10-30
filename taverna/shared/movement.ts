@@ -63,15 +63,22 @@ export function compileMap(definition: MapDefinition) {
     // What the player is told about where they stand: the area's name, or the room's.
     areaName: (x: number, y: number) => (area(x, y) ? (definition.areas?.[seat(x, y) ? around(x, y) : area(x, y)] ?? definition.name) : ''),
     walkable: (x: number, y: number) => area(x, y) !== '',
-    // One cell (32 map pixels) inside the painted door line, only while approaching it.
-    // Exact portals retain their behavior. Walking away from a landing cannot bounce back.
+    // Up to `doorReach` cells in front of a door, walking straight towards it, already goes through:
+    // in front means within the door's width, towards means a step across the door line. Walking past
+    // a door along the wall never does, and walking away from a landing cannot bounce back.
     transitionAt: (x:number,y:number,from:Spot):Portal|null=>{
       if(!inside(x,y))return null;
       const exact=portals.get(y*width+x);if(exact)return exact;
-      return definition.portals.find(p=>p.from.some(door=>{
-        const next=Math.abs(door.x-x)+Math.abs(door.y-y),before=Math.abs(door.x-from.x)+Math.abs(door.y-from.y);
-        return next<=(definition.doorReach??0)&&next<before;
-      }))??null;
+      const reach=definition.doorReach??0;
+      if(!reach)return null;
+      return definition.portals.find(p=>{
+        const vertical=p.from.every(d=>d.x===p.from[0].x); // the door line runs up and down: crossed sideways
+        const line=vertical?p.from[0].x:p.from[0].y, along=vertical?y:x, span=p.from.map(d=>vertical?d.y:d.x);
+        if(along<Math.min(...span)||along>Math.max(...span))return false;
+        if(vertical?from.y!==y:from.x!==x)return false;
+        const next=Math.abs((vertical?x:y)-line),before=Math.abs((vertical?from.x:from.y)-line);
+        return next<=reach&&next<before;
+      })??null;
     },
     portalAt: (x: number, y: number): Portal | null => (inside(x, y) ? (portals.get(y * width + x) ?? null) : null),
   };
@@ -82,9 +89,22 @@ export const compileMaps = (definitions: Record<string, MapDefinition>): Record<
 
 export type Step = Place & { map: string; moved: boolean; portal: Portal | null };
 
+// Two directions across each other (up and left, say): together they make a diagonal step.
+export const across = (a: Dir, b: Dir | null | undefined): b is Dir => !!b && (DIRS[a].x === 0) !== (DIRS[b].x === 0);
+
 // One step towards `dir`: always turns to face it, moves when the cell ahead is walkable, and follows a
-// portal found there, which may lead to another map.
-export function step(map: TavernMap, from: Spot, dir: Dir): Step {
+// portal found there, which may lead to another map. With `side` (across `dir`) the step is diagonal,
+// when both cells beside it are free too (no cutting corners); against a wall it slides along it.
+export function step(map: TavernMap, from: Spot, dir: Dir, side?: Dir | null): Step {
+  if (across(dir, side)) {
+    const x = from.x + DIRS[dir].x + DIRS[side].x, y = from.y + DIRS[dir].y + DIRS[side].y;
+    const free = map.walkable(x, y) && map.walkable(from.x + DIRS[dir].x, from.y + DIRS[dir].y) && map.walkable(from.x + DIRS[side].x, from.y + DIRS[side].y);
+    if (free && !map.transitionAt(x, y, from)) return { map: map.id, x, y, dir, moved: true, portal: null };
+    const straight = step(map, from, dir);
+    if (straight.moved) return straight;
+    const slide = step(map, from, side);
+    return slide.moved ? { ...slide, dir: slide.map === map.id ? dir : slide.dir } : straight;
+  }
   const x = from.x + DIRS[dir].x, y = from.y + DIRS[dir].y;
   if (!map.walkable(x, y)) return { map: map.id, x: from.x, y: from.y, dir, moved: false, portal: null };
   const portal = map.transitionAt(x, y, from);
@@ -119,4 +139,24 @@ export function findPath(map: TavernMap, from: Spot, to: Spot): Dir[] {
   const path: Dir[] = [];
   for (let at = best; at !== start; at = came.get(at)!.prev) path.push(came.get(at)!.dir);
   return path.reverse();
+}
+
+export type Move = { dir: Dir; side: Dir | null };
+// A path of single steps walked as diagonals where the floor allows: two steps across each other become
+// one, facing the way the whole walk goes most (down a long way faces the viewer).
+export function diagonalPath(map: TavernMap, from: Spot, path: Dir[]): Move[] {
+  const dx = path.reduce((s, d) => s + DIRS[d].x, 0), dy = path.reduce((s, d) => s + DIRS[d].y, 0);
+  const vertical = Math.abs(dy) >= Math.abs(dx), moves: Move[] = [];
+  let at: Spot = from;
+  for (let i = 0; i < path.length; i++) {
+    const a = path[i], b = path[i + 1];
+    if (across(a, b)) {
+      const [dir, side] = (DIRS[a].x === 0) === vertical ? [a, b] : [b, a];
+      const next = step(map, at, dir, side);
+      if (next.map === map.id && !next.portal && Math.abs(next.x - at.x) === 1 && Math.abs(next.y - at.y) === 1) { moves.push({ dir, side }); at = next; i++; continue; }
+    }
+    moves.push({ dir: a, side: null });
+    const next = step(map, at, a); at = next;
+  }
+  return moves;
 }

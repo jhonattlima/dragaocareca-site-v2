@@ -13,9 +13,12 @@ import { promisify } from 'node:util';
 import { binaryPath, backendArgs, projectRoot } from './pocketbase.mjs';
 
 const execute = promisify(execFile);
+// The demo database starts empty: no import of the real supporters (it would take the test characters).
+process.env.DC_SUPPORT_IMPORT ??= '0';
 const members = [
-  { email: 'galdrim@example.test', display_name: 'Teste Um', character_name: 'Galdrim', slug: 'teste-um', species: 'Elfo', class_name: 'Mago', emblem: 'arcano', level: 3 },
-  { email: 'molina@example.test', display_name: 'Teste Dois', character_name: 'Molina', slug: 'teste-dois', species: 'Humano', class_name: 'Druida', emblem: 'guardiao', level: 5 },
+  { email: 'galdrim@example.test', display_name: 'Teste Um', character_name: 'Galdrim', slug: 'teste-um', species: 'Elfo', class_name: 'Mago', emblem: 'arcano', level: 3, tavern_character: 'galdrim' },
+  { email: 'molina@example.test', display_name: 'Teste Dois', character_name: 'Molina', slug: 'teste-dois', species: 'Humano', class_name: 'Druida', emblem: 'guardiao', level: 5, tavern_character: 'molina' },
+  { email: 'anya@example.test', display_name: 'Teste Três', character_name: 'Anya', slug: 'teste-tres', species: 'Meio-elfa', class_name: 'Curandeira', emblem: 'arcano', level: 2, tavern_character: 'anya' },
 ];
 
 const missing = [
@@ -51,7 +54,9 @@ process.on('SIGTERM', () => stop());
 try {
   console.log('Subindo PocketBase temporário, site e Taverna…');
   const password = randomBytes(24).toString('hex'), secret = randomBytes(32).toString('base64url');
-  const [pbPort, sitePort, tavernPort, doorPort] = await Promise.all([freePort(), freePort(), freePort(), freePort()]);
+  // DEMO_DOOR_PORT / DEMO_SITE_PORT pin the two addresses people open (e.g. for a preview pane).
+  const fixed = name => Number(process.env[name]) || freePort();
+  const [pbPort, sitePort, tavernPort, doorPort] = await Promise.all([freePort(), fixed('DEMO_SITE_PORT'), freePort(), fixed('DEMO_DOOR_PORT')]);
   const backend = `http://127.0.0.1:${pbPort}`;
 
   await execute(binaryPath, ['superuser', 'create', 'demo@example.test', password, '--dir', directory, ...backendArgs]);
@@ -60,7 +65,7 @@ try {
   const call = async (route, body, token, method = 'POST') => {
     const response = await fetch(backend + route, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: token } : {}) }, body: JSON.stringify(body) });
     const data = await response.json();
-    if (!response.ok) throw new Error(`${route}: ${data.message ?? response.status}`);
+    if (!response.ok) throw new Error(`${route}: ${data.message ?? response.status} ${JSON.stringify(data.data ?? {})}`);
     return data;
   };
   const root = (await call('/api/collections/_superusers/auth-with-password', { identity: 'demo@example.test', password })).token;
@@ -93,6 +98,7 @@ try {
 Pronto! Abra cada link numa janela própria, lado a lado:
   Galdrim: http://127.0.0.1:${doorPort}/entrar/0
   Molina:  http://guilda.localhost:${doorPort}/entrar/1
+  Anya:    http://localhost:${doorPort}/entrar/2
 
 Para desligar tudo: Ctrl+C.`);
 } catch (error) {

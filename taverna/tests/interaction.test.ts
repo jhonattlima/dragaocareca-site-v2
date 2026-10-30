@@ -35,15 +35,30 @@ test('seleção: mesas comuns nunca são utilizáveis; três banquetas e sete po
   }
 });
 
-test('colisão: móveis sólidos não deixam entrar entre pernas ou encostos; mesas têm plano de profundidade', {skip:!IS_R02},()=>{
+test('colisão: base opaca dos móveis bloqueia os pés, parte alta permite passar por trás; mesas mantêm profundidade', {skip:!IS_R02},()=>{
   const maps=compileMaps(MAPS);
   for(const map of Object.values(maps))for(const o of map.furniture??[]){
     if(o.solid===false)continue;
-    let inside=0;
-    for(let y=0;y<32;y++)for(let x=0;x<48;x++)if(x+.5>=o.x-o.w/2&&x+.5<=o.x+o.w/2&&y+.7>=o.y-o.h&&y+.7<=o.y){assert.equal(map.walkable(x,y),false,`${o.id}: corpo dentro do móvel`);inside++;}
-    assert.ok(inside>0,o.id);
+    // The sprite's upper rectangle is no longer a wall. The opaque bottom of the
+    // object remains solid, including portals, while seating still requires interaction.
+    for(let y=0;y<32;y++)for(let x=0;x<48;x++){
+      const u=(x+.5-o.x+o.w/2)/o.w,v=(y+.7-o.y+o.h)/o.h;
+      if(u<0||u>=1||v<.7||v>1)continue;
+      const opaque=o.mask[Math.min(o.mask.length-1,Math.floor(v*o.mask.length))]?.[Math.floor(u*o.mask[0].length)]==='1';
+      if(opaque)assert.equal(map.walkable(x,y),false,`${o.id}: pé dentro da base opaca`);
+    }
     if(o.split!==undefined){assert.equal(o.split,.5);assert.ok(o.depth<o.y*32);assert.ok(o.depth>(o.y-o.h)*32);}
   }
+  const hall=maps.hall,portal=hall.furniture!.find(o=>o.id==='hall-portal')!;
+  const behind=[];let base=0;
+  for(let y=0;y<32;y++)for(let x=0;x<48;x++){
+    const u=(x+.5-portal.x+portal.w/2)/portal.w,v=(y+.7-portal.y+portal.h)/portal.h;
+    if(u<0||u>=1||v<0||v>1)continue;
+    if(v<.5&&hall.walkable(x,y))behind.push({x,y});
+    if(v>=.7&&!hall.walkable(x,y))base++;
+  }
+  assert.ok(behind.length>0,'a parte alta do portal não bloqueia todo o retângulo');
+  assert.ok(base>0,'o portal conserva uma base sólida');
   const garden=MAPS.jardim,lower=garden.furniture!.find(o=>o.id==='jardim-bench-1')!;
   assert.ok(lower.y<.8*32,'dentro do gramado');
   for(const s of garden.seats!.filter(s=>s.objectId===lower.id))assert.equal(s.dir,'up','voltado à fonte');

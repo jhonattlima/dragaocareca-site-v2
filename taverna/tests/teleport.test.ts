@@ -26,9 +26,9 @@ test('portais: destino seguro e recusa de origem distante, desconhecido e ocupa�
     assert.ok(arrived.x+.5<image.x-image.w/2-.35 || arrived.x+.5>image.x+image.w/2+.35 || arrived.y+.7<image.y-image.h-.35 || arrived.y+.7>image.y+.35,`${map.id}: chega fora do PNG do portal`);
   }
 });
-test('cinema: 12 assentos distintos, cada um alcançável por clique, e sem recortes retangulares', {skip:!IS_R02},()=>{
-  assert.equal(maps.cinema.seats?.length,12);
-  assert.equal(new Set(maps.cinema.seats!.map(s=>`${s.x},${s.y}`)).size,12);
+test('cinema: 14 assentos distintos, cada um alcançável por clique, e sem recortes retangulares', {skip:!IS_R02},()=>{
+  assert.equal(maps.cinema.seats?.length,14);
+  assert.equal(new Set(maps.cinema.seats!.map(s=>`${s.x},${s.y}`)).size,14);
   for(const s of maps.cinema.seats!)assert.equal(maps.cinema.seat(s.x,s.y),'up');
   for(const m of Object.values(maps))assert.equal(m.foreground?.length??0,0);
 });

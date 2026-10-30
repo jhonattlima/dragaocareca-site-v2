@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import {IS_TAVERNA_LAB,isLabCharacter,labCharacterScale,spriteDensity,spriteFeet} from '../../taverna/shared/lab.ts';
+import {isLabCharacter,labCharacterScale,spriteDensity,spriteFeet} from '../../taverna/shared/lab.ts';
 import { screenPanels } from './screen-panels';
 import { boundary, facing, usable, InteractionIntent } from '../../taverna/shared/interaction.ts';
 import { Callbacks, type Room } from '@colyseus/sdk';
 import { FIRST_MAP, MAPS, V2_MAPS, TILE, type Thing, type Furniture } from '../../taverna/shared/map.ts';
-import { compileMaps, DIRS, findPath, isDir, stepDuration, smoothMoveDuration, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
+import { compileMaps, diagonalPath, DIRS, findPath, isDir, type Move, stepDuration, smoothMoveDuration, step, STEP_MS, type Dir, type Place, type TavernMap } from '../../taverna/shared/movement.ts';
 import { PROVISIONAL_SHEET, SHEETS } from '../../taverna/shared/sprites.ts';
 import type { ChatKind, ChatLine } from '../../taverna/shared/chat.ts';
 import type { Screening } from '../../taverna/shared/cinema.ts';
@@ -59,8 +59,14 @@ const SHEET = { feet: 92 / 96, head: 84 };
 const HIP:Record<Dir,number>={down:68,up:72,left:68,right:68};
 const SIT: Partial<Record<Dir, { frame: string; drop: number }>> = {left:{frame:'sentado-frente',drop:12},right:{frame:'sentado-frente',drop:12}, down: { frame: 'sentado-frente', drop: 12 }, up: { frame: 'sentado-costas', drop: 6 } };
 const SHEETS_PATH = '/taverna/sprites';
+// The rooms, their furniture and the HD characters download as WebP (scripts/taverna-hd/webp.mjs makes
+// them from the PNG originals, same pixel size).
+const webp = (src: string) => /^\/taverna\/(r0[3-7]\/.*|sprites\/.*-r18)\.png$/.test(src) ? src.replace(/\.png$/, '.webp') : src;
+const atlas = (name: string): [string, string] => [webp(`${SHEETS_PATH}/${name}.png`), `${SHEETS_PATH}/${name}.json`];
 // Avatars stand a little below the middle of their cell, so the feet look planted on it.
 const spot = (x: number, y: number) => ({ x: center(x), y: y * TILE + TILE * 0.7 });
+// The canvas is drawn with the screen's real pixels; CSS pixels are multiplied by this.
+const DPR = () => Math.min(3, Math.max(1, window.devicePixelRatio || 1));
 // Balloons and gestures float above every avatar.
 const OVERLAY_DEPTH = 100_000;
 // Dancing faces each side in turn.
@@ -78,6 +84,8 @@ class Avatar {
   private readonly overlay: Phaser.GameObjects.Container; // follows the avatar, above everyone
   private bubble?: Phaser.GameObjects.Container;
   private acting?: Phaser.Time.TimerEvent; // a gesture moving the body
+  private downed = false; // knocked out: stays on the floor until the next gesture or step
+  private dancing = false; // keeps dancing until the next gesture or step (talking does not stop it)
   private dir: Dir = 'down';
   private seat: Dir | null = null; // the way the seat it stands on faces
   private scale = 1;
@@ -99,7 +107,7 @@ class Avatar {
     if (traveler.species === 'Fantasma') this.body.setAlpha(0.65);
     this.label = scene.add.text(0, 0, traveler.name, {
       fontFamily: 'Cinzel, serif', fontSize: '11px', fontStyle: '700', color: mine ? '#ffe3a6' : '#fff6e0',
-      stroke: '#1a0f07', strokeThickness: 3, resolution: 2,
+      stroke: '#1a0f07', strokeThickness: 3, resolution: 1,
     }).setOrigin(0.5, 1);
     const at = spot(traveler.x, traveler.y);
     this.root = scene.add.container(at.x, at.y, [this.ground, this.body, this.label]).setDepth(at.y);
@@ -162,11 +170,13 @@ class Avatar {
   // The walk keeps going while steps keep coming and settles a step after the last one, sitting down
   // when it ends on a seat. Running kicks up a little dust.
   moveTo(x: number, y: number, dir: Dir, seat: Dir | null, run = false, pace = STEP_MS) {
+    const to = spot(x, y);
+    const cells = (Math.abs(to.x - this.root.x) + Math.abs(to.y - this.root.y)) / TILE;
+    // A change that is not a move (the microphone, say) leaves a gesture, or a fall, as it is.
+    if (cells < 0.01 && dir === this.dir && seat === this.seat && !this.walk?.isPlaying()) return;
     this.rest?.remove();
     this.walk?.stop();
     this.still();
-    const to = spot(x, y);
-    const cells = (Math.abs(to.x - this.root.x) + Math.abs(to.y - this.root.y)) / TILE;
     this.seat = seat;
     if (cells < 0.01) return this.face(dir);
     this.dir = dir;
@@ -240,21 +250,21 @@ class Avatar {
 
   // What floats above the avatar goes where it is, every frame.
   sync() {
-    const size=Math.round(16/this.scene.cameras.main.zoom);
-    if(size!==this.labelSize){this.labelSize=size;this.label.setFontSize(size);}
+    const size=Math.round(16*DPR()/this.scene.cameras.main.zoom);
+    if(size!==this.labelSize){this.labelSize=size;this.label.setFontSize(size).setStroke('#1a0f07',Math.max(2,size/5));}
     this.overlay.setPosition(this.root.x, this.root.y).setVisible(this.root.visible).setAlpha(this.root.alpha);
   }
 
   // A balloon over the head with what the member said, for a few seconds (longer for longer lines).
   say(text: string, kind: ChatKind) {
     const talking=`${SIDES[this.dir]}-falar-1`;
-    if(kind==='fala'&&!this.walk?.isPlaying()&&!this.seat&&!this.gone&&this.body.texture.has(talking)){
+    if(kind==='fala'&&!this.downed&&!this.dancing&&!this.walk?.isPlaying()&&!this.seat&&!this.gone&&this.body.texture.has(talking)){
       this.still();this.body.stop().setFrame(talking);this.acting=this.scene.time.delayedCall(1700,()=>this.still());
     }
     this.bubble?.destroy();
     const words = this.scene.add.text(0, 0, `${BUBBLE_ICONS[kind]}${text}`, {
-      fontFamily: BUBBLE.font, fontSize: `${Math.round(22 / this.scene.cameras.main.zoom)}px`, color: '#2a1a0c', align: 'center', resolution: 2,
-      wordWrap: { width: Math.min(480,BUBBLE.width/this.scene.cameras.main.zoom), useAdvancedWrap: true },
+      fontFamily: BUBBLE.font, fontSize: `${Math.round(22 * DPR() / this.scene.cameras.main.zoom)}px`, color: '#2a1a0c', align: 'center', resolution: 1,
+      wordWrap: { width: Math.min(480*DPR(),BUBBLE.width*DPR()/this.scene.cameras.main.zoom), useAdvancedWrap: true },
     }).setOrigin(0.5, 1);
     const width = words.width + 18, height = words.height + 10, bottom = -SHEET.head * this.scale - 22;
     words.setY(bottom - 5);
@@ -281,9 +291,16 @@ class Avatar {
     if (this.walk?.isPlaying() || this.gone) return;
     this.still();
     const base = this.body.y, hop = (height: number, times: number, ms = 150) =>
-      this.scene.tweens.add({ targets: this.body, y: base - height * this.scale, duration: ms, yoyo: true, repeat: times - 1, ease: 'Quad.easeOut' });
+      this.scene.tweens.add({ targets: this.body, y: base - height * this.scale, duration: ms, yoyo: true, repeat: times < 0 ? -1 : times - 1, ease: 'Quad.easeOut' });
     if (this.seat) { hop(3, 2); return; }
     const side=SIDES[this.dir],key=`${this.sheet}:gesto-${gesture}-${side}`;
+    if(gesture==='nocaute') {
+      // Falls once and stays down; the next gesture or step gets the character up.
+      const fall=`${this.sheet}:queda-${side}`;
+      if(this.scene.anims.exists(fall))this.body.play(fall);
+      else this.scene.tweens.add({targets:this.body,angle:this.dir==='left'?-90:90,duration:260,ease:'Quad.easeIn'});
+      this.downed=true;return;
+    }
     if(this.scene.anims.exists(key)) {
       this.body.play(key);
       if(gesture==='bravo')this.scene.tweens.add({targets:this.body,angle:4,duration:85,yoyo:true,repeat:7});
@@ -292,13 +309,15 @@ class Avatar {
     } else if (gesture==='acenar' && this.scene.anims.exists(`${this.sheet}:acenar`)) {
       this.body.play(`${this.sheet}:acenar`);this.acting=this.scene.time.delayedCall(1500,()=>this.still());
     } else if(gesture==='dancar') {
-      let turn=0;hop(4,8,140);
-      this.scene.tweens.add({targets:this.body,angle:7,duration:180,yoyo:true,repeat:5});
-      this.acting=this.scene.time.addEvent({delay:170,repeat:DANCE.length-1,callback:()=>{
-        const direction=SIDES[DANCE[turn]],frame=`${direction}-andar-${turn%4+1}`;
+      // Dances on until the next gesture or step.
+      let turn=0;hop(4,-1,140);
+      this.scene.tweens.add({targets:this.body,angle:7,duration:180,yoyo:true,repeat:-1});
+      this.acting=this.scene.time.addEvent({delay:170,loop:true,callback:()=>{
+        const direction=SIDES[DANCE[turn%DANCE.length]],frame=`${direction}-andar-${turn%4+1}`;
         this.body.stop().setFrame(this.body.texture.has(frame)?frame:`${direction}-${turn%2?'passo-1':'passo-2'}`);
-        if(++turn===DANCE.length)this.still();
+        turn++;
       }});
+      this.dancing=true;
     } else if(gesture==='bravo') {
       this.scene.tweens.add({targets:this.body,angle:4,duration:85,yoyo:true,repeat:7});
       this.acting=this.scene.time.delayedCall(1500,()=>this.still());
@@ -308,7 +327,9 @@ class Avatar {
 
   // Back to standing (or sitting) after a gesture.
   private still() {
-    if (!this.acting && !this.scene.tweens.isTweening(this.body)) return;
+    if (!this.acting && !this.downed && !this.dancing && !this.scene.tweens.isTweening(this.body)) return;
+    this.downed = false;
+    this.dancing = false;
     this.acting?.remove();
     this.acting = undefined;
     this.scene.tweens.killTweensOf(this.body);
@@ -320,14 +341,20 @@ class Avatar {
 
 class TavernScene extends Phaser.Scene {
   private get definitions(){return this.hooks.v2 ? V2_MAPS : MAPS;}
-  private get lab(){return !!this.hooks.v2 || IS_TAVERNA_LAB;}
   private maps:ReturnType<typeof compileMaps>;
-  private imageOf(id:string){return this.definitions[id]?.painting?.src ?? `/taverna/mapas/${id}.webp`;}
+  private imageOf(id:string){return webp(this.definitions[id]?.painting?.src ?? `/taverna/mapas/${id}.webp`);}
+  // The images a room needs on screen: its painting and its furniture.
+  private filesOf(id:string):[string,string][]{
+    const map=this.definitions[id];if(!map)return [];
+    return [[mapKey(id),this.imageOf(id)],...[...new Set([...(map.decoration??[]),...(map.furniture??[])].map(d=>d.src))].map(src=>[`decoration:${src}`,webp(src)] as [string,string])];
+  }
   private avatars = new Map<string, Avatar>();
   private travelers = new Map<string, TravelerState>();
   private keys!: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd' | 'shift', Phaser.Input.Keyboard.Key>;
   controlsPaused=false;
   running = false; // the run button, for phones; Shift runs while held
+  private stick: Move | null = null; // the on-screen thumbstick, while held
+  private stickRun = false;
   private pos: Located | null = null; // the player's own place, predicted ahead of the server
   private here = ''; // the map on screen
   private going = ''; // the map the screen is fading to, while it does
@@ -355,27 +382,26 @@ class TavernScene extends Phaser.Scene {
   private nearbyKey = '';
   private seq = 0;
   private tapped: Dir | null = null;
-  private pending: { seq: number; dir: Dir }[] = [];
-  private path: Dir[] = [];
+  private pending: { seq: number; dir: Dir; side: Dir | null }[] = [];
+  private path: Move[] = [];
   private nextStepAt = 0;
+  private recent: { x: number; y: number }[] = []; // the last steps of the walk, to settle the facing when it ends
   private area = '';
   private target?: Phaser.GameObjects.Graphics;
 
   constructor(private readonly room: Room, private readonly hooks: TavernHooks) { super('taverna'); this.maps=compileMaps(this.definitions); }
 
-  // Newcomers arrive on the first map; the rooms behind its doors load once it is on screen. The
-  // characters' sheets are few and small, so all of them load up front.
+  // Newcomers arrive on the first map; each room (painting and furniture) loads when it is next door,
+  // and each member's character when someone wearing it is around.
   preload() {
-    this.load.image(mapKey(FIRST_MAP), this.imageOf(FIRST_MAP));
-    for (const src of new Set(Object.values(this.definitions).flatMap(m=>[...(m.decoration??[]),...(m.furniture??[])].map(d=>d.src)))) this.load.image(`decoration:${src}`,src);
-    for (const name of this.sheets()) this.load.atlas(name, `${SHEETS_PATH}/${name}.png`, `${SHEETS_PATH}/${name}.json`);
+    for (const [key, src] of this.filesOf(FIRST_MAP)) this.load.image(key, src);
+    for (const name of this.sheets()) this.load.atlas(name, ...atlas(name));
   }
 
   create() {
     this.cameras.main.setBackgroundColor('rgba(0,0,0,0)');
     this.background = this.add.image(0, 0, mapKey(FIRST_MAP)).setOrigin(0).setDepth(-10).setVisible(false);
     this.dim = this.add.graphics().setDepth(-9).setAlpha(0);
-    this.loadedSheets.add('galdrim-r18');
     this.makeWalks();
     this.fitZoom();
     this.scale.on('resize', this.fitZoom, this);
@@ -449,6 +475,7 @@ class TavernScene extends Phaser.Scene {
         const frames=[];for(let i=1;texture.has(`${side}-${group}-${i}`);i++)frames.push({key:sheet,frame:`${side}-${group}-${i}`});
         const loop=frames.length>1?[...frames,...frames.slice(1,-1).reverse()]:frames;
         this.anims.create({key:`${sheet}:gesto-${gesture}-${side}`,frameRate:Math.max(2,loop.length/1.5),frames:loop});
+        if(gesture==='nocaute')this.anims.create({key:`${sheet}:queda-${side}`,frameRate:5,frames});
       }
       if (this.textures.get(sheet).has('acenar-1')) {
         this.anims.create({ key: `${sheet}:acenar`, repeat: 3, frameRate: 6, frames: [{ key: sheet, frame: 'acenar-1' }, { key: sheet, frame: 'acenar-2' }] });
@@ -458,7 +485,7 @@ class TavernScene extends Phaser.Scene {
 
   private loadedSheets=new Set<string>();
   private pendingSheets=new Set<string>();
-  private sheets(){return new Set([PROVISIONAL_SHEET,...SHEETS,...(this.lab?['galdrim-r18']:[]),...this.loadedSheets]);}
+  private sheets(){return new Set([PROVISIONAL_SHEET,...(this.hooks.v2?[]:SHEETS),...this.loadedSheets]);}
   private requestedSheet(traveler:TravelerState,_mine:boolean){
     return (isLabCharacter(traveler.previewSheet)?traveler.previewSheet:null)||traveler.characterSheet||PROVISIONAL_SHEET;
   }
@@ -471,7 +498,7 @@ class TavernScene extends Phaser.Scene {
   private ensureSheet(sheet:string){
     if(this.pendingSheets.has(sheet)||this.textures.exists(sheet))return;
     this.pendingSheets.add(sheet);
-    this.load.atlas(sheet,`${SHEETS_PATH}/${sheet}.png`,`${SHEETS_PATH}/${sheet}.json`);
+    this.load.atlas(sheet,...atlas(sheet));
     this.load.once(Phaser.Loader.Events.COMPLETE,()=>{
       for(const name of this.pendingSheets)if(this.textures.exists(name)){this.loadedSheets.add(name);this.pendingSheets.delete(name);}
       this.makeWalks();
@@ -487,26 +514,35 @@ class TavernScene extends Phaser.Scene {
     for(const sheet of [...this.loadedSheets]){
       if(this.loadedSheets.size<=3)break;
       if(used.has(sheet)||!/-r(?:12|18)$/.test(sheet))continue;
-      for(const side of Object.values(SIDES))for(const action of ['andar','parado','gesto-acenar','gesto-rir','gesto-bravo','gesto-susto','gesto-amei','gesto-pensar','gesto-brindar','gesto-aplaudir','gesto-especial','gesto-combate','gesto-dano','gesto-nocaute'])this.anims.remove(`${sheet}:${action}-${side}`);
+      for(const side of Object.values(SIDES))for(const action of ['andar','parado','queda','gesto-acenar','gesto-rir','gesto-bravo','gesto-susto','gesto-amei','gesto-pensar','gesto-brindar','gesto-aplaudir','gesto-especial','gesto-combate','gesto-dano','gesto-nocaute'])this.anims.remove(`${sheet}:${action}-${side}`);
       this.anims.remove(`${sheet}:acenar`);this.textures.remove(sheet);this.loadedSheets.delete(sheet);
     }
   }
 
   // The painting fills the view; around 1000 × 700 px of it shows on a desktop, a bit closer on phones.
   private fitZoom() {
-    const { width, height } = this.scale, map = this.maps[this.here] ?? this.maps[FIRST_MAP];
+    const dpr = DPR(), width = this.scale.width / dpr, height = this.scale.height / dpr, map = this.maps[this.here] ?? this.maps[FIRST_MAP];
     const bounds = map.painting ?? { w: map.width, h: map.height };
     if(map.painting) {
-      this.cameras.main.setZoom(Math.min(width/(bounds.w*TILE),height/(bounds.h*TILE))*.94);
+      // Every room is drawn at one zoom, from a square room of the map's height (the Hall): it fits the
+      // screen's height, and may be up to 1.5 times wider than the screen (a phone held upright), the
+      // camera following the character across. The characters keep one size everywhere; a room shown
+      // closer (map.view, the Garden) has them drawn smaller by as much.
+      const reference = bounds.h * TILE;
+      const camera = this.cameras.main.setZoom(Math.min(1.5*width/reference,height/reference)*.94*dpr*(map.view ?? 1));
+      // A room narrower (or shorter) than the screen sits in the middle of it, not against one side.
+      const art = map.painting, viewW = this.scale.width / camera.zoom, viewH = this.scale.height / camera.zoom;
+      const padX = Math.max(0, viewW - art.w * TILE) / 2, padY = Math.max(0, viewH - art.h * TILE) / 2;
+      camera.setBounds(art.x * TILE - padX, art.y * TILE - padY, art.w * TILE + padX * 2, art.h * TILE + padY * 2);
       this.resizeText();return;
     }
     const cover = Math.max(width / (bounds.w * TILE), height / (bounds.h * TILE));
-    this.cameras.main.setZoom(Math.max(cover, Phaser.Math.Clamp(Math.min(width / 1000, height / 700), 0.8, 1.6)));
+    this.cameras.main.setZoom(Math.max(cover, Phaser.Math.Clamp(Math.min(width / 1000, height / 700), 0.8, 1.6)) * dpr);
     this.resizeText();
   }
 
   private resizeText() {
-    for(const {text,px} of this.screenText)text.setFontSize(Math.round(px/this.cameras.main.zoom));
+    for(const {text,px} of this.screenText)text.setFontSize(Math.round(px*DPR()/this.cameras.main.zoom));
   }
 
   // Golden rings mark the door cells without destination labels obscuring the room.
@@ -529,23 +565,23 @@ class TavernScene extends Phaser.Scene {
     }
   }
 
-  // Resolves once the map's painting is in (or failed to load: the map then shows without it).
+  // Resolves once the map's painting and furniture are in (or failed to load: the map then shows
+  // without them).
   private loadMap(id: string) {
-    const key = mapKey(id);
-    if (this.textures.exists(key)) return Promise.resolve();
-    return new Promise<void>(resolve => {
+    return Promise.all(this.filesOf(id).filter(([key]) => !this.textures.exists(key)).map(([key, src]) => new Promise<void>(resolve => {
       const done = () => { this.load.off(`filecomplete-image-${key}`, done).off(Phaser.Loader.Events.FILE_LOAD_ERROR, failed); resolve(); };
       const failed = (file: Phaser.Loader.File) => { if (file.key === key) done(); };
       this.load.on(`filecomplete-image-${key}`, done).on(Phaser.Loader.Events.FILE_LOAD_ERROR, failed);
-      this.load.image(key, this.imageOf(id));
+      this.load.image(key, src);
       if (!this.load.isLoading()) this.load.start();
-    });
+    }))).then(() => undefined);
   }
 
-  // The rooms behind the doors start loading as soon as the player is on a map, so walking through one
-  // rarely waits.
+  // The rooms behind the doors (and the portal's destinations) start loading as soon as the player is
+  // on a map, so walking through one rarely waits.
   private prefetch(map: TavernMap) {
-    for (const { to } of map.portals) if (!this.textures.exists(mapKey(to.map))) this.load.image(mapKey(to.map), this.imageOf(to.map));
+    const next = new Set(map.portals.map(p => p.to.map));
+    for (const id of next) for (const [key, src] of this.filesOf(id)) if (!this.textures.exists(key)) this.load.image(key, src);
     if (!this.load.isLoading()) this.load.start();
   }
 
@@ -602,6 +638,12 @@ class TavernScene extends Phaser.Scene {
         this.furniture.push(image().setCrop(0,0,item.bounds.w,cut).setDepth(item.depth+.2));
         this.furniture.push(image().setCrop(0,cut,item.bounds.w,item.bounds.h-cut).setDepth(item.depth-.2));
       } else this.furniture.push(image().setDepth(item.depth));
+      // The portal stands on the floor: a soft shadow under it, and its glow toned to the painting.
+      if(item.thingId?.startsWith('teleporte-')) {
+        this.furniture.at(-1)?.setTint(0xeee4d4);
+        const shadow=this.add.graphics().fillStyle(0x1a0f07,.35).fillEllipse(item.x*TILE,item.y*TILE-item.h*TILE*.03,item.w*TILE*.85,item.w*TILE*.22).setDepth(item.depth-1);
+        this.furniture.push(shadow as unknown as Phaser.GameObjects.Image);
+      }
       if(item.frontCut!==undefined)this.furniture.push(this.add.image(item.x*TILE,item.y*TILE,key,frame).setOrigin(.5,1).setDisplaySize(item.w*TILE,item.h*TILE).setCrop(0,Math.round(item.bounds.h*item.frontCut),item.bounds.w,item.bounds.h-Math.round(item.bounds.h*item.frontCut)).setDepth(item.depth+.2));
     }
     this.drawDoors(map);
@@ -677,10 +719,10 @@ class TavernScene extends Phaser.Scene {
   // Where the picture of the screen on this map sits on the page, told whenever it moves.
   private placeScreen() {
     const picture = this.going ? undefined : this.maps[this.here]?.things?.find(thing => thing.picture)?.picture;
-    const camera = this.cameras.main, view = camera.worldView;
+    const camera = this.cameras.main, view = camera.worldView, k = camera.zoom / DPR();
     const box = picture && {
-      left: (picture.x * TILE - view.x) * camera.zoom, top: (picture.y * TILE - view.y) * camera.zoom,
-      width: picture.w * TILE * camera.zoom, height: picture.h * TILE * camera.zoom,
+      left: (picture.x * TILE - view.x) * k, top: (picture.y * TILE - view.y) * k,
+      width: picture.w * TILE * k, height: picture.h * TILE * k,
     };
     const key = box ? [box.left, box.top, box.width, box.height].map(Math.round).join() : '';
     if (key === this.screenBox) return;
@@ -740,7 +782,7 @@ class TavernScene extends Phaser.Scene {
     if(this.seated) {this.pos={map:server.map,x:server.x,y:server.y,dir:isDir(server.dir)?server.dir:'down'};this.path=[];this.pending=[];this.showArea();return;}
     this.pending = this.pending.filter(item => item.seq > server.seq);
     let at: Located = { map: server.map, x: server.x, y: server.y, dir: isDir(server.dir) ? server.dir : 'down' };
-    for (const item of this.pending) if (this.maps[at.map]) at = step(this.maps[at.map], at, item.dir);
+    for (const item of this.pending) if (this.maps[at.map]) at = step(this.maps[at.map], at, item.dir, item.side);
     if (this.pos && at.map === this.pos.map && at.x === this.pos.x && at.y === this.pos.y) return;
     this.pos = at;
     this.path = [];
@@ -756,14 +798,18 @@ class TavernScene extends Phaser.Scene {
     this.travelTimeout=this.time.delayedCall(5000,()=>{this.travelling=false;});
   }
 
-  private held(): Dir | null {
+  // Two keys across each other walk diagonally, facing the one pressed last.
+  private held(): Move | null {
     const k = this.keys;
     if (typing() || document.querySelector('.taverna-dialog')) return null;
-    if (k.up.isDown || k.w.isDown) return 'up';
-    if (k.down.isDown || k.s.isDown) return 'down';
-    if (k.left.isDown || k.a.isDown) return 'left';
-    if (k.right.isDown || k.d.isDown) return 'right';
-    return null;
+    if (this.stick) return this.stick;
+    const pressed = (...keys: Phaser.Input.Keyboard.Key[]) => keys.filter(key => key.isDown).reduce((at, key) => Math.max(at, key.timeDown), -1);
+    const axis = (a: Dir, aAt: number, b: Dir, bAt: number) => aAt < 0 && bAt < 0 ? null : { dir: aAt >= bAt ? a : b, at: Math.max(aAt, bAt) };
+    const vertical = axis('up', pressed(k.up, k.w), 'down', pressed(k.down, k.s));
+    const horizontal = axis('left', pressed(k.left, k.a), 'right', pressed(k.right, k.d));
+    if (vertical && horizontal) return vertical.at >= horizontal.at ? { dir: vertical.dir, side: horizontal.dir } : { dir: horizontal.dir, side: vertical.dir };
+    const only = vertical ?? horizontal;
+    return only ? { dir: only.dir, side: null } : null;
   }
 
   update(time: number) {
@@ -788,16 +834,19 @@ class TavernScene extends Phaser.Scene {
     }
     if(this.seated && !this.held() && !this.tapped)return;
     // A quick tap can start and end between two frames, so it counts even when the key is already up.
-    let dir = this.held() ?? this.tapped;
+    let move = this.held() ?? (this.tapped ? { dir: this.tapped, side: null } : null);
     this.tapped = null;
-    if (dir) this.cancelPointer();
-    else dir = this.path.shift() ?? null;
-    if (!dir) return this.clearTarget();
+    if (move) this.cancelPointer();
+    else move = this.path.shift() ?? null;
+    if (!move) { this.settleFacing(); return this.clearTarget(); }
+    const { dir, side } = move;
     if(this.seated){const seat=this.maps[this.pos.map].seats.find(s=>s.id===this.seated);if(seat?.rotatable)this.room.send('step',{dir,seq:++this.seq});this.nextStepAt=time+120;return;}
-    const from = this.pos, next = step(this.maps[from.map], from, dir), run = this.running || this.keys.shift.isDown;
-    this.pending.push({ seq: ++this.seq, dir });
-    this.room.send('step', { dir, seq: this.seq, run });
-    const pace=stepDuration(this.maps[from.map],run);
+    const from = this.pos, next = step(this.maps[from.map], from, dir, side), run = this.running || this.keys.shift.isDown || (!!this.stick && this.stickRun);
+    if (next.moved && next.map === from.map && !next.portal) this.recent = [...this.recent.slice(-5), { x: next.x - from.x, y: next.y - from.y }];
+    this.pending.push({ seq: ++this.seq, dir, side });
+    this.room.send('step', side ? { dir, side, seq: this.seq, run } : { dir, seq: this.seq, run });
+    const diagonal = next.map === from.map && next.x !== from.x && next.y !== from.y;
+    const pace=stepDuration(this.maps[from.map],run)*(diagonal?Math.SQRT2:1);
     this.nextStepAt = time + pace;
     this.pos = next;
     const me = this.avatars.get(this.room.sessionId);
@@ -813,13 +862,28 @@ class TavernScene extends Phaser.Scene {
     this.showArea();
   }
 
+  // A walk stops facing the way it went most: mostly down faces the viewer, mostly sideways shows the
+  // profile, whatever the last step was.
+  private settleFacing() {
+    const steps = this.recent; this.recent = [];
+    if (!this.pos || this.seated || !steps.length) return;
+    const dx = steps.reduce((s, d) => s + d.x, 0), dy = steps.reduce((s, d) => s + d.y, 0);
+    if (!dx && !dy) return;
+    const dir: Dir = Math.abs(dy) >= Math.abs(dx) ? (dy > 0 ? 'down' : 'up') : (dx > 0 ? 'right' : 'left');
+    if (dir === this.pos.dir) return;
+    this.pos = { ...this.pos, dir };
+    this.avatars.get(this.room.sessionId)?.face(dir);
+    this.room.send('face', { dir });
+  }
+
   setActionsOpen(open:boolean){this.controlsPaused=open;if(open){this.cancelPointer();this.tapped=null;}}
   previewCharacter(sheet:string){if(isLabCharacter(sheet))this.room.send('preview-character',{sheet});}
   gesture(gesture: Gesture) { this.room.send('gesture', { gesture }); }
+  setStick(move: Move | null, run: boolean) { this.stick = move; this.stickRun = run; if (move) this.cancelPointer(); }
 
   // A click or tap walks there along the paths (a tap on a roof walks to the nearest reachable spot).
   private walkTowards(pointer: Phaser.Input.Pointer) {
-    if (!this.pos || this.controlsPaused || this.travelling || this.going || pointer.getDistance() > 12) return;
+    if (!this.pos || this.controlsPaused || this.travelling || this.going || pointer.getDistance() > 12 * DPR()) return;
     const map=this.maps[this.pos.map], cell={x:Math.floor(pointer.worldX/TILE),y:Math.floor(pointer.worldY/TILE)};
     const hit=this.objectAt(pointer.worldX/TILE,pointer.worldY/TILE);
     if(hit && usable(map,hit)) {
@@ -831,16 +895,16 @@ class TavernScene extends Phaser.Scene {
       const seat=map.seats?.filter(s=>s.objectId===hit.id).sort((a,b)=>Math.abs(a.anchor.x-pointer.worldX/TILE)-Math.abs(b.anchor.x-pointer.worldX/TILE))[0];
       this.focusedSeat=seat?.id??null;
       const target=seat ?? (hit.thingId?.startsWith('teleporte-') ? map.teleport! : {x:Math.floor(hit.x),y:Math.floor(hit.y-hit.h/2)});
-      this.path=findPath(map,this.pos,target);
+      this.path=diagonalPath(map,this.pos,findPath(map,this.pos,target));
       this.hooks.onHint(second ? 'Aproximando para usar…' : 'Selecionado. Clique ou toque novamente para usar; Espaço também funciona.');
     } else {
       this.intent.cancel();this.approaching=null;
       if(this.seated)this.room.send('seat',{id:null});
-      this.path=findPath(map,this.pos,cell);
+      this.path=diagonalPath(map,this.pos,findPath(map,this.pos,cell));
     }
     this.clearTarget();this.showArea();
     if(!this.path.length)return;
-    let end:Place=this.pos;for(const dir of this.path)end=step(map,end,dir);
+    let end:Place=this.pos;for(const {dir,side} of this.path)end=step(map,end,dir,side);
     const target=map.portalAt(end.x,end.y)?cell:end;
     this.target=this.add.graphics().setDepth(-3).lineStyle(2,0xffe3a6,.9).strokeCircle(center(target.x),center(target.y),7);
     this.tweens.add({targets:this.target,alpha:.3,duration:500,yoyo:true,repeat:-1});
@@ -892,7 +956,7 @@ class TavernScene extends Phaser.Scene {
     const key=object?`${object.id}:${this.cameras.main.zoom}`:'';
     if(key===this.outlineKey)return;this.outlineKey=key;this.outline?.destroy();this.outline=undefined;
     if(!object)return;
-    const g=this.outline=this.add.graphics().setDepth(OVERLAY_DEPTH-3).lineStyle(3/this.cameras.main.zoom,0xffff00,1);
+    const g=this.outline=this.add.graphics().setDepth(OVERLAY_DEPTH-3).lineStyle(3*DPR()/this.cameras.main.zoom,0xffff00,1);
     for(const points of object.contours){if(points.length<3)continue;g.beginPath();g.moveTo((object.x-object.w/2+points[0].x*object.w)*TILE,(object.y-object.h+points[0].y*object.h)*TILE);for(const p of points.slice(1))g.lineTo((object.x-object.w/2+p.x*object.w)*TILE,(object.y-object.h+p.y*object.h)*TILE);g.closePath();g.strokePath();}
   }
 
@@ -937,7 +1001,7 @@ class TavernScene extends Phaser.Scene {
 }
 
 // What the page around the map can do to it.
-export type Tavern = { setActionsOpen(open:boolean):void; previewCharacter(sheet:string):void; clearSelection():void; teleport(destination:string):void; destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void; setScreening(value: Screening | null): void };
+export type Tavern = { setStick(move: Move | null, run: boolean): void; setActionsOpen(open:boolean):void; previewCharacter(sheet:string):void; clearSelection():void; teleport(destination:string):void; destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void; setScreening(value: Screening | null): void };
 
 export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks): Tavern {
   const scene = new TavernScene(room, hooks);
@@ -945,18 +1009,24 @@ export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks)
     type: Phaser.AUTO,
     parent,
     transparent: true,
-    render: { antialias:true, pixelArt:false },
-    scale: { mode: Phaser.Scale.RESIZE, width: parent.clientWidth, height: parent.clientHeight },
+    // Mipmaps keep the HD sprites and paintings clean when drawn smaller than their pixels.
+    render: { antialias:true, pixelArt:false, mipmapFilter:'LINEAR_MIPMAP_LINEAR' },
+    scale: { mode: Phaser.Scale.NONE, width: parent.clientWidth * DPR(), height: parent.clientHeight * DPR(), zoom: 1 / DPR() },
     scene,
     banner: false,
     audio: { noAudio: true },
   });
+  // The canvas follows the page in CSS pixels and keeps the screen's real pixel density.
+  const fit = () => { const dpr = DPR(); game.scale.setZoom(1 / dpr); game.scale.resize(Math.max(1, parent.clientWidth) * dpr, Math.max(1, parent.clientHeight) * dpr); };
+  const observer = new ResizeObserver(fit);
+  observer.observe(parent);
   return {
+    setStick: (move, run) => scene.setStick(move, run),
     setActionsOpen:open=>scene.setActionsOpen(open),
     previewCharacter:sheet=>scene.previewCharacter(sheet),
     clearSelection: () => scene.clearSelection(),
     teleport: destination => scene.teleport(destination),
-    destroy: () => game.destroy(true),
+    destroy: () => { observer.disconnect(); game.destroy(true); },
     setRunning: on => { scene.running = on; },
     gesture: gesture => scene.gesture(gesture),
     setScreening: value => scene.setScreening(value),

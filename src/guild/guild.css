@@ -451,6 +451,19 @@ body.guild-app {
 }
 
 /* Podcast pill: floats at the top of the content (inside the top bar on phones), opens a panel below. */
+/* Full-screen pages (the Taverna): no side, top or tab bars; one menu in the top-left corner. */
+.guild-app.is-immersive .ga-side, .guild-app.is-immersive .ga-top, .guild-app.is-immersive .ga-tabs { display: none; }
+.guild-app.is-immersive .ga-main, .guild-app.is-immersive .ga-main.is-flush { min-height: 0; margin: 0; padding: 0; }
+.guild-app.is-immersive:not(.show-player) .gp { display: none; }
+.guild-app.is-immersive .gp { top: max(8px, env(safe-area-inset-top)); left: 60px; max-width: calc(100% - 72px); transform: none; }
+.ga-corner { position: fixed; z-index: 31; top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); }
+.ga-corner summary { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(18, 11, 6, 0.72); box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.45), 0 4px 14px rgba(0, 0, 0, 0.45); list-style: none; cursor: pointer; }
+.ga-corner summary::-webkit-details-marker { display: none; }
+.ga-corner summary img { width: 32px; height: auto; }
+.ga-corner summary:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 2px; }
+.ga-corner nav { display: grid; gap: 2px; min-width: 200px; margin-top: 6px; padding: 6px; border-radius: 10px; background: linear-gradient(180deg, rgba(48, 31, 18, 0.97), rgba(26, 16, 9, 0.97)); box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.38), 0 10px 26px rgba(0, 0, 0, 0.5); }
+.ga-corner nav a, .ga-corner nav button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--cream); font: 600 15px/1 var(--title); text-align: left; text-decoration: none; cursor: pointer; }
+.ga-corner nav a:hover, .ga-corner nav button:hover { background: rgba(242, 193, 78, 0.14); color: var(--gold-soft); }
 .gp { position: fixed; z-index: 30; top: 14px; left: calc(var(--ga-side) + (100% - var(--ga-side)) / 2); width: max-content; max-width: min(460px, calc(100% - var(--ga-side) - 32px)); transform: translateX(-50%); }
 .gp-pill { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: linear-gradient(180deg, rgba(48, 31, 18, 0.96), rgba(26, 16, 9, 0.96)); box-shadow: inset 0 0 0 1px rgba(242, 193, 78, 0.38), 0 10px 26px rgba(0, 0, 0, 0.5); backdrop-filter: blur(8px); }
 .gp-toggle { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: linear-gradient(180deg, #f2c14e, #c9922e); color: #2b1b0e; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
