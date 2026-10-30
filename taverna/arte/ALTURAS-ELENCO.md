@@ -24,7 +24,7 @@ Dentro do mesmo porte, todos ficam com a mesma altura. As diferenças de corpo (
 
 | Personagem | Membro | Raça | Porte | Motivo |
 |---|---|---|---|---|
-| Aleph | Léo / Leonardo | gigante | **alto** | gigante |
+| Aleph | Léo / Leonardo | meio-gigante | **alto** | meio-gigante, mago (arte refeita em 30/10/2026; porte mantido) |
 | Rodrigo (urso) | Rodrigo Molina | troca-peles, forma de urso polar | **alto** | forma de urso |
 | Olziro + senhorinha | Olziro | humano | **alto** (conjunto) | ele é médio; com a senhorinha nos ombros, o conjunto chega ao alto |
 | Mr. Flowers | Gabriel Floriano | povo quelônio (vivo) | **médio** | médio, como pediu o jogador (30/10/2026) |
