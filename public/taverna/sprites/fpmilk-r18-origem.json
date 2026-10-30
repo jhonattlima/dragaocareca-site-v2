@@ -628,6 +628,17 @@
   },
   "standingHeight": 84.0,
   "scale": 0.2222222222222222,
+  "scaleFixes": {
+    "costas-comemorar-1": 1.075,
+    "costas-comemorar-2": 1.075,
+    "costas-comemorar-3": 1.075,
+    "direita-combate-1": 0.935,
+    "direita-combate-2": 0.935,
+    "direita-combate-3": 0.935,
+    "direita-comemorar-1": 0.943,
+    "direita-comemorar-2": 0.943,
+    "direita-comemorar-3": 0.943
+  },
   "headAlignment": {
     "frente": {
       "score": 0.10051538795232773,

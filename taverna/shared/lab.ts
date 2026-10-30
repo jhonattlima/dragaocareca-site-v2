@@ -116,7 +116,37 @@ export const LAB_CHARACTERS=[
   {
     "id": "anya-r18",
     "name": "Anya",
-    "detail": "R4 provisória: parado, andar, acenar e sentar; expressões e ações em produção."
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "sr-composto-r18",
+    "name": "Sr. Composto",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "olziro-r18",
+    "name": "Olziro",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "mr-flowers-r18",
+    "name": "Mr. Flowers",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "pramex-r18",
+    "name": "Pramex",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "ultra-mesmo-r18",
+    "name": "Ultra Mesmo",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "mana-francis-r18",
+    "name": "Mana Francis",
+    "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
   }
 ] as const;
 export const isLabCharacter=(value:unknown):value is typeof LAB_CHARACTERS[number]['id']=>
@@ -130,7 +160,7 @@ export const spriteFeet=(sheet:string)=>sheet.endsWith('-r18')?340/384:sheet.end
 const heightCategoryScale=(sheet:string,species='')=>{
  const id=sheet.replace(/-r\d+$/,''),race=species.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
  if(['junna','misty','oria','zores','gus','rodoy'].includes(id))return .9;
- if(['aleph','rodrigo-urso','olziro','mr-flowers','mr-flowersalive'].includes(id))return 1.5;
+ if(['aleph','rodrigo-urso','olziro'].includes(id))return 1.5;
  if(['mollie','mollie-yorkshire','anya-yorkshire'].includes(id))return .4;
  if(['pramex-dog','pramex-cao'].includes(id))return .6;
  if(LAB_CHARACTERS.some(c=>c.id.replace(/-r\d+$/,'')===id))return 1.2;
@@ -139,4 +169,6 @@ const heightCategoryScale=(sheet:string,species='')=>{
  return 1.2;
 };
 
+// Pets walking after their owner (taverna/arte/ALTURAS-ELENCO.md): Mollie after Anya, the cão after Pramex.
+export const COMPANIONS:Record<string,string>={'anya-r18':'anya-yorkshire-r18','pramex-r18':'pramex-cao-r18'};
 export const labCharacterScale=(sheet:string,species='')=>heightCategoryScale(sheet,species)*(HEIGHT_FACTORS[sheet]??1);

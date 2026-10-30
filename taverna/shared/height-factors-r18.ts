@@ -6,7 +6,7 @@ export const HEIGHT_FACTORS:Record<string,number>={
   "bron-r18": 1.0,
   "darini-r18": 1.0,
   "diego-r18": 1.0,
-  "edgar-r18": 1.1139261229919166,
+  "edgar-r18": 1.0,
   "filha-jaci-r18": 1.0,
   "fpmilk-r18": 1.0,
   "frederik-r18": 1.0,
@@ -22,5 +22,11 @@ export const HEIGHT_FACTORS:Record<string,number>={
   "troah-r18": 1.0,
   "wal-r18": 1.0,
   "zores-r18": 1.0,
-  "anya-r18": 1.0
+  "anya-r18": 1.0,
+  "sr-composto-r18": 1.0,
+  "olziro-r18": 1.0,
+  "mr-flowers-r18": 1.0,
+  "pramex-r18": 1.0,
+  "ultra-mesmo-r18": 1.0,
+  "mana-francis-r18": 1.0
 };

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {isLabCharacter,labCharacterScale,spriteDensity,spriteFeet} from '../../taverna/shared/lab.ts';
+import {COMPANIONS,isLabCharacter,labCharacterScale,spriteDensity,spriteFeet} from '../../taverna/shared/lab.ts';
 import { screenPanels } from './screen-panels';
 import { boundary, facing, usable, InteractionIntent } from '../../taverna/shared/interaction.ts';
 import { Callbacks, type Room } from '@colyseus/sdk';
@@ -61,7 +61,7 @@ const SIT: Partial<Record<Dir, { frame: string; drop: number }>> = {left:{frame:
 const SHEETS_PATH = '/taverna/sprites';
 // The rooms, their furniture and the HD characters download as WebP (scripts/taverna-hd/webp.mjs makes
 // them from the PNG originals, same pixel size).
-const webp = (src: string) => /^\/taverna\/(r0[3-7]\/.*|sprites\/.*-r18)\.png$/.test(src) ? src.replace(/\.png$/, '.webp') : src;
+const webp = (src: string) => /^\/taverna\/(r0[3-9]\/.*|sprites\/.*-r18)\.png$/.test(src) ? src.replace(/\.png$/, '.webp') : src;
 const atlas = (name: string): [string, string] => [webp(`${SHEETS_PATH}/${name}.png`), `${SHEETS_PATH}/${name}.json`];
 // Avatars stand a little below the middle of their cell, so the feet look planted on it.
 const spot = (x: number, y: number) => ({ x: center(x), y: y * TILE + TILE * 0.7 });
@@ -72,7 +72,123 @@ const OVERLAY_DEPTH = 100_000;
 // Dancing faces each side in turn.
 const DANCE: Dir[] = ['down', 'right', 'up', 'left', 'down', 'left', 'up', 'right', 'down'];
 const BUBBLE = { width: 300, font: 'Crimson Pro, Georgia, serif' };
-const BUBBLE_ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ' };
+const BUBBLE_ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ', carinho: '👁️ ' };
+
+// A balloon whose tip points down at `bottom`: what a member says, or a statue's plaque. The text keeps the
+// same size on screen whatever the zoom.
+function balloon(scene: Phaser.Scene, text: string, fill: number, bottom: number) {
+  const words = scene.add.text(0, 0, text, {
+    fontFamily: BUBBLE.font, fontSize: `${Math.round(22 * DPR() / scene.cameras.main.zoom)}px`, color: '#2a1a0c', align: 'center', resolution: 1,
+    wordWrap: { width: Math.min(480*DPR(),BUBBLE.width*DPR()/scene.cameras.main.zoom), useAdvancedWrap: true },
+  }).setOrigin(0.5, 1);
+  const width = words.width + 18, height = words.height + 10;
+  words.setY(bottom - 5);
+  const frame = scene.add.graphics()
+    .fillStyle(fill, 0.97).lineStyle(1.5, 0x7a5326, 0.9)
+    .fillRoundedRect(-width / 2, bottom - height, width, height, 8).strokeRoundedRect(-width / 2, bottom - height, width, height, 8)
+    .fillTriangle(-6, bottom - 1, 6, bottom - 1, 0, bottom + 7).lineBetween(-6, bottom, 0, bottom + 7).lineBetween(6, bottom, 0, bottom + 7);
+  return scene.add.container(0, 0, [frame, words]).setScale(0.6).setAlpha(0);
+}
+
+// It pops in and fades after a few seconds (longer for longer lines).
+function popBalloon(scene: Phaser.Scene, bubble: Phaser.GameObjects.Container, text: string, gone: () => void) {
+  scene.tweens.add({ targets: bubble, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
+  scene.tweens.add({
+    targets: bubble, alpha: 0, delay: Math.min(10_000, 3500 + text.length * 60), duration: 400,
+    onComplete: () => { bubble.destroy(); gone(); },
+  });
+}
+
+// A pet walking after its owner. It keeps to the trail the owner leaves, a little behind; when the owner
+// stops it comes to the owner's side and sits, in sight, and it lies down when the owner sits. Only drawn on screen: the server does not know about it.
+const PET = { gap: TILE * 0.9, sit: 1200, lie: 900, speed: TILE * 10 / 1000 };
+class Companion {
+  readonly root: Phaser.GameObjects.Container;
+  private readonly body: Phaser.GameObjects.Sprite;
+  private readonly shadow: Phaser.GameObjects.Graphics;
+  private trail: { x: number; y: number }[] = [];
+  private dir: Dir = 'down';
+  private pose = '';
+  private quiet = 0; // ms standing still
+  private target = { x: 0, y: 0 };
+  private aside = { x: 0, y: 0 }; // from the trail to the owner's side, once the owner stops
+  private beside = false;
+  private scale = 1;
+
+  constructor(private readonly scene: Phaser.Scene, readonly sheet: string, owner: Phaser.GameObjects.Container, dir: Dir) {
+    this.shadow = scene.add.graphics().fillStyle(0x000000, 0.25).fillEllipse(0, 0, 70, 20);
+    this.body = scene.add.sprite(0, 2, sheet, 'frente-parado').setOrigin(0.5, spriteFeet(sheet));
+    this.root = scene.add.container(owner.x, owner.y, [this.shadow, this.body]);
+    this.reset(owner, dir);
+  }
+
+  resize(mapScale: number) {
+    const scale = mapScale * labCharacterScale(this.sheet);
+    this.scale = scale;
+    this.body.setScale(scale / spriteDensity(this.sheet));
+    this.shadow.setScale(scale);
+  }
+
+  // Right behind the owner: on arriving, and after the owner jumps (a door, a teleport).
+  private reset(owner: Phaser.GameObjects.Container, dir: Dir) {
+    const behind = { x: owner.x - DIRS[dir].x * PET.gap, y: owner.y - DIRS[dir].y * PET.gap };
+    this.trail = [behind, { x: owner.x, y: owner.y }];
+    this.dir = dir;
+    this.root.setPosition(behind.x, behind.y).setDepth(behind.y);
+    this.target = behind;
+    this.aside = { x: 0, y: 0 };
+    this.beside = false;
+    this.show('parado');
+  }
+
+  follow(owner: Phaser.GameObjects.Container, ownerScale: number, dir: Dir, seated: boolean, delta: number) {
+    this.root.setVisible(owner.visible).setAlpha(owner.alpha);
+    const last = this.trail[this.trail.length - 1];
+    const moved = Math.hypot(owner.x - last.x, owner.y - last.y);
+    if (!seated && moved > TILE * 3) return this.reset(owner, dir);
+    if (!seated && moved > 1) this.trail.push({ x: owner.x, y: owner.y });
+    // The point PET.gap behind the owner, along the trail.
+    let left = PET.gap, target = this.trail[this.trail.length - 1];
+    for (let i = this.trail.length - 1; i > 0; i--) {
+      const a = this.trail[i], b = this.trail[i - 1], d = Math.hypot(b.x - a.x, b.y - a.y);
+      if (d >= left) { target = { x: a.x + (b.x - a.x) * left / d, y: a.y + (b.y - a.y) * left / d }; this.trail.splice(0, i - 1); break; }
+      left -= d; target = b;
+    }
+    if (Math.hypot(target.x - this.target.x, target.y - this.target.y) > 0.05) { this.aside = { x: 0, y: 0 }; this.beside = false; }
+    else if (!seated && this.quiet > 300 && !this.beside) {
+      // Half the owner's width and half its own apart, on the side it already is.
+      const reach = 24 * ownerScale + 36 * this.scale + 2, side = this.root.x < owner.x ? -1 : 1;
+      this.aside = { x: owner.x + side * reach - target.x, y: owner.y + 2 - target.y };
+      this.beside = true;
+    }
+    this.target = target;
+    const dx = target.x + this.aside.x - this.root.x, dy = target.y + this.aside.y - this.root.y, distance = Math.hypot(dx, dy);
+    if (distance > 0.05) {
+      this.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+      this.quiet = 0;
+      const k = Math.min(1, PET.speed * delta / distance);
+      this.root.setPosition(this.root.x + dx * k, this.root.y + dy * k).setDepth(this.root.y + dy * k);
+      return this.show('andar');
+    }
+    this.quiet += delta;
+    if (this.quiet > (seated ? PET.lie : PET.sit)) {
+      if (this.beside) this.dir = 'down';
+      this.show(seated ? 'deitar' : 'sentar');
+    }
+    else if (this.pose.startsWith('andar')) this.show('parado');
+  }
+
+  private show(action: string) {
+    const side = SIDES[this.dir], key = `${action}-${side}`;
+    if (this.pose === key) return;
+    this.pose = key;
+    const anim = `${this.sheet}:${key}`;
+    if (this.scene.anims.exists(anim)) this.body.play(anim, true);
+    else this.body.stop().setFrame(this.body.texture.has(`${side}-${action}-2`) ? `${side}-${action}-2` : `${side}-parado`);
+  }
+
+  destroy() { this.root.destroy(); }
+}
 
 // One member on the map: their character walking (or sitting, stopped on a seat), a ring in their
 // emblem's color at the feet (gold around the player's own) and their name above.
@@ -97,6 +213,7 @@ class Avatar {
   private species='';
   private media = '';
   private labelSize = 0;
+  private pet?: Companion;
 
   constructor(private readonly scene: Phaser.Scene, private sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>, scale: number) {
     this.species=traveler.species;
@@ -124,7 +241,16 @@ class Avatar {
     this.body.setScale(scale/spriteDensity(this.sheet));
     this.ground.setScale(Math.max(scale, 0.65));
     this.label.setY(-SHEET.head * scale - 4);
+    this.pet?.resize(mapScale);
     this.stand();
+  }
+
+  // The pet that comes with the character (none for most).
+  companion(sheet: string | null) {
+    if ((this.pet?.sheet ?? null) === sheet) return;
+    this.pet?.destroy();
+    this.pet = sheet ? new Companion(this.scene, sheet, this.root, this.dir) : undefined;
+    this.pet?.resize(this.mapScale);
   }
 
   poseSeat(seat:NonNullable<TavernMap['seats']>[number],dir:Dir) {
@@ -253,6 +379,7 @@ class Avatar {
     const size=Math.round(16*DPR()/this.scene.cameras.main.zoom);
     if(size!==this.labelSize){this.labelSize=size;this.label.setFontSize(size).setStroke('#1a0f07',Math.max(2,size/5));}
     this.overlay.setPosition(this.root.x, this.root.y).setVisible(this.root.visible).setAlpha(this.root.alpha);
+    this.pet?.follow(this.root, this.scale, this.dir, this.seat !== null, this.scene.game.loop.delta);
   }
 
   // A balloon over the head with what the member said, for a few seconds (longer for longer lines).
@@ -262,29 +389,15 @@ class Avatar {
       this.still();this.body.stop().setFrame(talking);this.acting=this.scene.time.delayedCall(1700,()=>this.still());
     }
     this.bubble?.destroy();
-    const words = this.scene.add.text(0, 0, `${BUBBLE_ICONS[kind]}${text}`, {
-      fontFamily: BUBBLE.font, fontSize: `${Math.round(22 * DPR() / this.scene.cameras.main.zoom)}px`, color: '#2a1a0c', align: 'center', resolution: 1,
-      wordWrap: { width: Math.min(480*DPR(),BUBBLE.width*DPR()/this.scene.cameras.main.zoom), useAdvancedWrap: true },
-    }).setOrigin(0.5, 1);
-    const width = words.width + 18, height = words.height + 10, bottom = -SHEET.head * this.scale - 22;
-    words.setY(bottom - 5);
-    const frame = this.scene.add.graphics()
-      .fillStyle(kind === 'fala' ? 0xfff6e0 : 0xf6e2b0, 0.97).lineStyle(1.5, 0x7a5326, 0.9)
-      .fillRoundedRect(-width / 2, bottom - height, width, height, 8).strokeRoundedRect(-width / 2, bottom - height, width, height, 8)
-      .fillTriangle(-6, bottom - 1, 6, bottom - 1, 0, bottom + 7).lineBetween(-6, bottom, 0, bottom + 7).lineBetween(6, bottom, 0, bottom + 7);
-    const bubble = this.bubble = this.scene.add.container(0, 0, [frame, words]).setScale(0.6).setAlpha(0);
+    const bubble = this.bubble = balloon(this.scene, `${BUBBLE_ICONS[kind]}${text}`, kind === 'fala' ? 0xfff6e0 : 0xf6e2b0, -SHEET.head * this.scale - 22);
     this.overlay.add(bubble);
-    this.scene.tweens.add({ targets: bubble, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
-    this.scene.tweens.add({
-      targets: bubble, alpha: 0, delay: Math.min(10_000, 3500 + text.length * 60), duration: 400,
-      onComplete: () => { bubble.destroy(); if (this.bubble === bubble) this.bubble = undefined; },
-    });
+    popBalloon(this.scene, bubble, text, () => { if (this.bubble === bubble) this.bubble = undefined; });
   }
 
-  // The emoji floats up over the head. Standing still, the body joins in: waving raises the hand (when
+  // The emoji floats up from just above the name. Standing still, the body joins in: waving raises the hand (when
   // the sheet has the pose), dancing turns to each side with little hops, the others hop or jump.
   gesture(gesture: Gesture) {
-    const emoji = this.scene.add.text(14, -SHEET.head * this.scale - 18, GESTURES[gesture].emoji, { fontSize: '26px', resolution: 2 }).setOrigin(0.5, 1).setScale(0.3);
+    const emoji = this.scene.add.text(0, this.label.y - this.label.height - 2, GESTURES[gesture].emoji, { fontSize: '36px', resolution: 2 }).setOrigin(0.5, 1).setScale(0.3);
     this.overlay.add(emoji);
     this.scene.tweens.add({ targets: emoji, scale: 1, duration: 220, ease: 'Back.easeOut' });
     this.scene.tweens.add({ targets: emoji, y: emoji.y - 34, alpha: 0, delay: 900, duration: 900, ease: 'Quad.easeIn', onComplete: () => emoji.destroy() });
@@ -336,7 +449,7 @@ class Avatar {
     this.stand();
   }
 
-  destroy() { this.rest?.remove(); this.walk?.stop(); this.acting?.remove(); this.root.destroy(); this.overlay.destroy(); }
+  destroy() { this.rest?.remove(); this.walk?.stop(); this.acting?.remove(); this.pet?.destroy(); this.root.destroy(); this.overlay.destroy(); }
 }
 
 class TavernScene extends Phaser.Scene {
@@ -368,11 +481,16 @@ class TavernScene extends Phaser.Scene {
   private focusedSeat:string|null=null;
   private outline?:Phaser.GameObjects.Graphics;
   private outlineKey='';
+  private plaqueBubble?:Phaser.GameObjects.Container;
   private seated='';
 
   private travelling = false;
   private travelTimeout?: Phaser.Time.TimerEvent;
   private furniture: Phaser.GameObjects.Image[] = [];
+  // Furniture drawn from a strip of frames (the portals' light, the bebeholder), and when each
+  // bebeholder last got a cuddle (scene time).
+  private animated: { image: Phaser.GameObjects.Image; item: Furniture; frame: number }[] = [];
+  private cuddled = new Map<string, number>();
   private marks = new Map<string, Phaser.GameObjects.Text>(); // the names over the things, shown up close
   private near: Thing | null = null;
   private dim!: Phaser.GameObjects.Graphics; // the lights going down in the cinema
@@ -433,6 +551,7 @@ class TavernScene extends Phaser.Scene {
       const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.tweens.add({targets:light,alpha:0,scale:reduced?1:3,duration:650,onComplete:()=>light.destroy()});
     });
+    this.room.onMessage('cuddle',(event:{thing?:string;happy?:boolean})=>{if(typeof event?.thing==='string'&&event.happy)this.cuddle(event.thing);});
     this.room.onMessage('teleport-result',(event:{ok:boolean;map?:string;x?:number;y?:number})=>{
       this.travelling=false;this.travelTimeout?.remove();this.path=[];this.pending=[];this.tapped=null;this.clearTarget();
       if(event.ok && event.map && typeof event.x==='number' && typeof event.y==='number') {
@@ -463,7 +582,7 @@ class TavernScene extends Phaser.Scene {
       const texture=this.textures.get(sheet);
       for(const side of Object.values(SIDES))if(texture.has(`${side}-parado-2`)){
         this.anims.create({key:`${sheet}:parado-${side}`,repeat:-1,frameRate:2,frames:texture.has(`${side}-olho-1`)?[{key:sheet,frame:`${side}-parado-1`,duration:1800},{key:sheet,frame:`${side}-parado-2`,duration:1800},{key:sheet,frame:`${side}-olho-2`,duration:100},{key:sheet,frame:`${side}-olho-1`,duration:100}]:[1,2].map(i=>({key:sheet,frame:`${side}-parado-${i}`}))});
-        this.anims.create({key:`${sheet}:gesto-acenar-${side}`,frameRate:7,frames:[1,2,3,2,3,2,1].map(i=>({key:sheet,frame:`${side}-acenar-${i}`}))});
+        if(texture.has(`${side}-acenar-1`))this.anims.create({key:`${sheet}:gesto-acenar-${side}`,frameRate:7,frames:[1,2,3,2,3,2,1].map(i=>({key:sheet,frame:`${side}-acenar-${i}`}))});
         const expressions={rir:[3,2,3,2,3],bravo:[8,8,8,8],susto:[7,7,1],amei:[2,2,1],pensar:[1,6,1]};
         for(const [gesture,poses] of Object.entries(expressions))if(texture.has(`${side}-expressao-${poses[0]}`))
           this.anims.create({key:`${sheet}:gesto-${gesture}-${side}`,frameRate:3,frames:poses.map(i=>({key:sheet,frame:`${side}-expressao-${i}`}))});
@@ -477,6 +596,9 @@ class TavernScene extends Phaser.Scene {
         this.anims.create({key:`${sheet}:gesto-${gesture}-${side}`,frameRate:Math.max(2,loop.length/1.5),frames:loop});
         if(gesture==='nocaute')this.anims.create({key:`${sheet}:queda-${side}`,frameRate:5,frames});
       }
+      // The pets sit and lie down.
+      for(const side of Object.values(SIDES))for(const action of ['sentar','deitar'])if(texture.has(`${side}-${action}-2`))
+        this.anims.create({key:`${sheet}:${action}-${side}`,frameRate:4,frames:[1,2].map(i=>({key:sheet,frame:`${side}-${action}-${i}`}))});
       if (this.textures.get(sheet).has('acenar-1')) {
         this.anims.create({ key: `${sheet}:acenar`, repeat: 3, frameRate: 6, frames: [{ key: sheet, frame: 'acenar-1' }, { key: sheet, frame: 'acenar-2' }] });
       }
@@ -509,12 +631,12 @@ class TavernScene extends Phaser.Scene {
   }
 
   private trimUnusedSheets(){
-    const used=new Set([...this.travelers].map(([id,t])=>this.requestedSheet(t,id===this.room.sessionId)));
+    const used=new Set([...this.travelers].flatMap(([id,t])=>{const sheet=this.requestedSheet(t,id===this.room.sessionId);return [sheet,COMPANIONS[sheet]??sheet];}));
     // Keep a short comparison cache. Every additional 256×256-frame atlas occupies about20MB on the GPU.
     for(const sheet of [...this.loadedSheets]){
       if(this.loadedSheets.size<=3)break;
       if(used.has(sheet)||!/-r(?:12|18)$/.test(sheet))continue;
-      for(const side of Object.values(SIDES))for(const action of ['andar','parado','queda','gesto-acenar','gesto-rir','gesto-bravo','gesto-susto','gesto-amei','gesto-pensar','gesto-brindar','gesto-aplaudir','gesto-especial','gesto-combate','gesto-dano','gesto-nocaute'])this.anims.remove(`${sheet}:${action}-${side}`);
+      for(const side of Object.values(SIDES))for(const action of ['andar','parado','sentar','deitar','queda','gesto-acenar','gesto-rir','gesto-bravo','gesto-susto','gesto-amei','gesto-pensar','gesto-brindar','gesto-aplaudir','gesto-especial','gesto-combate','gesto-dano','gesto-nocaute'])this.anims.remove(`${sheet}:${action}-${side}`);
       this.anims.remove(`${sheet}:acenar`);this.textures.remove(sheet);this.loadedSheets.delete(sheet);
     }
   }
@@ -609,7 +731,8 @@ class TavernScene extends Phaser.Scene {
       .setPosition(bounds.x * TILE, bounds.y * TILE).setDisplaySize(bounds.w * TILE, bounds.h * TILE);
     this.cameras.main.setBounds(bounds.x * TILE, bounds.y * TILE, bounds.w * TILE, bounds.h * TILE);
     for (const piece of this.furniture) piece.destroy();
-    this.furniture = [];
+    this.furniture = []; this.animated = [];
+    this.plaqueBubble?.destroy(); this.plaqueBubble = undefined;
     // Reuse source pixels as individual object layers; no destructive cropping of the source art.
     if (this.textures.exists(key) && map.painting) {
       const texture = this.textures.get(key), source = texture.getSourceImage() as HTMLImageElement;
@@ -631,16 +754,18 @@ class TavernScene extends Phaser.Scene {
     for(const item of map.furniture??[]) {
       const key=`decoration:${item.src}`,frame=`furniture-${item.id}`;
       if(!this.textures.exists(key))continue;
-      const texture=this.textures.get(key);if(!texture.has(frame))texture.add(frame,0,item.bounds.x,item.bounds.y,item.bounds.w,item.bounds.h);
+      // A strip's frames sit side by side, each as wide as the image over `frames`.
+      const texture=this.textures.get(key),frames=item.frames??1,cell=(texture.getSourceImage() as HTMLImageElement).width/frames;
+      for(let i=0;i<frames;i++){const name=i?`${frame}-${i}`:frame;if(!texture.has(name))texture.add(name,0,item.bounds.x+i*cell,item.bounds.y,item.bounds.w,item.bounds.h);}
       const image=()=>this.add.image(item.x*TILE,item.y*TILE,key,frame).setOrigin(.5,1).setDisplaySize(item.w*TILE,item.h*TILE);
       if(item.split!==undefined){
         const cut=Math.round(item.bounds.h*item.split);
         this.furniture.push(image().setCrop(0,0,item.bounds.w,cut).setDepth(item.depth+.2));
         this.furniture.push(image().setCrop(0,cut,item.bounds.w,item.bounds.h-cut).setDepth(item.depth-.2));
       } else this.furniture.push(image().setDepth(item.depth));
-      // The portal stands on the floor: a soft shadow under it, and its glow toned to the painting.
-      if(item.thingId?.startsWith('teleporte-')) {
-        this.furniture.at(-1)?.setTint(0xeee4d4);
+      if(frames>1)this.animated.push({image:this.furniture.at(-1)!,item,frame:0});
+      // Sprites drawn without a contact shadow (the portal, the mission objects) get a soft one on the floor.
+      if(item.shadow || item.thingId?.startsWith('teleporte-')) {
         const shadow=this.add.graphics().fillStyle(0x1a0f07,.35).fillEllipse(item.x*TILE,item.y*TILE-item.h*TILE*.03,item.w*TILE*.85,item.w*TILE*.22).setDepth(item.depth-1);
         this.furniture.push(shadow as unknown as Phaser.GameObjects.Image);
       }
@@ -791,6 +916,28 @@ class TavernScene extends Phaser.Scene {
     this.showArea();
   }
 
+  // A statue's plaque, read by whoever is by it (only on their screen): its line over the statue.
+  plaque(thing:Thing) {
+    const statue=this.maps[this.here]?.furniture?.find(o=>o.thingId===thing.id);
+    if(!statue||!thing.text)return;
+    this.plaqueBubble?.destroy();
+    const bubble=this.plaqueBubble=balloon(this,thing.text,0xf6e2b0,0).setPosition(statue.x*TILE,(statue.y-statue.h)*TILE-4).setDepth(OVERLAY_DEPTH-1);
+    popBalloon(this,bubble,thing.text,()=>{if(this.plaqueBubble===bubble)this.plaqueBubble=undefined;});
+  }
+
+  // Someone cuddled a bebeholder and it liked it: it closes its eye happily, then beams with hearts (frames
+  // 3 and 4). How it took the cuddle otherwise is only told, in the chat.
+  cuddle(thingId:string) { this.cuddled.set(thingId,this.time.now); }
+
+  // The frame a strip shows now: the portal's light turns (still with reduced motion); a bebeholder blinks
+  // now and then, or is still happy from a cuddle.
+  private stripFrame(item:Furniture,now:number) {
+    const frames=item.frames??1;
+    if(item.thingId?.startsWith('teleporte-'))return window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.floor(now/90)%frames;
+    const since=now-(this.cuddled.get(item.thingId??'')??-1e9);
+    return since<1200?2:since<3400?3:now%4200<160?1:0;
+  }
+
   teleport(destination:string) {
     if(this.travelling)return;
     this.travelling=true;this.path=[];this.pending=[];this.tapped=null;this.clearTarget();
@@ -813,10 +960,17 @@ class TavernScene extends Phaser.Scene {
   }
 
   update(time: number) {
+    for(const strip of this.animated){
+      const frame=this.stripFrame(strip.item,this.time.now);
+      if(frame!==strip.frame){strip.frame=frame;strip.image.setFrame(frame?`furniture-${strip.item.id}-${frame}`:`furniture-${strip.item.id}`);}
+    }
     for (const [id,avatar] of this.avatars) {
       const t=this.travelers.get(id),seat=t?.seatId?this.maps[t.map]?.seats?.find(s=>s.id===t.seatId):null;
       if(t && seat && t.map===this.here)avatar.poseSeat(seat,seat.rotatable && isDir(t.dir)?t.dir:seat.dir);
       else if(t && t.map===this.here)avatar.leaveSeat(t.x,t.y,isDir(t.dir)?t.dir:'down');
+      const pet=COMPANIONS[avatar.spriteSheet];
+      if(pet && !this.textures.exists(pet))this.ensureSheet(pet);
+      avatar.companion(pet && this.textures.exists(pet)?pet:null);
       avatar.sync();
     }
     this.placeScreen();
@@ -1001,7 +1155,7 @@ class TavernScene extends Phaser.Scene {
 }
 
 // What the page around the map can do to it.
-export type Tavern = { setStick(move: Move | null, run: boolean): void; setActionsOpen(open:boolean):void; previewCharacter(sheet:string):void; clearSelection():void; teleport(destination:string):void; destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void; setScreening(value: Screening | null): void };
+export type Tavern = { setStick(move: Move | null, run: boolean): void; setActionsOpen(open:boolean):void; previewCharacter(sheet:string):void; clearSelection():void; teleport(destination:string):void; plaque(thing:Thing):void; destroy(): void; setRunning(on: boolean): void; gesture(gesture: Gesture): void; setScreening(value: Screening | null): void };
 
 export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks): Tavern {
   const scene = new TavernScene(room, hooks);
@@ -1026,6 +1180,7 @@ export function startTavern(parent: HTMLElement, room: Room, hooks: TavernHooks)
     previewCharacter:sheet=>scene.previewCharacter(sheet),
     clearSelection: () => scene.clearSelection(),
     teleport: destination => scene.teleport(destination),
+    plaque: thing => scene.plaque(thing),
     destroy: () => { observer.disconnect(); game.destroy(true); },
     setRunning: on => { scene.running = on; },
     gesture: gesture => scene.gesture(gesture),

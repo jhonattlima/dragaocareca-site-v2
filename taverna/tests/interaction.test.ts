@@ -59,7 +59,12 @@ test('colisão: base opaca dos móveis bloqueia os pés, parte alta permite pass
   }
   assert.ok(behind.length>0,'a parte alta do portal não bloqueia todo o retângulo');
   assert.ok(base>0,'o portal conserva uma base sólida');
-  const garden=MAPS.jardim,lower=garden.furniture!.find(o=>o.id==='jardim-bench-1')!;
-  assert.ok(lower.y<.8*32,'dentro do gramado');
-  for(const s of garden.seats!.filter(s=>s.objectId===lower.id))assert.equal(s.dir,'up','voltado à fonte');
+  // Garden: two benches on the top line face down, two on the bottom line face up, towards the fountain.
+  const garden=MAPS.jardim,benches=garden.furniture!.filter(o=>o.id.includes('-bench-'));
+  assert.equal(benches.length,4);
+  for(const b of benches){
+    assert.ok(b.y<.8*32,'dentro do gramado');
+    const seats=garden.seats!.filter(s=>s.objectId===b.id);assert.equal(seats.length,2);
+    for(const s of seats)assert.equal(s.dir,b.y<16?'down':'up','voltado à fonte');
+  }
 });

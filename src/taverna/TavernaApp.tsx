@@ -22,7 +22,8 @@ type Status =
   | { kind: 'error'; message: string; login?: boolean }
   | { kind: 'left'; message: string };
 
-type Props = { tints: Record<string, string>; loginHref: string; v2?:boolean };
+// guildBase: where the Guild's pages live (a mission's page opens from there in a panel).
+type Props = { tints: Record<string, string>; loginHref: string; guildBase?: string; v2?:boolean };
 
 // Lines the page keeps on screen.
 const KEEP_LINES = 100;
@@ -33,7 +34,7 @@ const typing = () => { const el = document.activeElement as HTMLElement | null; 
 
 // Opens the Taverna: asks the site for an entry ticket, joins the room and starts the map. Phaser and
 // the Colyseus client load only here, so the rest of the Guild doesn't carry them.
-export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
+export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false }: Props) {
   const maps=v2 ? V2_MAPS : MAPS;
   const [canPreview,setCanPreview]=useState(false);
   const stage = useRef<HTMLDivElement>(null);
@@ -97,6 +98,13 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
         });
         room.onMessage('teleport-result',(event:{ok:boolean;message?:string})=>{if(!event.ok)setNotice(event.message??'Não foi possível viajar.');});
         room.onMessage('seat-error',(e:{message:string})=>setNotice(e.message));
+        // The day's first cuddle for the bebeholder is worth 1 XP; the Guild keeps count of the days.
+        room.onMessage('cuddle',(e:{sessionId?:string})=>{
+          if(e?.sessionId!==room?.sessionId)return;
+          void fetch('/api/taverna/bebeholder',{method:'POST',cache:'no-store'}).then(r=>r.json()).then((r:{xp?:number})=>{
+            if(!cancelled&&r?.xp)setNotice(`+${r.xp} XP pelo primeiro carinho do dia no Bebeholder.`);
+          }).catch(()=>{});
+        });
         room.onMessage('boards', (value: Boards) => setBoards(value));
         room.onMessage('screening', (value: Screening | null) => {
           setShow(value && { ...value, heard: Date.now() });
@@ -196,11 +204,14 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
     roomRef.current?.send('media', next);
   };
   const send = (text: string) => roomRef.current?.send('chat', { text });
-  // Space (or a click on the offer) next to a thing: a board opens, the dice roll, the dart flies.
+  // Space (or a click on the offer) next to a thing: a board opens, the dice roll, the dart flies, a
+  // statue's plaque is read (only on this screen), a mission's page opens over the map, the bebeholder
+  // gets a cuddle (everyone in the room sees it).
   const use = (thing: Thing, sides?: number) => {
     tavern.current?.clearSelection();
     if(thing.kind==='assento'){roomRef.current?.send('seat',{id:thing.id});return;}
-    if (thing.kind === 'mural' || thing.kind === 'tela' || thing.kind === 'teleporte') setPanel(thing);
+    if(thing.kind==='estatua'){tavern.current?.plaque(thing);return;}
+    if (thing.kind === 'mural' || thing.kind === 'tela' || thing.kind === 'teleporte' || thing.kind === 'missao') setPanel(thing);
     else roomRef.current?.send('use', { thing: thing.id, sides });
   };
   const memberId = () => (roomRef.current?.state as { travelers?: Map<string, { memberId: string }> } | undefined)?.travelers?.get(roomRef.current!.sessionId)?.memberId ?? '';
@@ -235,7 +246,7 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
           {near && !panel && (
             <div className="taverna-use" role="group" aria-label={near.name}>
               <button type="button" onPointerDown={keepFocus} onClick={() => use(near)}>
-                <kbd className="for-keys">Espaço</kbd> {near.kind === 'dados' ? 'Rolar 1d20' : THING_ACTIONS[near.kind]}
+                <kbd className="for-keys">Espaço</kbd> {near.kind === 'dados' ? 'Rolar 1d20' : near.action ?? THING_ACTIONS[near.kind]}
               </button>
               {near.kind === 'dados' && TABLE_DICE.filter(sides => sides !== 20).map(sides => (
                 <button key={sides} type="button" onPointerDown={keepFocus} onClick={() => use(near, sides)}>d{sides}</button>
@@ -247,6 +258,14 @@ export default function TavernaApp({ tints, loginHref, v2=false }: Props) {
               <section className="taverna-board"><header><h2>Para onde vamos?</h2><button className="taverna-close" autoFocus aria-label="Fechar" onClick={()=>{setPanel(null);setNear(null);}}>×</button></header>
                 <p>Escolha um portal. A luz arcana levará você ao outro cômodo.</p>
                 <div className="taverna-destinations">{Object.values(maps).filter(m=>m.teleport && m.id!==here).map(m=><button key={m.id} onClick={()=>{tavern.current?.teleport(m.id);setPanel(null);setNear(null);}}><span aria-hidden="true">✦</span> {m.name}</button>)}</div>
+              </section>
+            </div>
+          )}
+          {/* A mission is the site's own page (XP and records as there), framed without the Salão's bars. */}
+          {panel?.kind === 'missao' && panel.quest && (
+            <div className="taverna-dialog" role="dialog" aria-modal="true" aria-label={panel.name} onKeyDown={e=>{if(e.key==='Escape')setPanel(null);}}>
+              <section className="taverna-board taverna-mission"><header><h2>{panel.name}</h2><button className="taverna-close" autoFocus aria-label="Fechar" onClick={()=>setPanel(null)}>×</button></header>
+                <iframe src={`${guildBase}${panel.quest}`} title={panel.name} />
               </section>
             </div>
           )}

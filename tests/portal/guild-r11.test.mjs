@@ -51,6 +51,12 @@ test('Guilda R11: migração de notas, fotos privadas, XP diário e lembretes', 
   const token=await a.files.getToken();assert.equal((await fetch(a.files.getURL(photo,photo.photo,{token}))).status,200);
   assert.equal((await send(a)).already,true);assert.equal((await root.collection('dc_profiles').getOne(a.authStore.record.id)).xp,15);
  });
+ await t.test('carinho no bebeholder: 1 XP só no primeiro do dia, mesmo em pedidos simultâneos',async()=>{
+  const cuddle=pb=>pb.send('/api/dc/taverna/bebeholder',{method:'POST'});
+  await assert.rejects(cuddle(pending));
+  const paid=(await Promise.allSettled([cuddle(a),cuddle(a),cuddle(a)])).filter(r=>r.status==='fulfilled'&&r.value.xp===1);assert.equal(paid.length,1);
+  assert.equal((await cuddle(a)).xp,0);assert.equal((await root.collection('dc_profiles').getOne(a.authStore.record.id)).xp,16);
+ });
  await t.test('compartilhar é opcional e não publica fotos privadas de outras pessoas',async()=>{
   await send(b,true);const visible=await a.collection('dc_fruit_photos').getFullList({filter:'shared = true'});assert.equal(visible.length,1);assert.equal(visible[0].profile_id,b.authStore.record.id);
   assert.equal((await client(url).collection('dc_fruit_photos').getFullList()).length,0);

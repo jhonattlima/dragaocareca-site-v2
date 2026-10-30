@@ -37,6 +37,13 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#170e08" />
     <link rel="icon" href="/favicon.svg" />
+    <script is:inline>
+      // Inside the Taverna's mission panel the page shows without the Salão's bars (guild.css, .ga-framed).
+      if (window.self !== window.top) {
+        const framed = () => document.documentElement.classList.add('ga-framed');
+        framed(); document.addEventListener('astro:after-swap', framed);
+      }
+    </script>
     <AppHead />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

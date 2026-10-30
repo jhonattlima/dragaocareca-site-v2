@@ -12,6 +12,8 @@ oldconfig={c['id']:c for c in json.loads(Path(__file__).with_name('native-framin
 cachefile=AUDIT/'head-alignments.json';align=json.loads(cachefile.read_text()) if cachefile.exists() else {}
 if not align:align=json.loads(Path(__file__).with_name('head-alignments-r18.json').read_text())
 if len(sys.argv)>3:ids=[id for id in ids if id in sys.argv[3].split(',')]
+# Frames drawn at another scale than their view's standing frame (see build-r4-entrega.py).
+FIXES=json.loads(Path(__file__).with_name('scale-fixes-r18.json').read_text(encoding='utf-8'))
 cached_ids=set(json.loads(Path(__file__).with_name('head-alignments.json').read_text()))
 OUT.mkdir(parents=True,exist_ok=True)
 W=H=384;BASE=340;DENSITY=2;catalog=[];stats=[]
@@ -101,12 +103,13 @@ for id in ids:
    im=bodycell(id,entry,i)
    bodies[f'{key}-{i+1}']=stabilize(im,id,entry,i)
 
- b=bbox(bodies['frente-parado-1']);scale=84*DENSITY/(b[3]-b[1]);limits=[]
- for im in bodies.values():
-  box=bbox(im);anchor=im.width/2;floor=im.info['baseline'];limits.extend([ (W/2-3)/max(1,anchor-box[0]),(W/2-3)/max(1,box[2]-anchor),(BASE-3)/max(1,floor-box[1]) ])
+ b=bbox(bodies['frente-parado-1']);scale=84*DENSITY/(b[3]-b[1]);limits=[];fixes=FIXES.get(id,{})
+ fixed=lambda name:fixes.get(name.replace('perfil-','direita-'),1.)
+ for name,im in bodies.items():
+  box=bbox(im);anchor=im.width/2;floor=im.info['baseline'];limits.extend([l/fixed(name) for l in [(W/2-3)/max(1,anchor-box[0]),(W/2-3)/max(1,box[2]-anchor),(BASE-3)/max(1,floor-box[1])]])
  # Canvas has more gesture margin, so weapons/wings do not shrink the character's ordinary body.
  scale=min([scale]+limits)
- for name,im in bodies.items():frames[name.replace('perfil-','direita-')]=fit(im,scale)
+ for name,im in bodies.items():frames[name.replace('perfil-','direita-')]=fit(im,scale*fixed(name))
  for name,im in list(frames.items()):
   if name.startswith('direita-'):frames[name.replace('direita-','esquerda-')]=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
  align.setdefault(id,{})
@@ -159,7 +162,7 @@ for id in ids:
  atlas.save(OUT/(name+'.png'),optimize=True);(OUT/(name+'.json')).write_text(json.dumps(data,ensure_ascii=False),encoding='utf-8')
  for e in table.values():
   f=ROOT/e['arquivo'];actual=hashlib.sha256(f.read_bytes()).hexdigest();assert actual==e['sha256'],str(f);hashes.append({'file':e['arquivo'],'sha256':actual})
- audit={'character':id,'revision':'r18','sourceManifestUpdated':manifest['atualizado'],'sources':hashes,'frames':len(frames),'density':DENSITY,'baseline':BASE,'frame':[W,H],'translations':{k:e.get('_translations',[]) for k,e in table.items()},'standingHeight':(b[3]-b[1])*scale/DENSITY,'scale':scale,'headAlignment':align[id],'composition':'alpha overlay; original body alpha never erased','mirroredLeft':True,'originalsPreserved':True}
+ audit={'character':id,'revision':'r18','sourceManifestUpdated':manifest['atualizado'],'sources':hashes,'frames':len(frames),'density':DENSITY,'baseline':BASE,'frame':[W,H],'translations':{k:e.get('_translations',[]) for k,e in table.items()},'standingHeight':(b[3]-b[1])*scale/DENSITY,'scale':scale,'scaleFixes':fixes,'headAlignment':align[id],'composition':'alpha overlay; original body alpha never erased','mirroredLeft':True,'originalsPreserved':True}
  (OUT/(name+'-origem.json')).write_text(json.dumps(audit,ensure_ascii=False,indent=2),encoding='utf-8');stats.append(audit)
  contact=Image.new('RGB',(1536,768),'#a7b3b9');draw=ImageDraw.Draw(contact)
  for n,key in enumerate(['frente-parado-1','frente-expressao-2','frente-expressao-3','frente-expressao-8','direita-parado-1','direita-expressao-3','direita-expressao-8','costas-andar-2']):

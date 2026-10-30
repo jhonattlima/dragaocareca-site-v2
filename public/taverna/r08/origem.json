@@ -1,0 +1,135 @@
+{
+  "revision": "R08 — jardim livre com objetos soltos (árvores, moitas, bancos, estátuas)",
+  "items": [
+    {
+      "slug": "07-jardim",
+      "source": "jardim-hd-estatuas-enfermaria-20261030/entrega/07-jardim.png",
+      "size": [
+        2950,
+        2132
+      ],
+      "sha256": "d3596ab814aa695ccf094117db2533a1d19f4e0627540e349ebcc88246864ae3",
+      "alpha": true
+    },
+    {
+      "slug": "arvore-a",
+      "source": "entrega/vegetacao/arvore-a.png",
+      "size": [
+        958,
+        979
+      ],
+      "sha256": "a3d3af95e362ad3e1bdb21319712e1927a56a9c30f306c235f4487428d7088f8",
+      "alpha": true
+    },
+    {
+      "slug": "arvore-b",
+      "source": "entrega/vegetacao/arvore-b.png",
+      "size": [
+        1050,
+        1044
+      ],
+      "sha256": "aa9a94811fc35733b2f20ad0fa425096f5f2d37b9c5c5d51f69a846d00f97372",
+      "alpha": true
+    },
+    {
+      "slug": "arbusto-verde",
+      "source": "entrega/vegetacao/arbusto-verde.png",
+      "size": [
+        272,
+        270
+      ],
+      "sha256": "8ddf634458fdbbe459f32dfabb32eafcafba5f33cb2714382d1e1a40884ffbba",
+      "alpha": true
+    },
+    {
+      "slug": "arbusto-flores",
+      "source": "entrega/vegetacao/arbusto-flores.png",
+      "size": [
+        363,
+        182
+      ],
+      "sha256": "6d3aa7af5c65073da14bf6db71a3260977d8db223af303e22c7235aede1948f3",
+      "alpha": true
+    },
+    {
+      "slug": "arbusto-branco",
+      "source": "entrega/vegetacao/arbusto-branco.png",
+      "size": [
+        259,
+        261
+      ],
+      "sha256": "efb36ea475f57477e868b1c4a107c622e47b1d1f327ea6247429a0d2c0994722",
+      "alpha": true
+    },
+    {
+      "slug": "banco-frente",
+      "source": "entrega/bancos/banco-frente.png",
+      "size": [
+        437,
+        240
+      ],
+      "sha256": "caf61033977a08210d36b7524a31ab09e90acb54655eae42e90372402bd21a6c",
+      "alpha": true
+    },
+    {
+      "slug": "banco-costas",
+      "source": "entrega/bancos/banco-costas.png",
+      "size": [
+        404,
+        218
+      ],
+      "sha256": "8641ecc6fc5fdfb45d09f77edac885ede921f2543e7611c140ff995e1772d9db",
+      "alpha": true
+    },
+    {
+      "slug": "estatua-lusa",
+      "source": "artes-taverna-r6-producao-20261030/entrega/estatua-lusa.png",
+      "size": [
+        327,
+        577
+      ],
+      "sha256": "6d8064f3243bcaefef13a817ca1f585ce9967ce7c58632f15ae2aed09a954081",
+      "alpha": true
+    },
+    {
+      "slug": "estatua-aurin",
+      "source": "artes-taverna-r6-producao-20261030/entrega/estatua-aurin.png",
+      "size": [
+        321,
+        590
+      ],
+      "sha256": "5626812d150347ab653efe2acc3b9520d8e1e17a43fa2b01bbf4427c040c360e",
+      "alpha": true
+    },
+    {
+      "slug": "estatua-aldabonero",
+      "source": "artes-taverna-r6-producao-20261030/entrega/estatua-aldabonero.png",
+      "size": [
+        328,
+        592
+      ],
+      "sha256": "5bfcd65aaa3aeadaedf76d8bf4d8d1503a8bf71bdbeda296610e17f3decf86f7",
+      "alpha": true
+    },
+    {
+      "slug": "estatua-baldur",
+      "source": "artes-taverna-r6-producao-20261030/entrega/estatua-baldur.png",
+      "size": [
+        330,
+        584
+      ],
+      "sha256": "202488120d317686d4923e539c900e5d3e56a226ddf85dbdb138ed6cc4f457dc",
+      "alpha": true
+    },
+    {
+      "slug": "estatua-kavartu",
+      "source": "artes-taverna-r6-producao-20261030/entrega/estatua-kavartu.png",
+      "size": [
+        329,
+        521
+      ],
+      "sha256": "4c552aed9a6e6f919222be31b2aa996031940478ba837169d6212fd267b9f9a1",
+      "alpha": true
+    }
+  ]
+}

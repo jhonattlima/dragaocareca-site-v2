@@ -580,6 +580,14 @@
   },
   "standingHeight": 84.0,
   "scale": 0.22826086956521738,
+  "scaleFixes": {
+    "costas-acenar-1": 0.93,
+    "costas-acenar-2": 0.93,
+    "costas-acenar-3": 0.93,
+    "costas-comemorar-1": 1.099,
+    "costas-comemorar-2": 1.099,
+    "costas-comemorar-3": 1.099
+  },
   "headAlignment": {
     "frente": {
       "score": 0.05908419191837311,
