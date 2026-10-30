@@ -112,6 +112,11 @@ export const LAB_CHARACTERS=[
     "id": "zores-r18",
     "name": "Zores",
     "detail": "Arte em alta resolução; porte conforme ALTURAS-ELENCO.md."
+  },
+  {
+    "id": "anya-r18",
+    "name": "Anya",
+    "detail": "R4 provisória: parado, andar, acenar e sentar; expressões e ações em produção."
   }
 ] as const;
 export const isLabCharacter=(value:unknown):value is typeof LAB_CHARACTERS[number]['id']=>

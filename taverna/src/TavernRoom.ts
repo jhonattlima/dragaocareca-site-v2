@@ -80,6 +80,13 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     this.onMessage('teleport', (client: TavernClient, message: {destination?:unknown}|null) => this.teleport(client,message?.destination));
     this.onMessage('seat',(client:TavernClient,message:{id?:unknown}|null)=>this.sit(client,message?.id));
     this.onMessage('step', (client: TavernClient, message: Partial<Record<keyof StepMessage, unknown>>) => this.walk(client, message));
+    // Turning in place when a walk ends (mostly downwards ends facing the viewer); never moves.
+    this.onMessage('face', (client: TavernClient, message: { dir?: unknown } | null) => {
+      const traveler = this.state.travelers.get(client.sessionId);
+      if (!traveler || traveler.seatId || this.travelling.has(client.sessionId) || !isDir(message?.dir) || !this.allow(client.sessionId, 'gesture')) return;
+      traveler.dir = message.dir;
+      this.remember(client.sessionId);
+    });
     this.onMessage('chat', (client: TavernClient, message: { text?: unknown } | null) => this.chat(client, message?.text));
     this.onMessage('gesture', (client: TavernClient, message: { gesture?: unknown } | null) => this.gesture(client, message?.gesture));
     this.onMessage('use', (client: TavernClient, message: { thing?: unknown; sides?: unknown } | null) => this.use(client, message));
@@ -148,7 +155,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     pace.at = now;
     if (pace.tokens >= 1 && !this.travelling.has(client.sessionId)) {
       pace.tokens -= 1;
-      const next = step(map, traveler, message.dir);
+      const next = step(map, traveler, message.dir, isDir(message.side) ? message.side : null);
       traveler.map = next.map; traveler.x = next.x; traveler.y = next.y; traveler.dir = next.dir;
       traveler.run = message.run === true;
     }

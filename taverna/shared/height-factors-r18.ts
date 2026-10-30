@@ -21,5 +21,6 @@ export const HEIGHT_FACTORS:Record<string,number>={
   "tiamat-r18": 1.0,
   "troah-r18": 1.0,
   "wal-r18": 1.0,
-  "zores-r18": 1.0
+  "zores-r18": 1.0,
+  "anya-r18": 1.0
 };

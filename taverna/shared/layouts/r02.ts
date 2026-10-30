@@ -2,6 +2,7 @@
 // The logical canvas remains 48 × 32 so the unchanged exterior still arrives at Hall (24, 28).
 // Furniture masks are a conservative first pass; foreground occlusion awaits separate art layers.
 import { arrangeFurniture } from './furniture.ts';
+import { RUN_MS, STEP_MS } from '../movement.ts';
 import type { MapDefinition, Portal, Spot, Thing } from '../map.ts';
 
 type Rect = [number, number, number, number]; // normalized left, top, right, bottom in the painting
@@ -11,6 +12,8 @@ type Spec = {
   doors: { from: Spot[]; to: Portal['to'] }[]; things?: Thing[];
 };
 const H = 32, W = 48;
+// Rooms painted bigger around the characters (see assemble).
+const VIEW: Record<string, number> = { jardim: 1.5 };
 const line = (axis: 'x' | 'y', fixed: number, start: number, end: number): Spot[] =>
   Array.from({ length: end - start + 1 }, (_, i) => axis === 'x' ? { x: fixed, y: start + i } : { x: start + i, y: fixed });
 const names: Record<string, string> = {
@@ -19,6 +22,7 @@ const names: Record<string, string> = {
 };
 
 function assemble(spec: Spec): MapDefinition {
+  const view = VIEW[spec.id] ?? 1;
   const w = H * spec.pixels[0] / spec.pixels[1], x = (W - w) / 2;
   const grid = Array.from({ length: H }, () => Array.from({ length: W }, () => '#'));
   const paint = (rect: Rect, char: string) => {
@@ -43,7 +47,7 @@ function assemble(spec: Spec): MapDefinition {
   paint(oldPortalBlocks[spec.id],'.');
   // Door corridors are explicit cells shared with the server; they never cross furniture.
   for (const door of spec.doors) for (const cell of door.from) grid[cell.y][cell.x] = '.';
-  const poses: Record<string,[number,number]> = {hall:[.91,.90],cinema:[.89,.93],taverna:[.075,.93],cozinha:[.92,.93],banhos:[.11,.89],jogos:[.115,.875],jardim:[.925,.255]};
+  const poses: Record<string,[number,number]> = {hall:[.91,.90],cinema:[.89,.93],taverna:[.075,.93],cozinha:[.92,.93],banhos:[.11,.89],jogos:[.115,.875],jardim:[.665,.53]};
   const [u,v] = poses[spec.id];
   // A reachable activation pad close to the independent portal, with no furniture/door overlap.
   const cells = grid.flatMap((row,y) => row.flatMap((c,x) => c === '.' && !spec.doors.some(d => d.from.some(p => p.x===x && p.y===y)) ? [{x,y}] : []));
@@ -60,7 +64,10 @@ function assemble(spec: Spec): MapDefinition {
     seats=points.map(([u,v,dir],i)=>{const cx=Math.floor(x+u*w),y=Math.floor(v*H);grid[y][cx]=dir==='up'?'^':'v';return {id:`taverna-cadeira-${i}`,x:cx,y,dir,anchor:{x:x+u*w,y:(v+.012)*H},area:{x:x+(u-.045)*w,y:(v-.025)*H,w:.09*w,h:.075*H}};});
   }
   return {
-    id: spec.id, name: spec.name, scale: 1.55, doorReach:1, grid: grid.map(row => row.join('')),
+    // The garden is painted bigger around the characters: the camera comes closer (VIEW) and everything
+    // standing in it (characters, benches, portal) shrinks as much, so a character looks the same size
+    // on screen in every room, and its steps take as long on screen.
+    id: spec.id, name: spec.name, scale: 1.55/view, ...(view!==1?{view,movement:{walkMs:Math.round(STEP_MS*view),runMs:Math.round(RUN_MS*view)}}:{}), doorReach:2, grid: grid.map(row => row.join('')),
     painting: { src: `/taverna/${spec.id==='taverna'?'r05':['cinema','jardim'].includes(spec.id)?'r04':'r03'}/${spec.image}.png`, x, y: 0, w, h: H },
     teleport:pad, seats,
     decoration:[{src:'/taverna/r03/portal.png',x:x+u*w,y:v*H,w:4.3,h:6.6},
@@ -108,7 +115,8 @@ const specs: Spec[] = [
     seats:[],
     doors:[{from:line('x',35,19,21),to:{map:'hall',x:10,y:20,dir:'right'}}],
     things:[{id:'tela-do-cinema',kind:'tela',name:'Tela do cinema',area:{x:15,y:4,w:18,h:2},
-      picture:{x:15.60,y:1.43,w:16.7,h:6.55}}],
+      // Taller than the painted screen (2.55:1): it runs over the lower frame so the 16:9 film is bigger.
+      picture:{x:15.60,y:1.43,w:16.7,h:8.4}}],
   },
   {
     id:'cozinha',name:names.cozinha,image:'04-cozinha',pixels:[1183,1330],
@@ -121,7 +129,8 @@ const specs: Spec[] = [
   },
   {
     id:'taverna',name:names.taverna,image:'03-taverna',pixels:[1182,1330],
-    floors:[[.055,.29,.945,.93],[.37,.04,.50,.34],[.025,.44,.12,.57],[.10,.17,.43,.23]],
+    // The back wall is solid: only the corridor to the door (between its stone jambs) leads through it.
+    floors:[[.055,.29,.945,.93],[.39,.04,.50,.34],[.025,.44,.12,.57]],
     blocks:[[.055,.23,.43,.33],[.62,.18,.91,.28],[.28,.54,.39,.75],[.61,.54,.72,.75],[.035,.75,.21,.925],[.83,.78,.97,.93]],
     layers:[[.035,.19,.43,.325],[.28,.58,.395,.68],[.61,.58,.725,.68],
       [.30,.53,.37,.58],[.30,.68,.37,.75],[.63,.53,.70,.58],[.63,.68,.70,.75]],

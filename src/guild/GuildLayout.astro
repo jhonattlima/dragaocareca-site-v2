@@ -11,8 +11,9 @@ import AppHead from './AppHead.astro';
 import GuildPlayer from './GuildPlayer.astro';
 
 // flush: the page draws its own full-bleed top (the Salão's tavern scene) instead of the usual padding.
-interface Props { title: string; profile: Profile; section?: GuildSection | 'admin'; flush?: boolean }
-const { title, profile, section, flush = false } = Astro.props;
+// immersive: the page takes the whole screen (the Taverna), with only a corner menu.
+interface Props { title: string; profile: Profile; section?: GuildSection | 'admin'; flush?: boolean; immersive?: boolean }
+const { title, profile, section, flush = false, immersive = false } = Astro.props;
 privateHeaders(Astro.response.headers);
 const base = guildBase(Astro);
 const home = base || '/';
@@ -42,8 +43,21 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;900&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Alegreya:wght@700;800&family=Great+Vibes&display=swap" />
     <ClientRouter />
   </head>
-  <body class="guild-app">
+  <body class:list={['guild-app', { 'is-immersive': immersive }]}>
     <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+    {immersive && (
+      // Full screen (the Taverna): the bars give way to one corner menu with the podcast and the way out.
+      <details class="ga-corner" data-ga-corner>
+        <summary aria-label="Menu da Guilda" title="Menu"><img src="/site/logo.webp" alt="" width="440" height="375" /></summary>
+        <nav aria-label="Menu da Guilda">
+          <button type="button" data-ga-podcast><Glyph name="headphones" size={18}/><span>Podcast</span></button>
+          <a href={home}><Glyph name="mug" size={18}/><span>Voltar ao Salão</span></a>
+          <a href={`${base}/ficha`}><Glyph name="scroll" size={18}/><span>Minha ficha</span></a>
+          <a href={wiki} data-astro-reload><Glyph name="map" size={18}/><span>Wiki · Mapa</span></a>
+          <a href={site} data-astro-reload><Glyph name="external" size={18}/><span>Voltar ao site</span></a>
+        </nav>
+      </details>
+    )}
 
     <aside class="ga-side" aria-label="Salão da Guilda">
       <a class="ga-brand" href={home}>
@@ -103,6 +117,16 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
       </div>
     </dialog>
 
+    <script>
+      // The corner menu of a full-screen page: the podcast shows its player beside the menu; a click
+      // elsewhere closes the menu.
+      document.addEventListener('click', event => {
+        const target = event.target as Element, corner = document.querySelector<HTMLDetailsElement>('[data-ga-corner]');
+        if (!corner) return;
+        if (target.closest('[data-ga-podcast]')) { document.body.classList.toggle('show-player'); corner.open = false; }
+        else if (!corner.contains(target) && !target.closest('.gp')) corner.open = false;
+      });
+    </script>
     <script>
       // "Mais" sheet on phones. Delegated so it keeps working across client-side navigations.
       document.addEventListener('click', event => {

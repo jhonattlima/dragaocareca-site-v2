@@ -16,8 +16,10 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
     if (id === 'taverna') { floor(.28,.52,.40,.83); floor(.61,.52,.73,.83); floor(.09,.31,.37,.37); }
     if (id === 'jardim') { floor(.445,.18,.555,.275); floor(.55,.71,.67,.80); }
     if (id === 'jogos') { floor(.40,.43,.65,.71); floor(.63,.73,.93,.875); }
-    const add = (name: string, src: string, u: number, v: number, w: number, thingId?: string) => {
-      const geom = GEOMETRY[src], h = w * geom.bounds.h / geom.bounds.w;
+    // Furniture keeps its size next to the characters, also in a room shown closer (map.view).
+    const near = old.view ?? 1;
+    const add = (name: string, src: string, u: number, v: number, size: number, thingId?: string) => {
+      const w = size / near, geom = GEOMETRY[src], h = w * geom.bounds.h / geom.bounds.w;
       const obj: Furniture = { id: `${id}-${name}`, src, x: fx(u), y: v*32, w, h, depth: v*1024, ...geom, thingId };
       objects.push(obj); return obj;
     };
@@ -33,6 +35,8 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
     };
     if (id === 'cinema') for (const [i,u] of [.115,.27,.55,.71].entries())
       for (const [j,v] of [.465,.59,.715].entries()) chair(add(`chair-${i}-${j}`, '/taverna/r05/cadeira-costas.png', u,v,2.65),0,'up',.17);
+    // A fourth row on the left, where the floor is free (the portal takes the right corner).
+    if (id === 'cinema') for (const [i,u] of [.115,.27].entries()) chair(add(`chair-${i}-3`, '/taverna/r05/cadeira-costas.png', u,.84,2.65),0,'up',.17);
     if (id === 'taverna') {
       for (const [i,u] of [.335,.665].entries()) {
         chair(add(`chair-front-${i}`, '/taverna/r05/cadeira-frente.png', u,.635,2.5),0,'down',.60);
@@ -60,14 +64,25 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
     // Portals are solid usable objects, with an activation point on free floor beside them.
     const portal = old.decoration?.find(d => d.src.endsWith('/portal.png'));
     if (portal) {
-      const geom = GEOMETRY['/taverna/r07/portal.png'], w = 4.8, h = w*geom.bounds.h/geom.bounds.w;
+      // The size of the room's furniture, and inside the painted walls (about 6.5% of the painting on
+      // each side, 9% at the bottom) so it never overlaps one.
+      const geom = GEOMETRY['/taverna/r07/portal.png'], w = 3.7/near, h = w*geom.bounds.h/geom.bounds.w, wall = art.w*.065;
       objects.push({ id: `${id}-portal`, src: '/taverna/r07/portal.png', ...geom, w,h,
-        x: Math.max(art.x+w/2+.35,Math.min(art.x+art.w-w/2-.35,portal.x)), y: portal.y,
+        x: Math.max(art.x+wall+w/2,Math.min(art.x+art.w-wall-w/2,portal.x)), y: Math.min(portal.y, art.y+art.h*.91),
         depth: portal.y*32, thingId: `teleporte-${id}`, solid: true });
     }
-    // Solid silhouettes have no walkable gaps between legs. A small foot radius keeps the avatar outside.
+    // An object blocks only where it stands on the floor: the lower part of its silhouette (its mask),
+    // with a small foot radius around the avatar. Above that, avatars walk behind it (depth sorting
+    // draws them behind), and the empty corners of its box are floor.
+    const solidAt = (o: Furniture, px: number, py: number) => {
+      const foot = o.h > o.w * 1.2 ? .3 : .5;
+      const v = (py - (o.y - o.h)) / o.h, u = (px - (o.x - o.w / 2)) / o.w;
+      if (v < 1 - foot || v > 1 || u < 0 || u >= 1) return false;
+      return o.mask[Math.min(o.mask.length - 1, Math.floor(v * o.mask.length))]?.[Math.floor(u * o.mask[0].length)] === '1';
+    };
     for (const o of objects) for (let y = 0; y < 32; y++) for (let x = 0; x < 48; x++) {
-      if (x+.5 >= o.x-o.w/2-.18 && x+.5 <= o.x+o.w/2+.18 && y+.7 >= o.y-o.h-.18 && y+.7 <= o.y+.18) grid[y][x] = '#';
+      const px = x + .5, py = y + .7;
+      if ([[0,0],[-.18,0],[.18,0],[0,-.18],[0,.18]].some(([dx,dy]) => solidAt(o, px+dx, py+dy))) grid[y][x] = '#';
     }
     for (const s of seats) grid[s.y][s.x] = '#';
     let teleport=old.teleport;
