@@ -9,7 +9,7 @@ import { CHAT_HISTORY, cleanText, diceCommand, roll, rollText, type ChatKind, ty
 import { isGesture, type GestureEvent } from '../shared/gestures.ts';
 import { SIGNAL_MAX, type MediaState, type SignalEvent, type SignalMessage } from '../shared/calls.ts';
 import { SCREEN_ACTIONS, SKIP_SECONDS, youtubeId, type ScreenAction, type Screening } from '../shared/cinema.ts';
-import { NOTE_MAX, NOTES_KEPT, TABLE_DICE, throwDart, type Note } from '../shared/things.ts';
+import { NOTE_MAX, NOTES_KEPT, TABLE_DICE, cuddleReaction, throwDart, type Note } from '../shared/things.ts';
 import { load, save } from './store.ts';
 import { FIRST_MAP, MAPS, V2_MAPS } from '../shared/map.ts';
 import { compileMaps, isDir, stepDuration, step, STEP_BURST, type Place } from '../shared/movement.ts';
@@ -231,7 +231,9 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   }
 
   // Space by the dice table rolls a die (a d20 unless another of the table's is asked for); by the
-  // dartboard it throws a dart. Either way everyone hears how it went.
+  // dartboard it throws a dart. Either way everyone hears how it went. By the bebeholder's crib it's a
+  // cuddle: everyone hears how it took it, and sees it beam when it liked it (the cuddler's browser
+  // then asks the Guild for the day's XP).
   private use(client: TavernClient, message: { thing?: unknown; sides?: unknown } | null) {
     const found = this.thingFor(client, message?.thing);
     if (!found || !this.allow(client.sessionId, 'use')) return;
@@ -241,6 +243,10 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
       this.say(client.sessionId, traveler, 'dado', rollText(dice, roll(dice, sides => randomInt(1, sides + 1))));
     } else if (thing.kind === 'dardos') {
       this.say(client.sessionId, traveler, 'dardo', throwDart(() => randomInt(0, 1_000_000) / 1_000_000).text);
+    } else if (thing.kind === 'bebeholder') {
+      const reaction = cuddleReaction(() => randomInt(0, 1_000_000) / 1_000_000);
+      this.say(client.sessionId, traveler, 'carinho', `fez carinho no Bebeholder: ${reaction.text}`);
+      this.broadcast('cuddle', { thing: thing.id, sessionId: client.sessionId, happy: reaction.happy });
     }
   }
 

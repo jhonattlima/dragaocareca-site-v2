@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { CHAT_MAX, cleanText, type ChatKind, type ChatLine } from '../../taverna/shared/chat.ts';
 import { MAPS } from '../../taverna/shared/map.ts';
 
-const ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ' };
+const ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ', carinho: '👁️ ' };
 
 type Props = {
   lines: ChatLine[];

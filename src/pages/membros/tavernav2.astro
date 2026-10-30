@@ -12,5 +12,5 @@ const tints = Object.fromEntries(EMBLEMS.map(item => [item.key, item.tint]));
 const loginHref = `/login?next=${encodeURIComponent(`${base}/tavernav2`)}`;
 ---
 <GuildLayout title="Taverna V2 · Testes" profile={profile} flush immersive>
-  <TavernaApp client:only="react" tints={tints} loginHref={loginHref} v2 />
+  <TavernaApp client:only="react" tints={tints} loginHref={loginHref} guildBase={base} v2 />
 </GuildLayout>

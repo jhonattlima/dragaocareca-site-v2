@@ -13,5 +13,5 @@ const tints = Object.fromEntries(EMBLEMS.map(item => [item.key, item.tint]));
 const loginHref = `/login?next=${encodeURIComponent(`${base}/taverna`)}`;
 ---
 <GuildLayout title="Taverna" profile={profile} flush immersive={profile.role!=='pending'&&isCharacterId(profile.tavern_character)}>
-  {profile.role==='pending'||!isCharacterId(profile.tavern_character)?<div class="ga-page"><header class="ga-head"><h1>Seu personagem está a caminho</h1><p>A Taverna abre quando seu personagem estiver vinculado à sua conta pela equipe. Sua ficha e as outras áreas da Guilda continuam disponíveis.</p></header><a class="ga-btn" href={`${base}/ficha`}>Ver minha ficha</a></div>:<TavernaApp client:only="react" tints={tints} loginHref={loginHref} v2 />}
+  {profile.role==='pending'||!isCharacterId(profile.tavern_character)?<div class="ga-page"><header class="ga-head"><h1>Seu personagem está a caminho</h1><p>A Taverna abre quando seu personagem estiver vinculado à sua conta pela equipe. Sua ficha e as outras áreas da Guilda continuam disponíveis.</p></header><a class="ga-btn" href={`${base}/ficha`}>Ver minha ficha</a></div>:<TavernaApp client:only="react" tints={tints} loginHref={loginHref} guildBase={base} v2 />}
 </GuildLayout>

@@ -1,0 +1,95 @@
+{
+  "revision": "R09 — enfermaria, sala de jogos com porta, objetos das missões, bebeholder e portal A animado",
+  "items": [
+    {
+      "slug": "06-jogos-musica-porta",
+      "source": "artes-taverna-r6-producao-20261030/entrega/06-jogos-musica-porta.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "5ad519a358cad14cba790d4fa8f3f09e6a60afeac5a92774505ab0249fe0fce8",
+      "alpha": true
+    },
+    {
+      "slug": "08-enfermaria",
+      "source": "artes-taverna-r6-producao-20261030/entrega/08-enfermaria.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "sha256": "e518df87e7c0dadf3f767d270bf0a439f71a33f186b798456de4448b88ca687b",
+      "alpha": true
+    },
+    {
+      "slug": "mesa-dados-pintada",
+      "source": "recorte de 06-jogos-musica-porta.png (500, 548, 806, 886)",
+      "size": [
+        306,
+        338
+      ],
+      "sha256": "f8d37b31d3558d1f9c4aa1d2b5cd80423e677534abd6b7904e37f82e5902ab96",
+      "alpha": true
+    },
+    {
+      "slug": "sofa-pintado",
+      "source": "recorte de 06-jogos-musica-porta.png (795, 925, 1151, 1092)",
+      "size": [
+        356,
+        167
+      ],
+      "sha256": "a4f6fdd9199efcc8a02ae99dad105004cde54f34c38d60e69c585684694113b5",
+      "alpha": true
+    },
+    {
+      "slug": "cadeira-doacao",
+      "source": "artes-taverna-r6-producao-20261030/entrega/cadeira-doacao.png",
+      "size": [
+        457,
+        531
+      ],
+      "sha256": "0fddb542d19f6794af89d319581c03be599a55c30afa1d6d33fd2a5823085388",
+      "alpha": true
+    },
+    {
+      "slug": "caixa-opinioes",
+      "source": "artes-taverna-r6-producao-20261030/entrega/caixa-opinioes.png",
+      "size": [
+        209,
+        241
+      ],
+      "sha256": "5d227d39a7a5924b9c1c34b8483ad5eb9793769e936062a9f2aacfb6ac656d27",
+      "alpha": true
+    },
+    {
+      "slug": "quadro-missoes",
+      "source": "artes-taverna-r6-producao-20261030/entrega/quadro-missoes.png",
+      "size": [
+        408,
+        365
+      ],
+      "sha256": "dd30e6ba1f2e6e78f02193c53b422c15e912d2aadf4a32efe66b08f3a65ebe6d",
+      "alpha": true
+    },
+    {
+      "slug": "bebeholder",
+      "source": "artes-taverna-r6-producao-20261030/entrega/bebeholder.png (4 quadros)",
+      "size": [
+        1148,
+        344
+      ],
+      "sha256": "b81788ed5831cb63642d0a8fc219fe9b489e78a2e32b817016385c0c16209060",
+      "alpha": true
+    },
+    {
+      "slug": "portal-a",
+      "source": "artes-taverna-r6-producao-20261030/entrega/portal-a.png (véu de luz animado, 16 quadros, achatado a 78% na vertical)",
+      "size": [
+        6608,
+        494
+      ],
+      "sha256": "8fdf9dab69cc058ae727fe16b85568c95d29cb000292105c54c8646d0351ec53",
+      "alpha": true
+    }
+  ]
+}

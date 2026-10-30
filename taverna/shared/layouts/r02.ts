@@ -1,7 +1,7 @@
 // Local R02 assembly. Paintings are the original PNGs, with their aspect ratio and alpha intact.
 // The logical canvas remains 48 × 32 so the unchanged exterior still arrives at Hall (24, 28).
 // Furniture masks are a conservative first pass; foreground occlusion awaits separate art layers.
-import { arrangeFurniture } from './furniture.ts';
+import { arrangeFurniture, PORTAL_AT } from './furniture.ts';
 import { RUN_MS, STEP_MS } from '../movement.ts';
 import type { MapDefinition, Portal, Spot, Thing } from '../map.ts';
 
@@ -19,6 +19,7 @@ const line = (axis: 'x' | 'y', fixed: number, start: number, end: number): Spot[
 const names: Record<string, string> = {
   chegada: 'Chegada da Guilda', hall: 'Hall de boas-vindas', cinema: 'Cinema da Guilda',
   cozinha: 'Cozinha', taverna: 'Taverna e lareira', jogos: 'Jogos e música', banhos: 'Sala de banho', jardim: 'Jardim interno',
+  enfermaria: 'Enfermaria',
 };
 
 function assemble(spec: Spec): MapDefinition {
@@ -43,13 +44,12 @@ function assemble(spec: Spec): MapDefinition {
       grid[row+1][col] = '.';
     }
   }
-  const oldPortalBlocks: Record<string,Rect>={hall:[.79,.78,.96,.91],cinema:[.78,.76,.935,.935],taverna:[.035,.75,.21,.925],cozinha:[.80,.73,.96,.93],banhos:[.08,.68,.24,.88],jogos:[.07,.70,.24,.87],jardim:[.86,.15,.95,.27]};
+  const oldPortalBlocks: Record<string,Rect>={hall:[.79,.78,.96,.91],cinema:[.78,.76,.935,.935],taverna:[.035,.75,.21,.925],cozinha:[.80,.73,.96,.93],banhos:[.08,.68,.24,.88],jogos:[.07,.70,.24,.87],jardim:[.86,.15,.95,.27],enfermaria:[.76,.72,.88,.84]};
   paint(oldPortalBlocks[spec.id],'.');
   // Door corridors are explicit cells shared with the server; they never cross furniture.
   for (const door of spec.doors) for (const cell of door.from) grid[cell.y][cell.x] = '.';
-  // The garden's portal stands against the back wall, on the fountain's axis (the lawn holds the statues).
-  const poses: Record<string,[number,number]> = {hall:[.91,.90],cinema:[.89,.93],taverna:[.075,.93],cozinha:[.92,.93],banhos:[.11,.89],jogos:[.115,.875],jardim:[.5,.205]};
-  const [u,v] = poses[spec.id];
+  // Where each room's portal stands (layouts/furniture.ts).
+  const [u,v] = PORTAL_AT[spec.id];
   // A reachable activation pad close to the independent portal, with no furniture/door overlap.
   const cells = grid.flatMap((row,y) => row.flatMap((c,x) => c === '.' && !spec.doors.some(d => d.from.some(p => p.x===x && p.y===y)) ? [{x,y}] : []));
   cells.sort((a,b) => Math.hypot(a.x-(x+u*w),a.y-v*H)-Math.hypot(b.x-(x+u*w),b.y-v*H));
@@ -119,6 +119,8 @@ const specs: Spec[] = [
     id:'cozinha',name:names.cozinha,image:'04-cozinha',pixels:[1183,1330],
     floors:[[.05,.315,.95,.93],[.025,.49,.12,.60],[.89,.49,.98,.60]],
     blocks:[[.32,.47,.69,.63],[.04,.77,.26,.91],[.80,.73,.96,.93]],
+    // The crate of apples by the barrel (painted) is the fruit mission.
+    things:[{id:'caixa-de-frutas',kind:'missao',name:'Caixa de frutas',quest:'/quests/fruta',action:'Missão da fruta',area:{x:13,y:24,w:6,h:7}}],
     doors:[
       {from:line('x',10,16,18),to:{map:'hall',x:37,y:16,dir:'left'}},
       {from:line('x',37,16,18),to:{map:'taverna',x:12,y:16,dir:'right'}},
@@ -140,12 +142,14 @@ const specs: Spec[] = [
   },
   {
     id:'jogos',name:names.jogos,image:'06-jogos-musica',pixels:[1254,1254],
-    floors:[[.055,.23,.945,.875],[0,.47,.13,.59],[.34,.84,.44,.96]],
-    blocks:[[.08,.14,.33,.35],[.84,.18,.93,.35],[.40,.46,.64,.70],[.64,.76,.92,.87],[.07,.70,.24,.87]],
+    // R09: a door at the top centre leads up to the infirmary; the lute moved to the right wall.
+    floors:[[.055,.23,.945,.875],[0,.47,.13,.59],[.34,.84,.44,.96],[.44,.04,.56,.25]],
+    blocks:[[.08,.14,.33,.35],[.86,.62,.94,.70],[.40,.46,.64,.70],[.64,.76,.92,.87],[.07,.70,.24,.87]],
     seats:[[.65,.744,.91,.773]],
     doors:[
       {from:line('x',8,16,18),to:{map:'jardim',x:43,y:25,dir:'left'}},
       {from:line('y',30,19,21),to:{map:'taverna',x:22,y:3,dir:'down'}},
+      {from:line('y',1,23,25),to:{map:'enfermaria',x:23,y:27,dir:'up'}},
     ],
     things:[
       {id:'mesa-de-dados',kind:'dados',name:'Mesa de dados',area:{x:21,y:15,w:7,h:6}},
@@ -162,13 +166,27 @@ const specs: Spec[] = [
     // The R08 painting (2950 × 2132, same proportion) is a free lawn: only the fountain is painted on it.
     // Trees, benches, statues and shrubs are separate objects (layouts/furniture.ts).
     id:'jardim',name:names.jardim,image:'07-jardim',pixels:[2950,2132],
-    floors:[[.04,.15,.96,.85],[0,.75,.10,.84],[.90,.75,1,.84],[.185,.82,.28,.96]],
+    // The opening in the middle of the right wall leads to the infirmary.
+    floors:[[.04,.15,.96,.85],[0,.75,.10,.84],[.90,.75,1,.84],[.185,.82,.28,.96],[.90,.408,1,.502]],
     blocks:[[.405,.40,.59,.61]],
     seats:[],
     doors:[
       {from:line('x',2,24,26),to:{map:'banhos',x:37,y:17,dir:'left'}},
       {from:line('x',45,24,26),to:{map:'jogos',x:10,y:17,dir:'right'}},
+      {from:line('x',45,13,15),to:{map:'enfermaria',x:10,y:16,dir:'right'}},
       {from:line('y',30,11,13),to:{map:'hall',x:24,y:3,dir:'down'}},
+    ],
+  },
+  {
+    // R09, above the games room: two beds and the potion cabinet against the back wall; an opening on the
+    // left to the garden and a door at the bottom centre to the games room. The donation chair, the
+    // bebeholder's crib and the portal are separate objects (layouts/furniture.ts).
+    id:'enfermaria',name:names.enfermaria,image:'08-enfermaria',pixels:[1254,1254],
+    floors:[[.07,.24,.93,.865],[0,.44,.10,.58],[.40,.85,.575,.94]],
+    blocks:[[.04,.10,.47,.39],[.67,.08,.96,.335]],
+    doors:[
+      {from:line('x',8,15,17),to:{map:'jardim',x:43,y:14,dir:'left'}},
+      {from:line('y',29,22,24),to:{map:'jogos',x:24,y:3,dir:'down'}},
     ],
   },
 ];

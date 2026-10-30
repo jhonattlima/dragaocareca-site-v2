@@ -5,8 +5,8 @@ import { FIRST_MAP, MAPS, LEGACY_MAPS, IS_R02, mapImage } from '../shared/map.ts
 import { compileMaps, DIRS, findPath, step, type Dir, type Step } from '../shared/movement.ts';
 import { readTicket, signTicket, tavernSecret } from '../shared/ticket.ts';
 import { PROVISIONAL_SHEET, SHEETS, sheetFor } from '../shared/sprites.ts';
-import { cleanText, diceCommand, parseDice, roll, rollText } from '../shared/chat.ts';
-import { throwDart } from '../shared/things.ts';
+import { CHAT_MAX, cleanText, diceCommand, parseDice, roll, rollText } from '../shared/chat.ts';
+import { BEBEHOLDER_REACTIONS, cuddleReaction, throwDart } from '../shared/things.ts';
 import { youtubeId } from '../shared/cinema.ts';
 
 const maps = compileMaps(MAPS);
@@ -39,7 +39,8 @@ test('mapas: 48 × 32 ladrilhos, com pintura, e portas que levam a chão livre d
 });
 
 test('mapas: do portão dá para chegar a todo ladrilho andável de todos os mapas, passando pelas portas', () => {
-  if(IS_R02)assert.equal(maps.jogos.walkable(10,27),false,'o canto isolado junto ao portal não aceita chegada ou restauração');
+  // R09 moved the Jogos portal off the wall: the floor beside it is reachable now (the check below
+  // covers every isolated corner, there or anywhere else).
   const start = chegada.spawns![0];
   const seen = new Set([`${FIRST_MAP}:${start.x},${start.y}`]), todo = [{ map: FIRST_MAP, ...start }];
   while (todo.length) {
@@ -181,3 +182,11 @@ function cellOf(grid: string[], key: string): [number, number] {
   const y = grid.findIndex(row => row.includes(key));
   return [grid[y].indexOf(key), y];
 }
+
+test('bebeholder: reações variadas (carinho, mordida, filosofia), todas cabem numa linha do chat', () => {
+  assert.ok(BEBEHOLDER_REACTIONS.some(r => r.happy) && BEBEHOLDER_REACTIONS.some(r => !r.happy));
+  assert.ok(BEBEHOLDER_REACTIONS.some(r => /mord/i.test(r.text)) && BEBEHOLDER_REACTIONS.some(r => r.text.includes('"')));
+  for (const r of BEBEHOLDER_REACTIONS) assert.ok(`fez carinho no Bebeholder: ${r.text}`.length <= CHAT_MAX, r.text);
+  assert.equal(cuddleReaction(() => 0), BEBEHOLDER_REACTIONS[0]);
+  assert.equal(cuddleReaction(() => .999999), BEBEHOLDER_REACTIONS.at(-1));
+});

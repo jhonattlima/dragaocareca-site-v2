@@ -1,4 +1,4 @@
-import type { MapDefinition, Furniture } from '../map.ts';
+import type { MapDefinition, Furniture, Thing } from '../map.ts';
 import { GEOMETRY } from './furniture-geometry.ts';
 
 // The garden's statues: guild members who left, each with a line about where they went.
@@ -10,9 +10,24 @@ const STATUES: Record<string, { name: string; text: string }> = {
   kavartu: { name: 'Kavartu', text: 'Kavartu, está aí pelos corredores' },
 };
 
+// Things that open a mission of the site (its page, in a panel over the map), by the object they sit on.
+const MISSIONS: Record<string, Omit<Thing, 'id' | 'area'>> = {
+  'quadro-de-missoes': { kind: 'missao', name: 'Quadro de missões', quest: '/quests', action: 'Ver as missões' },
+  'caixa-de-opinioes': { kind: 'missao', name: 'Caixinha de opiniões', quest: '/quests/filmao', action: 'Avaliar os filmes' },
+  'cadeira-de-doacao': { kind: 'missao', name: 'Cadeira de doação', quest: '/quests/sangue', action: 'Doar sangue' },
+  bebeholder: { kind: 'bebeholder', name: 'Bebeholder', action: 'Fazer carinho' },
+};
+
+// Where each room's portal (portal A, R09) stands: the middle of its base, as a fraction of the painting.
+// Clear of the walls by about a cell, and on the floor above the bottom wall.
+export const PORTAL_AT: Record<string, [number, number]> = {
+  hall: [.877, .90], cinema: [.861, .91], cozinha: [.87, .91], taverna: [.17, .919], banhos: [.16, .89],
+  jogos: [.161, .853], jardim: [.5, .205], enfermaria: [.819, .85],
+};
+
 export function arrangeFurniture(original: Record<string, MapDefinition>): Record<string, MapDefinition> {
   const result = { ...original };
-  for (const id of ['hall', 'cinema', 'taverna', 'jardim', 'jogos', 'cozinha', 'banhos']) {
+  for (const id of ['hall', 'cinema', 'taverna', 'jardim', 'jogos', 'cozinha', 'banhos', 'enfermaria']) {
     const old = original[id], art = old.painting!, grid = old.grid.map(r => [...r]), objects: Furniture[] = [];
     const seats: NonNullable<MapDefinition['seats']> = ['cozinha','banhos'].includes(id) ? [...old.seats ?? []] : [];
     const fx = (u: number) => art.x + u * art.w;
@@ -45,6 +60,8 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
       for (const [j,v] of [.465,.59,.715].entries()) chair(add(`chair-${i}-${j}`, '/taverna/r05/cadeira-costas.png', u,v,2.65),0,'up',.17);
     // A fourth row on the left, where the floor is free (the portal takes the right corner).
     if (id === 'cinema') for (const [i,u] of [.115,.27].entries()) chair(add(`chair-${i}-3`, '/taverna/r05/cadeira-costas.png', u,.84,2.65),0,'up',.17);
+    // The opinion box in the front left corner takes notes on the films (the Filmão Careca mission).
+    if (id === 'cinema') add('opinions', '/taverna/r09/caixa-opinioes.png', .0861, .947, 2.32, 'caixa-de-opinioes').shadow = true;
     if (id === 'taverna') {
       for (const [i,u] of [.335,.665].entries()) {
         chair(add(`chair-front-${i}`, '/taverna/r05/cadeira-frente.png', u,.635,2.5),0,'down',.60);
@@ -71,27 +88,37 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
         const front = y < 1000, o = place(`bench-${i}`, front ? 'banco-frente' : 'banco-costas', x, y, front ? 5.22 : 4.82);
         chair(o,-.22,front ? 'down' : 'up',front ? .58 : .17); chair(o,.22,front ? 'down' : 'up',front ? .58 : .17);
       }
-      for (const [name,x,y,size] of [['lusa',980,890,4.11],['aurin',1970,890,3.94],['aldabonero',880,1340,4.06],['kavartu',2070,1340,4.64],['baldur',1475,1610,4.2]] as const)
+      for (const [name,x,y,size] of [['lusa',980,890,6.17],['aurin',1970,890,5.91],['aldabonero',930,1340,6.09],['kavartu',2020,1340,6.96],['baldur',1475,1610,6.3]] as const)
         place(`statue-${name}`, `estatua-${name}`, x, y, size, `estatua-${name}`);
       for (const [i,[art,x,y,size]] of ([['arbusto-flores',1475,560,4.07],['arbusto-flores',1475,1700,4.07],
         ['arbusto-verde',790,560,3.05],['arbusto-verde',2160,560,3.05],['arbusto-verde',860,1700,3.05],['arbusto-verde',2090,1700,3.05],
         ['arbusto-branco',340,850,2.91],['arbusto-branco',340,1240,2.91],['arbusto-branco',2610,850,2.91],['arbusto-branco',2610,1240,2.91]] as const).entries())
         place(`shrub-${i}`, art, x, y, size).solid = false;
     }
+    // R09 paints the dice table and the sofa into the room; each is cut out of that painting, laid exactly
+    // over itself, so avatars pass behind the table and sit behind the sofa's back. The mission board stands
+    // against the back wall, right of the dartboard.
     if (id === 'jogos') {
-      const table = add('dice','/taverna/r06/mesa-dados.png',.52,.70,7,'mesa-de-dados');
+      const table = add('dice','/taverna/r09/mesa-dados-pintada.png',.5207,.7065,7.809,'mesa-de-dados');
       table.depth = (table.y-table.h*.5)*32; table.split = .5;
-      const o = add('sofa','/taverna/r06/sofa.png',.77,.87,7);
+      const o = add('sofa','/taverna/r09/sofa-pintado.png',.7759,.8708,9.085);
       chair(o,-.22,'up',.20); chair(o,.22,'up',.20);
+      add('board','/taverna/r09/quadro-missoes.png',.844,.30,3.73,'quadro-de-missoes').shadow = true;
+    }
+    // Infirmary: the donation chair between the second bed and the potion cabinet, the bebeholder's crib
+    // under the basin by the right wall.
+    if (id === 'enfermaria') {
+      add('donation','/taverna/r09/cadeira-doacao.png',.55,.3875,5.2,'cadeira-de-doacao').shadow = true;
+      const crib = add('crib','/taverna/r09/bebeholder.png',.875,.475,3.4,'bebeholder');
+      crib.shadow = true; crib.foot = .75; // the whole crib stands on the floor, not just its legs
     }
     // Portals are solid usable objects, with an activation point on free floor beside them.
     const portal = old.decoration?.find(d => d.src.endsWith('/portal.png'));
     if (portal) {
-      // The size of the room's furniture, and inside the painted walls (about 6.5% of the painting on
-      // each side, 9% at the bottom) so it never overlaps one.
-      const geom = GEOMETRY['/taverna/r07/portal.png'], w = 3.7/near, h = w*geom.bounds.h/geom.bounds.w, wall = art.w*.065;
-      objects.push({ id: `${id}-portal`, src: '/taverna/r07/portal.png', ...geom, w,h,
-        x: Math.max(art.x+wall+w/2,Math.min(art.x+art.w-wall-w/2,portal.x)), y: Math.min(portal.y, art.y+art.h*.91),
+      // Portal A: a stone arch whose veil of light moves (16 frames), wide enough for an avatar to stand in,
+      // drawn flatter than the original art, as seen from above like the rest of the furniture.
+      const src = '/taverna/r09/portal-a.png', geom = GEOMETRY[src], w = 4.37/near, h = w*geom.bounds.h/geom.bounds.w;
+      objects.push({ id: `${id}-portal`, src, ...geom, w,h, x: portal.x, y: portal.y,
         depth: portal.y*32, thingId: `teleporte-${id}`, solid: true });
     }
     // An object blocks only where it stands on the floor: the lower part of its silhouette (its mask),
@@ -131,7 +158,10 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
       teleport=candidates[0];
     }
     const things=old.things?.map(t=>t.kind==='teleporte' && teleport ? {...t,area:{...teleport,w:1,h:1}} : t);
-    // Each statue has its plaque: a click (or Space by it) shows the line under the name.
+    // Each statue has its plaque: a click (or Space by it) shows the line under the name. A mission's
+    // object opens its page; the bebeholder gets a cuddle. All are used from the floor in front.
+    for (const o of objects) if (o.thingId && MISSIONS[o.thingId])
+      things?.push({ id:o.thingId, ...MISSIONS[o.thingId], area:{ x:Math.floor(o.x-o.w/2), y:Math.floor(o.y)-1, w:Math.ceil(o.w), h:2 } });
     for (const o of objects) if (o.thingId?.startsWith('estatua-')) {
       const name = o.thingId.slice('estatua-'.length);
       things?.push({ id:o.thingId, kind:'estatua', name:`Estátua de ${STATUES[name].name}`, text:STATUES[name].text,
@@ -141,7 +171,8 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
     if (id === 'jardim') painting.src = '/taverna/r08/07-jardim.png';
     if (id === 'hall') painting.src = '/taverna/r06/02-hall.png';
     if (id === 'cinema') painting.src = '/taverna/r06/01-cinema.png';
-    if (id === 'jogos') painting.src = '/taverna/r06/06-jogos-musica.png';
+    if (id === 'jogos') painting.src = '/taverna/r09/06-jogos-musica-porta.png';
+    if (id === 'enfermaria') painting.src = '/taverna/r09/08-enfermaria.png';
     if (id === 'taverna') painting.src = '/taverna/r07/03-taverna.png';
     result[id] = { ...old, painting, teleport, things, decoration: [], furniture: objects, seats, grid: grid.map(r => r.join('')) };
   }

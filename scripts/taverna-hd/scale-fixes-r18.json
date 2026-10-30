@@ -160,11 +160,16 @@
   "costas-beber-1": 1.09,
   "costas-beber-2": 1.09,
   "costas-beber-3": 1.09,
-  "frente-beber-1": 0.958,
-  "frente-beber-2": 0.958,
-  "frente-beber-3": 0.958,
+  "direita-beber-1": 0.952,
+  "direita-beber-2": 0.926,
+  "frente-acenar-1": 0.943,
+  "frente-acenar-3": 0.913,
+  "frente-beber-1": 0.883,
+  "frente-beber-2": 0.844,
+  "frente-beber-3": 0.859,
   "frente-combate-1": 1.149,
-  "frente-comemorar-3": 0.85
+  "frente-comemorar-3": 0.85,
+  "frente-falar-1": 0.88
  },
  "misty": {
   "direita-combate-1": 0.943,

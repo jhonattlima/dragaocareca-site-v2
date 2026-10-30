@@ -61,7 +61,7 @@ const SIT: Partial<Record<Dir, { frame: string; drop: number }>> = {left:{frame:
 const SHEETS_PATH = '/taverna/sprites';
 // The rooms, their furniture and the HD characters download as WebP (scripts/taverna-hd/webp.mjs makes
 // them from the PNG originals, same pixel size).
-const webp = (src: string) => /^\/taverna\/(r0[3-8]\/.*|sprites\/.*-r18)\.png$/.test(src) ? src.replace(/\.png$/, '.webp') : src;
+const webp = (src: string) => /^\/taverna\/(r0[3-9]\/.*|sprites\/.*-r18)\.png$/.test(src) ? src.replace(/\.png$/, '.webp') : src;
 const atlas = (name: string): [string, string] => [webp(`${SHEETS_PATH}/${name}.png`), `${SHEETS_PATH}/${name}.json`];
 // Avatars stand a little below the middle of their cell, so the feet look planted on it.
 const spot = (x: number, y: number) => ({ x: center(x), y: y * TILE + TILE * 0.7 });
@@ -72,7 +72,7 @@ const OVERLAY_DEPTH = 100_000;
 // Dancing faces each side in turn.
 const DANCE: Dir[] = ['down', 'right', 'up', 'left', 'down', 'left', 'up', 'right', 'down'];
 const BUBBLE = { width: 300, font: 'Crimson Pro, Georgia, serif' };
-const BUBBLE_ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ' };
+const BUBBLE_ICONS: Record<ChatKind, string> = { fala: '', dado: '🎲 ', dardo: '🎯 ', carinho: '👁️ ' };
 
 // A balloon whose tip points down at `bottom`: what a member says, or a statue's plaque. The text keeps the
 // same size on screen whatever the zoom.
@@ -487,6 +487,10 @@ class TavernScene extends Phaser.Scene {
   private travelling = false;
   private travelTimeout?: Phaser.Time.TimerEvent;
   private furniture: Phaser.GameObjects.Image[] = [];
+  // Furniture drawn from a strip of frames (the portals' light, the bebeholder), and when each
+  // bebeholder last got a cuddle (scene time).
+  private animated: { image: Phaser.GameObjects.Image; item: Furniture; frame: number }[] = [];
+  private cuddled = new Map<string, number>();
   private marks = new Map<string, Phaser.GameObjects.Text>(); // the names over the things, shown up close
   private near: Thing | null = null;
   private dim!: Phaser.GameObjects.Graphics; // the lights going down in the cinema
@@ -547,6 +551,7 @@ class TavernScene extends Phaser.Scene {
       const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.tweens.add({targets:light,alpha:0,scale:reduced?1:3,duration:650,onComplete:()=>light.destroy()});
     });
+    this.room.onMessage('cuddle',(event:{thing?:string;happy?:boolean})=>{if(typeof event?.thing==='string'&&event.happy)this.cuddle(event.thing);});
     this.room.onMessage('teleport-result',(event:{ok:boolean;map?:string;x?:number;y?:number})=>{
       this.travelling=false;this.travelTimeout?.remove();this.path=[];this.pending=[];this.tapped=null;this.clearTarget();
       if(event.ok && event.map && typeof event.x==='number' && typeof event.y==='number') {
@@ -726,7 +731,7 @@ class TavernScene extends Phaser.Scene {
       .setPosition(bounds.x * TILE, bounds.y * TILE).setDisplaySize(bounds.w * TILE, bounds.h * TILE);
     this.cameras.main.setBounds(bounds.x * TILE, bounds.y * TILE, bounds.w * TILE, bounds.h * TILE);
     for (const piece of this.furniture) piece.destroy();
-    this.furniture = [];
+    this.furniture = []; this.animated = [];
     this.plaqueBubble?.destroy(); this.plaqueBubble = undefined;
     // Reuse source pixels as individual object layers; no destructive cropping of the source art.
     if (this.textures.exists(key) && map.painting) {
@@ -749,16 +754,18 @@ class TavernScene extends Phaser.Scene {
     for(const item of map.furniture??[]) {
       const key=`decoration:${item.src}`,frame=`furniture-${item.id}`;
       if(!this.textures.exists(key))continue;
-      const texture=this.textures.get(key);if(!texture.has(frame))texture.add(frame,0,item.bounds.x,item.bounds.y,item.bounds.w,item.bounds.h);
+      // A strip's frames sit side by side, each as wide as the image over `frames`.
+      const texture=this.textures.get(key),frames=item.frames??1,cell=(texture.getSourceImage() as HTMLImageElement).width/frames;
+      for(let i=0;i<frames;i++){const name=i?`${frame}-${i}`:frame;if(!texture.has(name))texture.add(name,0,item.bounds.x+i*cell,item.bounds.y,item.bounds.w,item.bounds.h);}
       const image=()=>this.add.image(item.x*TILE,item.y*TILE,key,frame).setOrigin(.5,1).setDisplaySize(item.w*TILE,item.h*TILE);
       if(item.split!==undefined){
         const cut=Math.round(item.bounds.h*item.split);
         this.furniture.push(image().setCrop(0,0,item.bounds.w,cut).setDepth(item.depth+.2));
         this.furniture.push(image().setCrop(0,cut,item.bounds.w,item.bounds.h-cut).setDepth(item.depth-.2));
       } else this.furniture.push(image().setDepth(item.depth));
-      // The portal stands on the floor: a soft shadow under it, and its glow toned to the painting.
-      if(item.thingId?.startsWith('teleporte-')) {
-        this.furniture.at(-1)?.setTint(0xeee4d4);
+      if(frames>1)this.animated.push({image:this.furniture.at(-1)!,item,frame:0});
+      // Sprites drawn without a contact shadow (the portal, the mission objects) get a soft one on the floor.
+      if(item.shadow || item.thingId?.startsWith('teleporte-')) {
         const shadow=this.add.graphics().fillStyle(0x1a0f07,.35).fillEllipse(item.x*TILE,item.y*TILE-item.h*TILE*.03,item.w*TILE*.85,item.w*TILE*.22).setDepth(item.depth-1);
         this.furniture.push(shadow as unknown as Phaser.GameObjects.Image);
       }
@@ -918,6 +925,19 @@ class TavernScene extends Phaser.Scene {
     popBalloon(this,bubble,thing.text,()=>{if(this.plaqueBubble===bubble)this.plaqueBubble=undefined;});
   }
 
+  // Someone cuddled a bebeholder and it liked it: it closes its eye happily, then beams with hearts (frames
+  // 3 and 4). How it took the cuddle otherwise is only told, in the chat.
+  cuddle(thingId:string) { this.cuddled.set(thingId,this.time.now); }
+
+  // The frame a strip shows now: the portal's light turns (still with reduced motion); a bebeholder blinks
+  // now and then, or is still happy from a cuddle.
+  private stripFrame(item:Furniture,now:number) {
+    const frames=item.frames??1;
+    if(item.thingId?.startsWith('teleporte-'))return window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.floor(now/90)%frames;
+    const since=now-(this.cuddled.get(item.thingId??'')??-1e9);
+    return since<1200?2:since<3400?3:now%4200<160?1:0;
+  }
+
   teleport(destination:string) {
     if(this.travelling)return;
     this.travelling=true;this.path=[];this.pending=[];this.tapped=null;this.clearTarget();
@@ -940,6 +960,10 @@ class TavernScene extends Phaser.Scene {
   }
 
   update(time: number) {
+    for(const strip of this.animated){
+      const frame=this.stripFrame(strip.item,this.time.now);
+      if(frame!==strip.frame){strip.frame=frame;strip.image.setFrame(frame?`furniture-${strip.item.id}-${frame}`:`furniture-${strip.item.id}`);}
+    }
     for (const [id,avatar] of this.avatars) {
       const t=this.travelers.get(id),seat=t?.seatId?this.maps[t.map]?.seats?.find(s=>s.id===t.seatId):null;
       if(t && seat && t.map===this.here)avatar.poseSeat(seat,seat.rotatable && isDir(t.dir)?t.dir:seat.dir);
