@@ -4,6 +4,10 @@ import type { Room } from '@colyseus/sdk';
 import { REPLACED, ROOM } from '../../taverna/shared/protocol.ts';
 import type { ChatLine } from '../../taverna/shared/chat.ts';
 import {LAB_CHARACTERS} from '../../taverna/shared/lab.ts';
+import {RadioDialog,RadioPlayer,type HeardRadio} from './Radio';
+import {emptyRadioCatalog,type RadioCatalog} from '../../taverna/shared/radio.ts';
+import OnlineList from './OnlineList';
+import type {OnlinePerson} from './game';
 import ActionWheel from './ActionWheel';
 import Joystick from './Joystick';
 import { MAPS, V2_MAPS, type Thing } from '../../taverna/shared/map.ts';
@@ -40,7 +44,8 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
   const stage = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const [area, setArea] = useState('');
-  const [count, setCount] = useState(0);
+  const [, setCount] = useState(0);
+  const [people,setPeople]=useState<OnlinePerson[]>([]);
   const [dropped, setDropped] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [running, setRunning] = useState(false);
@@ -52,6 +57,9 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
   const [characterOpen,setCharacterOpen]=useState(false);
   const [previewSheet,setPreviewSheet]=useState('galdrim-r18');
   const [near, setNear] = useState<Thing | null>(null);
+  const nearRef=useRef<Thing|null>(null);nearRef.current=near;
+  const [radioCatalog,setRadioCatalog]=useState<RadioCatalog>(emptyRadioCatalog);
+  const [radio,setRadio]=useState<HeardRadio|null>(null);
   const [boards, setBoards] = useState<Boards>({});
   const [panel, setPanel] = useState<Thing | null>(null); // the board or the screen controls open on the page
   const [show, setShow] = useState<Heard | null>(null); // what the cinema's screen shows
@@ -97,6 +105,7 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
           if (!chatOpenRef.current && line.sessionId !== room?.sessionId) setUnread(count => count + 1);
         });
         room.onMessage('teleport-result',(event:{ok:boolean;message?:string})=>{if(!event.ok)setNotice(event.message??'Não foi possível viajar.');});
+        room.onMessage('board-result',(e:{message:string})=>setNotice(e.message));
         room.onMessage('seat-error',(e:{message:string})=>setNotice(e.message));
         // The day's first cuddle for the bebeholder is worth 1 XP; the Guild keeps count of the days.
         room.onMessage('cuddle',(e:{sessionId?:string})=>{
@@ -105,6 +114,9 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
             if(!cancelled&&r?.xp)setNotice(`+${r.xp} XP pelo primeiro carinho do dia no Bebeholder.`);
           }).catch(()=>{});
         });
+        room.onMessage('radio-catalog',(catalog:RadioCatalog)=>setRadioCatalog(catalog));
+        room.onMessage('radio-state',(state:Omit<HeardRadio,'heard'>)=>setRadio({...state,heard:Date.now()}));
+        room.onMessage('radio-error',(e:{message:string})=>setNotice(e.message));
         room.onMessage('boards', (value: Boards) => setBoards(value));
         room.onMessage('screening', (value: Screening | null) => {
           setShow(value && { ...value, heard: Date.now() });
@@ -126,7 +138,7 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
           setDropped(false);
           setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
         });
-        game = tavern.current = startTavern(stage.current, room, { v2, tints, onArea: setArea, onCount: setCount, onMap: setHere,
+        game = tavern.current = startTavern(stage.current, room, { v2, tints, onArea: setArea, onCount: setCount, onRoster:setPeople, onMap: setHere,
           onThing: thing => { setNear(thing); setPanel(open => (open && open.id === thing?.id ? open : null)); },
           onUse: thing => use(thing),
           onNearby: setNearby, onHint:setNotice,onPreview:setPreviewSheet,
@@ -154,7 +166,7 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
     };
   }, [attempt, tints]);
 
-  useEffect(()=>{tavern.current?.setActionsOpen(characterOpen);},[characterOpen]);
+  useEffect(()=>{tavern.current?.setActionsOpen(characterOpen||!!panel||bigScreen);},[characterOpen,panel,bigScreen]);
 
   // Calls follow the members within reach.
   useEffect(() => { calls.current?.reach(new Map(nearby.map(person => [person.sessionId, person.distance]))); }, [nearby]);
@@ -169,6 +181,7 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Enter' || typing() || gesturesOpenRef.current || !tavern.current) return;
       event.preventDefault();
+      if(nearRef.current?.kind==='ambiente'){use(nearRef.current);return;}
       setChatOpen(true);
       setUnread(0);
       requestAnimationFrame(() => chatInput.current?.focus());
@@ -209,9 +222,10 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
   // gets a cuddle (everyone in the room sees it).
   const use = (thing: Thing, sides?: number) => {
     tavern.current?.clearSelection();
+    if(thing.kind==='ambiente'){tavern.current?.curiosity(thing);return;}
     if(thing.kind==='assento'){roomRef.current?.send('seat',{id:thing.id});return;}
     if(thing.kind==='estatua'){tavern.current?.plaque(thing);return;}
-    if (thing.kind === 'mural' || thing.kind === 'tela' || thing.kind === 'teleporte' || thing.kind === 'missao') setPanel(thing);
+    if (thing.kind === 'radio' || thing.kind === 'mural' || thing.kind === 'tela' || thing.kind === 'teleporte' || thing.kind === 'missao') setPanel(thing);
     else roomRef.current?.send('use', { thing: thing.id, sides });
   };
   const memberId = () => (roomRef.current?.state as { travelers?: Map<string, { memberId: string }> } | undefined)?.travelers?.get(roomRef.current!.sessionId)?.memberId ?? '';
@@ -238,12 +252,13 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
         <>
           <div className="taverna-hud" aria-live="polite">
             <strong>{area || 'Sede da Guilda'}</strong>
-            <span>{count === 1 ? 'Só você na sede' : `${count} aventureiros na sede`}</span>
+            <OnlineList people={people} maps={maps} me={roomRef.current?.sessionId??''} onVisit={sessionId=>{roomRef.current?.send('visit',{sessionId});setPanel(null);}}/>
           </div>
           {calls.current && <CallStrip me={{ ...media, stream: calls.current.local }} nearby={nearby} streams={calls.current.streams()} tints={tints} />}
           {notice && <p className="taverna-banner" role="alert">{notice}</p>}
           {chatOpen && <Chat lines={lines} here={here} tints={tints} input={chatInput} onSend={send} onClose={() => setChatOpen(false)} />}
-          {near && !panel && (
+          {near?.kind==='ambiente'&&!panel&&<div className="taverna-curiosity"><button type="button" onPointerDown={keepFocus} onClick={()=>use(near)} aria-label={`Investigar ${near.name}`}><strong>{near.name}</strong><span><kbd className="for-keys">Espaço / Enter</kbd> Investigar</span></button></div>}
+          {near && near.kind!=='ambiente' && !panel && (
             <div className="taverna-use" role="group" aria-label={near.name}>
               <button type="button" onPointerDown={keepFocus} onClick={() => use(near)}>
                 <kbd className="for-keys">Espaço</kbd> {near.kind === 'dados' ? 'Rolar 1d20' : near.action ?? THING_ACTIONS[near.kind]}
@@ -253,6 +268,8 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
               ))}
             </div>
           )}
+          <RadioPlayer catalog={radioCatalog} state={radio} active={here==='taverna'} onOpen={()=>{const thing=maps.taverna.things?.find(t=>t.kind==='radio');if(thing)setPanel(thing);}}/>
+          {panel?.kind==='radio'&&<RadioDialog catalog={radioCatalog} state={radio} onSelect={station=>roomRef.current?.send('radio',{station})} onClose={()=>setPanel(null)}/>}
           {(panel?.kind === 'teleporte') && (
             <div className="taverna-dialog" role="dialog" aria-modal="true" aria-label="Escolha o destino do portal" onKeyDown={e=>{if(e.key==='Escape'){setPanel(null);setNear(null);}}}>
               <section className="taverna-board"><header><h2>Para onde vamos?</h2><button className="taverna-close" autoFocus aria-label="Fechar" onClick={()=>{setPanel(null);setNear(null);}}>×</button></header>

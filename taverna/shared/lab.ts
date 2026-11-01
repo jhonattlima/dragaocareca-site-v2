@@ -147,7 +147,9 @@ export const LAB_CHARACTERS=[
     "id": "mana-francis-r18",
     "name": "Mana Francis",
     "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
-  }
+  },
+{id:"kavartu-r18",name:"Kavartu",detail:"Porte baixo; animações completas."},
+{id:"opicutim-invisivel",name:"Opicutim",detail:"Teleouvinte invisível; reações por emojis, sem arte corporal."}
 ] as const;
 export const isLabCharacter=(value:unknown):value is typeof LAB_CHARACTERS[number]['id']=>
   typeof value==='string' && LAB_CHARACTERS.some(c=>c.id===value);
@@ -159,9 +161,9 @@ export const spriteDensity=(sheet:string)=>/-r(?:12|18)$/.test(sheet)?2:1;
 export const spriteFeet=(sheet:string)=>sheet.endsWith('-r18')?340/384:sheet.endsWith('-r12')?244/256:92/96;
 const heightCategoryScale=(sheet:string,species='')=>{
  const id=sheet.replace(/-r\d+$/,''),race=species.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
- if(['junna','misty','oria','zores','gus','rodoy'].includes(id))return .9;
+ if(['junna','misty','oria','zores','gus','rodoy','kavartu'].includes(id))return .9;
  if(['aleph','rodrigo-urso','olziro'].includes(id))return 1.5;
- if(['mollie','mollie-yorkshire','anya-yorkshire'].includes(id))return .4;
+ if(['mollie','mollie-yorkshire','anya-yorkshire'].includes(id))return .72; // Mollie +80%, pedido de 01/11/2026.
  if(['pramex-dog','pramex-cao'].includes(id))return .6;
  if(LAB_CHARACTERS.some(c=>c.id.replace(/-r\d+$/,'')===id))return 1.2;
  if(/halfling|hafling|fada|fairy|goblin|gnom|anao|dwarf|guaxin/.test(race))return .9;

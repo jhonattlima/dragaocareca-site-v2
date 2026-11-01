@@ -201,6 +201,8 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
     bron.send('unpin', { thing: 'livro-de-recados', note: note.id });
     await until(() => boards.length === 2, 'o recado sai');
     assert.deepEqual(boards[1]['livro-de-recados'], []);
+    const results:{ok:boolean;message:string}[]=[];bron.onMessage('board-result',(r:{ok:boolean;message:string})=>results.push(r));
+    bron.send('pin',{thing:'livro-de-recados',text:'Outro no mesmo dia'});await until(()=>results.length===1,'servidor recusa burlar a cota');assert.equal(results[0].ok,false);assert.match(results[0].message,/hoje/);assert.equal(boards.length,2);
     assert.equal(heard.length, 0, 'de longe a mesa de dados não rola');
   });
 

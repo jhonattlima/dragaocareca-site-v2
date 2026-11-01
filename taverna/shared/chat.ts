@@ -10,7 +10,7 @@ export const CHAT_HISTORY = 40;
 export type ChatKind = 'fala' | 'dado' | 'dardo' | 'carinho';
 // One line of the chat, heard in the whole headquarters. `map` is where the speaker stood: the ones on
 // that map also see it in a balloon over the speaker's head.
-export type ChatLine = { id: number; sessionId: string; name: string; emblem: string; map: string; kind: ChatKind; text: string; at: number };
+export type ChatLine = { id: number; sessionId: string; name: string; emblem: string; map: string; kind: ChatKind; text: string; at: number; thingId?:string };
 
 // Plain text on one line: control and direction-override characters out, spaces collapsed, at most
 // `max` characters (emoji count as one).

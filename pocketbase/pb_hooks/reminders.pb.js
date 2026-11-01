@@ -4,7 +4,7 @@ routerAdd('GET','/api/dc/reminders',e=>{
  require(__hooks+'/lib/birthdays.js').generate(e.app,auth);
  let enabled=true;try{enabled=e.app.findFirstRecordByFilter('dc_reminder_preferences','profile_id = {:p}',{p:auth.id}).getBool('enabled');}catch(_){}
  const rows=e.app.findRecordsByFilter('dc_notifications','profile_id = {:p}','-created',30,0,{p:auth.id});
- return e.json(200,{enabled,notifications:rows.map(r=>({id:r.id,title:r.getString('title'),body:r.getString('body'),read:r.getBool('read'),slot:r.getString('slot'),path:r.getString('path')||'/quests'}))});
+ return e.json(200,{enabled,notifications:rows.map(r=>({id:r.id,title:r.getString('title'),body:r.getString('body'),read:r.getBool('read'),slot:r.getString('slot'),path:r.getString('path')||'/quests',at:Date.parse(r.getString('created').replace(' ','T'))}))});
 },$apis.requireAuth('dc_profiles'));
 routerAdd('POST','/api/dc/reminders',e=>{
  const auth=e.auth;if(auth.getString('status')!=='active')throw new ForbiddenError('Aguarde aprovação.');
@@ -33,7 +33,8 @@ routerAdd('POST','/api/dc/reminders/dispatch',e=>{
  if(body.ack){const row=e.app.findRecordById('dc_push_deliveries',String(body.ack));if(body.expired){try{e.app.delete(e.app.findRecordById('dc_push_subscriptions',row.getString('subscription')));}catch(_){}}else{row.set('sent',body.sent===true);row.set('lease',body.sent?0:Date.now()+300000);e.app.save(row);}return e.json(200,{ok:true});}
  const day=require(__hooks+'/lib/ranking-period.js').day(), jobs=[];
  e.app.runInTransaction(app=>{
- const notes=app.findRecordsByFilter('dc_notifications','slot ~ {:d}','created',0,0,{d:day+'@'});
+ const yesterday=new Date(Date.now()-27*3600000).toISOString().slice(0,10);
+ const notes=app.findRecordsByFilter('dc_notifications','slot ~ {:d} || slot ~ {:y}','created',0,0,{d:day+'@',y:yesterday+'@'});
  notes.forEach(note=>{
   if(jobs.length>=50)return;
   const id=note.getString('profile_id');let owner;try{owner=app.findRecordById('dc_profiles',id);}catch(_){return;}

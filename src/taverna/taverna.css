@@ -244,3 +244,51 @@
 .taverna .taverna-banner { font-size:14px; }
 .taverna-use button { font-size:14px; min-height:38px; }
 .taverna-use kbd { font-size:12px; }
+
+/* PR12: the HUD remains light, while the roster itself can receive touch and mouse input. */
+.taverna-hud {z-index:8;overflow:visible}
+.taverna-online {pointer-events:auto;position:relative;max-width:min(340px,calc(100vw - 92px));color:var(--cream-soft)}
+.taverna-online summary {cursor:pointer;font:500 12px/1.4 var(--body,Georgia,serif);min-height:30px;display:flex;align-items:center;gap:8px;list-style:none}
+.taverna-online summary::-webkit-details-marker{display:none}
+.taverna-online summary:focus-visible{outline:2px solid #f9d16d;outline-offset:3px}
+.taverna-online>section{position:absolute;top:100%;left:0;width:min(320px,calc(100vw - 90px));padding:14px;background:#281c12;border:1px solid #9e773d;border-radius:10px;box-shadow:0 12px 36px #0009;max-height:60dvh;overflow:auto}
+.taverna-online header{display:grid;gap:3px;margin-bottom:8px}.taverna-online small{font-size:12px;color:#c6b697}
+.taverna-online ul{list-style:none;padding:0;margin:0;display:grid;gap:4px}.taverna-online li{border-top:1px solid #c4a05b30}
+.taverna-online button{width:100%;min-height:46px;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:7px 6px;border:0;border-radius:6px;background:transparent;color:#f5e5c6;cursor:pointer}
+.taverna-online button:hover{background:#f0c55d19}.taverna-online button span{display:grid;gap:3px}.taverna-online button b{font-size:14px}.taverna-online i{font-size:9px;color:#9ecb8d}
+.taverna-online .online-visit{background:#d6ab4930;color:#ffdf85;justify-content:center;font-size:13px}
+.taverna-cork{width:min(920px,100%);max-height:calc(100% - 20px);grid-template-rows:auto auto minmax(90px,1fr) auto;gap:12px;padding:20px;background:#2e2015}
+.taverna-cork header small{font:italic 14px Georgia,serif;color:#c4af8d}.cork-rule{font-size:14px;line-height:1.4;margin:0;color:#d8c6a5}
+.taverna-cork ul.cork-notes{padding:24px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-content:start;gap:20px;background-color:#ac7848;background-image:radial-gradient(#4e321936 1px,transparent 1px),radial-gradient(#ffe2aa40 1px,transparent 1px);background-size:5px 7px,9px 11px;border:9px solid #624022;box-shadow:inset 0 1px 12px #321c1599;border-radius:5px;overscroll-behavior:contain}
+.taverna-cork li{position:relative;min-height:146px;padding:22px 15px 12px;border-radius:0;background:#f4e6ac;box-shadow:2px 5px 6px #38200d50;display:flex;flex-direction:column;gap:12px}
+.taverna-cork li:nth-child(3n){background:#e6e0b2;transform:rotate(-1deg)}.taverna-cork li p{font:17px/1.4 'Crimson Pro',Georgia,serif;margin:0;flex:1}
+.cork-pin{position:absolute;top:6px;left:50%;width:9px;height:9px;border-radius:50%;background:radial-gradient(at 30% 25%,#ed9877,#963322 65%);box-shadow:0 2px 3px #0006}
+.taverna-cork li footer{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px}.taverna-cork li footer time{margin-left:auto}.taverna-cork form{gap:6px}.taverna-cork label{font-size:14px;color:#e6d8bc}.taverna-cork textarea{max-height:100px;min-height:52px;font-size:16px}.cork-compose{display:flex;align-items:center;justify-content:space-between;gap:8px}.cork-compose small{font-size:12px;color:#c6b697}.cork-compose button:disabled{opacity:.5;cursor:default}
+@media(max-width:600px){.taverna-cork{padding:12px;gap:8px}.taverna-cork ul.cork-notes{padding:18px 13px;gap:16px;grid-template-columns:1fr}.taverna-cork header h2{font-size:18px}.cork-rule{font-size:12px}.cork-compose{align-items:flex-start;flex-direction:column}.taverna-cork form .ga-btn{align-self:flex-end;min-height:44px}.taverna-dialog{padding:8px}.taverna-online>section{max-height:55dvh}}
+
+/* Nearby scenery: one small, actionable label in a corner, including touch screens. */
+.taverna-curiosity{position:absolute;top:max(72px,calc(env(safe-area-inset-top) + 60px));right:12px;z-index:8;max-width:calc(100% - 24px)}
+.taverna-curiosity button{display:grid;gap:4px;min-height:48px;padding:9px 14px;border:1px solid #bb934b;border-radius:9px;background:#241911ed;color:#f2d38e;cursor:pointer;text-align:left;box-shadow:0 4px 14px #0005}
+.taverna-curiosity strong{font:700 14px/1.2 Cinzel,serif}.taverna-curiosity span{font-size:12px;color:#e0cfb0}.taverna-curiosity kbd{font:11px system-ui;color:#e9c36e}.taverna-curiosity button:focus-visible{outline:2px solid #ffe27e;outline-offset:2px}
+
+.taverna-radio-dialog{grid-template-rows:auto auto 1fr auto;overflow:auto}.radio-stations{display:grid;gap:10px}.radio-stations button{padding:14px;display:grid;gap:7px;text-align:left;min-height:72px;border:1px solid #9c7739;border-radius:8px;background:#1d140e;color:#f3dfba;cursor:pointer}.radio-stations button[aria-pressed=true]{border-color:#f6d575;background:#5b3d1f}.radio-stations strong{font:700 15px Cinzel,serif}.radio-stations span,.radio-stations small{font-size:14px}.taverna-radio-player{position:absolute;left:14px;bottom:150px;z-index:7;max-width:min(360px,calc(100% - 28px));display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px;border:1px solid #9e7a41;border-radius:10px;background:#241911ed;color:#f5e1b8}.taverna-radio-player button{min-height:38px;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;padding:6px}.taverna-radio-player .radio-now{display:grid;gap:4px;text-align:left}.radio-now b{font-size:12px}.radio-now small{font-size:12px}.taverna-radio-player label{font-size:11px;display:grid;max-width:100px}.taverna-radio-player input{width:90px}.taverna-radio-player audio{display:none}
+
+/* Physical radio: the frontal cabinet is only the tuning interface. */
+.taverna-radio-dialog{position:relative;width:min(760px,96vw);max-height:94dvh;overflow:visible;background:transparent;border:0;padding:0;display:block;filter:drop-shadow(0 12px 20px #000b)}
+.radio-cabinet{position:relative;aspect-ratio:3/2;width:100%;max-height:88dvh}
+.radio-cabinet>img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.radio-close{position:absolute;right:1%;top:1%;z-index:2;background:#20150f!important;color:#ffdfa0!important;border:1px solid #ad8440!important;border-radius:50%;width:44px;height:44px}
+.radio-tuning{position:absolute;left:15%;top:28%;width:70%;height:13%;color:#ffda83;text-align:center;overflow:hidden;text-shadow:0 1px 2px #000}
+.radio-ticks{position:absolute;inset:8% 4% 26%;background:repeating-linear-gradient(90deg,#f5c97d99 0 1px,transparent 1px 5%);border-bottom:1px solid #b88c4d}
+.radio-tuning i{position:absolute;top:2%;bottom:26%;width:3px;background:#ffb549;box-shadow:0 0 7px #ff992a;transition:left .25s}
+.radio-tuning b{position:relative;display:inline-block;background:#2d1c0be0;padding:0 .4em;font:bold clamp(18px,4vw,32px) Georgia,serif}
+.radio-tuning small{position:absolute;bottom:0;left:0;right:0;font:700 clamp(8px,1.8vw,11px) system-ui;letter-spacing:.14em}
+.radio-presets{position:absolute;left:31%;top:69%;width:38%;height:15%;display:flex;justify-content:space-between;align-items:center}
+.radio-presets button{width:30%;height:100%;min-height:44px;border:2px solid #947034;border-radius:6px;background:linear-gradient(#a47b3f,#4e321b);color:#ffe3a5;text-shadow:0 1px 2px #000;font:bold clamp(20px,4vw,32px) Georgia,serif;cursor:pointer;box-shadow:0 3px 3px #0008}
+.radio-presets button[aria-pressed=true]{border-color:#ffe08b;background:linear-gradient(#dfb858,#8c5621);color:#221407;box-shadow:0 0 12px #ffc95e88}
+.radio-knob{position:absolute;left:73%;top:54%;width:17%;aspect-ratio:1;border:3px solid #bf9953;border-radius:50%;background:repeating-conic-gradient(#92672e 0 5deg,#c19a52 5deg 10deg);padding:10px;cursor:pointer;box-shadow:0 4px 8px #000b}
+.radio-knob span{display:block;position:absolute;inset:12%;border:2px solid #d7b56c;border-radius:50%;background:linear-gradient(110deg,#bd9145,#69411d);transition:transform .25s}
+.radio-knob span:after{content:'';position:absolute;left:calc(50% - 2px);top:4%;width:4px;height:25%;background:#fff0bb;border-radius:2px}
+.radio-cabinet button:focus-visible{outline:3px solid #fff2b1;outline-offset:4px}
+.radio-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-height:450px) and (orientation:landscape){.taverna-radio-dialog{width:min(600px,125dvh)}}

@@ -1,3 +1,8 @@
+import {loadRadioCatalog} from './radio.ts';
+import {tickRadio,isRadioStation,type RadioState} from '../shared/radio.ts';
+import { latestNotes, noteDay, pinNote } from '../shared/notes.ts';
+import { visitLanding } from '../shared/visit.ts';
+import { trackPresence } from './presence.ts';
 import { isLabCharacter } from '../shared/lab.ts';
 import { characterSheet } from '../shared/characters.ts';
 import { positions, restorePlace } from './positions.ts';
@@ -9,11 +14,11 @@ import { CHAT_HISTORY, cleanText, diceCommand, roll, rollText, type ChatKind, ty
 import { isGesture, type GestureEvent } from '../shared/gestures.ts';
 import { SIGNAL_MAX, type MediaState, type SignalEvent, type SignalMessage } from '../shared/calls.ts';
 import { SCREEN_ACTIONS, SKIP_SECONDS, youtubeId, type ScreenAction, type Screening } from '../shared/cinema.ts';
-import { NOTE_MAX, NOTES_KEPT, TABLE_DICE, cuddleReaction, throwDart, type Note } from '../shared/things.ts';
-import { load, save } from './store.ts';
+import { NOTE_MAX, TABLE_DICE, cuddleReaction, throwDart, type Note } from '../shared/things.ts';
+import { load, save, flush } from './store.ts';
 import { FIRST_MAP, MAPS, V2_MAPS } from '../shared/map.ts';
 import { compileMaps, isDir, stepDuration, step, STEP_BURST, type Place } from '../shared/movement.ts';
-import { RECONNECT_SECONDS, REPLACED, type StepMessage } from '../shared/protocol.ts';
+import { ROOM, RECONNECT_SECONDS, REPLACED, type StepMessage } from '../shared/protocol.ts';
 import { readTicket, tavernSecret, type Ticket } from '../shared/ticket.ts';
 import { TavernState, Traveler } from './state.ts';
 
@@ -53,6 +58,10 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   private lineId = 0;
   // The notes on each board, by the board's thing id. They survive a restart when TAVERNA_DATA is set.
   private boards = new Map<string, Note[]>();
+  private noteDays: Record<string,string> = {};
+  private stopPresence?: () => void;
+  private radioCatalog=loadRadioCatalog();
+  private radio:RadioState={station:'bardo',index:0,offset:0,at:Date.now(),playing:false};
   // What the cinema's screen shows: `offset` seconds into the video at `at` (the server's clock).
   private screening: (Screening & { at: number }) | null = null;
   // Sessions closed because the member opened the Taverna elsewhere: gone at once, no reconnection.
@@ -71,7 +80,16 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   onCreate() {
     this.maps=compileMaps(this.roomName==='tavernav2'?V2_MAPS:MAPS);
     this.locations=positions(this.roomName);
-    this.boards=new Map(Object.entries(load<Record<string,Note[]>>(this.boardKey,{})));
+    this.onMessage('radio',(client:TavernClient,message:{station?:unknown}|null)=>{
+      const found=this.thingFor(client,'radio-da-taverna');
+      if(!found||found.thing.kind!=='radio'||!isRadioStation(message?.station)||!this.allow(client.sessionId,'screen')){client.send('radio-error',{message:'Aproxime-se do rádio para escolher a estação.'});return;}
+      this.radio={station:message.station,index:0,offset:0,at:Date.now(),playing:false};this.radioTick();
+    });
+    this.clock.setInterval(()=>this.radioTick(),1000);
+    this.boards=new Map(Object.entries(load<Record<string,Note[]>>(this.boardKey,{})).map(([id,notes])=>[id,latestNotes(notes)]));
+    this.noteDays=load<Record<string,string>>(`${this.boardKey}-dias`,{});
+    if(this.roomName===ROOM||this.roomName==='tavernav2') this.stopPresence=trackPresence(this.roomId,()=>[...this.state.travelers].filter(([id])=>this.clients.some(c=>c.sessionId===id)&&!this.waiting.has(id)).map(([,p])=>p));
+    this.onMessage('visit',(client:TavernClient,message:{sessionId?:unknown}|null)=>this.visit(client,message?.sessionId));
     this.onMessage('preview-character',(client:TavernClient,message:{sheet?:unknown}|null)=>{
       if(client.auth?.canPreview!==true || (message?.sheet!==null && !isLabCharacter(message?.sheet)))return;
       const traveler=this.state.travelers.get(client.sessionId);if(!traveler)return;
@@ -100,6 +118,8 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
       client.send('history', this.history);
       client.send('boards', Object.fromEntries(this.boards));
       client.send('screening', this.nowShowing());
+      client.send('radio-catalog',this.radioCatalog);
+      client.send('radio-state',this.radio);
     });
   }
 
@@ -208,6 +228,30 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     },TELEPORT_MS);
   }
 
+  // The browser names a live session, never a coordinate; the server chooses a safe free point.
+  private visit(client:TavernClient,id:unknown) {
+    const now=Date.now(), traveler=this.state.travelers.get(client.sessionId);
+    const reject=()=>client.send('teleport-result',{ok:false,message:'Essa pessoa saiu ou não há espaço livre ao lado dela.'});
+    if(!traveler || typeof id!=='string' || id===client.sessionId || this.waiting.has(id)
+      || !this.clients.some(c=>c.sessionId===id) || (this.trips.get(client.sessionId)??0)>now) return reject();
+    const target=this.state.travelers.get(id),map=target && this.maps[target.map];
+    if(!target || !map)return reject();
+    const landing=visitLanding(map,target,[...this.state.travelers.values()].filter(t=>t!==traveler&&t.map===target.map));
+    if(!landing)return reject();
+    this.trips.set(client.sessionId,now+2000);this.travelling.add(client.sessionId);
+    traveler.run=false;
+    this.broadcast('portal-light',{sessionId:client.sessionId,map:traveler.map,x:traveler.x,y:traveler.y});
+    this.clock.setTimeout(()=>{
+      this.travelling.delete(client.sessionId);
+      const person=this.state.travelers.get(id),destination=person&&this.maps[person.map];
+      const place=person&&destination&&!this.waiting.has(id)&&this.clients.some(c=>c.sessionId===id)
+        ?visitLanding(destination,person,[...this.state.travelers.values()].filter(t=>t!==traveler&&t.map===person.map)):null;
+      if(!place || this.state.travelers.get(client.sessionId)!==traveler || !this.clients.includes(client))return reject();
+      Object.assign(traveler,place);traveler.seatId='';this.seatOrigins.delete(client.sessionId);this.remember(client.sessionId);
+      client.send('teleport-result',{ok:true,...place});this.broadcast('portal-light',{sessionId:client.sessionId,...place});
+    },TELEPORT_MS);
+  }
+
   // A line said in the chat, or the dice rolled with /rolar.
   private chat(client: TavernClient, value: unknown) {
     const traveler = this.state.travelers.get(client.sessionId), text = cleanText(value);
@@ -221,6 +265,11 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     const traveler = this.state.travelers.get(client.sessionId);
     if (!traveler || !isGesture(gesture) || !this.allow(client.sessionId, 'gesture')) return;
     this.broadcast('gesture', { sessionId: client.sessionId, map: traveler.map, gesture } satisfies GestureEvent);
+  }
+
+  private radioTick(){
+    const occupied=[...this.state.travelers].some(([id,t])=>t.map==='taverna'&&!this.waiting.has(id)&&this.clients.some(c=>c.sessionId===id));
+    this.radio=tickRadio(this.radio,this.radioCatalog,occupied);this.broadcast('radio-state',this.radio);
   }
 
   // The thing the traveler stands by, if it is the one the browser names.
@@ -245,7 +294,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
       this.say(client.sessionId, traveler, 'dardo', throwDart(() => randomInt(0, 1_000_000) / 1_000_000).text);
     } else if (thing.kind === 'bebeholder') {
       const reaction = cuddleReaction(() => randomInt(0, 1_000_000) / 1_000_000);
-      this.say(client.sessionId, traveler, 'carinho', `fez carinho no Bebeholder: ${reaction.text}`);
+      this.say(client.sessionId, traveler, 'carinho', `fez carinho no Bebeholder: ${reaction.text}`,thing.id);
       this.broadcast('cuddle', { thing: thing.id, sessionId: client.sessionId, happy: reaction.happy });
     }
   }
@@ -288,10 +337,17 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
 
   private pin(client: TavernClient, message: { thing?: unknown; text?: unknown } | null) {
     const found = this.thingFor(client, message?.thing), text = cleanText(message?.text, NOTE_MAX);
-    if (!found || found.thing.kind !== 'mural' || !text || !client.auth || !this.allow(client.sessionId, 'pin')) return;
+    if (!client.auth)return;
+    if (!found || found.thing.kind!=='mural' || !text){client.send('board-result',{ok:false,board:message?.thing,message:'Aproxime-se do painel no hall para prender seu bilhete.'});return;}
+    if(!this.allow(client.sessionId,'pin'))return;
     const { traveler, thing } = found, notes = this.boards.get(thing.id) ?? [];
-    notes.push({ id: randomUUID(), memberId: client.auth.id, name: traveler.name, emblem: traveler.emblem, text, at: Date.now() });
-    this.boards.set(thing.id, notes.slice(-NOTES_KEPT));
+    const key=`${thing.id}:${client.auth.id}`, at=Date.now();
+    const result=pinNote(notes,this.noteDays[key],{id:randomUUID(),memberId:client.auth.id,name:traveler.name,emblem:traveler.emblem,text,at});
+    client.send('board-result',{ok:result.ok,board:thing.id,message:result.ok?'Seu recado foi colocado no painel.':result.message});
+    if(!result.ok)return;
+    this.noteDays[key]=noteDay(at);
+    this.boards.set(thing.id,result.notes);
+    save(`${this.boardKey}-dias`,()=>this.noteDays);flush(`${this.boardKey}-dias`);
     this.boardsChanged();
   }
 
@@ -307,11 +363,11 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   private boardsChanged() {
     const boards = Object.fromEntries(this.boards);
     this.broadcast('boards', boards);
-    save(this.boardKey, () => boards);
+    save(this.boardKey, () => boards);flush(this.boardKey);
   }
 
-  private say(sessionId: string, traveler: Traveler, kind: ChatKind, text: string) {
-    const line: ChatLine = { id: ++this.lineId, sessionId, name: traveler.name, emblem: traveler.emblem, map: traveler.map, kind, text, at: Date.now() };
+  private say(sessionId: string, traveler: Traveler, kind: ChatKind, text: string, thingId?:string) {
+    const line: ChatLine = { id: ++this.lineId, sessionId, name: traveler.name, emblem: traveler.emblem, map: traveler.map, kind, text, at: Date.now(), ...(thingId?{thingId}:{}) };
     this.history.push(line);
     if (this.history.length > CHAT_HISTORY) this.history.shift();
     this.broadcast('chat', line);
@@ -355,7 +411,7 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     return wait?.reconnection;
   }
 
-  onDispose(){for(const id of this.state.travelers.keys())this.remember(id);this.locations.flush();}
+  onDispose(){this.stopPresence?.();flush(this.boardKey);flush(`${this.boardKey}-dias`);for(const id of this.state.travelers.keys())this.remember(id);this.locations.flush();}
 
   private remember(sessionId:string){
     const t=this.state.travelers.get(sessionId);if(!t||!isDir(t.dir))return;

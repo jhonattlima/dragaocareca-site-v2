@@ -48,6 +48,7 @@ Dentro do mesmo porte, todos ficam com a mesma altura. As diferenças de corpo (
 | Anya | Ana / Ana Flávia / Annia | meio-elfa | médio | meio-elfa |
 | Pramex | Pramex | elfo do mar | médio | elfo |
 | Mana Francis (nome provisório) | Mana Francis | changeling com aparência de drow | médio | aparência de elfa |
+| Kavartu | Kavartu | raça pequena, modelo aprovado | **baixo** | 75% da altura média, sem medir pela pena ou cauda |
 | Rodoy | Rodoy | guaxiniano | **baixo** | animal pequeno |
 | Gus | Gus | anão | baixo | anão |
 | Zores | Zores | halfling | baixo | halfling |
@@ -67,4 +68,4 @@ Os pets **não** seguem as três alturas, porque ficariam grandes demais. Eles s
 |---|---|---|
 | Pavel (Bardinho) | Zores | criança halfling: menor que o Zores, como já está na folha dele |
 | Cão do Pramex | Pramex | **1/2 da altura do Pramex** (médio) |
-| Mollie, Yorkshire da Anya | Anya | **1/3 da altura da Anya** (média) |
+| Mollie, Yorkshire da Anya | Anya | **60% da altura da Anya** (Mollie +80% sobre o tamanho anterior, pedido de 01/11/2026) |
