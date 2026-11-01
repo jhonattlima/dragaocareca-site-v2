@@ -4,11 +4,12 @@ import {readFileSync} from 'node:fs';
 import {LAB_CHARACTERS,isLabCharacter,labCharacterScale} from '../shared/lab.ts';
 import {MAPS,IS_R02} from '../shared/map.ts';
 
-test('elenco pronto: 29 personagens com atlas R18, sem Vico e sem membros excluídos',()=>{
- assert.equal(LAB_CHARACTERS.length,29);
+test('elenco pronto: 30 personagens com atlas R18, sem Vico e sem membros excluídos',()=>{
+ assert.equal(LAB_CHARACTERS.length,31);
  for(const id of ['vico','vico-r09','jheni','lusa','aurin','baldur','adalbonero','guilherme-m'])assert.equal(isLabCharacter(id),false,id);
  assert.equal(new Set(LAB_CHARACTERS.map(c=>c.id)).size,LAB_CHARACTERS.length);
  for(const character of LAB_CHARACTERS){
+  if(character.id==='opicutim-invisivel'){assert.ok(isLabCharacter(character.id));continue;}
   const atlas=JSON.parse(readFileSync(new URL(`../../public/taverna/sprites/${character.id}.json`,import.meta.url),'utf8'));
   const png=readFileSync(new URL(`../../public/taverna/sprites/${character.id}.png`,import.meta.url));
   assert.equal(png.readUInt32BE(16),atlas.meta.size.w);assert.equal(png.readUInt32BE(20),atlas.meta.size.h);

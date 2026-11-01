@@ -7,6 +7,7 @@ import Glyph from '../site/Glyph.astro';
 import { GUILD_NAV, GUILD_TABS, guildBase, type GuildSection } from './app';
 import { roleNames, safeImage, type Profile } from '../portal/domain';
 import { privateHeaders } from '../portal/server';
+import Notifications from './Notifications.astro';
 import AppHead from './AppHead.astro';
 import GuildPlayer from './GuildPlayer.astro';
 
@@ -96,6 +97,7 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
     </header>
 
     <GuildPlayer />
+    <Notifications memberId={profile.id} base={base}/>
 
 
     <main id="conteudo" class:list={['ga-main', { 'is-flush': flush }]}>

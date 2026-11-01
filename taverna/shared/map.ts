@@ -2,6 +2,7 @@
 // every step. Each map is a painting of 1536 × 1024 px (public/taverna/mapas/<id>.webp) cut into a grid of
 // 48 × 32 cells of 32 px, one module per map in ./maps. Newcomers arrive on the first map, outside the
 // building; doors lead from map to map.
+import { withCuriosities } from './curiosities.ts';
 import { R02_MAPS } from './layouts/r02.ts';
 import type { Dir } from './movement.ts';
 import banhos from './maps/banhos.ts';
@@ -36,7 +37,7 @@ export type Portal = { name: string; from: Spot[]; to: Spot & { map: string; dir
 // screen says in `picture` where on the painting the video goes, in cells (fractions allowed). A statue's
 // plaque reads `text`. A mission opens the site's page at `quest` (a path under the Guild's base) in a
 // panel over the map; `action` names what Space does there when the kind's word doesn't fit.
-export type ThingKind = 'mural' | 'dados' | 'dardos' | 'tela' | 'teleporte' | 'assento' | 'estatua' | 'missao' | 'bebeholder';
+export type ThingKind = 'mural' | 'dados' | 'dardos' | 'tela' | 'teleporte' | 'assento' | 'estatua' | 'missao' | 'bebeholder' | 'ambiente' | 'radio';
 type Box = Spot & { w: number; h: number };
 export type Thing = { id: string; kind: ThingKind; name: string; area: Box; picture?: Box; text?: string; quest?: string; action?: string };
 
@@ -83,7 +84,7 @@ export const LEGACY_MAPS: Record<string, MapDefinition> = Object.fromEntries([
 declare const __TAVERNA_LAYOUT__: string | undefined;
 export const IS_R02 = (typeof __TAVERNA_LAYOUT__ !== 'undefined' && __TAVERNA_LAYOUT__ === 'r02')
   || (typeof process !== 'undefined' && process.env.TAVERNA_LAYOUT === 'r02');
-export const V2_MAPS: Record<string, MapDefinition> = { chegada:{...chegada,doorReach:1}, ...R02_MAPS };
+export const V2_MAPS: Record<string, MapDefinition> = withCuriosities({ chegada:{...chegada,doorReach:1}, ...R02_MAPS });
 export const MAPS: Record<string, MapDefinition> = IS_R02 ? V2_MAPS : LEGACY_MAPS;
 
 export const mapImage = (id: string) => MAPS[id]?.painting?.src ?? `/taverna/mapas/${id}.webp`;

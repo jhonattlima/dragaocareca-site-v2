@@ -22,8 +22,9 @@ function generate(app,profile,now){
 }
 // Push only a fresh scheduled reminder that this device had opted into beforehand.
 function pushFresh(slot,subscribedAt,now){
- if(!/^\d{4}-\d{2}-\d{2}@(08|10|19)$/.test(slot))return false;
- const at=Date.parse(slot.slice(0,10)+'T'+slot.slice(11)+':00:00-03:00');
+ const presence=/^\d{4}-\d{2}-\d{2}@p([a-z0-9]+)$/.exec(slot);
+ if(!presence&&!/^\d{4}-\d{2}-\d{2}@(08|10|19)$/.test(slot))return false;
+ const at=presence?parseInt(presence[1],36):Date.parse(slot.slice(0,10)+'T'+slot.slice(11)+':00:00-03:00');
  const subscribed=Date.parse(String(subscribedAt).replace(' ','T'));
  const clock=now===undefined?Date.now():now;
  return Number.isFinite(subscribed)&&subscribed<=at&&clock>=at&&clock-at<=4*3600000;

@@ -1,5 +1,13 @@
 import type {Gesture} from './gestures.ts';
 const ACTIONS:Record<string,Gesture[]>={
+"kavartu-r18": ["combate","dano","nocaute"],
+"mana-francis-r18": ["combate","dano","nocaute"],
+"ultra-mesmo-r18": ["combate","dano","nocaute"],
+"pramex-r18": ["combate","dano","nocaute"],
+"mr-flowers-r18": ["combate","dano","nocaute"],
+"olziro-r18": ["combate","dano","nocaute"],
+"sr-composto-r18": ["combate","dano","nocaute"],
+"anya-r18": ["combate","dano","nocaute"],
   "aleph-r18": [
     "combate",
     "dano",

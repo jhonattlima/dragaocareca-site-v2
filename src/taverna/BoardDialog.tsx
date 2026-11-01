@@ -1,59 +1,24 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cleanText } from '../../taverna/shared/chat.ts';
+import { noteDay } from '../../taverna/shared/notes.ts';
 import type { Thing } from '../../taverna/shared/map.ts';
 import { NOTE_MAX, type Note } from '../../taverna/shared/things.ts';
-
-type Props = {
-  board: Thing;
-  notes: Note[];
-  me: string; // the player's member id: they take down their own notes
-  tints: Record<string, string>;
-  onPin(text: string): void;
-  onUnpin(id: string): void;
-  onClose(): void;
-};
-
-const when = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-
-// A board's notes, newest first, and a box to leave one. Esc or the button closes it.
-export default function BoardDialog({ board, notes, me, tints, onPin, onUnpin, onClose }: Props) {
-  const text = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { text.current?.focus(); }, []);
-
-  return (
-    <div className="taverna-dialog" role="dialog" aria-modal="true" aria-labelledby="taverna-board-title" onKeyDown={event => { if (event.key === 'Escape') onClose(); }}>
-      <div className="taverna-board">
-        <header>
-          <h2 id="taverna-board-title">{board.name}</h2>
-          <button type="button" className="taverna-close" onClick={onClose} aria-label="Fechar">×</button>
-        </header>
-        <form
-          onSubmit={event => {
-            event.preventDefault();
-            const value = cleanText(text.current?.value, NOTE_MAX);
-            if (!value) return;
-            onPin(value);
-            if (text.current) text.current.value = '';
-          }}
-        >
-          <textarea ref={text} maxLength={NOTE_MAX} rows={3} aria-label="Recado" placeholder="Deixe um recado para a Guilda…"
-            onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
-          <button type="submit" className="ga-btn is-red">Deixar recado</button>
-        </form>
-        {notes.length === 0 ? <p className="taverna-board-empty">Nenhum recado ainda. Seja o primeiro!</p> : (
-          <ul>
-            {[...notes].reverse().map(note => (
-              <li key={note.id}>
-                <p>{note.text}</p>
-                <footer>
-                  <b style={{ color: tints[note.emblem] ?? undefined }}>{note.name}</b> · {when.format(note.at)}
-                  {note.memberId === me && <button type="button" onClick={() => onUnpin(note.id)}>tirar</button>}
-                </footer>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
-  );
+type Props={board:Thing;notes:Note[];me:string;tints:Record<string,string>;onPin(text:string):void;onUnpin(id:string):void;onClose():void};
+const when=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'});
+export default function BoardDialog({board,notes,me,onPin,onUnpin,onClose}:Props){
+  const [draft,setDraft]=useState('');const text=useRef<HTMLTextAreaElement>(null);
+  const own=notes.find(n=>n.memberId===me), today=!!own&&noteDay(own.at)===noteDay();
+  useEffect(()=>{text.current?.focus();},[]);
+  useEffect(()=>{if(own&&noteDay(own.at)===noteDay())setDraft('');},[own?.at]);
+  return <div className="taverna-dialog" role="dialog" aria-modal="true" aria-labelledby="taverna-board-title" onKeyDown={e=>{if(e.key==='Escape')onClose();}}>
+    <section className="taverna-board taverna-cork"><header><div><small>O que anda acontecendo por aqui?</small><h2 id="taverna-board-title">{board.name}</h2></div><button autoFocus className="taverna-close" onClick={onClose} aria-label="Fechar painel">×</button></header>
+      <p className="cork-rule">Um recado por pessoa, por dia · Até 200 caracteres. Seu bilhete fica aqui até você colocar outro.</p>
+      <ul className="cork-notes">{[...notes].reverse().map(n=><li key={n.id}><span className="cork-pin" aria-hidden="true"/><p>{n.text}</p><footer><b>{n.name}</b><time dateTime={new Date(n.at).toISOString()}>{when.format(n.at)}</time>{n.memberId===me&&<button onClick={()=>onUnpin(n.id)} aria-label="Retirar meu recado">Retirar</button>}</footer></li>)}{!notes.length&&<li className="cork-empty"><p>O painel está esperando a primeira notícia da Guilda.</p></li>}</ul>
+      <form onSubmit={e=>{e.preventDefault();const value=cleanText(draft,NOTE_MAX);if(value&&!today)onPin(value);}}>
+        <label htmlFor="cork-draft">{today?'Seu recado de hoje já está no painel. Amanhã você pode trocar.':'Deixe sua notícia, convite ou plano mirabolante'}</label>
+        <textarea id="cork-draft" ref={text} value={draft} disabled={today} rows={2} placeholder="Alguém anima uma missão depois do jantar?" onChange={e=>setDraft([...e.target.value].slice(0,NOTE_MAX).join(''))}/>
+        <div className="cork-compose"><small aria-live="polite">{[...draft].length}/{NOTE_MAX} · Horário de Brasília</small><button type="submit" className="ga-btn is-red" disabled={today||!draft.trim()}>Prender bilhete</button></div>
+      </form>
+    </section>
+  </div>;
 }

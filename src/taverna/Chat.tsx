@@ -48,8 +48,8 @@ export default function Chat({ lines, here, tints, input, onSend, onClose }: Pro
         {tab === 'notificacoes' && shown.length === 0 && <li className="is-tip">Dados rolados e dardos lançados aparecem aqui.</li>}
         {tab === 'conversas' && shown.length === 0 && (
           <li className="is-tip">
-            <span className="for-keys">Setas ou WASD andam, Shift corre e Enter abre a conversa. Os círculos dourados são portas.</span>
-            <span className="for-touch">Toque no mapa para andar. Os círculos dourados são portas.</span>
+            <span className="for-keys">Setas ou WASD andam, Shift corre e Enter abre a conversa. Aproxime-se das portas para mudar de sala.</span>
+            <span className="for-touch">Toque no mapa para andar. Aproxime-se das portas para mudar de sala.</span>
           </li>
         )}
         {shown.map(line => (

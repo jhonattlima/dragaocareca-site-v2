@@ -91,7 +91,12 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   let film, entry, review;
   await t.test('perfis públicos não expõem e-mail nem campos privados e pendentes não são publicados', async () => {
     const profiles = await anonymous.collection('dc_members_public').getFullList();
-    assert.equal(profiles.length, 4);
+    assert.equal(profiles.length, 5);
+    assert.ok(profiles.some(p=>p.character_name==='Opicutim'||p.display_name==='Opicutim'));
+    assert.ok(profiles.every(p=>!('phone' in p)));
+    const op=await root.collection('dc_profiles').getFirstListItem('tavern_character = \"opicutim\"');
+    assert.equal(op.role,'teleouvinte');assert.equal(op.account_linked,false);
+    assert.equal((await root.collection('dc_support_periods').getFullList({filter:`profile_id=\"${op.id}\"`})).length,0);
     assert.ok(profiles.every(p => !('email' in p) && !('status' in p) && !('verified' in p) && !('account_linked' in p)));
     assert.equal((await anonymous.collection('dc_profiles').getFullList()).length, 0);
   });

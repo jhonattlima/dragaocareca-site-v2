@@ -99,7 +99,7 @@ const specs: Spec[] = [
       { from: line('x',39,15,17), to: { map:'cozinha',x:12,y:17,dir:'right' } },
       { from: line('y',1,23,25), to: { map:'jardim',x:12,y:28,dir:'up' } },
     ],
-    things: [{ id:'livro-de-recados',kind:'mural',name:'Livro de recados',area:{x:11,y:7,w:9,h:3} }],
+    things: [{ id:'livro-de-recados',kind:'mural',name:'Painel de recados',area:{x:11,y:7,w:9,h:3} }],
   },
   {
     id:'cinema',name:names.cinema,image:'01-cinema',pixels:[1106,1422],

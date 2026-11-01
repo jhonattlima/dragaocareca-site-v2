@@ -20,6 +20,8 @@ services:
       TMDB_API_KEY: ${TMDB_API_KEY:-}
       PUSH_DISPATCH_SECRET: ${PUSH_DISPATCH_SECRET:-}
       PUSH_DISPATCH_URL: http://web:4321/api/internal/push
+      TAVERNA_SECRET: ${TAVERNA_SECRET:-}
+      TAVERNA_INTERNAL_URL: ${TAVERNA_INTERNAL_URL:-http://taverna:2567}
     volumes:
       - pocketbase_data:/pb/pb_data
     expose:

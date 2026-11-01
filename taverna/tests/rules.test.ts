@@ -131,10 +131,10 @@ test('coisas: cada uma tem nome único e dá para usar de um ladrilho alcançáv
   assert.equal(new Set(things.map(({ thing }) => thing.id)).size, things.length);
   for (const { map, thing } of things) {
     const doors = doorCells(map.id), { x, y, w, h } = thing.area;
-    const cells = Array.from({ length: (w + 2) * (h + 2) }, (_, i) => ({ x: x - 1 + (i % (w + 2)), y: y - 1 + Math.floor(i / (w + 2)) }));
+    const cells: {x:number;y:number}[]=[];for(let Y=Math.floor(y)-1;Y<=Math.ceil(y+h);Y++)for(let X=Math.floor(x)-1;X<=Math.ceil(x+w);X++)cells.push({x:X,y:Y});
     assert.ok(cells.some(cell => map.walkable(cell.x, cell.y) && !doors.has(`${cell.x},${cell.y}`)), `${map.id}: ${thing.name} sem lugar para ficar`);
   }
-  assert.deepEqual((IS_R02 ? [maps.hall.thingAt(16, 10)?.id, maps.hall.thingAt(16, 12), maps.jogos.thingAt(20, 17)?.id, maps.jogos.thingAt(31, 7)?.id] : [maps.hall.thingAt(8, 9)?.id, maps.hall.thingAt(8, 11), maps.jogos.thingAt(6, 7)?.id, maps.jogos.thingAt(23, 4)?.id]), ['livro-de-recados', null, 'mesa-de-dados', 'alvo-de-dardos']);
+  assert.deepEqual((IS_R02 ? [maps.hall.thingAt(16, 10)?.id, (maps.hall.thingAt(16, 12)?.kind==='ambiente'?null:maps.hall.thingAt(16, 12)), maps.jogos.thingAt(20, 17)?.id, maps.jogos.thingAt(31, 7)?.id] : [maps.hall.thingAt(8, 9)?.id, maps.hall.thingAt(8, 11), maps.jogos.thingAt(6, 7)?.id, maps.jogos.thingAt(23, 4)?.id]), ['livro-de-recados', null, 'mesa-de-dados', 'alvo-de-dardos']);
   const darts = (...values: number[]) => throwDart(() => values.shift()!);
   assert.deepEqual([darts(0.01), darts(0.1), darts(0.2), darts(0.5, 0.99, 0.05), darts(0.5, 0, 0.2), darts(0.5, 0.5, 0.9)].map(dart => dart.points), [0, 50, 25, 60, 2, 11]);
 });
