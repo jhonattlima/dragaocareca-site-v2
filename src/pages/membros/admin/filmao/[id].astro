@@ -4,7 +4,7 @@ import Glyph from '../../../../site/Glyph.astro';
 import { adminGate, SESSION_STATUS, filmPoster } from '../../../../guild/admin';
 import type { Film, FilmSession, Profile } from '../../../../portal/domain';
 
-// One film: what it is (title, poster, TMDB code) and its session (who picked it, why, deadline, status).
+// One film: what it is (title, poster, TMDB code) and its session (who picked it, why, status).
 // "novo" registers a film and then opens its session tab.
 const gate = await adminGate(Astro);
 if (gate.redirect) return gate.redirect;
@@ -80,12 +80,10 @@ const poster = film ? filmPoster(film) : '';
             <div class="ad-pills">
               {Object.entries(SESSION_STATUS).map(([key, info]) => <label class="ad-pill" style={`--tint:${key === 'em_andamento' ? '#ff6b4a' : key === 'proximo' ? '#ffc98a' : '#c9b48c'}`}><input type="radio" name="status" value={key} checked={(current?.status ?? 'proximo') === key} /><span><i></i>{info.label}</span></label>)}
             </div>
-            <p class="ad-hint" style="margin-top:8px">Próxima: só dá para conversar sobre expectativas. Em cartaz: a Guilda assiste, conversa e dá notas até o prazo. Encerrada: fica na prateleira, com a conversa aberta.</p>
+            <p class="ad-hint" style="margin-top:8px">A situação organiza os filmes na prateleira. Comentários e notas ficam abertos, sem prazo.</p>
           </fieldset>
           <div class="ad-grid">
             <label class="ad-field"><span>Quem indicou</span><select name="selected_by"><option value="">Ninguém definido</option>{people.map(person => <option value={person.id} selected={current?.selected_by === person.id}>{person.display_name}{person.character_name && person.character_name !== person.display_name ? ` · ${person.character_name}` : ''}</option>)}</select></label>
-            <label class="ad-field"><span>Prazo das notas</span><input type="date" name="watch_deadline" value={current?.watch_deadline} required /></label>
-            <label class="ad-field"><span>Data do debate</span><input type="date" name="discussion_date" value={current?.discussion_date ?? ''} /><small>Opcional.</small></label>
           </div>
           <label class="ad-field"><span>Por que indicou</span><textarea name="pitch" maxlength="800" rows="4" placeholder="Nas palavras de quem indicou. Sem spoilers!">{current?.pitch ?? ''}</textarea><small>Aparece no Filmão, com a foto de quem indicou.</small></label>
           <div class="ad-form-foot is-sticky">

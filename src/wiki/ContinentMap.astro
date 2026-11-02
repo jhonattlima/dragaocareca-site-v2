@@ -14,7 +14,7 @@ const fog = [{ x: 50, y: 50, rx: 80, ry: 86 }];
 <WikiLayout title={`${name} · Prévia`} description={`Mapa conceitual de ${name} no universo do Dragão Careca.`}>
   <MapViewer width={width} height={height} label={`Mapa conceitual de ${name}`} focus={focus} startCap={2.4} slack={0.2} fog={fog} class:list={['wiki-continent-viewer', ice && 'wiki-map-ice']}>
     <div class="wiki-continent-sea" aria-hidden="true"></div>
-    <img class="map-art" src={image} alt="" aria-hidden="true" width={width} height={height} draggable="false" />
+    <img decoding="async" class="map-art" src={image} alt="" aria-hidden="true" width={width} height={height} draggable="false" />
     <Fragment slot="markers">
       {places.map(place => place.href ? (
         <a href={place.href} class="wiki-pin wiki-map-point" style={`--x:${place.x}%;--y:${place.y}%`} data-map-marker data-name={place.name} aria-label={`Aproximar para ${place.name}, ${place.category}`}>

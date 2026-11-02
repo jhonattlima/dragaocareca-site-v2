@@ -1,0 +1,241 @@
+{
+  "date": "2026-11-02",
+  "revision": "R2",
+  "source": "D:/OneDrive/Codex-Compartilhado/Trabalhos-Codex/2026-10-27/que/outputs/fonte-jardim-fluxo-R2-20261102",
+  "manifest": {
+    "revisao": "R2-fluxo",
+    "base": {
+      "arquivo": "D:\\CODEX\\Trabalhos\\20261101-guilda-recados\\public\\taverna\\r08\\07-jardim.png",
+      "sha256": "d3596ab814aa695ccf094117db2533a1d19f4e0627540e349ebcc88246864ae3",
+      "tamanho": [
+        2950,
+        2132
+      ]
+    },
+    "origem": [
+      1120,
+      680
+    ],
+    "celula": [
+      710,
+      670
+    ],
+    "atlas": {
+      "png": "agua-atlas.png",
+      "webp": "agua-atlas.webp",
+      "tamanho": [
+        2840,
+        2680
+      ],
+      "colunas": 4,
+      "linhas": 4,
+      "ordem": "linha a linha"
+    },
+    "quadros": 16,
+    "duracao_quadro_ms": 90,
+    "ciclo_ms": 1440,
+    "loop": true,
+    "patch": "patch-fundo-limpo.png",
+    "camadas": [
+      "fundo original",
+      "patch estático no ponto (1120,680),710x670",
+      "um quadro de água na mesma origem/tamanho",
+      "personagens/estátuas em primeiro plano"
+    ],
+    "registro": {
+      "origem_fixa": true,
+      "raiz_jato": [
+        355,
+        295
+      ],
+      "jet_height": 240,
+      "escala_nativa_jato": 0.5853658536585366,
+      "sem_deslocamento_global": true
+    },
+    "animacao": "Oito fases nativas do jato se repetem duas vezes por ciclo. Dezesseis quadros compostos, partículas novas em trajetórias de queda com aceleração, quatro fases nativas de impacto e oito fases nativas de ondas em expansão. Sem jitter/warping/textura antiga em deslocamento.",
+    "silhueta_alpha_variavel": true,
+    "arquitetura_original_preservada": true,
+    "site_editado": false,
+    "aprovado_pelo_usuario": false,
+    "testado_no_jogo": false,
+    "frames": [
+      {
+        "indice": 1,
+        "x": 0,
+        "y": 0,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 2,
+        "x": 710,
+        "y": 0,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 3,
+        "x": 1420,
+        "y": 0,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 4,
+        "x": 2130,
+        "y": 0,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 5,
+        "x": 0,
+        "y": 670,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 6,
+        "x": 710,
+        "y": 670,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 7,
+        "x": 1420,
+        "y": 670,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 8,
+        "x": 2130,
+        "y": 670,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 9,
+        "x": 0,
+        "y": 1340,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 10,
+        "x": 710,
+        "y": 1340,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 11,
+        "x": 1420,
+        "y": 1340,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 12,
+        "x": 2130,
+        "y": 1340,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 13,
+        "x": 0,
+        "y": 2010,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 14,
+        "x": 710,
+        "y": 2010,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 15,
+        "x": 1420,
+        "y": 2010,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      },
+      {
+        "indice": 16,
+        "x": 2130,
+        "y": 2010,
+        "w": 710,
+        "h": 670,
+        "duration": 90
+      }
+    ],
+    "fontes_nativas_selecionadas": [
+      "base-limpa.png",
+      "agua-calma.png",
+      "jato-fases.png",
+      "gotas-impacto.png",
+      "ondas-expansao.png"
+    ],
+    "chamadas_nativas": 6,
+    "observacoes": "R1 reprovada por parecer tremor. R2 usa novos desenhos de fluxo/queda/impacto/expansão, com composição de sprites em trajetórias físicas. Cinco fontes selecionadas e uma correção de transparência. Revisão estética e teste integrado pendentes."
+  },
+  "installed": [
+    {
+      "file": "public/taverna/r10/fonte-fluxo-r2.png",
+      "sha256": "5697ec19b24dd6ef62dc6072e46e122ae01a1f63b5c5bb6fd81d8d43fbf48bdf"
+    },
+    {
+      "file": "public/taverna/r10/fonte-fluxo-r2.webp",
+      "sha256": "7298faeeecf8a75c1d25b1a77f48bc948fbbc93b91ddf069011cdc0543cc01fb"
+    },
+    {
+      "file": "public/taverna/r10/fonte-fundo-r2.png",
+      "sha256": "e54ff2b5317f8138c7558651aa3f33a2c58ee9dd3cd080a52198e37dc91d1154"
+    },
+    {
+      "file": "tests/fixtures/fountain-r2-architecture.png",
+      "sha256": "8e74fb277dba8993335ad141ab30a4c2cd53303114dd86c795fff26fcb094dbc"
+    },
+    {
+      "file": "tests/fixtures/fountain-r2-envelope.png",
+      "sha256": "bac6b512613a39539056b01b935b765498422424adca3e0b05519af9964ddff7"
+    },
+    {
+      "file": "tests/fixtures/fountain-r2-patch-mask.png",
+      "sha256": "cd98980b2eb690e565edc28a52189247184788b4780971fe213e6ebc46450337"
+    },
+    {
+      "file": "public/taverna/r10/fonte-fundo-r2.webp",
+      "sha256": "d7fa4a53d577b262ae7c2f59135cdecc6f6245b1ca2461e1630a3038a43b7465"
+    }
+  ],
+  "backup": "D:/CODEX/Backups/dc-taverna-top5/2026-11-02T18-36-06-510Z-fonte-r2",
+  "previous": "JARDIM-ANIMACAO-20261102.json",
+  "notes": [
+    "R1 preserved as source/history; no longer rendered.",
+    "Fixed full-canvas registration, variable water alpha for actual moving drops.",
+    "Static underlay must render before water to remove the original painted jet.",
+    "No collision, furniture or interaction change. No migration."
+  ],
+  "sourcePatchHash": "81790b30239e5458a773a930b0488f0f9212d04ff6120c0d8711720f330e9b11",
+  "underlayPreparation": "Only the supplied cleanup mask is drawn; identical original pixels outside it are transparent to prevent double-alpha blending of the original garden."
+}

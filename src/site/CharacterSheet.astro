@@ -1,11 +1,12 @@
 ---
 import './sheet.css';
+import AchievementBadge from '../guild/AchievementBadge.astro';
 import { safeImage, roleNames, durationLabel, medalName, profileInsignia, type Profile, type Ability } from '../portal/domain';
 import MedalMark from '../guild/MedalMark.astro';
 import HostBadge from './HostBadge.astro';
 import { ABILITY_KINDS, ATTRIBUTES, FOCUS, abilitiesOf, alignmentOf, attributeOf, emblemOf, levelTitle, vitals } from '../lib/sheet';
 
-type Award = { id: string; name: string; description: string; rarity: string; awarded_at?: string };
+type Award = { id: string; name: string; description: string; rarity: string; image_url?:string; awarded_at?: string };
 interface Props { profile: Profile; awards?: Award[]; months?: number; preview?: boolean }
 const { profile, awards = [], months = profile.support_months ?? 0, preview = false } = Astro.props;
 const attribute = attributeOf(profile);
@@ -22,7 +23,6 @@ const current = insignia.months;
 const insigniaLabel = insignia.kind === 'host' ? 'Integrante da bancada do Dragão Careca' : current ? `${medalName(current)} · ${durationLabel(current)}` : '';
 const since = profile.created_at ? new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date(profile.created_at)) : '';
 const hasStory = Boolean(profile.bio?.trim());
-const rarity: Record<string, string> = { Comum: 'comum', Incomum: 'incomum', Raro: 'raro', 'Épico': 'epico', 'Lendário': 'lendario' };
 ---
 <div class="sheet-frame">
 <article class:list={['sheet', { 'is-sealed': profile.sheet_sealed }]} data-sheet aria-label={`Ficha de ${name}`}>
@@ -87,14 +87,11 @@ const rarity: Record<string, string> = { Comum: 'comum', Incomum: 'incomum', Rar
     <section class="sheet-section" aria-labelledby={`deeds-${profile.id}`}>
       <h3 class="sheet-heading" id={`deeds-${profile.id}`}>Insígnia e feitos</h3>
       <div class="deeds">
-        <div class="deeds-medals">
-          {insignia.kind === 'host' ? <span class="token"><HostBadge /><span>Bancada do Dragão Careca</span></span> : current ? <span class="token"><MedalMark months={current} size={29}/><span>{medalName(current)} · {durationLabel(current)}</span></span> : <p class="sheet-muted">A primeira insígnia de apoio aparece após um mês completo.</p>}
-        </div>
-        {awards.length > 0 ? (
-          <ul class="feats">
-            {awards.map(item => <li class={`feat feat-${rarity[item.rarity] ?? 'comum'}`}><span>{item.rarity}</span><strong>{item.name}</strong>{item.description && <small>{item.description}</small>}</li>)}
-          </ul>
-        ) : <p class="sheet-muted">Os feitos concedidos pela equipe vão preencher este mural.</p>}
+        <ul class="feats" aria-label="Medalhas conquistadas">
+          {(insignia.kind==='host'||current)&&<li><AchievementBadge id={'support-medal-'+profile.id} name={insignia.kind==='host'?'Bancada do Dragão Careca':medalName(current!)} description={insignia.kind==='host'?'Integrante da bancada do Dragão Careca.':durationLabel(current!)+' de apoio à Guilda.'} support>{insignia.kind==='host'?<HostBadge/>:<MedalMark months={current!} size={72}/>}</AchievementBadge></li>}
+          {awards.map(item=><li><AchievementBadge id={'feat-'+profile.id+'-'+item.id} name={item.name} description={item.description} rarity={item.rarity} image={item.image_url} awardedAt={item.awarded_at}/></li>)}
+        </ul>
+        {!awards.length&&<p class="sheet-muted">Os feitos conquistados vão preencher este mural.</p>}
       </div>
     </section>
   )}

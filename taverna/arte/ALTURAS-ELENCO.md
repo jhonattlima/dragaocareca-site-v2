@@ -24,6 +24,8 @@ Dentro do mesmo porte, todos ficam com a mesma altura. As diferenças de corpo (
 
 | Personagem | Membro | Raça | Porte | Motivo |
 |---|---|---|---|---|
+| Benan Danti | Lucas Nunes Ogliari | humano | médio | feiticeiro/bardo, mesma altura de Galdrim |
+| Sora | Gabriel Sorato | humano | médio | bardo/pirata, mesma altura de Galdrim |
 | Aleph | Léo / Leonardo | meio-gigante | **alto** | meio-gigante, mago (arte refeita em 30/10/2026; porte mantido) |
 | Rodrigo (urso) | Rodrigo Molina | troca-peles, forma de urso polar | **alto** | forma de urso |
 | Olziro + senhorinha | Olziro | humano | **alto** (conjunto) | ele é médio; com a senhorinha nos ombros, o conjunto chega ao alto |
@@ -68,4 +70,4 @@ Os pets **não** seguem as três alturas, porque ficariam grandes demais. Eles s
 |---|---|---|
 | Pavel (Bardinho) | Zores | criança halfling: menor que o Zores, como já está na folha dele |
 | Cão do Pramex | Pramex | **1/2 da altura do Pramex** (médio) |
-| Mollie, Yorkshire da Anya | Anya | **60% da altura da Anya** (Mollie +80% sobre o tamanho anterior, pedido de 01/11/2026) |
+| Mollie, Yorkshire da Anya | Anya | **cerca de 43% da altura da Anya** (02/11/2026: menor pose atual como referência anatômica; caminhada e demais poses normalizadas, sem aumento por animação) |

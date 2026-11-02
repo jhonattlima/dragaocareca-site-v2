@@ -148,6 +148,8 @@ export const LAB_CHARACTERS=[
     "name": "Mana Francis",
     "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
   },
+{id:"benan-danti-r18",name:"Benan Danti",detail:"Humano feiticeiro/bardo · porte médio."},
+{id:"sora-r18",name:"Sora",detail:"Humano bardo/pirata · porte médio."},
 {id:"kavartu-r18",name:"Kavartu",detail:"Porte baixo; animações completas."},
 {id:"opicutim-invisivel",name:"Opicutim",detail:"Teleouvinte invisível; reações por emojis, sem arte corporal."}
 ] as const;
@@ -163,7 +165,7 @@ const heightCategoryScale=(sheet:string,species='')=>{
  const id=sheet.replace(/-r\d+$/,''),race=species.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
  if(['junna','misty','oria','zores','gus','rodoy','kavartu'].includes(id))return .9;
  if(['aleph','rodrigo-urso','olziro'].includes(id))return 1.5;
- if(['mollie','mollie-yorkshire','anya-yorkshire'].includes(id))return .72; // Mollie +80%, pedido de 01/11/2026.
+ if(['mollie','mollie-yorkshire','anya-yorkshire'].includes(id))return .72; // Canvas normalizado pela menor pose em 02/11; ver docs/MOLLIE-ESCALA.json.
  if(['pramex-dog','pramex-cao'].includes(id))return .6;
  if(LAB_CHARACTERS.some(c=>c.id.replace(/-r\d+$/,'')===id))return 1.2;
  if(/halfling|hafling|fada|fairy|goblin|gnom|anao|dwarf|guaxin/.test(race))return .9;

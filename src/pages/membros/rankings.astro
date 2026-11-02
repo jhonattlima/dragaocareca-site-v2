@@ -16,7 +16,7 @@ if (redirect) return redirect;
 const db = session.db;
 const empty = { data: [], error: null };
 const [members, awards, entries, shelf] = await Promise.all([
-  db ? db.list<Profile>('dc_members_public', { fields: 'id,display_name,slug,character_name,avatar,emblem,xp,level,support_months,is_host' }) : empty,
+  db ? db.list<Profile>('dc_members_public', { fields: 'id,display_name,slug,character_name,avatar,avatar_url,emblem,xp,level,support_months,is_host' }) : empty,
   db ? db.list<{ profile_id: string; name: string; rarity: string; awarded_at: string }>('dc_member_achievements_public', { fields: 'profile_id,name,rarity,awarded_at' }) : empty,
   listEntries().catch(() => null),
   loadShelf(Astro.request),

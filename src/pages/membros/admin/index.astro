@@ -2,7 +2,7 @@
 import AdminLayout from '../../../guild/admin/AdminLayout.astro';
 import Face from '../../../guild/admin/Face.astro';
 import Glyph from '../../../site/Glyph.astro';
-import { adminGate, auditLine, auditArea, adminItem, dayLabel, filmPoster, showedUp, supportActive, today, whenLabel } from '../../../guild/admin';
+import { adminGate, auditLine, auditArea, adminItem, filmPoster, showedUp, supportActive, whenLabel } from '../../../guild/admin';
 import type { Achievement, Film, FilmSession, Profile, SupportPeriod } from '../../../portal/domain';
 
 // The admin's home: what needs the team now, the numbers at a glance and the latest moves. On phones the
@@ -35,11 +35,9 @@ const showing = filmList.find(film => sessionOf.get(film.id)?.status === 'em_and
 const showingSession = showing ? sessionOf.get(showing.id)! : null;
 const upcoming = filmList.filter(film => sessionOf.get(film.id)?.status === 'proximo');
 const noPitch = [showing, ...upcoming].filter((film): film is Film => !!film && !sessionOf.get(film.id)?.pitch);
-const late = showingSession && showingSession.watch_deadline && showingSession.watch_deadline < today();
 const filmHref = (film: Film, tab = '') => `${admin}/filmao/${film.id}${tab ? `?aba=${tab}` : ''}`;
 const alerts = [
   pending.length && { icon: 'users', title: `${pending.length} ${pending.length === 1 ? 'membro aguardando' : 'membros aguardando'} aprovação`, text: 'Já entraram, mas ainda só olham. Defina o papel de cada um.', href: `${admin}/membros?papel=pending` },
-  late && { icon: 'clock', title: `O prazo de notas de ${showing!.title} acabou`, text: `Terminou em ${dayLabel(showingSession!.watch_deadline)}. Encerre a sessão ou estenda o prazo.`, href: filmHref(showing!, 'sessao') },
   !showing && filmList.length > 0 && { icon: 'reel', title: 'Nenhum filme em cartaz', text: upcoming.length ? `${upcoming[0].title} está como próxima sessão. Abra quando for a hora.` : 'Escolha a próxima sessão do Filmão.', href: upcoming.length ? filmHref(upcoming[0], 'sessao') : `${admin}/filmao` },
   ...noPitch.map(film => ({ icon: 'quill', title: `${film.title} sem o “por que indicou”`, text: 'Esse texto aparece no Filmão, com a foto de quem indicou.', href: filmHref(film, 'sessao') })),
   invited.length && { icon: 'mail', title: `${invited.length} ${invited.length === 1 ? 'pré-cadastro ainda não apareceu' : 'pré-cadastros ainda não apareceram'}`, text: 'Sem login pelo Google e sem nada na ficha. Confira o e-mail e o celular.', href: `${admin}/membros?papel=convite` },
@@ -73,7 +71,7 @@ const logs = (audit?.data ?? []) as Log[];
         {showing ? (
           <a class="ad-showing" href={filmHref(showing, 'sessao')}>
             <span class="ad-thumb">{filmPoster(showing) ? <img src={filmPoster(showing)} alt="" width="74" height="111" loading="lazy" /> : <Glyph name="reel" size={22}/>}</span>
-            <span><b>{showing.title}</b><span>{[showingSession?.watch_deadline && `Notas até ${dayLabel(showingSession.watch_deadline)}`, showingSession?.selected_by && byId.get(showingSession.selected_by) && `Indicação de ${byId.get(showingSession.selected_by)!.display_name}`].filter(Boolean).join(' · ')}</span></span>
+            <span><b>{showing.title}</b><span>{[showingSession?.selected_by && byId.get(showingSession.selected_by) && `Indicação de ${byId.get(showingSession.selected_by)!.display_name}`].filter(Boolean).join(' · ')}</span></span>
           </a>
         ) : <p class="ad-muted">Nenhuma sessão aberta agora.</p>}
       </section>

@@ -1,0 +1,95 @@
+{
+  "character": "sora",
+  "member": "Gabriel Sorato",
+  "confirmedByUser": "2026-11-02",
+  "source": "D:/OneDrive/Codex-Compartilhado/Trabalhos-Codex/2026-10-27/que/outputs/sora-animacoes-20261102",
+  "sourceManifest": {
+    "personagem": "Sora",
+    "raca": "Humano",
+    "classe": "Bardo/Pirata",
+    "porte": "medio",
+    "multiplicador_sugerido": 1.2,
+    "canvas": [
+      512,
+      384
+    ],
+    "baseline": 340,
+    "density": 2,
+    "bodyHeight": 84,
+    "folhas": 35,
+    "entradas_atlas": 159,
+    "esquerda": "espelho técnico do perfil direito",
+    "gerador": "image_gen nativo",
+    "metodo_montagem": "Recorte alpha, translação, escala uniforme por folha nearest-neighbor; expressões compostas sobre corpo neutro",
+    "grupos": {
+      "parado": 2,
+      "andar": 4,
+      "acenar": 3,
+      "sentar": 2,
+      "beber": 3,
+      "comemorar": 3,
+      "falar": 1,
+      "combate": 3,
+      "dano": 1,
+      "nocaute": 3,
+      "tocar-musica": 2,
+      "expressoes": 11
+    },
+    "animacoes_aprovadas_pelo_usuario": false,
+    "site_alterado": false,
+    "pendencias": [
+      "Instalar personagem e mapear estados no jogo",
+      "Conferir reprodução, colisões e durações dentro do jogo"
+    ],
+    "mollie": "Preservar escala0.72 e demais alterações do site; nenhum arquivo do site modificado neste pacote",
+    "desenhos_chave_selecionados": 103,
+    "geracoes_nativas": 39,
+    "refacoes": 4,
+    "selecao_em_folhas_com_quadros_extras": {
+      "costas-falar": "quadro4 de8",
+      "frente-dano": "quadro5 de8",
+      "costas-dano": "quadro4 de6"
+    },
+    "correcoes_montagem": [
+      "Extração do componente principal nas três seleções de quadros extras: alpha original preservado junto ao componente com margem2px; removidas ilhas alheias de quadros vizinhos",
+      "Escala do dano de perfil acrescida23% para aproximar dimensões da cabeça neutra"
+    ],
+    "refacoes_detalhes": [
+      "costas-beber: corrigida orientação frontal indevida",
+      "frente-combate e perfil-combate: retirada duplicação do cabo da espada na bainha, mantendo lâmina na mão",
+      "costas-tocar-musica: instrumento à frente oculto pelo torso; bainha no lado esquerdo"
+    ]
+  },
+  "assets": [
+    {
+      "file": "public/taverna/sprites/sora-r18.png",
+      "sha256": "137d783f0c101bf4ce18152c83c03795d795931e503c3d3deb2fbff34f5efc0c"
+    },
+    {
+      "file": "public/taverna/sprites/sora-r18.webp",
+      "sha256": "fbdc5afbd0f7668e3a95afb9a55873d0b322222960138f62da41ffcbf43a9c3b"
+    },
+    {
+      "file": "public/taverna/sprites/sora-r18.json",
+      "sha256": "a56da028ba7cbea0c33f561f2482466dca8688ae129040edf1a4ffade0ea7a40"
+    }
+  ],
+  "logicalHeightCategory": "medium",
+  "scale": 1.2,
+  "notes": [
+    "Fontes e artes dos demais personagens preservadas.",
+    "Esquerda espelhada como no pacote aprovado.",
+    "Especial toca hurdy-gurdy; sem nova trilha de áudio.",
+    "Galdrim com esfera foi integrado depois desta entrega; ver GALDRIM-ESFERA-INTEGRACAO.json."
+  ],
+  "integrationCleanup": {
+    "magentaFringePixelsRemoved": 20,
+    "originalAlpha": 1,
+    "opaquePaintPreserved": true
+  },
+  "installedHashes": {
+    "png": "7dc946c79dee4288606cf1f9a347f2984f9f12778499aa5d19f5c364392bcd54",
+    "webp": "b5834964e8464c3dd606b770e5a9da2fbb9be8efc0651035c7fe0fba7c7fd239",
+    "json": "a56da028ba7cbea0c33f561f2482466dca8688ae129040edf1a4ffade0ea7a40"
+  }
+}

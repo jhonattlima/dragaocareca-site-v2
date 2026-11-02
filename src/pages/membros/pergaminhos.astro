@@ -1,0 +1,12 @@
+---
+import GuildLayout from '../../guild/GuildLayout.astro';import ScrollArchive from '../../guild/ScrollArchive';import {guildSession} from '../../guild/app';
+const{profile,redirect,base}=await guildSession(Astro);if(redirect)return redirect;
+---
+<GuildLayout title="Meus pergaminhos" profile={profile} section="pergaminhos"><div class="ga-page"><nav class="archive-actions" aria-label="Sair do arquivo"><a class="ga-btn" href={`${base}/taverna`} aria-label="Fechar Meus pergaminhos e voltar à Taverna"><span aria-hidden="true">×</span> Voltar à Taverna</a></nav><h1>Meus pergaminhos</h1><p>Suas descobertas e as histórias guardadas na Guilda.</p><ScrollArchive client:load/></div></GuildLayout>
+
+<style>
+ .archive-actions{position:sticky;top:76px;z-index:12;display:flex;justify-content:flex-end;margin:0 0 18px;padding:8px 0;pointer-events:none}
+ .archive-actions a{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:10px 18px;border:1px solid #e1bd76;background:#56361d;color:#fff3d7;border-radius:10px;text-decoration:none;font:700 16px system-ui,sans-serif;box-shadow:0 3px 12px #150d0980}
+ .archive-actions a:focus-visible{outline:3px solid #ffe3a4;outline-offset:3px}.archive-actions span{font-size:25px;line-height:1}
+ @media(max-width:600px){.archive-actions{top:66px}.archive-actions a{width:100%;justify-content:center;box-sizing:border-box}}
+</style>

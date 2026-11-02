@@ -28,6 +28,7 @@ function request(e) {
   const imageFields = { dc_profiles: 'avatar_url', dc_achievements: 'image_url', dc_films: 'poster_url', dc_entries: 'photo_url' };
   const image = imageFields[name] && record.getString(imageFields[name]);
   if (image && !(/^https:\/\/[^\s]+$/.test(image) || /^\/[^/\\]/.test(image))) throw new BadRequestError('Use uma URL HTTPS ou imagem local.');
+  if(name==='dc_achievements'){const badge=record.getString('badge_image_url');if(badge&&!(/^https:\/\/[^\s]+$/.test(badge)||/^\/[^/\\]/.test(badge)))throw new BadRequestError('Use uma URL HTTPS ou imagem local.');}
   const dates = { dc_support_periods: ['start_date', 'end_date'], dc_profile_achievements: ['awarded_at'], dc_film_sessions: ['watch_deadline', 'discussion_date'] }[name];
   if (dates) for (const field of dates) { const value = record.getString(field); if (value && !rules.validDate(value)) throw new BadRequestError('Data inválida.'); }
   if (name === 'dc_support_periods' && record.getString('end_date') && record.getString('end_date') < record.getString('start_date')) throw new BadRequestError('O fim deve ser igual ou posterior ao início.');

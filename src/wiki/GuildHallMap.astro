@@ -11,7 +11,7 @@ const stories = storiesForPlace('guilda-do-dragao-careca');
 const backToCity = `${PODQUEST_MAP}?foco=${encodeURIComponent('Guilda do Dragão Careca')}`;
 ---
 <MapViewer width={1536} height={1024} label="Mapa da sede da Guilda" zoom={1.16} focus={[58, 46]} startCap={2} fog={[{ x: 50, y: 50, rx: 66, ry: 70 }]} class="wiki-hall-viewer">
-  <img class="map-art" src="/wiki/landmarks/guilda-v2.png" alt="Vista aérea da sede da Guilda: pátio com mural ao centro e cinema ao ar livre à direita" width="1536" height="1024" draggable="false" />
+  <img class="map-art" src="/wiki/landmarks/guilda-v2.webp" alt="Vista aérea da sede da Guilda: pátio com mural ao centro e cinema ao ar livre à direita" width="1536" height="1024" draggable="false" />
   <Fragment slot="markers">
     {guildHallPoints.map(point => <a class="wiki-hall-marker" href={`${guildBase}${point.path}`} style={`--x:${point.x}%;--y:${point.y}%`} data-map-marker data-name={point.name} aria-label={`${point.name}: ${point.description}`} title={`${point.name} · ${point.description}`}><span aria-hidden="true">{point.symbol}</span><strong>{point.name}</strong></a>)}
   </Fragment>

@@ -1,4 +1,5 @@
 ---
+import ManualQuests from '../../../guild/ManualQuests';
 import GuildLayout from '../../../guild/GuildLayout.astro';
 import Glyph from '../../../site/Glyph.astro';
 import { guildSession } from '../../../guild/app';
@@ -79,5 +80,6 @@ const streakLabel = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'} se
         </article>
       ))}
     </div>
+    {!pending&&<ManualQuests client:load/>}
   </div>
 </GuildLayout>

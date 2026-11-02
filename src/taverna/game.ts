@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import{backgroundFrameAt}from'../../taverna/shared/fountain.ts';
+import type{BackgroundAnimation}from'../../taverna/shared/map.ts';
 import {floatingShift} from './floating.ts';
 import {curiosityLine,inThing,nearbyCuriosity} from '../../taverna/shared/curiosities.ts';
 import {costumeAtlas} from '../../taverna/shared/costumes.ts';
@@ -475,7 +477,7 @@ class TavernScene extends Phaser.Scene {
   // The images a room needs on screen: its painting and its furniture.
   private filesOf(id:string):[string,string][]{
     const map=this.definitions[id];if(!map)return [];
-    return [[mapKey(id),this.imageOf(id)],...[...new Set([...(map.decoration??[]),...(map.furniture??[])].map(d=>d.src))].map(src=>[`decoration:${src}`,webp(src)] as [string,string])];
+    return [[mapKey(id),this.imageOf(id)],...[...new Set([...(map.decoration??[]),...(map.furniture??[]),...(map.backgroundAnimations??[])].map(d=>d.src).concat((map.backgroundAnimations??[]).flatMap(d=>d.underlaySrc?[d.underlaySrc]:[])))].map(src=>[`decoration:${src}`,webp(src)] as [string,string])];
   }
   private avatars = new Map<string, Avatar>();
   private travelers = new Map<string, TravelerState>();
@@ -508,6 +510,7 @@ class TavernScene extends Phaser.Scene {
   private furniture: Phaser.GameObjects.Image[] = [];
   // Furniture drawn from a strip of frames (the portals' light, the bebeholder), and when each
   // bebeholder last got a cuddle (scene time).
+  private backgroundAnimated:{image:Phaser.GameObjects.Image;definition:BackgroundAnimation;frame:number}[]=[];
   private animated: { image: Phaser.GameObjects.Image; item: Furniture; frame: number }[] = [];
   private cuddled = new Map<string, number>();
   private marks = new Map<string, Phaser.GameObjects.Text>(); // the names over the things, shown up close
@@ -755,7 +758,7 @@ class TavernScene extends Phaser.Scene {
       .setPosition(bounds.x * TILE, bounds.y * TILE).setDisplaySize(bounds.w * TILE, bounds.h * TILE);
     this.cameras.main.setBounds(bounds.x * TILE, bounds.y * TILE, bounds.w * TILE, bounds.h * TILE);
     for (const piece of this.furniture) piece.destroy();
-    this.furniture = []; this.animated = [];
+    this.furniture = []; this.animated = []; this.backgroundAnimated = [];
     this.plaqueBubble?.destroy(); this.plaqueBubble = undefined;
     // Reuse source pixels as individual object layers; no destructive cropping of the source art.
     if (this.textures.exists(key) && map.painting) {
@@ -794,6 +797,14 @@ class TavernScene extends Phaser.Scene {
         this.furniture.push(shadow as unknown as Phaser.GameObjects.Image);
       }
       if(item.frontCut!==undefined)this.furniture.push(this.add.image(item.x*TILE,item.y*TILE,key,frame).setOrigin(.5,1).setDisplaySize(item.w*TILE,item.h*TILE).setCrop(0,Math.round(item.bounds.h*item.frontCut),item.bounds.w,item.bounds.h-Math.round(item.bounds.h*item.frontCut)).setDepth(item.depth+.2));
+    }
+    for(const layer of map.backgroundAnimations??[]){
+      // Remove the old painted water before the transparent flow; identical registration and cleanup.
+      if(layer.underlaySrc&&this.textures.exists('decoration:'+layer.underlaySrc))this.furniture.push(this.add.image(layer.x*TILE,layer.y*TILE,'decoration:'+layer.underlaySrc).setOrigin(0).setDisplaySize(layer.w*TILE,layer.h*TILE).setDepth(-9.6));
+      const key='decoration:'+layer.src;if(!this.textures.exists(key))continue;const texture=this.textures.get(key),prefix='background-'+id+'-'+layer.id;
+      for(let frame=0;frame<layer.frames;frame++){const name=prefix+'-'+frame;if(!texture.has(name))texture.add(name,0,(frame%layer.columns)*layer.frameWidth,Math.floor(frame/layer.columns)*layer.frameHeight,layer.frameWidth,layer.frameHeight);}
+      const image=this.add.image(layer.x*TILE,layer.y*TILE,key,prefix+'-0').setOrigin(0).setDisplaySize(layer.w*TILE,layer.h*TILE).setDepth(-9.5);
+      this.furniture.push(image);this.backgroundAnimated.push({image,definition:layer,frame:0});
     }
     this.drawDoors(map);
     this.clearTarget();
@@ -1006,6 +1017,9 @@ class TavernScene extends Phaser.Scene {
   }
 
   update(time: number) {
+    const reduced=this.backgroundAnimated.length>0&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for(const layer of this.backgroundAnimated){const frame=backgroundFrameAt(layer.definition,this.time.now,reduced);if(frame!==layer.frame){layer.frame=frame;layer.image.setFrame('background-'+this.here+'-'+layer.definition.id+'-'+frame);}}
+
     for(const strip of this.animated){
       const frame=this.stripFrame(strip.item,this.time.now);
       if(frame!==strip.frame){strip.frame=frame;strip.image.setFrame(frame?`furniture-${strip.item.id}-${frame}`:`furniture-${strip.item.id}`);}
@@ -1077,7 +1091,7 @@ class TavernScene extends Phaser.Scene {
     this.room.send('face', { dir });
   }
 
-  setActionsOpen(open:boolean){this.controlsPaused=open;if(open){this.cancelPointer();this.tapped=null;}}
+  setActionsOpen(open:boolean){this.controlsPaused=open;if(open){this.cancelPointer();this.tapped=null;this.stick=null;this.stickRun=false;}}
   previewCharacter(sheet:string){if(isLabCharacter(sheet))this.room.send('preview-character',{sheet});}
   gesture(gesture: Gesture) { this.room.send('gesture', { gesture }); }
   setStick(move: Move | null, run: boolean) { this.stick = move; this.stickRun = run; if (move) this.cancelPointer(); }
@@ -1175,7 +1189,9 @@ class TavernScene extends Phaser.Scene {
     const map=this.maps[this.pos.map],object=map.furniture?.find(o=>o.id===this.focusedObject);
     const close=object && boundary(object,{x:this.pos.x+.5,y:this.pos.y+.7}).distance<=2;
     const legacy=map.thingAt(this.pos.x,this.pos.y),ambient=nearbyCuriosity(map,this.pos.x,this.pos.y);
-    this.showThing(this.seated ? null : close ? this.objectThing(object) : ambient ?? (legacy && !map.furniture?.some(o=>o.thingId===legacy.id) ? legacy : null));
+    // Functional painted objects (the Hall board) stay usable where an ambient curiosity overlaps.
+    const functional=legacy && legacy.kind!=='ambiente' && !map.furniture?.some(o=>o.thingId===legacy.id) ? legacy : null;
+    this.showThing(this.seated ? null : close ? this.objectThing(object) : functional ?? ambient ?? (legacy && !map.furniture?.some(o=>o.thingId===legacy.id) ? legacy : null));
   }
 
   // The thing the player is next to: its name lights up and the page offers to use it.

@@ -18,7 +18,7 @@ test('R18: porte visível respeita ALTURAS-ELENCO mesmo com margens diferentes n
    assert.ok(frame.spriteSourceSize.x+frame.spriteSourceSize.w<=512);assert.ok(frame.spriteSourceSize.y+frame.spriteSourceSize.h<=384);
   }
  }
- assert.equal(characterSheet('molina'),'rodrigo-humano-r18');assert.equal(characterSheet('vico'),'provisorio');assert.equal(CHARACTER_IDS.length,31);
+ assert.equal(characterSheet('molina'),'rodrigo-humano-r18');assert.equal(characterSheet('vico'),'provisorio');assert.equal(CHARACTER_IDS.length,33);
 });
 test('R18: ações especiais só aparecem com suas folhas; olhos do ARE e poses sem substituição de identidade',()=>{
  for(const entry of LAB_CHARACTERS){
@@ -32,7 +32,7 @@ test('R18: ações especiais só aparecem com suas folhas; olhos do ARE e poses 
  const are=JSON.parse(readFileSync(new URL('../../public/taverna/sprites/are-r18.json',import.meta.url),'utf8'));
  for(const side of ['frente','direita','esquerda'])assert.ok(are.frames[`${side}-olho-2`]);
 });
-test('R18: Mollie e o cão do Pramex seguem os donos, Mollie com 60% da altura da Anya (+80%) e cão do Pramex inalterado',()=>{
+test('R18: Mollie e o cão do Pramex seguem os donos, Mollie normalizada pela menor pose existente e cão do Pramex inalterado',()=>{
  assert.deepEqual(COMPANIONS,{'anya-r18':'anya-yorkshire-r18','pramex-r18':'pramex-cao-r18'});
  for(const [owner,pet] of Object.entries(COMPANIONS)){
   assert.ok(!LAB_CHARACTERS.some(c=>c.id===pet),pet+' não é personagem escolhível');
@@ -42,6 +42,19 @@ test('R18: Mollie e o cão do Pramex seguem os donos, Mollie com 60% da altura d
    for(const [group,poses] of [['parado',2],['andar',4],['sentar',2],['deitar',2]] as const)for(let i=1;i<=poses;i++)assert.ok(atlas.frames[`${side}-${group}-${i}`],`${pet} ${side}-${group}-${i}`);
   }
   const ownerHeight=84*labCharacterScale(owner),height=atlas.meta.bodyHeight*labCharacterScale(pet);
-  assert.ok(Math.abs(height/ownerHeight-(pet.startsWith('anya')?.6:1/2))<.01,pet);
+  assert.ok(Math.abs(height/ownerHeight-(pet.startsWith('anya')?3/7:1/2))<.01,pet);
+ }
+});
+
+test('Mollie: caminhada não aumenta o corpo, todos os pés usam a mesma linha e os aliases continuam válidos',()=>{
+ const a=JSON.parse(readFileSync(new URL('../../public/taverna/sprites/anya-yorkshire-r18.json',import.meta.url),'utf8'));
+ for(const side of ['frente','direita','esquerda','costas']){
+  const idle=a.frames[side+'-parado-1'];
+  for(const group of ['parado','andar','sentar','deitar'])for(let i=1;i<=(group==='andar'?4:2);i++){
+   const f=a.frames[side+'-'+group+'-'+i],s=f.spriteSourceSize;assert.ok(Math.abs(s.y+s.h-340)<=1,side+group+i+' pés');
+   if(group==='andar'){assert.ok(f.frame.h<134);assert.ok(Math.abs(f.frame.h/idle.frame.h-1)<.09,side+' caminhada');}
+   assert.deepEqual(f.sourceSize,{w:512,h:384});
+  }
+  assert.deepEqual(a.frames[side+'-parado'],idle);
  }
 });

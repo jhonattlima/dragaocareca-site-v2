@@ -1,0 +1,3 @@
+import type{APIRoute}from'astro';import{backendConfig}from'../../lib/pocketbase';
+import catalog from '../../../pocketbase/pb_hooks/lib/event-catalog.js';
+export const GET:APIRoute=async context=>{try{const path=context.url.searchParams.get('path')||'';if(path&&!catalog.places.some(p=>p.href===path))return Response.json([]);const r=await fetch(backendConfig().url+'/api/dc/released-scrolls'+(path?'?path='+encodeURIComponent(path):''),{signal:AbortSignal.timeout(4000)});if(!r.ok)throw Error();const rows=await r.json();return Response.json(rows.map((r:any)=>({...r,place:catalog.places.find((p:any)=>p.id===r.wiki_place)})),{headers:{'Cache-Control':'public, max-age=15'}});}catch{return Response.json([],{status:503,headers:{'Cache-Control':'no-store'}});}};

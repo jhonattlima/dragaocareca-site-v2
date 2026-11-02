@@ -1,0 +1,36 @@
+{
+  "tool": "Built-in ImageGen",
+  "created": "2026-11-02",
+  "assets": [
+    {
+      "name": "maria-fifi",
+      "sitePath": "/guild/achievements/maria-fifi.webp",
+      "original": "D:/CODEX/Assets/20261102-feitos-pergaminhos/maria-fifi.png",
+      "prompt": "Create ONE fantasy RPG achievement medal icon, isolated on genuinely transparent alpha background. Style must match a polished hand-painted RPG inventory medallion, flat front view, square composition, thick aged silver metal circular rim, a broad emerald GREEN enamel #38945b band and a dark inset of the same hue. Central symbol: a single large friendly open eye over a small open notebook, symbolizing the first person to read the reception notes. Maximum two central symbols, very large and bold, strong silhouette, thick contrasting edges, readable at 48 pixels. Subtle metal/enamel texture, minimal ornament, artwork occupies about 88 percent of canvas with transparent padding. Not pixel art, not photorealistic jewelry. Absolutely NO text, letters, digits, numbers, lettering, ribbons with inscriptions or logos. No scenery, no ground shadow. No tiny decorative clutter. Maintain clear contrast between ivory/silver subject and dark background."
+    },
+    {
+      "name": "primeiro-feito",
+      "sitePath": "/guild/achievements/primeiro-feito.webp",
+      "original": "D:/CODEX/Assets/20261102-feitos-pergaminhos/primeiro-feito.png",
+      "prompt": "Create ONE fantasy RPG achievement medal icon, isolated on genuinely transparent alpha background. Style must match a polished hand-painted RPG inventory medallion, flat front view, square composition, thick aged silver metal circular rim, a broad royal PURPLE enamel #965ed0 band and a dark inset of the same hue. Central symbol: a single very large five-point star encircled by two simple laurel branches, symbolizing the historic first achievement earned in the guild. Maximum two central symbols, very large and bold, strong silhouette, thick contrasting edges, readable at 48 pixels. Subtle metal/enamel texture, minimal ornament, artwork occupies about 88 percent of canvas with transparent padding. Not pixel art, not photorealistic jewelry. Absolutely NO text, letters, digits, numbers, lettering, ribbons with inscriptions or logos. No scenery, no ground shadow. No tiny decorative clutter. Maintain clear contrast between ivory/silver subject and dark background."
+    },
+    {
+      "name": "primeira-missao",
+      "sitePath": "/guild/achievements/primeira-missao.webp",
+      "original": "D:/CODEX/Assets/20261102-feitos-pergaminhos/primeira-missao.png",
+      "prompt": "Create ONE fantasy RPG achievement medal icon, isolated on genuinely transparent alpha background. Style must match a polished hand-painted RPG inventory medallion, flat front view, square composition, thick aged silver metal circular rim, a broad silver GRAY metal #929ba3 band and a dark inset of the same hue. Central symbol: a single ivory parchment task sheet with one very large raised silver checkmark, symbolizing completing a first mission. Maximum two central symbols, very large and bold, strong silhouette, thick contrasting edges, readable at 48 pixels. Subtle metal/enamel texture, minimal ornament, artwork occupies about 88 percent of canvas with transparent padding. Not pixel art, not photorealistic jewelry. Absolutely NO text, letters, digits, numbers, lettering, ribbons with inscriptions or logos. No scenery, no ground shadow. No tiny decorative clutter. Maintain clear contrast between ivory/silver subject and dark background."
+    },
+    {
+      "name": "critico-taverna",
+      "sitePath": "/guild/achievements/critico-taverna.webp",
+      "original": "D:/CODEX/Assets/20261102-feitos-pergaminhos/critico-taverna.png",
+      "prompt": "Create ONE fantasy RPG achievement medal icon, isolated on genuinely transparent alpha background. Style must match a polished hand-painted RPG inventory medallion, flat front view, square composition, thick aged silver metal circular rim, a broad emerald GREEN enamel #38945b band and a dark inset of the same hue. Central symbol: a large unmistakable antique film reel with one prominent silver star, symbolizing rating a film in the guild film club. Maximum two central symbols, very large and bold, strong silhouette, thick contrasting edges, readable at 48 pixels. Subtle metal/enamel texture, minimal ornament, artwork occupies about 88 percent of canvas with transparent padding. Not pixel art, not photorealistic jewelry. Absolutely NO text, letters, digits, numbers, lettering, ribbons with inscriptions or logos. No scenery, no ground shadow. No tiny decorative clutter. Maintain clear contrast between ivory/silver subject and dark background."
+    },
+    {
+      "name": "explorador-historias",
+      "sitePath": "/guild/achievements/explorador-historias.webp",
+      "original": "D:/CODEX/Assets/20261102-feitos-pergaminhos/explorador-historias.png",
+      "prompt": "Create ONE fantasy RPG achievement medal icon, isolated on genuinely transparent alpha background. Style must match a polished hand-painted RPG inventory medallion, flat front view, square composition, thick aged silver metal circular rim, a broad sapphire BLUE enamel #428bd0 band and a dark inset of the same hue. Central symbol: a simple unfolded ivory treasure map with one oversized silver compass pointer, symbolizing finding five hidden historical scrolls. Maximum two central symbols, very large and bold, strong silhouette, thick contrasting edges, readable at 48 pixels. Subtle metal/enamel texture, minimal ornament, artwork occupies about 88 percent of canvas with transparent padding. Not pixel art, not photorealistic jewelry. Absolutely NO text, letters, digits, numbers, lettering, ribbons with inscriptions or logos. No scenery, no ground shadow. No tiny decorative clutter. Maintain clear contrast between ivory/silver subject and dark background."
+    }
+  ]
+}

@@ -26,6 +26,7 @@ export function normalizeRecord(row: RecordModel, source = row.collectionName) {
   const value: RecordModel = { ...row, created_at: row.created_at || row.created, updated_at: row.updated_at || row.updated };
   if (row.avatar) value.avatar_url = mediaPath('dc_profiles', row.id, row.avatar);
   if (row.image) value.image_url = mediaPath('dc_achievements', source === 'dc_member_achievements_public' ? row.achievement_id : row.id, row.image);
+  if (row.badge_image_url && ['dc_achievements','dc_achievements_public','dc_member_achievements_public'].includes(source)) value.image_url = row.badge_image_url;
   if (row.poster) value.poster_url = mediaPath('dc_films', row.id, row.poster);
   return value;
 }

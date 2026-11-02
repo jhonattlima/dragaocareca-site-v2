@@ -236,8 +236,13 @@ const CATALOG={
     ]
   }
 };
+CATALOG['benan-danti']={url:'/guild/portraits/benan-danti.png',aliases:['Benan Danti','Lucas Nunes Ogliari','Lucas Ogliari']};
+CATALOG.sora={url:'/guild/portraits/sora.png',aliases:['Sora','Gabriel Sorato']};
+CATALOG.kavartu={url:'/guild/portraits/kavartu.png',aliases:['Kavartu']};
 CATALOG.tiamat.aliases.push('Tomate','Jhonnat Lima','Jhonnat Tiamat','Tiamat');
 function key(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');}
-function resolve(record){const id=record.getString('tavern_character');if(CATALOG[id])return CATALOG[id].url;const names=[record.getString('display_name'),record.getString('character_name')].map(key).filter(Boolean);const matches=Object.keys(CATALOG).filter(id=>CATALOG[id].aliases.some(a=>names.indexOf(key(a))>=0));return matches.length===1?CATALOG[matches[0]].url:'';}
-function apply(record){const url=resolve(record);if(!url)return;const previous=record.getString('portrait_default');record.set('portrait_default',url);if(!record.getString('avatar')&&(!record.getString('avatar_url')||record.getString('avatar_url')===previous))record.set('avatar_url',url);}
+function resolve(record){const id=record.getString('tavern_character');if(id)return CATALOG[id]?CATALOG[id].url:'';const names=[record.getString('display_name'),record.getString('character_name')].map(key).filter(Boolean);const matches=Object.keys(CATALOG).filter(id=>CATALOG[id].aliases.some(a=>names.indexOf(key(a))>=0));return matches.length===1?CATALOG[matches[0]].url:'';}
+// Managed portraits follow the current binding. Uploaded files and external/custom URLs remain untouched.
+function managed(url){return /^\/guild\/portraits\/[a-z0-9-]+\.png$/.test(url||'');}
+function apply(record){const url=resolve(record);if(!url&&!record.getString('tavern_character'))return;const previous=record.getString('portrait_default'),avatar=record.getString('avatar_url');record.set('portrait_default',url);if(!record.getString('avatar')&&(!avatar||avatar===previous||managed(avatar)))record.set('avatar_url',url);}
 module.exports={CATALOG,resolve,apply};

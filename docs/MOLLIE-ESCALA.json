@@ -1,0 +1,269 @@
+{
+  "date": "2026-11-02",
+  "reference": "frente-sentar-1/2, menor escala anatômica existente",
+  "method": "Cabeça comparada por direção; escala uniforme por grupo, sem aumentar poses; âncora 256/340 preservada. Deitar mantém altura natural da pose.",
+  "targetHeadRatio": 0.71,
+  "factors": {
+    "frente-parado": 0.7171717171717171,
+    "frente-andar": 0.7473684210526316,
+    "frente-sentar": 1,
+    "frente-deitar": 0.71,
+    "direita-parado": 0.7171717171717171,
+    "direita-andar": 0.7029702970297029,
+    "direita-sentar": 0.922077922077922,
+    "direita-deitar": 0.7319587628865979,
+    "costas-parado": 0.7319587628865979,
+    "costas-andar": 0.7357512953367876,
+    "costas-sentar": 0.7319587628865979,
+    "costas-deitar": 0.7171717171717171,
+    "esquerda-parado": 0.7171717171717171,
+    "esquerda-andar": 0.7029702970297029,
+    "esquerda-sentar": 0.922077922077922,
+    "esquerda-deitar": 0.7319587628865979
+  },
+  "bodyHeight": 60,
+  "worldScale": 0.72,
+  "originalsBackup": "D:/CODEX/Backups/dc-taverna-top5/2026-11-02T16-02-39-096Z-mollie-cortinas",
+  "measurements": {
+    "frente-parado-1": {
+      "error": 1702.5886948678228,
+      "scale": 0.99,
+      "x": 200,
+      "y": 172,
+      "w": 116,
+      "h": 108
+    },
+    "frente-parado-2": {
+      "error": 1787.2285045490403,
+      "scale": 0.99,
+      "x": 200,
+      "y": 172,
+      "w": 116,
+      "h": 108
+    },
+    "frente-andar-1": {
+      "error": 1844.4144139827852,
+      "scale": 0.95,
+      "x": 200,
+      "y": 172,
+      "w": 112,
+      "h": 104
+    },
+    "frente-andar-2": {
+      "error": 1250.856418663997,
+      "scale": 0.95,
+      "x": 200,
+      "y": 172,
+      "w": 112,
+      "h": 104
+    },
+    "frente-andar-3": {
+      "error": 1335.5575852482775,
+      "scale": 0.95,
+      "x": 200,
+      "y": 172,
+      "w": 112,
+      "h": 104
+    },
+    "frente-andar-4": {
+      "error": 1837.713734658259,
+      "scale": 0.95,
+      "x": 200,
+      "y": 172,
+      "w": 112,
+      "h": 104
+    },
+    "frente-sentar-1": {
+      "error": 1519.811007634424,
+      "scale": 0.71,
+      "x": 216,
+      "y": 208,
+      "w": 84,
+      "h": 80
+    },
+    "frente-sentar-2": {
+      "error": 1711.1545890408427,
+      "scale": 0.71,
+      "x": 216,
+      "y": 208,
+      "w": 84,
+      "h": 80
+    },
+    "frente-deitar-1": {
+      "error": 1158.1728880284106,
+      "scale": 1.01,
+      "x": 196,
+      "y": 180,
+      "w": 120,
+      "h": 112
+    },
+    "frente-deitar-2": {
+      "error": 1952.2119647664729,
+      "scale": 0.99,
+      "x": 220,
+      "y": 200,
+      "w": 116,
+      "h": 108
+    },
+    "direita-parado-1": {
+      "error": 1546.3039298094889,
+      "scale": 1.01,
+      "x": 248,
+      "y": 172,
+      "w": 100,
+      "h": 116
+    },
+    "direita-parado-2": {
+      "error": 1183.2277374086912,
+      "scale": 0.97,
+      "x": 244,
+      "y": 172,
+      "w": 96,
+      "h": 112
+    },
+    "direita-andar-1": {
+      "error": 2743.6902474326794,
+      "scale": 1.01,
+      "x": 248,
+      "y": 172,
+      "w": 100,
+      "h": 116
+    },
+    "direita-andar-2": {
+      "error": 3220.79526688144,
+      "scale": 1.01,
+      "x": 248,
+      "y": 172,
+      "w": 100,
+      "h": 116
+    },
+    "direita-andar-3": {
+      "error": 2936.7000653011473,
+      "scale": 1.01,
+      "x": 256,
+      "y": 172,
+      "w": 100,
+      "h": 116
+    },
+    "direita-andar-4": {
+      "error": 2892.841301335028,
+      "scale": 1.01,
+      "x": 252,
+      "y": 168,
+      "w": 100,
+      "h": 116
+    },
+    "direita-sentar-1": {
+      "error": 2449.448080539347,
+      "scale": 0.79,
+      "x": 252,
+      "y": 200,
+      "w": 76,
+      "h": 92
+    },
+    "direita-sentar-2": {
+      "error": 5245.740811265288,
+      "scale": 0.75,
+      "x": 232,
+      "y": 204,
+      "w": 72,
+      "h": 88
+    },
+    "direita-deitar-1": {
+      "error": 4122.1016011469965,
+      "scale": 0.97,
+      "x": 256,
+      "y": 180,
+      "w": 96,
+      "h": 112
+    },
+    "direita-deitar-2": {
+      "error": 3775.6541508073847,
+      "scale": 0.97,
+      "x": 256,
+      "y": 200,
+      "w": 96,
+      "h": 112
+    },
+    "costas-parado-1": {
+      "error": 611.9399623665464,
+      "scale": 0.97,
+      "x": 192,
+      "y": 172,
+      "w": 128,
+      "h": 104
+    },
+    "costas-parado-2": {
+      "error": 1332.556614227515,
+      "scale": 0.97,
+      "x": 192,
+      "y": 172,
+      "w": 128,
+      "h": 104
+    },
+    "costas-andar-1": {
+      "error": 1545.6530904292335,
+      "scale": 0.95,
+      "x": 196,
+      "y": 172,
+      "w": 124,
+      "h": 100
+    },
+    "costas-andar-2": {
+      "error": 1534.2744517456294,
+      "scale": 0.97,
+      "x": 192,
+      "y": 172,
+      "w": 128,
+      "h": 104
+    },
+    "costas-andar-3": {
+      "error": 1599.2706124863191,
+      "scale": 0.97,
+      "x": 192,
+      "y": 172,
+      "w": 128,
+      "h": 104
+    },
+    "costas-andar-4": {
+      "error": 1734.1763071895427,
+      "scale": 0.97,
+      "x": 192,
+      "y": 172,
+      "w": 128,
+      "h": 104
+    },
+    "costas-sentar-1": {
+      "error": 1859.0008076775205,
+      "scale": 0.97,
+      "x": 192,
+      "y": 164,
+      "w": 128,
+      "h": 104
+    },
+    "costas-sentar-2": {
+      "error": 2650.567458152184,
+      "scale": 0.97,
+      "x": 192,
+      "y": 172,
+      "w": 128,
+      "h": 104
+    },
+    "costas-deitar-1": {
+      "error": 2500.5440845976377,
+      "scale": 0.97,
+      "x": 192,
+      "y": 152,
+      "w": 128,
+      "h": 104
+    },
+    "costas-deitar-2": {
+      "error": 2142.335835176924,
+      "scale": 1.01,
+      "x": 192,
+      "y": 176,
+      "w": 132,
+      "h": 108
+    }
+  }
+}
