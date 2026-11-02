@@ -1,11 +1,15 @@
 ---
-interface Props { kind: 'city' | 'guild'; size?: number }
+interface Props { kind: 'city' | 'guild' | 'swamp' | 'grave'; size?: number }
 const { kind, size = 30 } = Astro.props;
 ---
 <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
   {kind === 'city' ? <>
     <path d="M6 39h36M10 39V20l8-5 8 5v19M26 39V13l7-5 7 5v26M14 25h4m-4 6h4m13-14h4m-4 7h4m-4 7h4"/>
     <path d="M19 39v-7h5"/>
+  </> : kind === 'swamp' ? <>
+    <path d="M5 35c6-5 10 5 16 0s10 5 22 0M5 41c6-5 10 5 16 0s10 5 22 0M14 30V12m0 7-5-5m5 0 5-5M31 30V7m0 11-6-6m6 3 6-6"/>
+  </> : kind === 'grave' ? <>
+    <path d="M8 42h32M13 42V19a11 11 0 0 1 22 0v23M24 17v13m-6-7h12M10 36h28"/>
   </> : <>
     <path d="M5 40h38M9 40V21l15-12 15 12v19M16 40V25h16v15M21 40V30h6v10"/>
     <path d="M24 9V4m0 0 7 3-7 3M13 23h7m8 0h7"/>

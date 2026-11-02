@@ -33,7 +33,7 @@ const isGuild = place.slug === 'guilda-do-dragao-careca';
         </article>
         <aside class="wiki-place-side" aria-label="Navegação da wiki">
           <p class="wiki-kicker">Continue explorando</p>
-          <a href={place.slug === 'podquest' ? CONTINENT_MAP : PODQUEST_MAP}>← Voltar ao mapa</a>
+          <a href={parent ? (parent.slug === 'podquest' ? PODQUEST_MAP : placeUrl(parent.slug)) : CONTINENT_MAP}>← Voltar ao mapa</a>
           {parent && <a href={parent.slug === 'podquest' ? PODQUEST_MAP : placeUrl(parent.slug)}>↑ Mapa de {parent.name}</a>}
           <p>Novos lugares e histórias serão acrescentados quando a equipe definir seus nomes e detalhes.</p>
         </aside>

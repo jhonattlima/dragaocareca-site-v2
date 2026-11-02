@@ -22,7 +22,7 @@ const stage = `width:${width}px;height:${height}px`;
 <section class:list={['map-viewer', className, fog && 'has-fog']} data-map-viewer data-width={width} data-height={height} data-start={start} data-zoom={zoom} data-focus-x={focus[0]} data-focus-y={focus[1]} data-slack={slack} data-start-cap={startCap} data-cover-cap={coverCap}>
   <div class="map-viewport" data-map-viewport tabindex="0" role="region" aria-label={`${label}. Arraste para mover; use os botões, a pinça ou as teclas + e − para aproximar.`}>
     <div class="map-layer map-layer-art" data-map-layer style={stage}><slot /></div>
-    {fog && <div class="map-fog" data-map-fog data-clear={JSON.stringify(fog)} aria-hidden="true"><span class="map-fog-bank"></span><span class="map-fog-veil"></span></div>}
+    {fog && <div class="map-fog" data-map-fog data-clear={JSON.stringify(fog)} aria-hidden="true"><div class="map-fog-dense"><span class="map-fog-bank"></span></div><div class="map-fog-fringe"><span class="map-fog-veil"></span></div></div>}
     <div class="map-layer map-layer-markers" data-map-layer style={stage}><slot name="markers" /></div>
   </div>
   <div class="map-zoom" role="group" aria-label="Zoom do mapa">

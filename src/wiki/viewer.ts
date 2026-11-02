@@ -1,7 +1,8 @@
 // One way to move around every atlas map: drag, pinch, wheel, double tap, buttons and keyboard.
 // The art and the markers are two layers that share a transform; markers keep their size on screen.
 // The mist lives in screen space between them, so it stays light on phones however large the map is.
-export type FogClearing = { x: number; y: number; rx: number; ry: number };
+import {fogMask,type FogClearing} from './fog';
+export type {FogClearing} from './fog';
 
 type Viewer = HTMLElement & { focusMap?: (xPercent: number, yPercent: number, zoom?: number) => void };
 
@@ -59,10 +60,8 @@ function setup(el: Viewer) {
     const inverse = String(1 / scale);
     markers.forEach(marker => { marker.style.scale = inverse; });
     if (fog) {
-      const holes = clearings.map(c => `radial-gradient(${c.rx / 100 * W * scale}px ${c.ry / 100 * H * scale}px at ${x + c.x / 100 * W * scale}px ${y + c.y / 100 * H * scale}px, transparent 58%, #000 100%)`);
-      const mask = holes.length ? holes.join(',') : 'linear-gradient(#000, #000)';
-      fog.style.setProperty('mask-image', mask);
-      fog.style.setProperty('-webkit-mask-image', mask);
+      fog.style.setProperty('--fog-mask',fogMask(clearings,W,H,scale,x,y));
+      fog.style.setProperty('--fog-fringe-mask',fogMask(clearings,W,H,scale,x,y,true));
       // The mist travels with the ground while you drag, so it reads as part of the world.
       fog.style.setProperty('--fog-x', `${x % 1024}px`);
       fog.style.setProperty('--fog-y', `${y % 1024}px`);
