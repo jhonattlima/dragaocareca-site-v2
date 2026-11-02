@@ -12,6 +12,16 @@ module.exports={
       "href": "/wiki/lugares/guilda-do-dragao-careca"
     },
     {
+      "id": "pantano-dos-sussurros",
+      "name": "Pântano dos Sussurros",
+      "href": "/wiki/pantano-dos-sussurros"
+    },
+    {
+      "id": "cemiterio-sombrio",
+      "name": "Cemitério Sombrio",
+      "href": "/wiki/lugares/cemiterio-sombrio"
+    },
+    {
       "id": "/wiki/continente",
       "name": "Verídia",
       "href": "/wiki/continente"
@@ -35,6 +45,11 @@ module.exports={
       "id": "/wiki/arquipelago-pirata",
       "name": "Arquipélago das Velas Negras",
       "href": "/wiki/arquipelago-pirata"
+    },
+    {
+      "id": "/wiki/continente#pantano-dos-sussurros",
+      "name": "Pântano dos Sussurros",
+      "href": "/wiki/pantano-dos-sussurros"
     },
     {
       "id": "/wiki/continente#podquest",

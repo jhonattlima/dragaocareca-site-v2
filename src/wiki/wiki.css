@@ -213,10 +213,13 @@ html, body { margin: 0; min-height: 100%; }
 .map-layer-markers { z-index: 4; pointer-events: none; }
 .map-layer-markers > * { pointer-events: auto; }
 [data-map-marker] { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; transform-origin: center; }
-.map-fog { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; background: rgba(132,150,146,.86); mask-composite: intersect; -webkit-mask-composite: source-in; }
+.map-fog { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+.map-fog-dense,.map-fog-fringe { position:absolute; inset:0; mask-composite:intersect; -webkit-mask-composite:source-in; }
+.map-fog-dense { background:#9dafaa; mask-image:var(--fog-mask); -webkit-mask-image:var(--fog-mask); }
+.map-fog-fringe { mask-image:var(--fog-fringe-mask); -webkit-mask-image:var(--fog-fringe-mask); }
 .map-fog-bank, .map-fog-veil { position: absolute; inset: -1024px; background-position: var(--fog-x, 0) var(--fog-y, 0); will-change: transform; }
-.map-fog-bank { background-image: url(/wiki/nevoa/nevoa-bancos.webp); background-size: 1024px 1024px; opacity: .95; animation: map-fog-drift 150s linear infinite; }
-.map-fog-veil { background-image: url(/wiki/nevoa/nevoa-veus.webp); background-size: 768px 768px; opacity: .75; animation: map-fog-drift-back 100s linear infinite; }
+.map-fog-bank { background-image: url(/wiki/nevoa/nevoa-densa-r2.webp); background-size: 1024px 1024px; opacity: .95; animation: map-fog-drift 150s linear infinite; }
+.map-fog-veil { background-image: url(/wiki/nevoa/nevoa-transicao-r2.webp); background-size: 768px 768px; opacity: .28; animation: map-fog-drift-back 100s linear infinite; }
 @keyframes map-fog-drift { from { transform: translate(-512px, -512px); } to { transform: translate(512px, 512px); } }
 @keyframes map-fog-drift-back { from { transform: translate(384px, -384px); } to { transform: translate(-384px, 384px); } }
 .map-zoom { position: absolute; z-index: 8; top: 22px; right: clamp(12px, 3vw, 42px); display: flex; gap: 7px; }
@@ -245,3 +248,6 @@ html, body { margin: 0; min-height: 100%; }
 .wiki-world-unknown { position: absolute; z-index: 1; color: #f1f5f1; font: italic 600 22px/1.1 var(--wiki-body); letter-spacing: .14em; white-space: nowrap; text-shadow: 0 2px 12px #31403d; opacity: .78; pointer-events: none; }
 .wiki-world-viewer .map-layer-markers > .wiki-world-unknown { pointer-events: none; }
 @media (max-width: 750px) { .wiki-world-unknown { top: var(--phone-y); width: max-content; max-width: 8em; font-size: 15px; letter-spacing: .1em; white-space: normal; text-align: center; } }
+
+/* Feather the paintings themselves before the final source pixel: fog must never reveal a rectangular art boundary. */
+.map-layer-art > .map-art,.wiki-world-piece { mask-image:url(/wiki/nevoa/mascara-borda-organica.webp); -webkit-mask-image:url(/wiki/nevoa/mascara-borda-organica.webp); mask-size:100% 100%; -webkit-mask-size:100% 100%; mask-repeat:no-repeat; -webkit-mask-repeat:no-repeat; }

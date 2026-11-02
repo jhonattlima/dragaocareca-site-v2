@@ -6,10 +6,10 @@ import { WIKI_BASE, type AtlasLandmark } from './data';
 interface Props { name: string; subtitle: string; image: string; places: AtlasLandmark[]; ice?: boolean; width?: number; height?: number }
 const { name, subtitle, image, places, ice = false, width = 1536, height = 1024 } = Astro.props;
 // Opens on the place that leads somewhere (Podquest on Verídia), otherwise on the middle of the land.
-const lead = places.find(place => place.href);
+const lead = places.find(place => place.name === 'Podquest' && place.href) ?? places.find(place => place.href);
 const focus: [number, number] = lead ? [lead.x, lead.y] : [50, 50];
 // The land stays clear to its shores; the mist starts at the edge of the art and thickens out at sea.
-const fog = [{ x: 50, y: 50, rx: 80, ry: 86 }];
+const fog = [{ x: 50, y: 50, rx: 65, ry: 68 }];
 ---
 <WikiLayout title={`${name} · Prévia`} description={`Mapa conceitual de ${name} no universo do Dragão Careca.`}>
   <MapViewer width={width} height={height} label={`Mapa conceitual de ${name}`} focus={focus} startCap={2.4} slack={0.2} fog={fog} class:list={['wiki-continent-viewer', ice && 'wiki-map-ice']}>

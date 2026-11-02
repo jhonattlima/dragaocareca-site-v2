@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-02",
+  "branch": "codex/pr14-wiki-pantano",
+  "out": "D:/OneDrive/Codex-Compartilhado/Projetos/Dragao-Careca/Wiki/Pantano-dos-Sussurros-R01-20261102",
+  "backup": "D:/CODEX/Backups/dc-taverna-top5/2026-11-02T20-09-42-326Z-wiki-pantano",
+  "assets": [
+    {
+      "name": "pantano-dos-sussurros",
+      "target": "public/wiki/pantano/pantano-dos-sussurros.webp",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 611442,
+      "sha256": "ce4162e7b65028db9ebf08b49782ca9b732bb941b249dde795a0e141d7d42bf5",
+      "originalSha256": "f469c027152589dee9e87e2e063172ff5450df643d197398f78cad6522de9e8e"
+    },
+    {
+      "name": "nevoa-densa-r2",
+      "target": "public/wiki/nevoa/nevoa-densa-r2.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 80800,
+      "sha256": "455838e68a5510012e99279b8637928c5248e2c3b533e0d1051c56a82bb77319",
+      "originalSha256": "25ff8bb5bb5c03732f334ec37d716e4db32694682c127a0383e59950c8c90ed4"
+    },
+    {
+      "name": "nevoa-transicao-r2",
+      "target": "public/wiki/nevoa/nevoa-transicao-r2.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 85296,
+      "sha256": "bc43d8b000ae0b1e2933777cfb239f1d1e70b1b26b633ccbb91645bac1908bb4",
+      "originalSha256": "4d505d5f08d7b0efed6dbb6ca578baaf81ee5e1aee15e6544db0ecc377c5ae0b"
+    },
+    {
+      "name": "cemiterio-sombrio",
+      "target": "public/wiki/pantano/cemiterio-sombrio.webp",
+      "width": 514,
+      "height": 426,
+      "bytes": 87862,
+      "sha256": "1756cb10c808c1ce8f6e3bca2d228e47c78cf29ae6865459c5f7c6bbe771a219",
+      "derivation": "Recorte técnico do mapa gerado; sem acrescentar elementos."
+    },
+    {
+      "name": "mascara-borda-organica",
+      "target": "public/wiki/nevoa/mascara-borda-organica.webp",
+      "width": 512,
+      "height": 512,
+      "bytes": 12024,
+      "sha256": "216e95cd9f237562ac6c7bbcf68f7358b8dec9d804dfd15546b0c39b0f542e29",
+      "derivation": "Máscara técnica de alpha a partir de SVG, sem editar a pintura."
+    }
+  ],
+  "mode": "built-in image_gen",
+  "prompts": [
+    {
+      "key": "swamp",
+      "prompt": "Use case: stylized-concept. Create a detailed square aerial fantasy atlas map of Pântano dos Sussurros, matching the supplied Podquest map ONLY in painterly medieval cartography style, top-down slightly oblique view, scale of tiny trees/buildings, muted forest olive greens, brown earth and subdued blue-green water, fine hand-painted details, realistic readable terrain. This is a NEW place, not a repaint of the city. A sprawling wetland with winding shallow channels, dark still pools, reeds, twisted willows, mossy hummocks, narrow raised earth paths and a short old timber walkway. One clearly recognizable small abandoned cemetery on a dry island slightly right of center (about 60% width, 43% height): low broken stone boundary, a few leaning headstones, a tiny ruined stone mausoleum, no people, no corpses, no gore. A subtle track enters from the lower-right toward the cemetery, connecting the map naturally to nearby Podquest. Forest encloses the marsh unevenly. Light wisps of low ground fog at the perimeter and over isolated pools; leave the terrain and cemetery readable because an interactive fog layer will be applied separately. Flat overhead map that fills the canvas, not an illustration of a paper map. No text, no labels, no lettering, no compass, no pins, no UI, no border, no watermark. No grand castle or city. Match reference image craft and naturalistic color depth, not pixel art. Maintain high terrain detail that reads on mobile. Output opaque square map.",
+      "referenced_image_paths": [
+        "D:/CODEX/Trabalhos/20261101-guilda-recados/public/wiki/podquest-arredores-v3.webp"
+      ],
+      "transparent_background": false
+    },
+    {
+      "key": "fog-dense",
+      "prompt": "Use case: stylized-concept. A single reusable 2D overlay texture of dense natural ground fog for a hand-painted medieval fantasy interactive atlas. Genuine transparent background. Soft cool pale gray-green/off-white clouds, dense opaque billowing centers, delicate semitransparent wisps and curled branching filaments, organic uneven silhouettes with large empty transparent gaps. Very diffuse soft edges that disappear to alpha0 well BEFORE the four edges of the square canvas. No rectangular sheet, no visible straight edges, no grid, no uniform opaque backdrop. Top-down atmospheric cloud bank, light mist not smoke, no dramatic lighting, no terrain, no objects, no text. Several connected irregular banks at different opacities with room to overlap unobtrusively. It must work over an illustrated landscape, hide unexplored terrain in the dense center and transition naturally through feathered alpha. Transparent PNG, square1024.",
+      "transparent_background": true
+    },
+    {
+      "key": "fog-thin",
+      "prompt": "Use case: stylized-concept. A single reusable 2D overlay texture of very fine translucent low ground mist for the fringes of a fantasy atlas. Genuine transparent background, most pixels empty or low alpha. Soft pale gray-green off-white threads, curved wisps and winding vapor ribbons, airy sparse distribution, organic irregular branching edges. No dense opaque wall, no square cloud sheet, no black/white background, no border. All mist fades gently to true alpha0 well before the square canvas edges. Top-down map overlay, subtle hand-painted atmosphere, no terrain, no objects, no text, no watermark. This is the thin transition mist near discovered locations, allowing all map details to remain legible below. Transparent PNG, square1024.",
+      "transparent_background": true
+    }
+  ],
+  "location": {
+    "continent": "Verídia",
+    "relativeToPodquest": "noroeste, junto à margem sudoeste do lago, conforme marcação do usuário",
+    "x": 48.6,
+    "y": 37.4
+  },
+  "cemetery": {
+    "x": 67,
+    "y": 45,
+    "story": "aguardando texto do Zores; não criar/agendar/publicar evento real"
+  },
+  "fog": "Dois layers WebP512px: bancos densos fora das clareiras e véus a28% perto das áreas descobertas. Três gradientes orgânicos por clareira; composição intersect/source-in, sem canvas 4K ou filtros de turbulência.",
+  "edgeMask": {
+    "file": "public/wiki/nevoa/mascara-borda-organica.webp",
+    "purpose": "Engineering alpha mask: organic inset perimeter with Gaussian feather; masks original art boundary before its rectangular edge.512px WebP generated from code-native SVG, no painting edit."
+  },
+  "preparation": {
+    "wikiRoutes": [
+      "/wiki/continente",
+      "/wiki/pantano-dos-sussurros",
+      "/wiki/lugares/cemiterio-sombrio"
+    ],
+    "scrollDestination": "cemiterio-sombrio",
+    "content": "Texto e autoria aguardam Zores. Nenhum evento real criado/agendado.",
+    "publishing": "Branch local da próxima revisão. Sem push, PR ou deploy."
+  },
+  "validation": {
+    "astroErrors": 0,
+    "astroWarnings": 0,
+    "astroHints": 40,
+    "portalTests": 121,
+    "passed": true,
+    "ui": [
+      "Verídia → Pântano → Cemitério → voltar ao Pântano",
+      "Abertura mobile390x844 com cemitério visível",
+      "Mapa-múndi e bordas no zoom afastado"
+    ],
+    "productionChanged": false
+  }
+}

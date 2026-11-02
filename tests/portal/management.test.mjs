@@ -8,7 +8,7 @@ test('gerenciadores: cronômetro, sigilo, descoberta concorrente, arquivo, prazo
  const root=new PocketBase(url);root.autoCancellation(false);await root.collection('_superusers').authWithPassword('tests@example.test',password);await root.collections.update('dc_profiles',{passwordAuth:{enabled:true,identityFields:['email']}});
  const users=[];for(const [i,role]of['admin','teleouvinte','guilder'].entries()){const p=await root.collection('dc_profiles').create({email:`p${i}@example.test`,password,passwordConfirm:password,display_name:'Pessoa'+i,character_name:'Herói'+i,slug:'pessoa'+i,status:'active',role,verified:true});const c=new PocketBase(url);c.autoCancellation(false);await c.collection('dc_profiles').authWithPassword(p.email,password);users.push({p,c});}
  const[a,b,c]=users;const get=(u,v)=>u.c.send('/api/dc/management/'+v,{method:'GET'}),post=(u,v,body)=>u.c.send('/api/dc/management/'+v,{method:'POST',body});
- const state=await get(a,'admin'),place=state.catalog.places[0].id,object=state.catalog.objects[0].id;
+ const state=await get(a,'admin'),place=state.catalog.places.find(p=>p.id==='cemiterio-sombrio').id,object=state.catalog.objects[0].id;
  await assert.rejects(get(b,'admin'));await assert.rejects(post(b,'save-scroll',{title:'Intruso'}));
  const scroll=await post(a,'save-scroll',{title:'História secreta',body:'SEGREDO-ANTES-DA-HORA',author:'Troah',wiki_place:place});
  const start=Date.now()+3600000;let event=await post(a,'save-event',{title:'Gincana',starts_at:new Date(start).toISOString(),ends_at:new Date(start+86400000).toISOString(),published:true,xp:5,first_bonus:10,items:[{scroll:scroll.id,object_id:object}]});
@@ -36,6 +36,6 @@ test('gerenciadores: cronômetro, sigilo, descoberta concorrente, arquivo, prazo
  const photo=await post(b,'submit',form);assert.ok(photo.photo);const record=await b.c.collection('dc_manual_submissions').getOne(photo.id);assert.ok(record.photo);await assert.rejects(c.c.collection('dc_manual_submissions').getOne(photo.id));
  const token=await b.c.files.getToken();assert.equal((await fetch(b.c.files.getURL(record,record.photo,{token}))).ok,true);await assert.rejects(post(b,'submit',form));
  const guildQuest=await post(a,'save-quest',{title:'Só guilders',description:'Público restrito',proof:'none',audience:'guilder',repeat:'once',interval_hours:24,xp:0,published:true});await assert.rejects(post(b,'submit',{quest:guildQuest.id}));await post(c,'submit',{quest:guildQuest.id});
- assert.equal((await root.send('/api/dc/released-scrolls?path='+encodeURIComponent('/wiki/lugares/podquest'),{method:'GET'})).length,1);assert.equal((await root.send('/api/dc/released-scrolls?path='+encodeURIComponent('/wiki/lugares/outro'),{method:'GET'})).length,0);
+ assert.equal((await root.send('/api/dc/released-scrolls?path='+encodeURIComponent('/wiki/lugares/cemiterio-sombrio'),{method:'GET'})).length,1);assert.equal((await root.send('/api/dc/released-scrolls?path='+encodeURIComponent('/wiki/lugares/outro'),{method:'GET'})).length,0);
  const stats=await get(a,'stats');assert.equal(stats.find(r=>r.id===b.p.id).scrolls,1);assert.equal(stats.find(r=>r.id===b.p.id).revoked,1);
 });

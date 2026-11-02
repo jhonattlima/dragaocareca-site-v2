@@ -50,17 +50,17 @@ test('R18: catálogo completo preserva vínculo existente e só associa novos no
  const rows=[make('leo','Léo'),make('old','Personagem renomeado','guilder','active','oria'),make('a','Nyx'),make('b','Filha de Jaci'),make('blocked','Diego','guilder','blocked'),make('pending','FPMilk','pending'),make('milk','Felipe Milk')];
  vm.runInNewContext(await readFile(new URL('../../pocketbase/pb_migrations/1791331221_ready_characters.js',import.meta.url),'utf8'),{migrate(fn){up=fn;}});
  const app={findCollectionByNameOrId(){return collection;},findAllRecords(){return rows;},save(){}};up(app);
- assert.deepEqual([...field.values],CHARACTER_IDS.filter(id=>!['anya','sr-composto','olziro','mr-flowers','pramex','ultra-mesmo','mana-francis','opicutim','kavartu','sora','benan-danti'].includes(id)));assert.deepEqual(rows.map(p=>p.data.tavern_character),['aleph','oria','','','','','fpmilk']);
+ assert.deepEqual([...field.values],CHARACTER_IDS.filter(id=>!['anya','sr-composto','olziro','mr-flowers','pramex','ultra-mesmo','mana-francis','opicutim','kavartu','sora','benan-danti','cooper'].includes(id)));assert.deepEqual(rows.map(p=>p.data.tavern_character),['aleph','oria','','','','','fpmilk']);
  rows[0].data.display_name='Novo nome';up(app);assert.equal(rows[0].data.tavern_character,'aleph');
 });
 
 test('R4 final: Anya e os seis personagens novos entram no catálogo; vínculo só para nome único e conta livre',async()=>{
  const migrations=['1791331223_anya_character.js','1791331224_r4_characters.js'];
- const field={values:CHARACTER_IDS.filter(id=>!['anya','sr-composto','olziro','mr-flowers','pramex','ultra-mesmo','mana-francis','opicutim','kavartu','sora','benan-danti'].includes(id))},collection={fields:{getByName(){return field;}}};
+ const field={values:CHARACTER_IDS.filter(id=>!['anya','sr-composto','olziro','mr-flowers','pramex','ultra-mesmo','mana-francis','opicutim','kavartu','sora','benan-danti','cooper'].includes(id))},collection={fields:{getByName(){return field;}}};
  const make=(id,name,role='guilder',status='active',character='')=>({id,data:{display_name:name,role,status,tavern_character:character},getString(k){return this.data[k]||'';},set(k,v){this.data[k]=v;}});
  const rows=[make('a','Annia'),make('m','Marcos Guilherme'),make('o1','Olziro'),make('o2','Olziro'),make('f','Mr. Flowers','pending'),make('p','Pramex','guilder','blocked'),make('u','UltraRSNH','guilder','active','galdrim'),make('mf','Mana Francis')];
  const app={findCollectionByNameOrId(){return collection;},findAllRecords(){return rows;},save(){}};
  for(const file of migrations){let up;vm.runInNewContext(await readFile(new URL(`../../pocketbase/pb_migrations/${file}`,import.meta.url),'utf8'),{migrate(fn){up=fn;}});up(app);up(app);}
- assert.deepEqual([...field.values].sort(),CHARACTER_IDS.filter(id=>!['opicutim','kavartu','sora','benan-danti'].includes(id)).sort());
+ assert.deepEqual([...field.values].sort(),CHARACTER_IDS.filter(id=>!['opicutim','kavartu','sora','benan-danti','cooper'].includes(id)).sort());
  assert.deepEqual(rows.map(p=>p.data.tavern_character),['anya','sr-composto','','','','','galdrim','mana-francis']);
 });

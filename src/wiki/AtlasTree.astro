@@ -1,5 +1,5 @@
 ---
-import { BRUMARIA_MAP, CONTINENT_MAP, DOURAVIA_MAP, ICE_CONTINENT_MAP, PIRATE_MAP, PODQUEST_MAP, WIKI_BASE, brumarianLandmarks, douravianLandmarks, nivarianLandmarks, pirateLandmarks, podquestLandmarks, verdianLandmarks } from './data';
+import { BRUMARIA_MAP, CONTINENT_MAP, DOURAVIA_MAP, ICE_CONTINENT_MAP, PIRATE_MAP, PODQUEST_MAP, SWAMP_MAP, WIKI_BASE, brumarianLandmarks, douravianLandmarks, nivarianLandmarks, pirateLandmarks, podquestLandmarks, verdianLandmarks } from './data';
 
 const path = Astro.url.pathname;
 const world = path === WIKI_BASE || path === `${WIKI_BASE}/` || path === '/rascunhos/universo';
@@ -7,8 +7,9 @@ const inIce = path.includes('continente-gelado');
 const inDouravia = path.includes('douravia');
 const inBrumaria = path.includes('brumaria');
 const inPirate = path.includes('arquipelago-pirata');
-const inPodquest = path.includes('podquest') || path.includes('/lugares/') || path.includes('/contos/');
-const inVerdia = !inIce && (world || path.includes('continente') || inPodquest);
+const inSwamp = path.includes('pantano-dos-sussurros') || path.endsWith('/cemiterio-sombrio');
+const inPodquest = !inSwamp && (path.includes('podquest') || path.includes('/lugares/') || path.includes('/contos/'));
+const inVerdia = !inIce && (world || path.includes('continente') || inPodquest || inSwamp);
 const pointUrl = (map: string, name: string) => `${map}?local=${encodeURIComponent(name)}`;
 ---
 <details class="wiki-index" data-wiki-index>
@@ -27,7 +28,7 @@ const pointUrl = (map: string, name: string) => `${map}?local=${encodeURICompone
               {podquestLandmarks.map(cityPlace => <a href={'href' in cityPlace ? cityPlace.href : pointUrl(PODQUEST_MAP, cityPlace.name)} aria-current={path === ('href' in cityPlace ? cityPlace.href : '') ? 'page' : undefined}><span>{cityPlace.name}</span><small>{cityPlace.status === 'soon' ? 'Em breve' : cityPlace.category}</small></a>)}
             </div>
           </details>
-        ) : <a href={pointUrl(CONTINENT_MAP, place.name)}><span>{place.name}</span><small>Em breve</small></a>)}
+        ) : place.href === SWAMP_MAP ? <details class="wiki-index-branch" open={inSwamp}><summary><span class="wiki-index-arrow" aria-hidden="true">›</span>Pântano dos Sussurros</summary><div class="wiki-index-children"><a class="wiki-index-map-link" href={SWAMP_MAP} aria-current={path === SWAMP_MAP ? 'page' : undefined}>Ver mapa do pântano ↗</a><a href="/wiki/lugares/cemiterio-sombrio" aria-current={path.endsWith('/cemiterio-sombrio') ? 'page' : undefined}>Cemitério Sombrio</a></div></details> : <a href={place.href || pointUrl(CONTINENT_MAP, place.name)}><span>{place.name}</span><small>Em breve</small></a>)}
       </div>
     </details>
     <details class="wiki-index-branch" open={inIce}>
