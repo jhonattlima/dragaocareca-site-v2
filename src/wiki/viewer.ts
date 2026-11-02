@@ -26,6 +26,7 @@ function setup(el: Viewer) {
   const startZoom = Number(el.dataset.zoom ?? 1);
   // On tall phones "cover" can mean a tiny slice of a wide map; this caps the opening zoom, relative to the whole map.
   const startCap = Number(el.dataset.startCap ?? Infinity);
+  const zoomLimit = Number(el.dataset.maxZoom ?? Infinity);
   // The same cap measured against "cover", for maps that open from "fit" and must not fill a wide screen.
   const coverCap = Number(el.dataset.coverCap ?? Infinity);
   const focusX = Number(el.dataset.focusX ?? 50), focusY = Number(el.dataset.focusY ?? 50);
@@ -39,7 +40,7 @@ function setup(el: Viewer) {
     fit = Math.min(viewport.clientWidth / W, viewport.clientHeight / H);
     cover = Math.max(viewport.clientWidth / W, viewport.clientHeight / H);
     minScale = fit * (slack ? .8 : 1);
-    maxScale = Math.max(2, cover * 4);
+    maxScale = Math.min(Math.max(2, cover * 4), fit * zoomLimit);
   };
   // A map smaller than the screen stays centred; a larger one stops at its edges, plus any slack.
   const range = (view: number, shown: number) => {
@@ -189,10 +190,11 @@ function setup(el: Viewer) {
     else zoomCenter(button.dataset.mapZoom === 'in' ? 1.4 : 1 / 1.4);
   }));
 
-  let sized = false;
+  let sized = false, previousWidth=0, previousHeight=0;
   new ResizeObserver(() => {
     const ratio = scale / (cover || 1);
-    const cx = (viewport.clientWidth / 2 - x) / scale / W * 100, cy = (viewport.clientHeight / 2 - y) / scale / H * 100;
+    const cx = ((previousWidth || viewport.clientWidth) / 2 - x) / scale / W * 100, cy = ((previousHeight || viewport.clientHeight) / 2 - y) / scale / H * 100;
+    previousWidth=viewport.clientWidth; previousHeight=viewport.clientHeight;
     measure();
     if (!sized) {
       sized = true;
