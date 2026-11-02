@@ -4,7 +4,7 @@ import MapTrail from '../../wiki/MapTrail.astro';
 import MapViewer from '../../wiki/MapViewer.astro';
 import {CONTINENT_MAP,WIKI_BASE,SWAMP_ART,swampFog,swampLandmarks} from '../../wiki/data';
 ---
-<WikiLayout title="Pântano dos Sussurros" description="Explore o Pântano dos Sussurros, próximo a Podquest, e encontre o Cemitério Sombrio.">
+<WikiLayout title="Pântano dos Sussurros" description="Explore o Pântano dos Sussurros, próximo a Podquest, e encontre o Cemitério dos Esquecidos.">
  <MapViewer width={SWAMP_ART.width} height={SWAMP_ART.height} label="Mapa do Pântano dos Sussurros" focus={[60,53]} startCap={1.7} fog={swampFog} slack={0.12} class="wiki-city-viewer wiki-swamp-viewer">
   <img class="map-art" decoding="async" src={SWAMP_ART.src} alt="Mapa aéreo do pântano com canais, salgueiros, passarelas e um cemitério numa ilha seca, à direita do centro" width={SWAMP_ART.width} height={SWAMP_ART.height} draggable="false"/>
   <Fragment slot="markers">{swampLandmarks.map(place=><a href={place.href} class="wiki-city-pin wiki-city-pin-available" style={`--x:${place.x}%;--y:${place.y}%`} data-map-marker data-name={place.name} aria-label={`${place.name}, ${place.category}. Explorar`}><span class="wiki-city-pin-symbol" aria-hidden="true">{place.symbol}</span><span class="wiki-city-pin-tooltip"><strong>{place.name}</strong><small>{place.category} · Explorar</small></span></a>)}</Fragment>

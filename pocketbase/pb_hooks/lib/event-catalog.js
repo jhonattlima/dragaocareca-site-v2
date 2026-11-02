@@ -18,7 +18,7 @@ module.exports={
     },
     {
       "id": "cemiterio-sombrio",
-      "name": "Cemitério Sombrio",
+      "name": "Cemitério dos Esquecidos",
       "href": "/wiki/lugares/cemiterio-sombrio"
     },
     {

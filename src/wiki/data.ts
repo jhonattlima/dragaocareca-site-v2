@@ -39,7 +39,7 @@ export const worldContinents = [
 ] as const;
 export const pirateArchipelago = { name: 'Arquipélago das Velas Negras', category: 'Arquipélago pirata', x: 48.75, y: 49.44, width: 12.50, image: '/wiki/continents/arquipelago-v2.webp', href: PIRATE_MAP, tone: 'pirate' } as const;
 export const verdianLandmarks: AtlasLandmark[] = [
-  { name: 'Pântano dos Sussurros', category: 'Pântano', x: 48.6, y: 37.4, symbol: '≋', description: 'Pântano a noroeste de Podquest. Abrir o mapa dos seus caminhos e do Cemitério Sombrio.', href: SWAMP_MAP },
+  { name: 'Pântano dos Sussurros', category: 'Pântano', x: 48.6, y: 37.4, symbol: '≋', description: 'Pântano a noroeste de Podquest. Abrir o mapa dos seus caminhos e do Cemitério dos Esquecidos.', href: SWAMP_MAP },
   { name: 'Podquest', category: 'Cidade', x: 53, y: 46, symbol: '⌂', description: 'Cidade da Guilda do Dragão Careca.', href: PODQUEST_MAP },
   { name: 'Floresta dos Cedros', category: 'Floresta', x: 25, y: 31, symbol: '♣', description: 'Área de mata proposta para esta prévia; histórias em breve.' },
   { name: 'Picos do Vento', category: 'Montanhas', x: 49, y: 14, symbol: '△', description: 'Cordilheira proposta para explorar o relevo do continente.' },
@@ -97,8 +97,8 @@ export const wikiPlaces: WikiPlace[] = [
       'A introdução da aventura também apresenta uma missão para custear o conserto do telhado, danificado por um vendaval. O texto recebido termina no começo dessa missão.',
     ],
   },
-  { slug: 'pantano-dos-sussurros', name: 'Pântano dos Sussurros', category: 'Pântano', icon: 'swamp', x:48.6, y:37.4, lead:'O pântano próximo a Podquest, onde fica o Cemitério Sombrio.', image:'/wiki/pantano/pantano-dos-sussurros.webp', paragraphs:['Explore o mapa do pântano para localizar o Cemitério Sombrio. As histórias deste lugar serão acrescentadas aos pergaminhos descobertos.'] },
-  { slug: 'cemiterio-sombrio', name: 'Cemitério Sombrio', category: 'Cemitério', icon: 'grave', x:67, y:45, parent:'pantano-dos-sussurros', lead:'Um dos lugares do Pântano dos Sussurros.', image:'/wiki/pantano/cemiterio-sombrio.webp', paragraphs:['A história deste lugar será revelada quando seu pergaminho for encontrado na Guilda.'] },
+  { slug: 'pantano-dos-sussurros', name: 'Pântano dos Sussurros', category: 'Pântano', icon: 'swamp', x:48.6, y:37.4, lead:'O pântano próximo a Podquest, onde fica o Cemitério dos Esquecidos.', image:'/wiki/pantano/pantano-dos-sussurros.webp', paragraphs:['Explore o mapa do pântano para localizar o Cemitério dos Esquecidos. As histórias deste lugar serão acrescentadas aos pergaminhos descobertos.'] },
+  { slug: 'cemiterio-sombrio', name: 'Cemitério dos Esquecidos', category: 'Cemitério', icon: 'grave', x:67, y:45, parent:'pantano-dos-sussurros', lead:'Um dos lugares do Pântano dos Sussurros.', image:'/wiki/pantano/cemiterio-sombrio.webp', paragraphs:['A história deste lugar será revelada quando seu pergaminho for encontrado na Guilda.'] },
 ];
 
 export const wikiPlace = (slug: string | undefined) => wikiPlaces.find(place => place.slug === slug);
@@ -128,5 +128,5 @@ export const podquestLandmarks = [
 ] as const;
 
 export const SWAMP_ART = { src:'/wiki/pantano/pantano-dos-sussurros.webp', width:1254, height:1254 };
-export const swampLandmarks = [{name:'Cemitério Sombrio',category:'Cemitério',x:67,y:45,symbol:'♰',href:placeUrl('cemiterio-sombrio')}];
+export const swampLandmarks = [{name:'Cemitério dos Esquecidos',category:'Cemitério',x:67,y:45,symbol:'♰',href:placeUrl('cemiterio-sombrio')}];
 export const swampFog = [{x:61,y:52,rx:55,ry:54},{x:79,y:79,rx:29,ry:33}];
