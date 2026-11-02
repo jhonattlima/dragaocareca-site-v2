@@ -13,7 +13,9 @@
     },
     {
       "file": "public/taverna/sprites/galdrim-r18.json",
-      "sha256": "48cd46b06cff8b5d55b0efd892ffd0e88d15bdf5d098b3decacf33a6ae575c6c"
+      "sha256": "61d7e4871290ed663b32b9959769ced01162551e9021a1ccb0f392056f15e923",
+      "sourceSha256": "48cd46b06cff8b5d55b0efd892ffd0e88d15bdf5d098b3decacf33a6ae575c6c",
+      "newlineNormalization": "LF, como no repositório; a fonte original CRLF permanece preservada."
     }
   ],
   "manifest": {
