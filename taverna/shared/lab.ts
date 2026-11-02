@@ -148,6 +148,7 @@ export const LAB_CHARACTERS=[
     "name": "Mana Francis",
     "detail": "R4 (entrega final): poses-chave candidatas, aguardando revisão artística; porte conforme ALTURAS-ELENCO.md."
   },
+{id:"benan-danti-r18",name:"Benan Danti",detail:"Humano feiticeiro/bardo · porte médio."},
 {id:"sora-r18",name:"Sora",detail:"Humano bardo/pirata · porte médio."},
 {id:"kavartu-r18",name:"Kavartu",detail:"Porte baixo; animações completas."},
 {id:"opicutim-invisivel",name:"Opicutim",detail:"Teleouvinte invisível; reações por emojis, sem arte corporal."}

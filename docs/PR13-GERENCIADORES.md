@@ -28,7 +28,7 @@ PR autorizado pelo usuário; deploy manual pelo responsável. Procedimento:
 
 1. Fazer backup dos volumes reais do PocketBase e da Taverna no disco D.
 2. Atualizar site, servidor Colyseus e hooks do PocketBase juntos.
-3. Aplicar as migrações pocketbase/pb_migrations/1791331233_event_management.js, 1791331234_filmao_no_dates.js, 1791331235_character_portrait_refresh.js, 1791331236_scroll_achievements.js, 1791331237_achievement_catalog.js e 1791331238_sora_character.js ao iniciar o PocketBase atualizado, preservando o volume pb_data. As migrações não possuem reversão destrutiva. A segunda permite cadastrar sessões do Filmão sem datas; datas antigas ficam preservadas como histórico, sem prazo na interface.
+3. Aplicar as migrações pocketbase/pb_migrations/1791331233_event_management.js, 1791331234_filmao_no_dates.js, 1791331235_character_portrait_refresh.js, 1791331236_scroll_achievements.js, 1791331237_achievement_catalog.js 1791331238_sora_character.js e 1791331239_benan_danti_character.js ao iniciar o PocketBase atualizado, preservando o volume pb_data. As migrações não possuem reversão destrutiva. A segunda permite cadastrar sessões do Filmão sem datas; datas antigas ficam preservadas como histórico, sem prazo na interface.
 4. No servidor Colyseus, configurar POCKETBASE_URL para o endereço interno do PocketBase. O docker-compose usa http://pocketbase:8090. O TAVERNA_SECRET deve ser o mesmo nos três serviços; não expor o segredo no navegador.
 5. Testar descoberta, arquivo pessoal, wiki pública, missão com foto e revogação com duas contas de teste. Não copiar a base fictícia da demonstração para produção.
 
@@ -56,6 +56,12 @@ Mollie foi normalizada pela menor escala anatômica existente (sentada de frente
 
 ## Galdrim com esfera e revisão final de escala
 
-Galdrim agora usa a entrega gelo-20261102 concluída em IMAGENS DC: 75 poses corporais editadas, 22 expressões reaproveitadas e 151 entradas no atlas. Cajado e livro retirados; esfera flutuante de gelo. Animações, aliases, dono, chão340, density2 e porte médio1.2 preservados. O retrato pixel art frontal acompanha a mudança; fotos personalizadas permanecem intactas. Fontes, hashes e backup: GALDRIM-ESFERA-INTEGRACAO.json.
+Galdrim agora usa a entrega gelo-20261102 concluída em IMAGENS DC: 75 poses corporais editadas, 22 expressões reaproveitadas e 151 entradas no atlas. Cajado e livro retirados; esfera flutuante de gelo. Animações, aliases, dono, chão340, density2 e porte médio (1,2×) preservados. O retrato pixel art frontal acompanha a mudança; fotos personalizadas permanecem intactas. Fontes, hashes e backup: GALDRIM-ESFERA-INTEGRACAO.json.
 
-Revisão de34atlas e4.970entradas, incluindo pets e figurino temporário: limites, registro dos pés, portes e resíduos magenta opacos conferidos. Pequenos75% do médio, altos125%, pets com frações próprias. Rodoy natal usa a escala do Rodoy; a touca não aumenta o corpo.29atlas seguem idênticos à entrega revisada01/11; Sora, Kavartu, Mollie, Galdrim e figurino natal conferidos nas revisões próprias. AUDITORIA-ESCALAS-20261102.json traz os detalhes. As armas, asas, efeitos e poses de queda não definem a altura do corpo.
+Revisão de 35 atlas e 5.129 entradas, incluindo pets e figurino temporário: limites, registro dos pés, portes e resíduos magenta opacos conferidos. Pequenos: 75% do médio, altos: 125%, pets com frações próprias. Rodoy natal usa a escala do Rodoy; a touca não aumenta o corpo. 29 atlas seguem idênticos à entrega revisada em 01/11; Sora, Benan Danti, Kavartu, Mollie, Galdrim e figurino natal conferidos nas revisões próprias. AUDITORIA-ESCALAS-20261102.json traz os detalhes. As armas, asas, efeitos e poses de queda não definem a altura do corpo.
+
+## Benan Danti — Lucas Nunes Ogliari
+
+Entrega concluída em IMAGENS DC: 35 folhas, 103 poses-chave e 159 entradas. Humano feiticeiro/bardo, porte médio (1,2×), pandeiro, ramo de erva-doce, expressões e ações de combate/dano/nocaute. A ação especial toca o pandeiro; não adiciona trilha de áudio. Retrato pixel art frontal disponível como padrão. Fontes/hashes: BENAN-DANTI-INTEGRACAO.json.
+
+A migração 1791331239_benan_danti_character.js acrescenta o ID benan-danti e o associa somente à conta existente e aprovada de Lucas Ogliari (nome completo ou chave administrativa do cadastro). Conferência em produção foi somente leitura: Benan Danti/Lucas Nunes Ogliari, personagem em Aguardando personagem. A migração recusa ambiguidade, outro vínculo de Lucas ou personagem já pertencente a outra conta. Não cria usuários nem altera papéis, contato, tempo de apoio ou XP. Fotos personalizadas são preservadas. Atualizar site, Colyseus e hooks do PocketBase e aplicar também a migração 1239.

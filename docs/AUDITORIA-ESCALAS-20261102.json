@@ -413,6 +413,96 @@
       "sha256": "7aec49058934432a69b764e1e3d366d2b2380230a6b17b5e6c2855605ea0bbfb"
     },
     {
+      "id": "benan-danti-r18",
+      "frames": 159,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": false,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 105,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 104.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 105,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 104.39999999999999,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 100.8,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 98.39999999999999,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 88.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 78,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 40.199999999999996,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "7b97aff1f6d1a0d238b96a6881fe26c3fcc7bb17aa2adb47b9fcadcb6b9eb6eb"
+    },
+    {
       "id": "bron-r18",
       "frames": 151,
       "scale": 1.2,

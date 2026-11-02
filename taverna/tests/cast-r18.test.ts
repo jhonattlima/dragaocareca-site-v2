@@ -18,7 +18,7 @@ test('R18: porte visível respeita ALTURAS-ELENCO mesmo com margens diferentes n
    assert.ok(frame.spriteSourceSize.x+frame.spriteSourceSize.w<=512);assert.ok(frame.spriteSourceSize.y+frame.spriteSourceSize.h<=384);
   }
  }
- assert.equal(characterSheet('molina'),'rodrigo-humano-r18');assert.equal(characterSheet('vico'),'provisorio');assert.equal(CHARACTER_IDS.length,32);
+ assert.equal(characterSheet('molina'),'rodrigo-humano-r18');assert.equal(characterSheet('vico'),'provisorio');assert.equal(CHARACTER_IDS.length,33);
 });
 test('R18: ações especiais só aparecem com suas folhas; olhos do ARE e poses sem substituição de identidade',()=>{
  for(const entry of LAB_CHARACTERS){

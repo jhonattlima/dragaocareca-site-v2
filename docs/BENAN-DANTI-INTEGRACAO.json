@@ -1,0 +1,94 @@
+{
+  "character": "benan-danti",
+  "member": "Lucas Nunes Ogliari",
+  "source": "D:/OneDrive/Codex-Compartilhado/Trabalhos-Codex/2026-10-27/que/outputs/benan-danti-animacoes-20261102",
+  "backup": "D:/CODEX/Backups/dc-taverna-top5/2026-11-02T17-39-43-696Z-benan-danti",
+  "manifest": {
+    "personagem": "Benan Danti",
+    "id": "benan-danti",
+    "raca": "Humano",
+    "classe": "Feiticeiro/Bardo",
+    "modelo_aprovado_pelo_usuario": true,
+    "animacoes_aprovadas_pelo_usuario": false,
+    "folhas": 35,
+    "poses_chave": 103,
+    "atlas": 159,
+    "canvas": [
+      512,
+      384
+    ],
+    "density": 2,
+    "baseline": 340,
+    "bodyHeight": 84,
+    "porte": "medio",
+    "multiplicador": 1.2,
+    "grupos": {
+      "parado": 2,
+      "andar": 4,
+      "acenar": 3,
+      "sentar": 2,
+      "beber": 3,
+      "comemorar": 3,
+      "falar": 1,
+      "combate": 3,
+      "dano": 1,
+      "nocaute": 3,
+      "tocar-musica": 2,
+      "expressoes": 11
+    },
+    "esquerda": "espelho técnico do perfil direito",
+    "gerador": "image_gen nativo",
+    "equipamentos": "Pandeiro raso na esquerda; pequeno ramo de erva-doce no cinto direito e na mão direita ao conjurar. Caneca esquerda em beber, pandeiro suspenso na alça.",
+    "montagem": "Recorte alpha, escala uniforme por folha nearest e alinhamento de chão. Expressões compostas sobre corpo neutro, sem pintura/recoloração manual.",
+    "site_alterado": false,
+    "acervo_canonico_alterado": false,
+    "mollie_preservar": 0.72,
+    "pendencias": [
+      "Cadastrar benan-danti e instalar atlas no jogo",
+      "Testar reprodução, duração e colisões no jogo"
+    ],
+    "limites": "Poses-chave sem intermediários/Aseprite. Pequenas variações nativas de contorno e sombreamento possíveis. Habilidades da ficha fornecem tema; não há sequência astral própria neste lote.",
+    "geracoes_nativas": 38,
+    "refacoes": [
+      "Costas parado: primeira tentativa frontal substituída por vista traseira.",
+      "Costas beber: caneca corrigida para mão esquerda; pandeiro à esquerda e erva-doce à direita preservados.",
+      "Frente tocar música: névoa de fundo removida pelo gerador nativo."
+    ],
+    "normalizacao": "Uma escala uniforme nearest por folha. Chaves iniciais em pé de acenar/beber/falar/combate/música calibradas pela altura física; andar/sentar/pular/cair usam referência da cabeça, preservando mudanças de postura."
+  },
+  "installed": [
+    {
+      "file": "public/taverna/sprites/benan-danti-r18.json",
+      "sourceSha256": "7a825b738afffbb49eaa35a5f8041b858effb396c30f1f33961e25814282480b",
+      "sha256": "4fdbe2bc6a9cc9cac7ac8b71783704a1dbf4d06afeab888e17cef447691d2d49",
+      "normalization": "LF"
+    },
+    {
+      "file": "public/taverna/sprites/benan-danti-r18.png",
+      "sourceSha256": "7b97aff1f6d1a0d238b96a6881fe26c3fcc7bb17aa2adb47b9fcadcb6b9eb6eb",
+      "sha256": "7b97aff1f6d1a0d238b96a6881fe26c3fcc7bb17aa2adb47b9fcadcb6b9eb6eb",
+      "normalization": "binary"
+    },
+    {
+      "file": "public/taverna/sprites/benan-danti-r18.webp",
+      "sourceSha256": "f37bc948e7c0c5222d8eb1257d1ce35064fd369d77cb778633d727fb9d80b90e",
+      "sha256": "f37bc948e7c0c5222d8eb1257d1ce35064fd369d77cb778633d727fb9d80b90e",
+      "normalization": "binary"
+    }
+  ],
+  "accountVerified": {
+    "method": "Administração → Membros, somente leitura",
+    "displayName": "Lucas Nunes Ogliari",
+    "characterName": "Benan Danti",
+    "currentBinding": "Aguardando personagem",
+    "date": "2026-11-02"
+  },
+  "migration": "1791331239_benan_danti_character.js",
+  "notes": [
+    "Fontes preservadas no pacote original.",
+    "Não cria conta nem altera papel, contato, apoio ou XP.",
+    "Usa a mesma altura média de Galdrim; pandeiro não define altura.",
+    "Especial toca o pandeiro; não adiciona nova faixa de áudio.",
+    "A migração interrompe em caso de vínculo ocupado ou associação ambígua."
+  ]
+}
