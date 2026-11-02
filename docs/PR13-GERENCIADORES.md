@@ -53,3 +53,9 @@ O painel de recados permanece aberto mesmo se a indicação do objeto mudar ou o
 Sora (Gabriel Sorato) usa atlas R18 completo, especial musical, combate, dano e nocaute, porte médio e retrato frontal. A migração1238 protege vínculos existentes e interrompe em caso de conta ambígua. Fontes e hashes em SORA-INTEGRACAO.json.
 
 Mollie foi normalizada pela menor escala anatômica existente (sentada de frente), preservando a âncora dos pés e a diferença natural entre poses; ver MOLLIE-ESCALA.json. Originais mantidos no D. Fonte central investigável por todos os lados e pontos atrás das duas cortinas do cinema, com seis frases por ponto.
+
+## Galdrim com esfera e revisão final de escala
+
+Galdrim agora usa a entrega gelo-20261102 concluída em IMAGENS DC: 75 poses corporais editadas, 22 expressões reaproveitadas e 151 entradas no atlas. Cajado e livro retirados; esfera flutuante de gelo. Animações, aliases, dono, chão340, density2 e porte médio1.2 preservados. O retrato pixel art frontal acompanha a mudança; fotos personalizadas permanecem intactas. Fontes, hashes e backup: GALDRIM-ESFERA-INTEGRACAO.json.
+
+Revisão de34atlas e4.970entradas, incluindo pets e figurino temporário: limites, registro dos pés, portes e resíduos magenta opacos conferidos. Pequenos75% do médio, altos125%, pets com frações próprias. Rodoy natal usa a escala do Rodoy; a touca não aumenta o corpo.29atlas seguem idênticos à entrega revisada01/11; Sora, Kavartu, Mollie, Galdrim e figurino natal conferidos nas revisões próprias. AUDITORIA-ESCALAS-20261102.json traz os detalhes. As armas, asas, efeitos e poses de queda não definem a altura do corpo.

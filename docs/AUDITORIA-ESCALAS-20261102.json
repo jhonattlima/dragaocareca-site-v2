@@ -1,0 +1,2968 @@
+{
+  "reference": "ALTURAS-ELENCO.md",
+  "date": "2026-11-02",
+  "method": "Revisão de todos os atlas R18, âncoras e proporções registradas, comparação com entrega revisada01/11 e pranchas em escala comum. Limites das poses incluem acessórios e braços levantados; não são usados para redimensionar o corpo.",
+  "characters": [
+    {
+      "id": "aleph-r18",
+      "frames": 151,
+      "scale": 1.5,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 126,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 126.75,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 125.25,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 125.25,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 126.75,
+            "foot": 339
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 112.5,
+            "foot": 339
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 132,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 118.5,
+            "foot": 339
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 132.75,
+            "foot": 339
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 110.25,
+            "foot": 339
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 100.5,
+            "foot": 339
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 69.75,
+            "foot": 339
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 126,
+            "foot": 339
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 126.75,
+            "foot": 339
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "bda1a89fc40816da39ad9dd740c889367a9b1a675c99a63fe9202fd31e26be1d"
+    },
+    {
+      "id": "anya-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 339
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 100.8,
+            "foot": 339
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 100.8,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 99.6,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 102,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 101.39999999999999,
+            "foot": 339
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 106.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 102.6,
+            "foot": 339
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 114,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 106.2,
+            "foot": 339
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 95.39999999999999,
+            "foot": 339
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 76.8,
+            "foot": 339
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 49.199999999999996,
+            "foot": 339
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "4da2bb1599b0d8888397a318fc55f40a5c8d022db4847d5dfe7816fc68aa6cb9"
+    },
+    {
+      "id": "anya-yorkshire-r18",
+      "frames": 56,
+      "scale": 0.72,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 43.199999999999996,
+      "priorReviewedHashMatch": false,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 43.199999999999996,
+            "foot": 339
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 43.199999999999996,
+            "foot": 340
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 45,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 45,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 45,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 45.36,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "9d22fe3b3861de0396ac5c0f850906a16a171e666e9c674d23ec0dd1485939c0"
+    },
+    {
+      "id": "are-r18",
+      "frames": 157,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 103.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 103.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 103.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 108,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 97.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 97.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 97.8,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 114,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 90.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 88.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 66.6,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "ca09e763353ae685dd10d1d621c39917a22c0dd979f21903d78f7ccd70e95b6b"
+    },
+    {
+      "id": "astatine-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 101.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 100.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 100.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 100.2,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 97.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 97.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 98.39999999999999,
+            "foot": 341
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 102.6,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 95.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 76.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 45.6,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 101.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "7aec49058934432a69b764e1e3d366d2b2380230a6b17b5e6c2855605ea0bbfb"
+    },
+    {
+      "id": "bron-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 104.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 106.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 104.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 106.8,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 139.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 109.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 109.8,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 113.39999999999999,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 88.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 78,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 50.4,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "f7f8f824860fb5e34e774bd51e53e0c7577f0ab27c51d82b8fc0d52e989c7fcd"
+    },
+    {
+      "id": "darini-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 103.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 103.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 103.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 102.6,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 99.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 99.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 99.6,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 105,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 91.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 72,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 52.8,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 101.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "df38ce71fbd7e786c68362cd71a22be120700e955c87afbfa586922822351595"
+    },
+    {
+      "id": "diego-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 102,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 102,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 102,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 106.8,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 102,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 102,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 102,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 100.2,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 102,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 85.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 71.39999999999999,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 100.8,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "927a084ced836336757d889aa3e5cd690244f869a59cb830b1c81ccbd0e519cd"
+    },
+    {
+      "id": "edgar-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 98.39999999999999,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 98.39999999999999,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 98.39999999999999,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 98.39999999999999,
+            "foot": 341
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 101.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 101.39999999999999,
+            "foot": 341
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 341
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 105,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 90,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 75.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 45,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "20bdc7e8be0afb60de9e4acb247f9b9c0bc2d71adb47e7b0ed62ad3476251b09"
+    },
+    {
+      "id": "filha-jaci-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 103.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 102,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 107.39999999999999,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 104.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 95.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 105,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 111.6,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 96.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 85.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 61.8,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "d8d3b5ec10c23a26439213a587b1e33fea72ce23654e2321896ee7caff2c5b29"
+    },
+    {
+      "id": "fpmilk-r18",
+      "frames": 159,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 108,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 108.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 107.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 105,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 100.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 100.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 100.2,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 103.2,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 102,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 98.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 76.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 38.4,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "f598af655f1e9f761ea65ea4bdf3454f3803f413228a1b2a45aab374f43bc292"
+    },
+    {
+      "id": "frederik-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 106.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 107.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 105.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 99.6,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 135,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 108.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 109.8,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 116.39999999999999,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 109.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 84.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 54.6,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "86dc570c116a29373fef8944a0d61ffc9e426a46d836b6de1705607879bca7e6"
+    },
+    {
+      "id": "galdrim-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": false,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 339
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 100.8,
+            "foot": 339
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 102,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 101.39999999999999,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 101.39999999999999,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 101.39999999999999,
+            "foot": 339
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 99.6,
+            "foot": 339
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 99.6,
+            "foot": 339
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 99.6,
+            "foot": 339
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 100.8,
+            "foot": 339
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 103.2,
+            "foot": 339
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 77.39999999999999,
+            "foot": 339
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 52.8,
+            "foot": 339
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "f89a0caf2ca7877e05d014dedaeaad68cb5d2a872b173801ef45da4973dfbbe7"
+    },
+    {
+      "id": "gus-r18",
+      "frames": 151,
+      "scale": 0.9,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 75.60000000000001,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 78.3,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 78.3,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 78.3,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 78.3,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 71.55,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 71.55,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 71.55,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 77.4,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 79.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 66.60000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 38.25,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 75.60000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 75.60000000000001,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "d38908e76df8d8be181c6d1e54f442fb76fbeb2d2b49828c1cb19f5bf2998b14"
+    },
+    {
+      "id": "junna-r18",
+      "frames": 151,
+      "scale": 0.9,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 75.60000000000001,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 81.9,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 82.35000000000001,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 77.85000000000001,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 77.4,
+            "foot": 341
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 83.25,
+            "foot": 341
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 80.10000000000001,
+            "foot": 341
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 83.7,
+            "foot": 341
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 88.2,
+            "foot": 341
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 75.60000000000001,
+            "foot": 341
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 72.9,
+            "foot": 341
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 42.300000000000004,
+            "foot": 341
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 76.05,
+            "foot": 341
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 76.05,
+            "foot": 341
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "728e6a8243e6bcb067f445d27a6ef49bce5b1f6677970d2cc0dd2e641f807aef"
+    },
+    {
+      "id": "kavartu-r18",
+      "frames": 151,
+      "scale": 0.9,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 75.60000000000001,
+      "priorReviewedHashMatch": false,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 75.60000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 75.60000000000001,
+            "foot": 340
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 77.85000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 78.3,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 77.85000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 78.3,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 70.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 69.3,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 70.2,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 74.7,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 66.60000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 48.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 30.6,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "2388af820b56e580f5285640d7eb3990b937d3874852bc5be0be6e9a19eb4a09"
+    },
+    {
+      "id": "mana-francis-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 100.8,
+            "foot": 340
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 108.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 106.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 105.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 105,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 108.6,
+            "foot": 339
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 108,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 108,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 110.39999999999999,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 123,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 90.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 52.8,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "453eb3d0bc8a86baed7f5bd9dc4364ce80674d5be8c29a98da78875e7bea759b"
+    },
+    {
+      "id": "misty-r18",
+      "frames": 151,
+      "scale": 0.9,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 75.60000000000001,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 80.55,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 80.10000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 80.55,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 80.10000000000001,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 84.60000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 84.60000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 84.60000000000001,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 71.55,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 88.65,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 72.45,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 47.25,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 75.60000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 75.60000000000001,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "25fb92072421af710a52c26afd3f574322843755299ad454d4d5dc3da349e438"
+    },
+    {
+      "id": "mr-flowers-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 109.2,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 115.8,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 112.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 109.2,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 105.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 80.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 109.8,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 123,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 96,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 68.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 45,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "41c4387a3fb53aea2fa617f061bff4eabca39bb69f20bc695d9e89587a0636e0"
+    },
+    {
+      "id": "nuggets-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 103.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 103.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 103.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 103.2,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 103.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 103.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 103.8,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 114,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 103.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 80.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 58.199999999999996,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "d176de46685d4f32fcbf63668119d75b8a4cfc3f0221aa447051bc07b3fbd1d1"
+    },
+    {
+      "id": "olziro-r18",
+      "frames": 151,
+      "scale": 1.5,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 126,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 126,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 127.5,
+            "foot": 340
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 126.75,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 128.25,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 126,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 126,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 124.5,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 122.25,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 126.75,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 115.5,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 111,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 100.5,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 57,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "7fdbfdcf37672547deb192aea04624d9270ef6ba8fb7e29929625823a4aa95f0"
+    },
+    {
+      "id": "oria-r18",
+      "frames": 151,
+      "scale": 0.9,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 75.60000000000001,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 81.45,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 81,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 81.45,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 80.55,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 74.25,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 74.25,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 74.25,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 71.10000000000001,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 82.35000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 67.05,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 39.6,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 75.60000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 76.05,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "b44dfd4f4718f474f94151cbbeda088edda718b618ec4e990baf9b9614c78e3c"
+    },
+    {
+      "id": "pramex-cao-r18",
+      "frames": 56,
+      "scale": 0.6,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 50.4,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 50.4,
+            "foot": 339
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 51,
+            "foot": 339
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 47.1,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 47.4,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 51.6,
+            "foot": 339
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 50.699999999999996,
+            "foot": 339
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "17ca350f03ba87f456f5c6df18d2307569dd42269a6997a398546f46e5f3d42c"
+    },
+    {
+      "id": "pramex-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 101.39999999999999,
+            "foot": 341
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 108,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 106.8,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 108,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 107.39999999999999,
+            "foot": 341
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 102.6,
+            "foot": 341
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 93,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 102.6,
+            "foot": 341
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 109.8,
+            "foot": 341
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 106.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 99,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 52.199999999999996,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "2e34a2b4dbc89065064e11cbf96badefda6508e713c7a3c01e99fe0bea807fd8"
+    },
+    {
+      "id": "rodoy-natal-v2-r18",
+      "frames": 151,
+      "scale": 0.9,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 75.60000000000001,
+      "priorReviewedHashMatch": false,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 85.5,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 86.4,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 86.4,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 86.4,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 86.4,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 83.7,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 84.60000000000001,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 85.5,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 84.15,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 82.8,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 80.55,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 71.55,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 62.550000000000004,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "bb5e1705701d390f9202486555466080d253206b1ff885bc49bc15d6d4f98f09"
+    },
+    {
+      "id": "rodoy-r18",
+      "frames": 151,
+      "scale": 0.9,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 75.60000000000001,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 77.4,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 77.4,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 77.4,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 77.4,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 78.75,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 76.05,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 76.05,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 80.55,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 81.45,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 74.25,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 73.35000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 64.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 52.2,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "618f3a4d94013a091802970b5073bb03054f26c9b1dddc25fed0bb74dba93461"
+    },
+    {
+      "id": "rodrigo-humano-r18",
+      "frames": 159,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 98.39999999999999,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 97.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 97.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 102.6,
+            "foot": 341
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 103.2,
+            "foot": 341
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 89.39999999999999,
+            "foot": 341
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 93,
+            "foot": 341
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 114,
+            "foot": 341
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 105,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 82.8,
+            "foot": 342
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 61.199999999999996,
+            "foot": 341
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 101.39999999999999,
+            "foot": 341
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 105,
+            "foot": 341
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "15bc4fdca16f04dbcecc371c77b5641ecea018c9b7b26884477ca5e34d6d4c8e"
+    },
+    {
+      "id": "sora-r18",
+      "frames": 159,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": false,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 100.8,
+            "foot": 340
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 105.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 105,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 105,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 105,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 106.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 106.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 106.8,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 107.39999999999999,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 91.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 79.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 44.4,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "7dc946c79dee4288606cf1f9a347f2984f9f12778499aa5d19f5c364392bcd54"
+    },
+    {
+      "id": "sr-composto-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 101.39999999999999,
+            "foot": 341
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 102,
+            "foot": 341
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 102,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 102,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 102,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 102.6,
+            "foot": 341
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 106.2,
+            "foot": 341
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 106.2,
+            "foot": 341
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 106.2,
+            "foot": 341
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 81.6,
+            "foot": 341
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 102,
+            "foot": 341
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 85.8,
+            "foot": 341
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 46.199999999999996,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "738dcda718e57db497ab179b1375ca31da7699825119067793fb4b5ffa58bd92"
+    },
+    {
+      "id": "tiamat-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 105.6,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 106.8,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 105.6,
+            "foot": 341
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 106.8,
+            "foot": 341
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 96.6,
+            "foot": 341
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 96.6,
+            "foot": 341
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 96.6,
+            "foot": 341
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 112.8,
+            "foot": 341
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 114.6,
+            "foot": 341
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 90.6,
+            "foot": 341
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 49.199999999999996,
+            "foot": 341
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 101.39999999999999,
+            "foot": 341
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 341
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "ac9ba4fa903cbad2bdc6dac39b6797524bf65b8b2b1faa6cc7765f1edeaed19a"
+    },
+    {
+      "id": "troah-r18",
+      "frames": 147,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 99,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 99,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 99,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 102.6,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 98.39999999999999,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 96,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 75.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 47.4,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 101.39999999999999,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "9698e3441bdcce6ecd22f5501bc847382a03f6116474fe2fc48d36763d99123d"
+    },
+    {
+      "id": "ultra-mesmo-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 100.8,
+            "foot": 340
+          }
+        ],
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 103.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 112.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 103.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 104.39999999999999,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 99,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 99,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 99,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 108,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 97.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 75,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 45.6,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "f95d0eea77a9f495a689193896a0de2ee2bceca62ee33011edff7b957fd3de88"
+    },
+    {
+      "id": "wal-r18",
+      "frames": 151,
+      "scale": 1.2,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 100.8,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 106.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 106.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 106.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 105.6,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 102.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 102.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 102.6,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 105,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 96.6,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 73.2,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 35.4,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 100.8,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 101.39999999999999,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "506a733cc013b1c1d704a2f233345729feaf9c35781b8412bc27563e60bcdd6e"
+    },
+    {
+      "id": "zores-r18",
+      "frames": 151,
+      "scale": 0.9,
+      "density": 2,
+      "baseline": 340,
+      "registeredBodyHeight": 75.60000000000001,
+      "priorReviewedHashMatch": true,
+      "opaqueMagenta": 0,
+      "magentaExamples": [],
+      "groups": {
+        "andar": [
+          {
+            "key": "frente-andar-1",
+            "height": 77.85000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-2",
+            "height": 78.3,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-3",
+            "height": 77.85000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-andar-4",
+            "height": 77.85000000000001,
+            "foot": 340
+          }
+        ],
+        "combate": [
+          {
+            "key": "frente-combate-1",
+            "height": 76.05,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-2",
+            "height": 78.3,
+            "foot": 340
+          },
+          {
+            "key": "frente-combate-3",
+            "height": 76.05,
+            "foot": 340
+          }
+        ],
+        "dano": [
+          {
+            "key": "frente-dano-1",
+            "height": 88.2,
+            "foot": 340
+          }
+        ],
+        "nocaute": [
+          {
+            "key": "frente-nocaute-1",
+            "height": 81.9,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-2",
+            "height": 75.60000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-nocaute-3",
+            "height": 43.2,
+            "foot": 340
+          }
+        ],
+        "parado": [
+          {
+            "key": "frente-parado-1",
+            "height": 75.60000000000001,
+            "foot": 340
+          },
+          {
+            "key": "frente-parado-2",
+            "height": 76.05,
+            "foot": 340
+          }
+        ]
+      },
+      "issues": [],
+      "sha256": "51c8f2de1d3fe1056644ae34852aef9cc95a5d232abad86537a85dd97b221340"
+    }
+  ]
+}

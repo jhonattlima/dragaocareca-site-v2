@@ -1,0 +1,75 @@
+{
+  "character": "galdrim",
+  "source": "D:/OneDrive/Codex-Compartilhado/Trabalhos-Codex/2026-10-27/que/outputs/galdrim-gelo-20261102",
+  "backup": "D:/CODEX/Backups/dc-taverna-top5/2026-11-02T16-54-57-346Z-galdrim-esfera",
+  "installed": [
+    {
+      "file": "public/taverna/sprites/galdrim-r18.png",
+      "sha256": "f89a0caf2ca7877e05d014dedaeaad68cb5d2a872b173801ef45da4973dfbbe7"
+    },
+    {
+      "file": "public/taverna/sprites/galdrim-r18.webp",
+      "sha256": "2156d2d6010e6308ed508911984b8e7fe316d03df6e7270ade1d518596002351"
+    },
+    {
+      "file": "public/taverna/sprites/galdrim-r18.json",
+      "sha256": "48cd46b06cff8b5d55b0efd892ffd0e88d15bdf5d098b3decacf33a6ae575c6c"
+    }
+  ],
+  "manifest": {
+    "personagem": "Galdrim",
+    "revision": "gelo-20261102",
+    "modelo_aprovado_pelo_usuario": true,
+    "animacoes_revisadas_sem_aprovacao_humana_final": true,
+    "fonte": "revisao-animacoes-20261101/entrega/sprites/galdrim-r18",
+    "fonte_sha256": "0b0dd33817c198caafba9b827bae4cd469dd9d2d2a94ba96a3e693df9bf52ebe",
+    "folhas": 32,
+    "poses_corpo_editadas": 75,
+    "expressoes_reaproveitadas": 22,
+    "atlas": 151,
+    "canvas": [
+      512,
+      384
+    ],
+    "baseline": 340,
+    "density": 2,
+    "bodyHeight": 84,
+    "porte": "medio",
+    "multiplicador": 1.2,
+    "equipamento": "Somente uma esfera mágica de gelo maior e flutuante; sem cajado ou livro",
+    "mao": "Usuário autorizou escolher a mão mais prática. Repouso/esquerda; gestos e beber podem mudar para direita; não trocar no meio de uma sequência.",
+    "processo": "Edição nativa image_gen das poses extraídas do atlas anterior. Normalização técnica uniforme por folha e alinhamento de chão; cabeças das expressões anteriores compostas sobre corpo corrigido. Sem recoloração manual.",
+    "site_alterado": false,
+    "acervo_canonico_alterado": false,
+    "mollie_preservar": 0.72,
+    "pendencias": [
+      "Integrar atlas e modelo corrigidos no jogo",
+      "Testar reprodução e durações dentro do jogo"
+    ],
+    "limites": "Não garante identidade pixel a pixel entre chamadas do gerador. Pequenas variações nativas de desenho/sombreamento permanecem possíveis. São poses-chave; não inclui intermediários/Aseprite.",
+    "chamadas_nativas_corpo": 38,
+    "chamadas_nativas_modelo": 2,
+    "fontes_modelo_e_corpo_selecionadas": 31,
+    "selecao_falar_extra": {
+      "frente-falar": "primeira vista de3",
+      "costas-falar": "terceira vista de3"
+    },
+    "correcoes_nativas": [
+      "Diâmetro da esfera nos três parados, para não ampliar duas vezes a esfera aprovada",
+      "Costas/parado: resíduo do livro e mão da esfera",
+      "Perfil/acenar: remoção de mão extra",
+      "Costas/combate: esfera mantida na mesma mão nos três quadros",
+      "Costas/beber: livro residual sob cotovelo",
+      "Perfil/beber: caneca ausente no primeiro quadro"
+    ]
+  },
+  "bodyHeight": 84,
+  "scale": 1.2,
+  "notes": [
+    "A arte ficou pronta em IMAGENS DC antes desta integração.",
+    "Contrato, chaves de animação e dono do personagem preservados.",
+    "Retrato pixel art frontal atualizado no mesmo endereço; fotos personalizadas não são alteradas.",
+    "Cajado/livro anteriores preservados no backup e no histórico Git.",
+    "Nenhuma arte de Benan Danti, ainda em produção, foi incluída."
+  ]
+}

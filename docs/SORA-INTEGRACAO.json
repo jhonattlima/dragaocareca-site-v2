@@ -80,7 +80,7 @@
     "Fontes e artes dos demais personagens preservadas.",
     "Esquerda espelhada como no pacote aprovado.",
     "Especial toca hurdy-gurdy; sem nova trilha de áudio.",
-    "O novo ajuste artístico de Galdrim está em produção em outra conversa e não substitui a base nesta integração."
+    "Galdrim com esfera foi integrado depois desta entrega; ver GALDRIM-ESFERA-INTEGRACAO.json."
   ],
   "integrationCleanup": {
     "magentaFringePixelsRemoved": 20,
