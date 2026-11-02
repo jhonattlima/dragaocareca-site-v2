@@ -3,6 +3,7 @@ import {mkdtemp,mkdir,readdir,cp,rm} from 'node:fs/promises';import path from 'n
 import {spawn,execFile} from 'node:child_process';import {promisify} from 'node:util';import {randomBytes} from 'node:crypto';import {createServer} from 'node:net';import PocketBase from 'pocketbase';
 import {binaryPath,backendArgs,projectRoot} from '../../scripts/pocketbase.mjs';
 test('feitos de pergaminhos: migração retroativa preserva arte manual, XP e concessões sem duplicar',{timeout:45000},async t=>{
+ await mkdir(path.join(projectRoot,'.local-taverna'),{recursive:true});
  const directory=await mkdtemp(path.join(projectRoot,'.local-taverna','feats-upgrade-')),old=path.join(directory,'migrations'),data=path.join(directory,'data');await mkdir(old);
  for(const name of await readdir(path.join(projectRoot,'pocketbase/pb_migrations')))if(name<'1791331236')await cp(path.join(projectRoot,'pocketbase/pb_migrations',name),path.join(old,name));
  const args=['--hooksDir',path.join(projectRoot,'pocketbase/pb_hooks'),'--migrationsDir',old,'--automigrate=false'];
