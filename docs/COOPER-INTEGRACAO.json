@@ -1,0 +1,102 @@
+{
+  "character": "cooper",
+  "member": "Vinícius Matos",
+  "source": "D:/OneDrive/Codex-Compartilhado/Trabalhos-Codex/2026-10-27/que/outputs/cooper-animacoes-20261102",
+  "backup": "D:/CODEX/Backups/dc-taverna-top5/2026-11-02T20-28-06-019Z-cooper",
+  "manifest": {
+    "personagem": "Cooper",
+    "id": "cooper",
+    "raca": "Humano",
+    "classe": "Guerreiro / tank amaldiçoado",
+    "modelo_aprovado_pelo_usuario": true,
+    "correcao_solicitada_aplicada": "Mão esquerda sempre atrás do escudo na vista frontal",
+    "animacoes_aprovadas_pelo_usuario": false,
+    "folhas": 32,
+    "poses_chave": 97,
+    "atlas": 151,
+    "canvas": [
+      512,
+      384
+    ],
+    "density": 2,
+    "baseline": 340,
+    "bodyHeight": 84,
+    "porte": "medio",
+    "multiplicador": 1.2,
+    "grupos": {
+      "parado": 2,
+      "andar": 4,
+      "acenar": 3,
+      "sentar": 2,
+      "beber": 3,
+      "comemorar": 3,
+      "falar": 1,
+      "combate": 3,
+      "dano": 1,
+      "nocaute": 3,
+      "expressoes": 11
+    },
+    "esquerda": "Espelho técnico do perfil direito",
+    "gerador": "image_gen nativo",
+    "geracoes_animacao": 35,
+    "equipamentos": "Escudo na esquerda, mão oculta atrás na frente; espada/embainhada no quadril direito em ações sociais, espada desembainhada na direita e bainha vazia em combate/dano/nocaute. Caneca na direita em beber.",
+    "expressoes": "Elmo fechado: sinais no visor violeta e leves inclinações; sem rosto/mouth humano inventado.",
+    "montagem": "Recorte alpha, escala uniforme nearest por folha, proporção pelo elmo e alinhamento de chão. Chaves iniciais em pé calibradas pela altura. Cabeças de expressão compostas sobre corpo neutro.",
+    "site_alterado": false,
+    "acervo_canonico_alterado": false,
+    "mollie_preservar": 0.72,
+    "pendencias": [
+      "Cadastrar cooper e instalar atlas no jogo",
+      "Testar reprodução/duração/colisões e estados de arma no jogo"
+    ],
+    "limites": "Poses-chave sem novos intermediários/Aseprite. Pequenas variações nativas de contorno/sombreamento podem permanecer. Beber adaptado ao elmo fechado: caneca à borda inferior, sem revelar rosto.",
+    "refacoes": [
+      "Mão frontal do modelo movida para trás do escudo pelo gerador nativo.",
+      "Caminhada de perfil: fundo branco semitransparente removido pelo gerador.",
+      "Nocaute frontal: gauntlet esquerdo exposto na pose deitado ocultado atrás do escudo.",
+      "Beber de costas: caneca movida para fora da silhueta, com oclusão correta do elmo/corpo."
+    ],
+    "selecao_de_poses_extras": {
+      "costas-falar": "quadro4 de8",
+      "frente-dano": "quadro6 de9",
+      "perfil-dano": "quadro4 de7",
+      "costas-dano": "quadro9 de10"
+    },
+    "normalizacao_dano": "Pose selecionada em pé registrada pela altura física720, sem alteração de proporções dentro do quadro."
+  },
+  "installed": [
+    {
+      "file": "public/taverna/sprites/cooper-r18.json",
+      "sourceSha256": "a9d893d6c755a7ad647e5d42bc2f00485b0d081c20aafb73d3f95e6e20e60e6d",
+      "sha256": "3e6a8d3f26f5690dee2a488687c49922ab882cfcc7f7107445bd0f331dc4420a",
+      "normalization": "LF"
+    },
+    {
+      "file": "public/taverna/sprites/cooper-r18.png",
+      "sourceSha256": "61cb5c6080e2d57b08c709ba692eeb9fce5acea71afc0a43603ee876638a7441",
+      "sha256": "61cb5c6080e2d57b08c709ba692eeb9fce5acea71afc0a43603ee876638a7441",
+      "normalization": "binary"
+    },
+    {
+      "file": "public/taverna/sprites/cooper-r18.webp",
+      "sourceSha256": "58fcf604f131840af7de29a6d9fd2ca3d23486a94604b26507c0daaf2ad0b869",
+      "sha256": "58fcf604f131840af7de29a6d9fd2ca3d23486a94604b26507c0daaf2ad0b869",
+      "normalization": "binary"
+    }
+  ],
+  "accountVerified": {
+    "method": "Administração → Membros, somente leitura",
+    "displayName": "Vinícius Matos",
+    "characterName": "Cooper, o amaldiçoado",
+    "currentBinding": "Aguardando personagem",
+    "date": "2026-11-02"
+  },
+  "migration": "1791331240_cooper_character.js",
+  "notes": [
+    "Fontes preservadas no pacote original.",
+    "Não cria conta nem altera papel, contato, apoio ou XP.",
+    "Usa a mesma altura média de Galdrim; espada e escudo não definem altura.",
+    "Combate, dano e nocaute; não inventa ação especial.",
+    "A migração interrompe em caso de vínculo ocupado ou associação ambígua."
+  ]
+}

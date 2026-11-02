@@ -237,6 +237,7 @@ const CATALOG={
   }
 };
 CATALOG['benan-danti']={url:'/guild/portraits/benan-danti.png',aliases:['Benan Danti','Lucas Nunes Ogliari','Lucas Ogliari']};
+CATALOG['cooper']={url:'/guild/portraits/cooper.png',aliases:['Cooper','Vinícius Matos']};
 CATALOG.sora={url:'/guild/portraits/sora.png',aliases:['Sora','Gabriel Sorato']};
 CATALOG.kavartu={url:'/guild/portraits/kavartu.png',aliases:['Kavartu']};
 CATALOG.tiamat.aliases.push('Tomate','Jhonnat Lima','Jhonnat Tiamat','Tiamat');

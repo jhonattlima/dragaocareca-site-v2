@@ -24,3 +24,8 @@ Atualizar site e hooks do PocketBase para que ambos recebam o catálogo atualiza
 
 ## Verificação
 Astro check e build aprovados, 121 testes do portal aprovados. O teste dos gerenciadores agora exercita o sigilo, descoberta e liberação em /wiki/lugares/cemiterio-sombrio. A revisão não altera movimento/personagens/servidor da Taverna.
+
+## Cooper — incluído na mesma revisão
+Entrega final instalada:32folhas97poses-chave151entradas, expressões de elmo fechado, combate/dano/nocaute, escala média1,2×. Atlas PNG/WebP, retrato frontal e catálogo. Migração nova1791331240_cooper_character.js associa somente a conta existente de Vinícius Matos (nome completo ou chave vinicius-matos), recusa duplicatas/vínculo ocupado e preserva fotos personalizadas, papel, apoio eXP. Conta conferida em produção somente para leitura como Aguardando personagem. Não inventa ação especial. Aplicar1240 ao publicar. Fontes/hashes: COOPER-INTEGRACAO.json.
+
+O usuário autorizou, após os testes, abrir a PR e fazer merge; deploy continua a cargo do responsável pelo servidor. As referências à preparação local acima descrevem a etapa inicial.

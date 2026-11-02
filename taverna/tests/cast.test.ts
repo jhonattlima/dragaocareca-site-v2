@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {LAB_CHARACTERS,isLabCharacter,labCharacterScale} from '../shared/lab.ts';
 import {MAPS,IS_R02} from '../shared/map.ts';
 
-test('elenco pronto: 32 personagens com atlas R18, sem Vico e sem membros excluídos',()=>{
- assert.equal(LAB_CHARACTERS.length,33);
+test('elenco pronto: 33 personagens com atlas R18, sem Vico e sem membros excluídos',()=>{
+ assert.equal(LAB_CHARACTERS.length,34);
  for(const id of ['vico','vico-r09','jheni','lusa','aurin','baldur','adalbonero','guilherme-m'])assert.equal(isLabCharacter(id),false,id);
  assert.equal(new Set(LAB_CHARACTERS.map(c=>c.id)).size,LAB_CHARACTERS.length);
  for(const character of LAB_CHARACTERS){
