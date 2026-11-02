@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-02",
+  "out": "D:/OneDrive/Codex-Compartilhado/Projetos/Dragao-Careca/Wiki/Veridia-Bioma-Pantano-R03-20261102",
+  "roi": {
+    "left": 522,
+    "top": 205,
+    "width": 476,
+    "height": 338
+  },
+  "mode": "built-in image_gen edit + registered composition",
+  "originalSha256": "927ac087b385f92644091482a6d98c8ca8c24e74661fa80141612d028eaccdc0",
+  "nativeSha256": "26cf0b78be5ed1ee459a698210177a195343dda5179d933382dffaeef9cf05fb",
+  "resultSha256": "3d3ed6427132b671ac25d68de73e7a902d8a225c9aeab9d2c91ffd42ff5b3d49",
+  "notes": [
+    "Redesenho local de árvores e água; removido sombreado CSS.",
+    "Máscara só compõe o trecho nativo aprovado, não escurece/recolore a imagem.",
+    "Arte original preservada, sem alterar marcadores/ID/pergaminhos."
+  ],
+  "prompt": "Use case: precise-object-edit. Edit the supplied crop of an existing medieval fantasy atlas, maintaining EXACT geographic registration, overhead camera, all coastlines, lake shape, rivers, mountain locations, ground layout, scale of tiny trees and the hand-painted cartography style. Change the actual TERRAIN in the central woodland just southwest of the big lake into the Pântano dos Sussurros: the woodland around47% across and52% down the crop becomes a haunted wetland, with recognizable fine skeletal dead trees, twisted bare willow canopies, drowned trunks, dark moss, reed beds and narrow irregular stagnant pools between the trees. Along the adjacent southwest/west bays of the lake (about60–67% across,45–58% down), change the WATER to murky desaturated green-black/brackish teal, add thin reed fringes, waterlogged ground and exposed roots following the existing shore. This is a terrain redraw, not a dark stain or lighting vignette. Clearly different trees and water must be visible. Keep local details readable at small atlas scale. Blend the haunted biome naturally and gradually into the existing healthy forest at its northern/western edges and clear lake water toward its northeast. No dark circular shadow, no black disk, no flat color overlay, no square patch, no hard boundary, no thick fog obscuring terrain. Preserve the untouched northern mountains, the lower river and grassland and the lake's far eastern blue water. Do not move or invent rivers, mountains, roads, castles, buildings, people, labels or icons. The rest of this crop stays identical. No text, no frame, no UI. Keep the exact original framing and aspect ratio. Opaque image.\n",
+  "validation": {
+    "changedPixels": 37656,
+    "outsideRoiChanged": 0,
+    "alphaChanged": 0,
+    "method": "Raw registered alpha composition; only mask-positive pixels inside ROI touched, original alpha retained exactly."
+  }
+}
