@@ -1,3 +1,4 @@
+import ScrollEvents from './ScrollEvents';
 import {extraActionsFor} from '../../taverna/shared/actions-r18.ts';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Room } from '@colyseus/sdk';
@@ -40,6 +41,8 @@ const typing = () => { const el = document.activeElement as HTMLElement | null; 
 // the Colyseus client load only here, so the rest of the Guild doesn't carry them.
 export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false }: Props) {
   const maps=v2 ? V2_MAPS : MAPS;
+  const [scrollFinds,setScrollFinds]=useState<any[]>([]);
+  const [eventRefresh,setEventRefresh]=useState(0);
   const [canPreview,setCanPreview]=useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
@@ -114,6 +117,7 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
             if(!cancelled&&r?.xp)setNotice(`+${r.xp} XP pelo primeiro carinho do dia no Bebeholder.`);
           }).catch(()=>{});
         });
+        room.onMessage('scroll-result',(data:any)=>{if(data.error)setNotice(data.error);else if(data.finds?.length){setScrollFinds(data.finds);setEventRefresh(v=>v+1);}});
         room.onMessage('radio-catalog',(catalog:RadioCatalog)=>setRadioCatalog(catalog));
         room.onMessage('radio-state',(state:Omit<HeardRadio,'heard'>)=>setRadio({...state,heard:Date.now()}));
         room.onMessage('radio-error',(e:{message:string})=>setNotice(e.message));
@@ -138,8 +142,8 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
           setDropped(false);
           setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
         });
-        game = tavern.current = startTavern(stage.current, room, { v2, tints, onArea: setArea, onCount: setCount, onRoster:setPeople, onMap: setHere,
-          onThing: thing => { setNear(thing); setPanel(open => (open && open.id === thing?.id ? open : null)); },
+        game = tavern.current = startTavern(stage.current, room, { v2, tints, onArea: setArea, onCount: setCount, onRoster:setPeople, onMap: id => {setHere(id);setPanel(null);},
+          onThing: setNear,
           onUse: thing => use(thing),
           onNearby: setNearby, onHint:setNotice,onPreview:setPreviewSheet,
           onScreen: box => {
@@ -166,7 +170,7 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
     };
   }, [attempt, tints]);
 
-  useEffect(()=>{tavern.current?.setActionsOpen(characterOpen||!!panel||bigScreen);},[characterOpen,panel,bigScreen]);
+  useEffect(()=>{tavern.current?.setActionsOpen(characterOpen||!!panel||bigScreen||scrollFinds.length>0);},[characterOpen,panel,bigScreen,scrollFinds.length]);
 
   // Calls follow the members within reach.
   useEffect(() => { calls.current?.reach(new Map(nearby.map(person => [person.sessionId, person.distance]))); }, [nearby]);
@@ -179,7 +183,7 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
   // Enter on the map opens the conversation.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Enter' || typing() || gesturesOpenRef.current || !tavern.current) return;
+      if (event.key !== 'Enter' || document.querySelector('.taverna-dialog') || typing() || gesturesOpenRef.current || !tavern.current) return;
       event.preventDefault();
       if(nearRef.current?.kind==='ambiente'){use(nearRef.current);return;}
       setChatOpen(true);
@@ -222,10 +226,10 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
   // gets a cuddle (everyone in the room sees it).
   const use = (thing: Thing, sides?: number) => {
     tavern.current?.clearSelection();
-    if(thing.kind==='ambiente'){tavern.current?.curiosity(thing);return;}
+    if(thing.kind==='ambiente'){roomRef.current?.send('scroll-investigate',{object:thing.id});tavern.current?.curiosity(thing);return;}
     if(thing.kind==='assento'){roomRef.current?.send('seat',{id:thing.id});return;}
     if(thing.kind==='estatua'){tavern.current?.plaque(thing);return;}
-    if (thing.kind === 'radio' || thing.kind === 'mural' || thing.kind === 'tela' || thing.kind === 'teleporte' || thing.kind === 'missao') setPanel(thing);
+    if (thing.kind === 'radio' || thing.kind === 'mural' || thing.kind === 'tela' || thing.kind === 'teleporte' || thing.kind === 'missao') {tavern.current?.setActionsOpen(true);setPanel(thing);}
     else roomRef.current?.send('use', { thing: thing.id, sides });
   };
   const memberId = () => (roomRef.current?.state as { travelers?: Map<string, { memberId: string }> } | undefined)?.travelers?.get(roomRef.current!.sessionId)?.memberId ?? '';
@@ -255,6 +259,7 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
             <OnlineList people={people} maps={maps} me={roomRef.current?.sessionId??''} onVisit={sessionId=>{roomRef.current?.send('visit',{sessionId});setPanel(null);}}/>
           </div>
           {calls.current && <CallStrip me={{ ...media, stream: calls.current.local }} nearby={nearby} streams={calls.current.streams()} tints={tints} />}
+          <ScrollEvents base={guildBase} finds={scrollFinds} onRefresh={eventRefresh} onClose={()=>setScrollFinds([])} onSave={async id=>{try{const r=await fetch('/api/management/save-find',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});if(!r.ok)throw Error();setScrollFinds(fs=>fs.map(f=>f.id===id?{...f,saved:true}:f));}catch{setNotice('Não foi possível guardar agora. Sua descoberta já está registrada.');}}}/>
           {notice && <p className="taverna-banner" role="alert">{notice}</p>}
           {chatOpen && <Chat lines={lines} here={here} tints={tints} input={chatInput} onSend={send} onClose={() => setChatOpen(false)} />}
           {near?.kind==='ambiente'&&!panel&&<div className="taverna-curiosity"><button type="button" onPointerDown={keepFocus} onClick={()=>use(near)} aria-label={`Investigar ${near.name}`}><strong>{near.name}</strong><span><kbd className="for-keys">Espaço / Enter</kbd> Investigar</span></button></div>}

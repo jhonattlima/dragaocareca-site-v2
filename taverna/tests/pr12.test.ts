@@ -67,3 +67,11 @@ test('novos objetos: zonas acessíveis, uma árvore, duas placas e espelho na pi
   assert.ok(reachable,id+': '+t.name);
  }
 });
+
+// R13: investigate from reachable ground around the painted fountain and behind both curtains.
+test('fonte central e cortinas: todas as aproximações indicadas ativam o objeto correto',async()=>{
+ const {V2_MAPS}=await import('../shared/map.ts');const {nearbyCuriosity}=await import('../shared/curiosities.ts');
+ for(const [map,id,points]of [['jardim','fonte',[[19,16],[29,16],[24,12],[24,20]]],['cinema','cortina-esquerda',[[14,7]]],['cinema','cortina-direita',[[34,7]]]] as const){
+  const compiled=compileMap(V2_MAPS[map]);for(const [x,y]of points){assert.ok(compiled.walkable(x,y),map+': '+x+','+y);assert.equal(nearbyCuriosity(V2_MAPS[map],x,y)?.id,'curiosidade-'+map+'-'+id);}
+ }
+});

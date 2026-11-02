@@ -93,6 +93,7 @@ services:
     environment:
       TAVERNA_SECRET: ${TAVERNA_SECRET:-}
       TAVERNA_DATA: /data
+      POCKETBASE_URL: http://pocketbase:8090
     volumes:
       - taverna_sede:/data
     expose:

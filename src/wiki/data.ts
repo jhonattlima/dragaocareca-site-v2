@@ -31,12 +31,12 @@ export type AtlasLandmark = { name: string; category: string; x: number; y: numb
 // so adding a continent to the list is all it takes to reveal it.
 export const WORLD = { width: 4000, height: 2600 };
 export const worldContinents = [
-  { name: 'Verídia', category: 'Continente de Podquest', x: 33.75, y: 38.29, width: 23.12, image: '/wiki/continents/veridia-v2.png', href: CONTINENT_MAP, tone: 'verdant' },
-  { name: 'Nivária', category: 'Continente de gelo', x: 35.62, y: 62.83, width: 20.62, image: '/wiki/continents/nivaria-v2.png', href: ICE_CONTINENT_MAP, tone: 'ice' },
-  { name: 'Dourávia', category: 'Continente das terras quentes', x: 63.75, y: 37.17, width: 19.38, image: '/wiki/continents/douravia-v2.png', href: DOURAVIA_MAP, tone: 'sun' },
-  { name: 'Brumária', category: 'Continente de florestas e pântanos', x: 64.38, y: 62.83, width: 20.00, image: '/wiki/continents/brumaria-v2.png', href: BRUMARIA_MAP, tone: 'mist' },
+  { name: 'Verídia', category: 'Continente de Podquest', x: 33.75, y: 38.29, width: 23.12, image: '/wiki/continents/veridia-v2.webp', href: CONTINENT_MAP, tone: 'verdant' },
+  { name: 'Nivária', category: 'Continente de gelo', x: 35.62, y: 62.83, width: 20.62, image: '/wiki/continents/nivaria-v2.webp', href: ICE_CONTINENT_MAP, tone: 'ice' },
+  { name: 'Dourávia', category: 'Continente das terras quentes', x: 63.75, y: 37.17, width: 19.38, image: '/wiki/continents/douravia-v2.webp', href: DOURAVIA_MAP, tone: 'sun' },
+  { name: 'Brumária', category: 'Continente de florestas e pântanos', x: 64.38, y: 62.83, width: 20.00, image: '/wiki/continents/brumaria-v2.webp', href: BRUMARIA_MAP, tone: 'mist' },
 ] as const;
-export const pirateArchipelago = { name: 'Arquipélago das Velas Negras', category: 'Arquipélago pirata', x: 48.75, y: 49.44, width: 12.50, image: '/wiki/continents/arquipelago-v2.png', href: PIRATE_MAP, tone: 'pirate' } as const;
+export const pirateArchipelago = { name: 'Arquipélago das Velas Negras', category: 'Arquipélago pirata', x: 48.75, y: 49.44, width: 12.50, image: '/wiki/continents/arquipelago-v2.webp', href: PIRATE_MAP, tone: 'pirate' } as const;
 export const verdianLandmarks: AtlasLandmark[] = [
   { name: 'Podquest', category: 'Cidade', x: 53, y: 46, symbol: '⌂', description: 'Cidade da Guilda do Dragão Careca.', href: PODQUEST_MAP },
   { name: 'Floresta dos Cedros', category: 'Floresta', x: 25, y: 31, symbol: '♣', description: 'Área de mata proposta para esta prévia; histórias em breve.' },
@@ -87,7 +87,7 @@ export const wikiPlaces: WikiPlace[] = [
     slug: 'guilda-do-dragao-careca', name: 'Guilda do Dragão Careca', category: 'Sede da Guilda', icon: 'guild', x: 60, y: 54,
     parent: 'podquest',
     lead: 'O refúgio dos aventureiros, à beira da estrada que chega a Podquest.',
-    image: '/wiki/landmarks/guilda-v2.png',
+    image: '/wiki/landmarks/guilda-v2.webp',
     paragraphs: [
       'A introdução do RPG apresenta a Guilda como ponto de encontro de aventureiros vindos de diferentes lugares. A descrição detalhada da construção e da planta ainda será definida pela equipe.',
       'A sede fica fora das muralhas de Podquest, à beira da estrada que leva ao portão sul. Quem chega à cidade passa pela Guilda antes de entrar. Atrás dela começa uma floresta. A aparência da construção é uma proposta visual para a equipe revisar.',
@@ -108,7 +108,7 @@ export const podquestFog = [
 ];
 
 export const podquestLandmarks = [
-  { name: 'Guilda do Dragão Careca', category: 'Sede da Guilda', x: 28.0, y: 82.4, symbol: 'DC', status: 'available', image: '/wiki/landmarks/guilda-v2.png', art: '/wiki/landmarks/guilda-v2.png', artWidth: 23.4, href: placeUrl('guilda-do-dragao-careca') },
+  { name: 'Guilda do Dragão Careca', category: 'Sede da Guilda', x: 28.0, y: 82.4, symbol: 'DC', status: 'available', image: '/wiki/landmarks/guilda-v2.webp', art: '/wiki/landmarks/guilda-v2.webp', artWidth: 23.4, href: placeUrl('guilda-do-dragao-careca') },
   { name: 'Praça central', category: 'Praça', x: 50.8, y: 29.6, symbol: '✦', status: 'soon', art: '/wiki/landmarks/praca.webp', artWidth: 11.1 },
   { name: 'Mercado', category: 'Comércio', x: 43.0, y: 35.8, symbol: '⚖', status: 'soon', art: '/wiki/landmarks/mercado.webp', artWidth: 8.6 },
   { name: 'Castelo', category: 'Fortificação', x: 71.6, y: 10.4, symbol: '♜', status: 'soon', art: '/wiki/landmarks/castelo.webp', artWidth: 13.6 },

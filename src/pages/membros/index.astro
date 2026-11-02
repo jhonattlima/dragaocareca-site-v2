@@ -34,7 +34,6 @@ const xp = profile.xp ?? 0;
 const name = profile.character_name || profile.display_name;
 const fresh = !profile.character_name && !profile.species && !profile.class_name && abilitiesOf(profile).length === 0;
 const level = profile.level ?? 0;
-const deadline = current?.watch_deadline ? current.watch_deadline.split('-').reverse().join('/') : '';
 const feats = awards.data?.length ?? 0;
 ---
 <GuildLayout title="Salão" profile={profile} section="salao" flush>
@@ -108,7 +107,7 @@ const feats = awards.data?.length ?? 0;
             <div class="mesa-copy">
               <div class="mesa-title"><Glyph name="film" size={22}/><h3>Filmão Careca</h3></div>
               {film
-                ? <><span class="ga-tag is-live">Sessão aberta</span><span class="mesa-film">{film.title}</span><p>{deadline ? `Assista até ${deadline} e dê sua nota.` : 'Assista e dê sua nota.'}</p></>
+                ? <><span class="ga-tag is-live">Sessão aberta</span><span class="mesa-film">{film.title}</span><p>Assista e dê sua nota, sem prazo.</p></>
                 : <p>Nenhuma sessão aberta agora. Veja as escolhas anteriores e as notas da Guilda.</p>}
               <span class="ga-btn is-red">{film ? (rated ? 'Ver a conversa' : 'Dar minha nota') : 'Abrir o cineclube'} →</span>
             </div>

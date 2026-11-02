@@ -1077,7 +1077,7 @@ class TavernScene extends Phaser.Scene {
     this.room.send('face', { dir });
   }
 
-  setActionsOpen(open:boolean){this.controlsPaused=open;if(open){this.cancelPointer();this.tapped=null;}}
+  setActionsOpen(open:boolean){this.controlsPaused=open;if(open){this.cancelPointer();this.tapped=null;this.stick=null;this.stickRun=false;}}
   previewCharacter(sheet:string){if(isLabCharacter(sheet))this.room.send('preview-character',{sheet});}
   gesture(gesture: Gesture) { this.room.send('gesture', { gesture }); }
   setStick(move: Move | null, run: boolean) { this.stick = move; this.stickRun = run; if (move) this.cancelPointer(); }
@@ -1175,7 +1175,9 @@ class TavernScene extends Phaser.Scene {
     const map=this.maps[this.pos.map],object=map.furniture?.find(o=>o.id===this.focusedObject);
     const close=object && boundary(object,{x:this.pos.x+.5,y:this.pos.y+.7}).distance<=2;
     const legacy=map.thingAt(this.pos.x,this.pos.y),ambient=nearbyCuriosity(map,this.pos.x,this.pos.y);
-    this.showThing(this.seated ? null : close ? this.objectThing(object) : ambient ?? (legacy && !map.furniture?.some(o=>o.thingId===legacy.id) ? legacy : null));
+    // Functional painted objects (the Hall board) stay usable where an ambient curiosity overlaps.
+    const functional=legacy && legacy.kind!=='ambiente' && !map.furniture?.some(o=>o.thingId===legacy.id) ? legacy : null;
+    this.showThing(this.seated ? null : close ? this.objectThing(object) : functional ?? ambient ?? (legacy && !map.furniture?.some(o=>o.thingId===legacy.id) ? legacy : null));
   }
 
   // The thing the player is next to: its name lights up and the page offers to use it.

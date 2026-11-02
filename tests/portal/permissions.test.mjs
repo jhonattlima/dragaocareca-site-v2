@@ -334,9 +334,9 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(world, /href="\/wiki\/continente-gelado"/);
     assert.match(world, /href="\/wiki\/podquest\?local=Ferreiro"/);
     const city = await (await request('/wiki/podquest')).text();
-    assert.match(city, /guilda-v2\.png/);
+    assert.match(city, /guilda-v2\.webp/);
     const hall = await (await request('/wiki/lugares/guilda-do-dragao-careca')).text();
-    assert.match(hall, /guilda-v2\.png/);
+    assert.match(hall, /guilda-v2\.webp/);
     assert.match(hall, /href="\/membros\/quests"/);
     assert.match(hall, /href="\/membros\/filmao"/);
     assert.match(hall, /href="\/wiki\/contos\/uma-noite-na-guilda" target="_blank"/);
@@ -689,8 +689,18 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     const poll = await request('/api/filmao/proximo-filme?v=velha', a);
     assert.equal(poll.status, 200); assert.match(poll.headers.get('cache-control'), /no-store/);
     // The team writes why the film was picked from the admin panel.
-    const update = await request('/api/portal/film-session', admin, { method: 'POST', body: form({ film_id: (await admin.collection('dc_films').getFirstListItem(`slug = 'proximo-filme'`)).id, selected_by: identities[2].id, watch_deadline: '2099-01-01', status: 'em_andamento', pitch: 'Novo motivo' }) });
+    const update = await request('/api/portal/film-session', admin, { method: 'POST', body: form({ film_id: (await admin.collection('dc_films').getFirstListItem(`slug = 'proximo-filme'`)).id, selected_by: identities[2].id, status: 'em_andamento', pitch: 'Novo motivo' }) });
     assert.equal(update.status, 200);
+    const soonFilm = await admin.collection('dc_films').getFirstListItem("slug = 'proximo-filme'");
+    const editor = await (await request('/membros/admin/filmao/'+soonFilm.id+'?aba=sessao', admin)).text();
+    assert.doesNotMatch(editor, /name="(?:watch_deadline|discussion_date)"/);
+    assert.match(editor, /Comentários e notas ficam abertos, sem prazo/);
+    const unscheduled = await admin.collection('dc_films').create({title:'Sem prazo',slug:'sem-prazo',year:2026});
+    const opened = await request('/api/portal/film-session', admin, {method:'POST',body:form({film_id:unscheduled.id,status:'em_andamento'})});
+    assert.equal(opened.status,200);
+    const noDates = await admin.collection('dc_film_sessions').getFirstListItem('film_id = "'+unscheduled.id+'"');
+    assert.equal(noDates.watch_deadline,'');
+    assert.equal(noDates.discussion_date,'');
     assert.equal((await admin.collection('dc_film_sessions').getFirstListItem(`selected_by = '${identities[2].id}'`)).pitch, 'Novo motivo');
   });
   await t.test('sessão encerrada ou prazo expirado mantém notas e votos abertos', async () => {
@@ -729,10 +739,19 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(await (await request('/membros/ficha/editar',a)).text(),/Voltar para a arte do meu personagem/);
     const reset=await request('/api/portal/profile',a,{method:'POST',body:form({display_name:'Personagem',use_character_portrait:'on'})});assert.equal(reset.status,200);const restored=await root.collection('dc_profiles').getOne(identities[1].id);assert.equal(restored.avatar,'');assert.equal(restored.avatar_url,'/guild/portraits/oria.png');
     assert.equal((await request(restored.avatar_url)).status,200);
+    const personalFeat=await root.collection('dc_achievements').create({name:'Feito com arte personalizada',description:'Detalhes somente ao abrir a medalha',rarity:'Raro',active:true,image_url:'/guild/achievements/cacador-pergaminhos.webp'});
+    await root.collection('dc_profile_achievements').create({profile_id:identities[1].id,achievement_id:personalFeat.id,awarded_at:'2026-11-02'});
+    const sheet=await (await request('/membros/ficha',a)).text();assert.match(sheet,/data-medal-trigger/);assert.match(sheet,/popover="auto"/);assert.match(sheet,/aria-label="Feito com arte personalizada"/);assert.match(sheet,/src="\/guild\/achievements\/cacador-pergaminhos\.webp"/);assert.doesNotMatch(sheet,/<li class="feat feat-/);
+
+    const archive=await(await request('/membros/pergaminhos',a)).text();assert.match(archive,/aria-label="Fechar Meus pergaminhos e voltar à Taverna"/);assert.match(archive,/href="\/membros\/taverna"/);
     const blood=await (await request('/membros/quests/sangue',a)).text();assert.match(blood,/\(pode substituir por outro ato de caridade\)/);
   });
   await t.test('R18: cada quadro tem ranking completo e Taverna exige personagem pronto',async()=>{
+    await root.collection('dc_profiles').update(identities[1].id,{xp:101,is_host:false,avatar_url:'/guild/portraits/oria.png'});
+    await root.collection('dc_profiles').update(identities[2].id,{xp:100,is_host:false,avatar_url:'https://example.test/custom-ranking.png'});
     const ranking=await (await request('/membros/rankings?completo=xp',a)).text();
+    assert.match(ranking,/src="\/guild\/portraits\/oria\.png"/,'ranking deve usar o retrato padrão, além de arquivos enviados');
+    assert.match(ranking,/src="https:\/\/example\.test\/custom-ranking\.png"/,'ranking preserva imagens personalizadas');
     assert.match(ranking,/Mostrar os cinco primeiros/);assert.equal((ranking.match(/Ver ranking completo/g)||[]).length,4);
     const unassigned=await (await request('/membros/taverna',admin)).text();assert.match(unassigned,/Seu personagem está a caminho/);assert.equal((await request('/api/taverna/ticket',pending)).status,403);
     await root.collection('dc_profiles').update(identities[3].id,{tavern_character:'aleph'});assert.equal((await request('/api/taverna/ticket',listener)).status,200,'membro com personagem entra sem estar na antiga TAVERNA_ALLOW');

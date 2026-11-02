@@ -1,4 +1,5 @@
 ---
+import DiscoveredScrolls from './DiscoveredScrolls.astro';
 import { hostLinks } from '../guild/host';
 import AtlasTree from './AtlasTree.astro';
 import './wiki.css';
@@ -28,6 +29,6 @@ const { siteBase, guildBase } = hostLinks(Astro);
       <a class="wiki-flag wiki-flag-guild" href={`${guildBase || ''}/`} aria-label="Ir para a Guilda"><span class="wiki-flag-mark" aria-hidden="true">⚔</span><span>Guilda</span></a>
     </nav>
     <AtlasTree />
-    <main id="wiki-main"><slot /></main>
+    <main id="wiki-main"><slot /><DiscoveredScrolls/></main>
   </body>
 </html>

@@ -292,3 +292,20 @@
 .radio-cabinet button:focus-visible{outline:3px solid #fff2b1;outline-offset:4px}
 .radio-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-height:450px) and (orientation:landscape){.taverna-radio-dialog{width:min(600px,125dvh)}}
+
+.scroll-event-status{position:absolute;top:74px;right:16px;z-index:8;max-width:260px;display:grid;gap:8px}.scroll-event-status>div{display:grid;gap:5px;padding:12px;background:#25180fed;color:#fff1cd;border:1px solid #c5a364;border-radius:8px;font:14px system-ui}.scroll-event-status a{color:#ffe299;text-decoration:underline}.scroll-found{width:min(660px,calc(100vw - 24px));max-height:85dvh;overflow:auto;box-sizing:border-box;padding:28px;background:#f4e8c9;color:#302113;border-radius:12px;border:2px solid #a27e42;font:17px/1.6 Georgia,serif}.scroll-found>button{float:right}.scroll-found button{min-height:44px;padding:10px 18px;background:#51331b;color:#fff2d5;border:1px solid #ae8951;border-radius:5px;font:600 16px system-ui;cursor:pointer}.scroll-body{white-space:pre-wrap}.scroll-found article+article{border-top:1px solid #9e7d48;margin-top:20px}.scroll-found small{font:14px system-ui}@media(max-width:600px){.scroll-event-status{top:80px;right:8px;max-width:190px}.scroll-event-status>div{font-size:13px;padding:9px}}
+
+/* Compact event timers stay under dialogs; their introductory cards fold after six seconds. */
+.scroll-event-status{z-index:4;max-width:min(260px,calc(100% - 24px));gap:6px}
+.scroll-event-status>.scroll-event{display:grid;gap:6px;padding:0;border:0;background:transparent;color:#fff1cd}
+.scroll-event-toggle{display:flex;align-items:center;justify-content:center;gap:9px;justify-self:end;max-width:100%;min-height:44px;padding:7px 11px;border:1px solid #c5a364;border-radius:999px;background:#25180fee;color:#fff1cd;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 3px 10px #0005;cursor:pointer}
+.scroll-event-toggle time{font-variant-numeric:tabular-nums;white-space:nowrap}.scroll-event-toggle>span{white-space:nowrap}
+.scroll-event-info{display:grid;gap:8px;padding:12px;border:1px solid #c5a364;border-radius:10px;background:#25180ff5;color:#fff1cd;font:14px/1.4 system-ui,sans-serif;box-shadow:0 4px 14px #0006}
+.scroll-event-info strong{font:700 14px/1.35 system-ui,sans-serif}.scroll-event-info>a{display:flex;align-items:center;min-height:36px;color:#ffe299}
+.scroll-event-info>button{justify-self:end;min-height:36px;padding:6px 10px;border:1px solid #b89759;border-radius:6px;background:transparent;color:#fff1cd;font:600 13px system-ui,sans-serif;cursor:pointer}
+.scroll-event-toggle:focus-visible,.scroll-event-info>button:focus-visible{outline:3px solid #ffde85;outline-offset:3px}
+.taverna-cork .taverna-close{flex:none;min-width:44px;min-height:44px}.taverna-cork{max-height:calc(100dvh - 32px);box-sizing:border-box}.taverna-dialog:has(.taverna-cork){overscroll-behavior:contain}
+@media(max-width:600px){.scroll-event-status{max-width:min(230px,calc(100% - 24px));top:76px;right:8px}.scroll-event-toggle{font-size:12px;gap:7px}}
+
+/* Keep investigation hints clear of the event timers. */
+.taverna-curiosity{top:auto;bottom:calc(104px + env(safe-area-inset-bottom));z-index:4}

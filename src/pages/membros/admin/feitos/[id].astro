@@ -53,7 +53,7 @@ const star = '<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3
               <small>JPEG, PNG ou WebP de até 2 MB. Ou cole um endereço abaixo.</small>
             </div>
           </div>
-          <label class="ad-field"><span>Imagem (endereço)</span><input name="image_url" value={item?.image ? '' : item?.image_url} maxlength="1000" placeholder="https://…" /></label>
+          <label class="ad-field"><span>Imagem (endereço)</span><input name="image_url" value={item?.badge_image_url || (item?.image ? '' : item?.image_url)} maxlength="1000" placeholder="https://…" /></label>
           <label class="ad-switch"><input type="checkbox" name="active" checked={!item || item.active !== false} /><i aria-hidden="true"></i><span>Visível no catálogo<small>Desligado, o feito some da página de Medalhas, mas quem já ganhou continua com ele.</small></span></label>
           <div class="ad-form-foot is-sticky">
             <button type="submit" class="btn btn-gold">{fresh ? 'Criar feito' : 'Salvar feito'}</button>

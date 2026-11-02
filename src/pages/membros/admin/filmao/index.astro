@@ -2,7 +2,7 @@
 import AdminLayout from '../../../../guild/admin/AdminLayout.astro';
 import Face from '../../../../guild/admin/Face.astro';
 import Glyph from '../../../../site/Glyph.astro';
-import { adminGate, SESSION_STATUS, dayLabel, filmPoster, whenLabel } from '../../../../guild/admin';
+import { adminGate, SESSION_STATUS, filmPoster, whenLabel } from '../../../../guild/admin';
 import type { Film, FilmSession, Profile, Review } from '../../../../portal/domain';
 
 // The Filmão's back office: the films with their sessions, and the Guild's ratings to moderate.
@@ -56,7 +56,7 @@ const ratings = (reviews?.data ?? []) as Review[];
                 <span class="ad-thumb">{poster ? <img src={poster} alt="" width="46" height="69" loading="lazy" /> : <Glyph name="reel" size={18}/>}</span>
                 <span class="ad-row-main">
                   <b>{entry.title}</b>
-                  <span>{[entry.year, picker && `Indicação de ${picker.display_name}`, session?.status === 'em_andamento' && session.watch_deadline && `Notas até ${dayLabel(session.watch_deadline)}`].filter(Boolean).join(' · ')}</span>
+                  <span>{[entry.year, picker && `Indicação de ${picker.display_name}`].filter(Boolean).join(' · ')}</span>
                 </span>
                 <span class="ad-row-end">
                   <span class:list={['ad-tag', status?.tone ?? 'is-off', { 'is-keep': session?.status === 'em_andamento' }]}>{status?.label ?? 'Sem sessão'}</span>

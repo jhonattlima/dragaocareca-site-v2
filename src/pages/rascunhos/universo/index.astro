@@ -21,7 +21,7 @@ const unknown = [
 <WikiLayout title="Mapa-múndi · Prévia" description="Atlas em teste com continentes e arquipélago num mar cercado de névoa, à espera de novas terras.">
   <MapViewer width={WORLD.width} height={WORLD.height} label="Mapa-múndi" start="fit" zoom={1.55} coverCap={1.2} fog={fog} slack={0.2} class="wiki-world-viewer">
     <div class="wiki-world-ocean" aria-hidden="true"></div>
-    {regions.map(region => <img class="wiki-world-piece" src={region.image} alt="" aria-hidden="true" draggable="false" style={`--x:${region.x}%;--y:${region.y}%;--w:${region.width}%`} />)}
+    {regions.map(region => <img decoding="async" class="wiki-world-piece" src={region.image} alt="" aria-hidden="true" draggable="false" style={`--x:${region.x}%;--y:${region.y}%;--w:${region.width}%`} />)}
     <Fragment slot="markers">
       {regions.map(region => (
         <a href={region.href} class:list={['wiki-world-continent', `is-${region.tone}`]} style={`--x:${region.x}%;--y:${region.y}%`} data-map-marker data-name={region.name} aria-label={`Aproximar para ${region.name}, ${region.category}`}>

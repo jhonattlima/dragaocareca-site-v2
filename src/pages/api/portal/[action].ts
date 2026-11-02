@@ -97,7 +97,8 @@ export const POST: APIRoute = async context => {
     if (action === 'achievement') {
       const id=uuid('id',true),rarity=text('rarity',20,true);
       if (!['Comum','Incomum','Raro','Épico','Lendário'].includes(rarity)) throw new Error('Raridade inválida.');
-      const values={name:text('name',100,true),description:text('description',600),image_url:image('image_url'),rarity,active:form.get('active')==='on', ...upload('image')};
+      const art=upload('image'),url=image('image_url');
+      const values={name:text('name',100,true),description:text('description',600),image_url:url,badge_image_url:art.image?'':url,rarity,active:form.get('active')==='on',...art};
       return saved(await db.save('dc_achievements', values, id));
     }
     if (action === 'award') return finish((await db.save('dc_profile_achievements', {profile_id:uuid('profile_id'),achievement_id:uuid('achievement_id'),awarded_at:date('awarded_at'),awarded_by:profile.id,notes:text('notes',600)})).error);
@@ -113,7 +114,7 @@ export const POST: APIRoute = async context => {
     }
     if (action === 'film-session') {
       const status=text('status',20,true); if (!['proximo','em_andamento','encerrado'].includes(status)) throw new Error('Status inválido.');
-      return finish((await db.upsert('dc_film_sessions', { film_id: uuid('film_id')! }, { film_id:uuid('film_id'), selected_by:uuid('selected_by',true) ?? '', watch_deadline:date('watch_deadline'), discussion_date:date('discussion_date',true) ?? '', pitch:text('pitch',800), status })).error);
+      return finish((await db.upsert('dc_film_sessions', { film_id: uuid('film_id')! }, { film_id:uuid('film_id'), selected_by:uuid('selected_by',true) ?? '', pitch:text('pitch',800), status })).error);
     }
     if (action === 'review-remove') return finish((await db.remove('dc_film_reviews', uuid('id')!)).error);
     return response({error:'Ação desconhecida.'},404);

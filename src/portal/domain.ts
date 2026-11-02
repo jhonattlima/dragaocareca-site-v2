@@ -1,7 +1,7 @@
 export type Role = 'pending' | 'teleouvinte' | 'guilder' | 'admin';
 export type Profile = { portrait_default?:string; birthday_md?:string; birthday_hidden?:boolean; id: string; account_linked?: boolean; tavern_character?: string; tavern_master?: boolean; email?: string; contact_email?: string; phone?: string; display_name: string; slug: string; character_name: string; avatar_url: string; bio: string; role: Role; status: 'active' | 'blocked'; created_at: string; support_months?: number; support_months_prior?: number; is_host?: boolean; species?: string; class_name?: string; alignment?: string; attribute?: number; emblem?: string; abilities?: unknown; level?: number; sheet_sealed?: boolean; xp?: number };
 export type SupportPeriod = { id?: string; profile_id?: string; start_date: string; end_date: string | null; notes?: string };
-export type Achievement = { id: string; name: string; description: string; image_url: string; rarity: string; category: string };
+export type Achievement = { badge_image_url?:string; id: string; name: string; description: string; image_url: string; rarity: string; category: string };
 export type Film = { id: string; slug: string; title: string; year: number; synopsis: string; poster_url: string; runtime?: number; tmdb_id?: number };
 export type FilmSession = { id: string; film_id: string; selected_by: string | null; watch_deadline: string; discussion_date: string | null; status: string };
 export type Review = { id: string; film_id: string; profile_id: string; rating: number; comment: string; updated_at: string; display_name?: string };

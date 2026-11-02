@@ -1,0 +1,60 @@
+---
+import {safeImage} from '../portal/domain';
+import Glyph from '../site/Glyph.astro';
+interface Props {id:string;name:string;description?:string;rarity?:string;image?:string;awardedAt?:string;support?:boolean}
+const {id,name,description='',rarity='',image='',awardedAt='',support=false}=Astro.props;
+const art=safeImage(image);
+const colors:Record<string,string>={Comum:'#8c969e',Incomum:'#3b955a',Raro:'#428bd0','Épico':'#965ed0','Lendário':'#d99427'};
+const tone=colors[rarity]||'#b18a43';
+const date=/^\d{4}-\d{2}-\d{2}/.test(awardedAt)?awardedAt.slice(0,10).split('-').reverse().join('/'):'';
+---
+<span class="achievement-badge" style={'--achievement-tone:'+tone}>
+ <button type="button" class:list={['achievement-trigger',{'is-support':support}]} data-medal-trigger popovertarget={id} aria-label={name} aria-haspopup="dialog" aria-controls={id} aria-expanded="false" title={[name,rarity,description].filter(Boolean).join(' · ')}>
+  <slot>{art?<img src={art} alt="" width="72" height="72" loading="lazy" decoding="async"/>:<span class="achievement-fallback" aria-hidden="true"><Glyph name="medal" size={36}/></span>}</slot>
+ </button>
+ <div id={id} class="achievement-detail" popover="auto" role="dialog" aria-label={name} data-medal-detail>
+  <button type="button" class="achievement-close" popovertarget={id} popovertargetaction="hide" aria-label={'Fechar detalhes de '+name}>×</button>
+  {rarity&&<span class="achievement-rarity">{rarity}</span>}
+  <h4>{name}</h4>{description&&<p>{description}</p>}{date&&<small>Conquistado em {date}</small>}
+ </div>
+</span>
+<style>
+ .achievement-badge{display:inline-flex;vertical-align:middle}
+ .achievement-trigger{box-sizing:border-box;display:grid;place-items:center;width:80px;height:80px;padding:3px;border:2px solid var(--achievement-tone);border-radius:50%;background:radial-gradient(circle at 40% 28%,#46382c,#20180f);box-shadow:0 2px 5px #27180c40,inset 0 0 0 2px #ffffff25;cursor:pointer;transition:transform .15s,box-shadow .15s;color:var(--achievement-tone)}
+ .achievement-trigger:hover{transform:translateY(-2px);box-shadow:0 5px 10px #27180c50}
+ .achievement-trigger:focus-visible{outline:3px solid #57370d;outline-offset:4px}
+ .achievement-trigger img{display:block;width:100%;height:100%;object-fit:contain;border-radius:50%}
+ .achievement-trigger.is-support{background:transparent;padding:2px;border-color:#a77f31}
+ .achievement-fallback{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle,#fff0c9,#d2b47b);border:1px solid var(--achievement-tone)}
+ .achievement-detail{box-sizing:border-box;position:fixed;inset:auto;margin:0;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px 42px 20px 20px;border:2px solid var(--achievement-tone);border-radius:12px;background:#fff5dc;color:#302113;box-shadow:0 14px 40px #1f140c60;font:16px/1.5 system-ui,sans-serif;z-index:50}
+ .achievement-detail:not(:popover-open){display:none}
+ .achievement-detail::backdrop{background:transparent}
+ .achievement-detail h4{margin:5px 0 8px;font:700 19px/1.3 system-ui,sans-serif;letter-spacing:0;color:#302113;text-transform:none}
+ .achievement-detail p{margin:0 0 8px;font:16px/1.5 system-ui,sans-serif;color:#4b3c2a;white-space:pre-wrap;overflow-wrap:anywhere}
+ .achievement-detail small{font:13px/1.4 system-ui,sans-serif;color:#65543d}
+ .achievement-rarity{font:700 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.1em;color:#4b3c2a}
+ .achievement-close{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:38px;height:38px;padding:0;background:transparent;border:0;border-radius:8px;color:#4b3218;font:26px system-ui,sans-serif;cursor:pointer}
+ .achievement-close:focus-visible{outline:3px solid #725015;outline-offset:-3px}
+ @media(prefers-reduced-motion:reduce){.achievement-trigger{transition:none}}
+</style>
+<script>
+ function initializeMedals(){
+  document.querySelectorAll<HTMLButtonElement>('[data-medal-trigger]').forEach(button=>{
+   if(button.dataset.medalReady)return;button.dataset.medalReady='1';
+   const panel=document.getElementById(button.getAttribute('popovertarget')||'');if(!panel)return;
+   let pinned=false,timer:ReturnType<typeof setTimeout>|undefined;
+   const open=()=>panel.matches(':popover-open');
+   const position=()=>{const anchor=button.getBoundingClientRect(),box=panel.getBoundingClientRect(),pad=12;panel.style.left=Math.max(pad,Math.min(innerWidth-box.width-pad,anchor.left+anchor.width/2-box.width/2))+'px';const below=anchor.bottom+8,above=anchor.top-box.height-8;panel.style.top=Math.max(pad,Math.min(innerHeight-box.height-pad,below+box.height<innerHeight-pad?below:above))+'px';};
+   const show=()=>{clearTimeout(timer);if(!open())panel.showPopover();position();};
+   const hide=()=>{clearTimeout(timer);if(open())panel.hidePopover();};
+   const leave=()=>{clearTimeout(timer);if(!pinned)timer=setTimeout(hide,180);};
+   button.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')show();});button.addEventListener('pointerleave',leave);
+   panel.addEventListener('pointerenter',()=>clearTimeout(timer));panel.addEventListener('pointerleave',leave);
+   button.addEventListener('click',event=>{event.preventDefault();if(pinned&&open()){pinned=false;hide();}else{pinned=true;show();panel.querySelector<HTMLButtonElement>('button')?.focus();}});
+   panel.addEventListener('beforetoggle',event=>{if((event as ToggleEvent).newState==='closed'&&panel.contains(document.activeElement))button.focus();});
+   panel.addEventListener('toggle',()=>{button.setAttribute('aria-expanded',String(open()));if(!open())pinned=false;});
+   window.addEventListener('resize',()=>{if(open())position();});window.addEventListener('scroll',()=>{if(open()){if(pinned)position();else hide();}},{passive:true});
+  });
+ }
+ initializeMedals();document.addEventListener('astro:page-load',initializeMedals);
+</script>

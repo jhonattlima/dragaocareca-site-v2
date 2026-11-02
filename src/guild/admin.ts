@@ -4,7 +4,7 @@ import type { Profile, Role } from '../portal/domain';
 
 // The team's back office, inside the Guild app: a settings-style area with a vertical menu. Pages live under
 // /membros/admin (on the Guild's host, /admin) and write through /api/portal, which checks the role again.
-export type AdminKey = 'painel' | 'membros' | 'apoios' | 'feitos' | 'filmao' | 'top5' | 'historico' | 'personagens';
+export type AdminKey = 'painel' | 'membros' | 'apoios' | 'feitos' | 'filmao' | 'top5' | 'historico' | 'personagens' | 'gerenciadores';
 export type AdminItem = { key: AdminKey; path: string; label: string; hint: string; icon: string; tabs?: { key: string; label: string }[] };
 
 export const ADMIN_NAV: { group: string; items: AdminItem[] }[] = [
@@ -18,6 +18,7 @@ export const ADMIN_NAV: { group: string; items: AdminItem[] }[] = [
     { key: 'feitos', path: '/feitos', label: 'Feitos', hint: 'Catálogo de feitos e quem já ganhou', icon: 'medal', tabs: [{ key: 'catalogo', label: 'Catálogo' }, { key: 'concedidos', label: 'Concedidos' }] },
   ] },
   { group: 'Mesas e quests', items: [
+    {key:'gerenciadores',path:'/gerenciadores',label:'Eventos e missões',hint:'Pergaminhos, gincanas e estatísticas',icon:'scroll'},
     { key: 'filmao', path: '/filmao', label: 'Filmão', hint: 'Filmes, sessões e notas da Guilda', icon: 'reel', tabs: [{ key: 'filmes', label: 'Filmes' }, { key: 'avaliacoes', label: 'Avaliações' }] },
     { key: 'top5', path: '/top5', label: 'Top 5 de jogos', hint: 'Listas publicadas pela Guilda', icon: 'gamepad' },
   ] },
@@ -52,7 +53,7 @@ export const ROLE_INFO: Record<Role, { label: string; hint: string }> = {
   admin: { label: 'Administrador', hint: 'Tudo isso e esta administração.' },
 };
 export const RARITIES = [
-  { key: 'Comum', tint: '#c9b48c' }, { key: 'Incomum', tint: '#7fbf7a' }, { key: 'Raro', tint: '#6fa8dc' },
+  { key: 'Comum', tint: '#929ba3' }, { key: 'Incomum', tint: '#7fbf7a' }, { key: 'Raro', tint: '#6fa8dc' },
   { key: 'Épico', tint: '#b48ae0' }, { key: 'Lendário', tint: '#f2a03d' },
 ];
 export const rarityTint = (rarity: string) => RARITIES.find(item => item.key === rarity)?.tint ?? '#c9b48c';

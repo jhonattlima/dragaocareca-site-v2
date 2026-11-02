@@ -1,0 +1,8 @@
+---
+import {adminGate} from '../../../guild/admin';
+import AdminLayout from '../../../guild/admin/AdminLayout.astro';
+import Management from '../../../guild/Management';
+const gate=await adminGate(Astro);if(gate.redirect)return gate.redirect;
+if(gate.denied)Astro.response.status=403;
+---
+<AdminLayout profile={gate.profile} admin={gate.admin} active="gerenciadores" title="Eventos e missões" lead="Cadastre histórias, agende gincanas e acompanhe as atividades sem um novo PR." denied={gate.denied} wide>{!gate.denied&&<Management client:load/>}</AdminLayout>

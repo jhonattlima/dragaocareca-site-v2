@@ -78,6 +78,12 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   }
 
   onCreate() {
+    this.onMessage('scroll-investigate',async(client:TavernClient,message:{object?:unknown}|null)=>{
+      if(!this.allow(client.sessionId,'screen'))return;const p=this.state.travelers.get(client.sessionId);if(!p||typeof message?.object!=='string')return;
+      const t=this.maps[p.map]?.things?.find(t=>t.id===message.object&&t.kind==='ambiente');if(!t||p.x<t.area.x-1||p.x>t.area.x+t.area.w+1||p.y<t.area.y-1||p.y>t.area.y+t.area.h+1)return;
+      const url=process.env.POCKETBASE_URL;if(!url){client.send('scroll-result',{error:'Gincana indisponível: conexão com o arquivo não configurada.'});return;}
+      try{const r=await fetch(url+'/api/dc/scroll-discover',{method:'POST',headers:{'Content-Type':'application/json','X-Tavern-Key':tavernSecret()!},body:JSON.stringify({profile:p.memberId,object:t.id}),signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('Arquivo indisponível ('+r.status+')');client.send('scroll-result',await r.json());}catch{client.send('scroll-result',{error:'Não foi possível consultar os pergaminhos. Tente novamente.'});}
+    });
     this.maps=compileMaps(this.roomName==='tavernav2'?V2_MAPS:MAPS);
     this.locations=positions(this.roomName);
     this.onMessage('radio',(client:TavernClient,message:{station?:unknown}|null)=>{
