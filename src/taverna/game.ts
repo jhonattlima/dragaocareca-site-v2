@@ -477,7 +477,7 @@ class TavernScene extends Phaser.Scene {
   // The images a room needs on screen: its painting and its furniture.
   private filesOf(id:string):[string,string][]{
     const map=this.definitions[id];if(!map)return [];
-    return [[mapKey(id),this.imageOf(id)],...[...new Set([...(map.decoration??[]),...(map.furniture??[]),...(map.backgroundAnimations??[])].map(d=>d.src))].map(src=>[`decoration:${src}`,webp(src)] as [string,string])];
+    return [[mapKey(id),this.imageOf(id)],...[...new Set([...(map.decoration??[]),...(map.furniture??[]),...(map.backgroundAnimations??[])].map(d=>d.src).concat((map.backgroundAnimations??[]).flatMap(d=>d.underlaySrc?[d.underlaySrc]:[])))].map(src=>[`decoration:${src}`,webp(src)] as [string,string])];
   }
   private avatars = new Map<string, Avatar>();
   private travelers = new Map<string, TravelerState>();
@@ -799,6 +799,8 @@ class TavernScene extends Phaser.Scene {
       if(item.frontCut!==undefined)this.furniture.push(this.add.image(item.x*TILE,item.y*TILE,key,frame).setOrigin(.5,1).setDisplaySize(item.w*TILE,item.h*TILE).setCrop(0,Math.round(item.bounds.h*item.frontCut),item.bounds.w,item.bounds.h-Math.round(item.bounds.h*item.frontCut)).setDepth(item.depth+.2));
     }
     for(const layer of map.backgroundAnimations??[]){
+      // Remove the old painted water before the transparent flow; identical registration and cleanup.
+      if(layer.underlaySrc&&this.textures.exists('decoration:'+layer.underlaySrc))this.furniture.push(this.add.image(layer.x*TILE,layer.y*TILE,'decoration:'+layer.underlaySrc).setOrigin(0).setDisplaySize(layer.w*TILE,layer.h*TILE).setDepth(-9.6));
       const key='decoration:'+layer.src;if(!this.textures.exists(key))continue;const texture=this.textures.get(key),prefix='background-'+id+'-'+layer.id;
       for(let frame=0;frame<layer.frames;frame++){const name=prefix+'-'+frame;if(!texture.has(name))texture.add(name,0,(frame%layer.columns)*layer.frameWidth,Math.floor(frame/layer.columns)*layer.frameHeight,layer.frameWidth,layer.frameHeight);}
       const image=this.add.image(layer.x*TILE,layer.y*TILE,key,prefix+'-0').setOrigin(0).setDisplaySize(layer.w*TILE,layer.h*TILE).setDepth(-9.5);
