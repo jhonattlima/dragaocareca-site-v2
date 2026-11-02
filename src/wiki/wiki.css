@@ -252,8 +252,6 @@ html, body { margin: 0; min-height: 100%; }
 /* Feather the paintings themselves before the final source pixel: fog must never reveal a rectangular art boundary. */
 .map-layer-art > .map-art,.wiki-world-piece { mask-image:url(/wiki/nevoa/mascara-borda-organica.webp); -webkit-mask-image:url(/wiki/nevoa/mascara-borda-organica.webp); mask-size:100% 100%; -webkit-mask-size:100% 100%; mask-repeat:no-repeat; -webkit-mask-repeat:no-repeat; }
 
-/* The cursed marsh is an organic stain in map coordinates, not a square overlay. */
-.wiki-haunted-region{position:absolute;left:var(--x);top:var(--y);width:16%;height:23%;translate:-50% -50%;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 43% 52%,#171323d9 0%,#1e1a2bb8 28%,#29213370 54%,transparent 76%);mix-blend-mode:multiply;mask-image:url(/wiki/nevoa/mascara-borda-organica.webp);mask-size:100% 100%}
 .wiki-pin-haunted{background:#211b2aeF!important;box-shadow:0 0 25px #13101eb0!important}
 .wiki-horror-viewer.has-fog{background:#242a2e}.wiki-horror-viewer .map-fog-dense{background:#293038}.wiki-horror-viewer .map-fog-bank{opacity:.38;filter:brightness(.58) saturate(.4)}.wiki-horror-viewer .map-fog-veil{opacity:.13;filter:brightness(.72) saturate(.3)}
 .wiki-horror-heading{top:auto;bottom:22px;width:min(380px,50vw);background:#171c24e8}.wiki-horror-heading a{display:block;margin-top:10px}.wiki-horror-heading a[hidden]{display:none}

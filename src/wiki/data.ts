@@ -32,7 +32,7 @@ export type AtlasLandmark = { name: string; category: string; x: number; y: numb
 // so adding a continent to the list is all it takes to reveal it.
 export const WORLD = { width: 4000, height: 2600 };
 export const worldContinents = [
-  { name: 'Verídia', category: 'Continente de Podquest', x: 33.75, y: 38.29, width: 23.12, image: '/wiki/continents/veridia-v2.webp', href: CONTINENT_MAP, tone: 'verdant' },
+  { name: 'Verídia', category: 'Continente de Podquest', x: 33.75, y: 38.29, width: 23.12, image: '/wiki/continents/veridia-pantano-r3.webp', href: CONTINENT_MAP, tone: 'verdant' },
   { name: 'Nivária', category: 'Continente de gelo', x: 35.62, y: 62.83, width: 20.62, image: '/wiki/continents/nivaria-v2.webp', href: ICE_CONTINENT_MAP, tone: 'ice' },
   { name: 'Dourávia', category: 'Continente das terras quentes', x: 63.75, y: 37.17, width: 19.38, image: '/wiki/continents/douravia-v2.webp', href: DOURAVIA_MAP, tone: 'sun' },
   { name: 'Brumária', category: 'Continente de florestas e pântanos', x: 64.38, y: 62.83, width: 20.00, image: '/wiki/continents/brumaria-v2.webp', href: BRUMARIA_MAP, tone: 'mist' },
