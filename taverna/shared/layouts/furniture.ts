@@ -1,5 +1,7 @@
 import type { MapDefinition, Furniture, Thing } from '../map.ts';
 import { GEOMETRY } from './furniture-geometry.ts';
+import{ALDABONERO_SRC,ALDABONERO_GEOMETRY}from'./aldabonero-art.ts';
+import{gardenFountain}from'../fountain.ts';
 
 // The garden's statues: guild members who left, each with a line about where they went.
 const STATUES: Record<string, { name: string; text: string }> = {
@@ -42,7 +44,7 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
     // Furniture keeps its size next to the characters, also in a room shown closer (map.view).
     const near = old.view ?? 1;
     const add = (name: string, src: string, u: number, v: number, size: number, thingId?: string) => {
-      const w = size / near, geom = GEOMETRY[src], h = w * geom.bounds.h / geom.bounds.w;
+      const w = size / near, geom = src===ALDABONERO_SRC?ALDABONERO_GEOMETRY:GEOMETRY[src], h = w * geom.bounds.h / geom.bounds.w;
       const obj: Furniture = { id: `${id}-${name}`, src, x: fx(u), y: v*32, w, h, depth: v*1024, ...geom, thingId };
       objects.push(obj); return obj;
     };
@@ -81,7 +83,7 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
     // edges, which avatars walk through. Places are the base of each object on the painting, in its pixels.
     if (id === 'jardim') {
       const place = (name: string, art: string, x: number, y: number, size: number, thingId?: string) =>
-        add(name, `/taverna/r08/${art}.png`, x/2950, y/2132, size, thingId);
+        add(name, art==='estatua-aldabonero'?ALDABONERO_SRC:`/taverna/r08/${art}.png`, x/2950, y/2132, size, thingId);
       for (const [i,[art,x,y]] of ([['arvore-a',520,700],['arvore-b',2430,700],['arvore-b',500,1640],['arvore-a',2450,1640]] as const).entries())
         place(`tree-${i}`, art, x, y, art === 'arvore-a' ? 10.78 : 11.79).foot = .3; // only the trunk stands on the lawn
       for (const [i,[x,y]] of [[1105,590],[1845,590],[1105,1700],[1845,1700]].entries()) {
@@ -174,7 +176,7 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
     if (id === 'jogos') painting.src = '/taverna/r09/06-jogos-musica-porta.png';
     if (id === 'enfermaria') painting.src = '/taverna/r09/08-enfermaria.png';
     if (id === 'taverna') painting.src = '/taverna/r07/03-taverna.png';
-    result[id] = { ...old, painting, teleport, things, decoration: [], furniture: objects, seats, grid: grid.map(r => r.join('')) };
+    result[id] = { ...old, painting, backgroundAnimations:id==='jardim'?[gardenFountain(painting)]:undefined, teleport, things, decoration: [], furniture: objects, seats, grid: grid.map(r => r.join('')) };
   }
   return result;
 }

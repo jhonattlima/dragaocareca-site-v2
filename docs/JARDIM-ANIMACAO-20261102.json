@@ -1,0 +1,220 @@
+{
+  "date": "2026-11-02",
+  "source": "D:/OneDrive/Codex-Compartilhado/Trabalhos-Codex/2026-10-27/que/outputs/fonte-jardim-animada-20261102",
+  "sourceManifest": {
+    "asset": "fonte-jardim-agua",
+    "versao": "20261102",
+    "gerador": "image_gen nativo",
+    "base": {
+      "origem": "D:\\OneDrive\\Codex-Compartilhado\\Trabalhos-Codex\\2026-10-20\\so\\outputs\\jardim-hd-estatuas-enfermaria-20261030\\entrega\\07-jardim.png",
+      "sha256": "d3596ab814aa695ccf094117db2533a1d19f4e0627540e349ebcc88246864ae3",
+      "tamanho": [
+        2950,
+        2132
+      ],
+      "recorte": [
+        1120,
+        680,
+        1830,
+        1350
+      ]
+    },
+    "quadros": [
+      {
+        "indice": 1,
+        "arquivo": "entrega/agua-quadros-hd/agua-01.png",
+        "source_box": [
+          33,
+          71,
+          407,
+          389
+        ],
+        "escala": 1.5543624161073826,
+        "offset": [
+          13,
+          16
+        ],
+        "fracao_agua_nativa": 0.9719
+      },
+      {
+        "indice": 2,
+        "arquivo": "entrega/agua-quadros-hd/agua-02.png",
+        "source_box": [
+          34,
+          71,
+          407,
+          389
+        ],
+        "escala": 1.5543624161073826,
+        "offset": [
+          12,
+          16
+        ],
+        "fracao_agua_nativa": 0.9771
+      },
+      {
+        "indice": 3,
+        "arquivo": "entrega/agua-quadros-hd/agua-03.png",
+        "source_box": [
+          34,
+          71,
+          407,
+          389
+        ],
+        "escala": 1.5543624161073826,
+        "offset": [
+          12,
+          16
+        ],
+        "fracao_agua_nativa": 0.9752
+      },
+      {
+        "indice": 4,
+        "arquivo": "entrega/agua-quadros-hd/agua-04.png",
+        "source_box": [
+          37,
+          71,
+          410,
+          389
+        ],
+        "escala": 1.5543624161073826,
+        "offset": [
+          7,
+          16
+        ],
+        "fracao_agua_nativa": 0.9793
+      },
+      {
+        "indice": 5,
+        "arquivo": "entrega/agua-quadros-hd/agua-05.png",
+        "source_box": [
+          36,
+          70,
+          407,
+          389
+        ],
+        "escala": 1.5543624161073826,
+        "offset": [
+          10,
+          16
+        ],
+        "fracao_agua_nativa": 0.9775
+      },
+      {
+        "indice": 6,
+        "arquivo": "entrega/agua-quadros-hd/agua-06.png",
+        "source_box": [
+          36,
+          70,
+          407,
+          391
+        ],
+        "escala": 1.5543624161073826,
+        "offset": [
+          10,
+          13
+        ],
+        "fracao_agua_nativa": 0.9628
+      },
+      {
+        "indice": 7,
+        "arquivo": "entrega/agua-quadros-hd/agua-07.png",
+        "source_box": [
+          36,
+          70,
+          407,
+          389
+        ],
+        "escala": 1.5543624161073826,
+        "offset": [
+          10,
+          16
+        ],
+        "fracao_agua_nativa": 0.9781
+      },
+      {
+        "indice": 8,
+        "arquivo": "entrega/agua-quadros-hd/agua-08.png",
+        "source_box": [
+          37,
+          71,
+          409,
+          391
+        ],
+        "escala": 1.5543624161073826,
+        "offset": [
+          8,
+          13
+        ],
+        "fracao_agua_nativa": 0.9627
+      }
+    ],
+    "grid": [
+      4,
+      2
+    ],
+    "celula_hd": [
+      710,
+      670
+    ],
+    "posicao_hd": [
+      1120,
+      680
+    ],
+    "celula_meia": [
+      355,
+      335
+    ],
+    "posicao_meia": [
+      560,
+      340
+    ],
+    "quadro_ms": 120,
+    "loop": true,
+    "operacao": "source-over",
+    "ordem": "linhas: 1 2 3 4 / 5 6 7 8",
+    "montagem": "Extração de pixels de água, escala nearest única por lote, registro pela estrutura de pedra e composição. Pixels não cobertos mantidos da água original. Fora da máscara de água, nenhum pixel muda.",
+    "instalado_no_jogo": false
+  },
+  "assets": [
+    {
+      "file": "public/taverna/r10/fonte-agua.png",
+      "sha256": "f4e76a6048ec4d6a2f51032f372341db823265dc35228be610a042d587a6783a"
+    },
+    {
+      "file": "public/taverna/r10/fonte-agua.webp",
+      "sha256": "804522f3541f1f01fee130b835623dc4a91d4a98ff173f7267c08275298c2cc8"
+    }
+  ],
+  "physicsBefore": "6e2ebcf6e25c95a988eb008a86feedc948e3e418e0b91b1278dc8491a16d92b4",
+  "statue": {
+    "source": "D:/CODEX/Trabalhos/20261101-guilda-recados/public/taverna/r08/estatua-aldabonero.png",
+    "generatedNative": "D:/CODEX/Assets/20261102-jardim-animado/aldabonero-sem-faca-imagegen.png",
+    "installed": "public/taverna/r10/estatua-aldabonero-sem-faca.png",
+    "roi": {
+      "x": 276,
+      "y": 72,
+      "w": 36,
+      "h": 86
+    },
+    "removedPixels": 1913,
+    "method": "ImageGen integrado; a região transparente da faca foi recomposta sobre o PNG original. Fora dessa região, a arte é preservada.",
+    "originalSha256": "5bfcd65aaa3aeadaedf76d8bf4d8d1503a8bf71bdbeda296610e17f3decf86f7",
+    "correctedSha256": "2757e8ce2e75d87bf4a8b2f58bea56ddb6e66f959c043971fc27d2f62130f94e",
+    "boundsPreserved": {
+      "x": 7,
+      "y": 26,
+      "w": 317,
+      "h": 561
+    },
+    "prompt": "Use case: precise-object-edit. Edit target: the attached transparent PNG pixel-art stone statue of Aldabonero on a labeled stone pedestal. Remove ONLY the small disconnected floating dagger above the open upturned hand on the right side of the image. Replace that dagger with genuine transparent alpha. Keep the hand and every part of the statue, hood, face, clothing, stone shading, pixel-art outlines, pedestal, flowers, moss and the exact existing 'Aldabonero' inscription unchanged. Preserve the same pose, perspective, original aspect ratio, canvas framing and the position/size of the pedestal. Do not add anything in place of the dagger. No new objects, no background, no glow, no new text. Output a transparent PNG matching the reference. The only requested visual difference is removal of the detached dagger.",
+    "mode": "ImageGen integrado, seguido de composição regional sobre a arte original"
+  },
+  "backup": "D:/CODEX/Backups/dc-taverna-top5/2026-11-02T18-03-54-232Z-jardim-animado",
+  "notes": [
+    "Fundo original do jardim preservado.",
+    "Apenas água é animada, em atlas4x2, sem alterar tamanho ou colisão.",
+    "Movimento reduzido mantém primeiro quadro.",
+    "Camada atrás de personagens e móveis, sem interação ou colisão próprias."
+  ]
+}
