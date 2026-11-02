@@ -1,0 +1,49 @@
+{
+  "out": "D:/OneDrive/Codex-Compartilhado/Projetos/Dragao-Careca/Wiki/Pantano-dos-Sussurros-R02-Terror-20261102",
+  "backup": "D:/CODEX/Backups/dc-taverna-top5/2026-11-02T21-00-01-729Z-wiki-terror",
+  "assets": [
+    {
+      "name": "pantano-terror-r2",
+      "file": "public/wiki/pantano/pantano-terror-r2.webp",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 371680,
+      "sha256": "415cb5a8d826b1b5596094be4727b7d546bb2ba98dbcaa614f5327cdb72ecf39",
+      "sourceSha256": "93b07f3220f18e4bc63876a9c112b833ee02278fd4819b14393c703c5d111e41"
+    },
+    {
+      "name": "cemiterio-dos-esquecidos-r2",
+      "file": "public/wiki/pantano/cemiterio-dos-esquecidos-r2.webp",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 408216,
+      "sha256": "5cb051dd59ec6813d9d7af7af793025f9f12e076c00de28a85ca062729db66c6",
+      "sourceSha256": "d341fed848ed104d85294d118df6104375512bfd88d1097132f3cd98d1bcd1e8"
+    }
+  ],
+  "mode": "built-in image_gen",
+  "notes": [
+    "Pântano e cemitério têm mapas próprios, não um recorte ampliado.",
+    "IDs, links e vínculos de pergaminhos preservados.",
+    "Região escurecida em Verídia por composição CSS sem alterar geografia.",
+    "Zoom limitado por mapa e centro preservado ao redimensionar."
+  ],
+  "prompts": [
+    {
+      "key": "horror-swamp",
+      "prompt": "Use case: precise-object-edit / fantasy atlas environment. Reimagine the supplied swamp map as truly ominous HORROR, keeping its top-down slightly oblique hand-painted medieval atlas style and same navigable geography: winding waterways, approach track from lower-right, the cemetery on the dry island centered around67% across45% down, with its low broken stone enclosure and small mausoleum. Replace the pleasant green daytime mood with a cursed marsh at cold overcast twilight: nearly black stagnant water, drowned dead willow trees with claw-like branches, pale creeping mist, desaturated rotten moss, dark muddy channels, skeletal reeds, tangled roots and very restrained distant unhealthy pale lights. The cemetery must read as threatening and abandoned, not cozy. Strong charcoal blue-green shadows and cold gray haze, a faint muted violet undertone, a little dirty ochre for readable paths and stone. No bright magical neon, no blood, no bodies, no characters or added lore text. Keep enough local tonal separation that paths, small headstones, enclosing wall and mausoleum remain readable on a phone; dark atmospheric map, not black indistinguishable noise. Retain fine realistic cartographic painting, not pixel art, not a cinematic low-angle shot. Full square map illustration, no UI, no labels, no lettering, no frame, no watermark. Make organic perimeter fog but do not hide the cemetery or main route. Output opaque square.",
+      "referenced_image_paths": [
+        "D:/OneDrive/Codex-Compartilhado/Projetos/Dragao-Careca/Wiki/Pantano-dos-Sussurros-R01-20261102/originais/pantano-dos-sussurros.png"
+      ],
+      "transparent_background": false
+    },
+    {
+      "key": "horror-cemetery",
+      "prompt": "Use case: stylized-concept. A NEW closer overhead fantasy atlas map of Cemitério dos Esquecidos, the abandoned small cemetery within the swamp in the supplied reference. Consistent hand-painted medieval cartography, same slightly oblique top-down view, now zoomed in to the cemetery rather than repeating the entire swamp. Its recognizable layout: dry oval island with broken low stone perimeter, narrow muddy entrance from the lower-right, a small ruined mausoleum near upper-center/right, crooked old headstones and neglected graves, a gnarled dead willow behind the mausoleum; dark stagnant swamp channels and drowned trees outside the wall. HORROR atmosphere: cold overcast twilight, charcoal blue-green shadows, wet gray stone, rotten muted moss, pale creeping fog around the edges and between graves, subtle faded violet undertone. Uneasy, ancient, forsaken, no cozy warm light. No people, bodies, blood, gore, literal monsters, texts or inscriptions. Preserve excellent top-down navigational readability: headstones, broken gate, wall, paths, roots and steps readable clearly in mobile. Fill square canvas with the cemetery taking70–80% of the picture and some ominous marsh around it. No map labels, no pins, no UI, no compass, no frame, no watermark. Match the existing Podquest wiki painterly detail, not pixel art or modern3D.",
+      "referenced_image_paths": [
+        "D:/OneDrive/Codex-Compartilhado/Projetos/Dragao-Careca/Wiki/Pantano-dos-Sussurros-R01-20261102/originais/pantano-dos-sussurros.png"
+      ],
+      "transparent_background": false
+    }
+  ]
+}

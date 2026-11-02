@@ -15,9 +15,10 @@ const fog = [{ x: 50, y: 50, rx: 65, ry: 68 }];
   <MapViewer width={width} height={height} label={`Mapa conceitual de ${name}`} focus={focus} startCap={2.4} slack={0.2} fog={fog} class:list={['wiki-continent-viewer', ice && 'wiki-map-ice']}>
     <div class="wiki-continent-sea" aria-hidden="true"></div>
     <img decoding="async" class="map-art" src={image} alt="" aria-hidden="true" width={width} height={height} draggable="false" />
+    {places.filter(p=>p.tone==='haunted').map(p=><div class="wiki-haunted-region" style={`--x:${p.x}%;--y:${p.y}%`} aria-hidden="true"/>)}
     <Fragment slot="markers">
       {places.map(place => place.href ? (
-        <a href={place.href} class="wiki-pin wiki-map-point" style={`--x:${place.x}%;--y:${place.y}%`} data-map-marker data-name={place.name} aria-label={`Aproximar para ${place.name}, ${place.category}`}>
+        <a href={place.href} class:list={["wiki-pin wiki-map-point",place.tone==='haunted'&&'wiki-pin-haunted']} style={`--x:${place.x}%;--y:${place.y}%`} data-map-marker data-name={place.name} aria-label={`Aproximar para ${place.name}, ${place.category}`}>
           <span class="wiki-pin-symbol" aria-hidden="true">{place.symbol}</span>
           <span class="wiki-pin-tooltip"><strong>{place.name}</strong><small>{place.category} · Aproximar</small></span>
         </a>

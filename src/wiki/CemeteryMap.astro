@@ -1,0 +1,13 @@
+---
+import MapViewer from './MapViewer.astro';
+import MapTrail from './MapTrail.astro';
+import {CEMETERY_ART,SWAMP_MAP,WIKI_BASE,CONTINENT_MAP} from './data';
+const back=SWAMP_MAP+'?foco='+encodeURIComponent('Cemitério dos Esquecidos');
+---
+<MapViewer width={CEMETERY_ART.width} height={CEMETERY_ART.height} label="Mapa detalhado do Cemitério dos Esquecidos" start="fit" zoom={1.3} maxZoom={4} focus={[51,49]} slack={0.08} fog={[{x:50,y:49,rx:68,ry:66}]} class="wiki-city-viewer wiki-horror-viewer wiki-cemetery-viewer">
+ <img class="map-art" src={CEMETERY_ART.src} alt="Vista aérea próxima do Cemitério dos Esquecidos: túmulos antigos, muro arruinado, mausoléu e árvores mortas cercados pelo pântano escuro" width={CEMETERY_ART.width} height={CEMETERY_ART.height} decoding="async" draggable="false"/>
+ <Fragment slot="overlay">
+  <MapTrail trail={[{label:'Mundo',href:WIKI_BASE},{label:'Verídia',href:CONTINENT_MAP},{label:'Pântano dos Sussurros',href:back},{label:'Cemitério dos Esquecidos'}]}/>
+  <header class="wiki-city-heading wiki-horror-heading"><h1>Cemitério dos Esquecidos</h1><a data-wiki-scrolls-link href="#wiki-historias-descobertas" hidden>Histórias descobertas ↓</a></header>
+ </Fragment>
+</MapViewer>
