@@ -212,7 +212,7 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
     const video = 'https://youtu.be/dQw4w9WgXcQ', thing = 'tela-do-cinema';
     lusa.send('screen', { thing, video });
     let seq = me(bron).seq;
-    for (const dir of route(placeOf(bron), { map: 'cinema', x: 23, y: 6 })) { const pace=stepDuration(maps[me(bron).map],true);bron.send('step', { dir, seq: ++seq, run: true }); await sleep(pace+15); }
+    for (const dir of route(placeOf(bron), { map: 'cinema', x: 23, y: maps.cinema.painting ? 9 : 6 })) { const pace=stepDuration(maps[me(bron).map],true);bron.send('step', { dir, seq: ++seq, run: true }); await sleep(pace+15); }
     await until(() => me(bron).seq === seq, 'Bron chega à tela do cinema');
     assert.equal(shows.length, 0, 'Lusa, longe da tela, não muda nada');
     bron.send('screen', { thing, video: 'não é link' });

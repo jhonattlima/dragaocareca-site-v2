@@ -15,5 +15,31 @@
   "originalsBackup": "D:/CODEX/Backups/dc-taverna-top5/2026-11-02T16-54-57-346Z-galdrim-esfera",
   "originalsPreserved": true,
   "mirroredLeft": true,
-  "composition": "Edição nativa image_gen das poses extraídas do atlas anterior. Normalização técnica uniforme por folha e alinhamento de chão; cabeças das expressões anteriores compostas sobre corpo corrigido. Sem recoloração manual."
+  "composition": "Edição nativa image_gen das poses extraídas do atlas anterior. Normalização técnica uniforme por folha e alinhamento de chão; cabeças das expressões anteriores compostas sobre corpo corrigido. Sem recoloração manual.",
+  "frontOrbRevision": {
+    "source": "historico/frente-parado-esfera-grande.png",
+    "sourceSha256": "c7bfd53a033b22588822baee64ba94f29b0a3dfcacf78d955ca90fff127b1dbe",
+    "backup": "D:/CODEX/Backups/dc-taverna-top5/20261102-211739-galdrim-esfera-frontal",
+    "updatedFrames": [
+      "frente-parado-1",
+      "frente-parado-2",
+      "frente-expressao-1",
+      "frente-expressao-2",
+      "frente-expressao-3",
+      "frente-expressao-4",
+      "frente-expressao-5",
+      "frente-expressao-6",
+      "frente-expressao-7",
+      "frente-expressao-8",
+      "frente-expressao-9",
+      "frente-expressao-10",
+      "frente-expressao-11",
+      "frente-parado"
+    ]
+  },
+  "locomotionRevision": {
+    "source": "Galdrim R18, primeiro passo existente por direção",
+    "backup": "D:/CODEX/Backups/dc-taverna-top5/20261102-212150-galdrim-caminhada",
+    "method": "Parte superior comum às poses de repouso e caminhada. Botas das poses originais compostas por trás da roupa, linha dos pés preservada."
+  }
 }

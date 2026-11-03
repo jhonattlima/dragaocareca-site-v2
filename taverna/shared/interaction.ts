@@ -2,10 +2,15 @@ import type { Furniture, MapDefinition, Spot } from './map.ts';
 import type { Dir } from './movement.ts';
 const DIRS={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
 
-// Selection uses the whole visible silhouette, not the seat's reserved grid cell.
+// Use the visible silhouette, or the solid footprint where a table has gaps between its legs.
 export function boundary(o: Furniture, at: Spot) {
   let distance = Infinity, point = { x: o.x, y: o.y };
-  for (const contour of o.contours) for (let i = 0; i < contour.length; i++) {
+  let contours = o.contours;
+  if (o.footprint) {
+    const [left, top, right, bottom] = o.footprint;
+    contours = [[{ x:left, y:top }, { x:right, y:top }, { x:right, y:bottom }, { x:left, y:bottom }]];
+  }
+  for (const contour of contours) for (let i = 0; i < contour.length; i++) {
     const a = contour[i], b = contour[(i + 1) % contour.length];
     const ax = o.x - o.w / 2 + a.x * o.w, ay = o.y - o.h + a.y * o.h;
     const dx = (b.x - a.x) * o.w, dy = (b.y - a.y) * o.h;

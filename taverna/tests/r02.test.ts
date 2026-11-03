@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { LEGACY_MAPS, MAPS, IS_R02 } from '../shared/map.ts';
 import { R02_MAPS } from '../shared/layouts/r02.ts';
-import { compileMaps } from '../shared/movement.ts';
+import { compileMaps, step } from '../shared/movement.ts';
 
 test('R02: seleção local explícita e exterior original preservado', () => {
   assert.strictEqual(MAPS.chegada.grid, LEGACY_MAPS.chegada.grid, 'pintura e geometria externas preservadas');
@@ -26,6 +26,25 @@ test('R02: oito cômodos e ligações correspondem à planta, sem usar escada em
   for (const [id, targets] of Object.entries(expected)) {
     assert.deepEqual(R02_MAPS[id].portals.map(p => p.to.map).sort(), targets.sort(), id);
   }
+});
+
+test('R02: pilares do Hall bloqueiam o movimento e o arco leva ao jardim', () => {
+  const { hall } = compileMaps(R02_MAPS);
+  assert.equal(step(hall, { x: 22, y: 10 }, 'up').moved, false);
+  assert.equal(step(hall, { x: 23, y: 9 }, 'up', 'left').x, 23);
+  const through = step(hall, { x: 24, y: 4 }, 'up');
+  assert.equal(through.map, 'jardim');
+  assert.ok(hall.walkable(24, 3));
+});
+
+test('R02: mesa de dados é sólida, mas dá para circular e jogar pelos lados', () => {
+  const { jogos } = compileMaps(R02_MAPS);
+  assert.equal(step(jogos, { x: 24, y: 13 }, 'down').moved, false);
+  assert.equal(step(jogos, { x: 24, y: 23 }, 'up').moved, false);
+  assert.equal(step(jogos, { x: 20, y: 17 }, 'right').moved, false);
+  assert.equal(step(jogos, { x: 20, y: 17 }, 'down').moved, true);
+  assert.equal(jogos.thingAt(20, 17)?.id, 'mesa-de-dados');
+  assert.equal(jogos.thingAt(24, 23)?.id, 'mesa-de-dados');
 });
 
 test('R02: PNGs originais íntegros, sem deformação da proporção ou troca de versão', () => {
@@ -63,7 +82,7 @@ test('R02: quatro atividades conservam IDs, e áreas livres não atravessam móv
   for (const [id,x,y] of [['hall',16,7],['hall',32,5],['cozinha',24,17],['jogos',24,18],['jardim',24,16]] as const) {
     assert.equal(maps[id].walkable(x,y), false, `${id}: móvel em ${x},${y}`);
   }
-  for (const [id,x,y] of [['hall',16,10],['cinema',23,6],['jogos',20,17],['jogos',31,7]] as const) {
+  for (const [id,x,y] of [['hall',16,10],['cinema',23,9],['jogos',20,17],['jogos',31,7]] as const) {
     assert.ok(maps[id].walkable(x,y) && maps[id].thingAt(x,y), `${id}: atividade alcançável em ${x},${y}`);
   }
 });
