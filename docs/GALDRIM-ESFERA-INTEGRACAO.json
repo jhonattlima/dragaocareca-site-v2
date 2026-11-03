@@ -5,26 +5,29 @@
   "installed": [
     {
       "file": "public/taverna/sprites/galdrim-r18.png",
-      "sha256": "787df317982581c78624fed32979b24d2b93f4e872b658120e932e868bf7962f",
+      "sha256": "cb77eb7566a5f4d182f8e173682a7daeafa2e95026ece38ab739826694742dde",
       "previousIntegration": {
         "sha256": "f89a0caf2ca7877e05d014dedaeaad68cb5d2a872b173801ef45da4973dfbbe7"
-      }
+      },
+      "frontOrbIntegrationSha256": "787df317982581c78624fed32979b24d2b93f4e872b658120e932e868bf7962f"
     },
     {
       "file": "public/taverna/sprites/galdrim-r18.webp",
-      "sha256": "e61b2314a45987ecaeea9c5923f7518d6faf62553a2ee8ac00df0e7b8d6b9b8b",
+      "sha256": "7e080f129d7b6eab57301105880a898418104048173e7dfef366acfaa1260bc7",
       "previousIntegration": {
         "sha256": "2156d2d6010e6308ed508911984b8e7fe316d03df6e7270ade1d518596002351"
-      }
+      },
+      "frontOrbIntegrationSha256": "e61b2314a45987ecaeea9c5923f7518d6faf62553a2ee8ac00df0e7b8d6b9b8b"
     },
     {
       "file": "public/taverna/sprites/galdrim-r18.json",
-      "sha256": "ac800afb156237827f647a4d78f090cf059ad8b50ced46a9eba1d99eb18fe25b",
+      "sha256": "c4fca9b2584053b4f73ae244a93d4571e8a4e340e6f8fddeb415d09ac5223b13",
       "previousIntegration": {
         "sha256": "61d7e4871290ed663b32b9959769ced01162551e9021a1ccb0f392056f15e923",
         "sourceSha256": "48cd46b06cff8b5d55b0efd892ffd0e88d15bdf5d098b3decacf33a6ae575c6c",
         "newlineNormalization": "LF, como no repositório; a fonte original CRLF permanece preservada."
-      }
+      },
+      "frontOrbIntegrationSha256": "ac800afb156237827f647a4d78f090cf059ad8b50ced46a9eba1d99eb18fe25b"
     }
   ],
   "manifest": {
@@ -103,5 +106,10 @@
       "frente-expressao-11",
       "frente-parado"
     ]
+  },
+  "locomotionRevision": {
+    "source": "Galdrim R18, primeiro passo existente por direção",
+    "backup": "D:/CODEX/Backups/dc-taverna-top5/20261102-212150-galdrim-caminhada",
+    "method": "Parte superior comum às poses de repouso e caminhada. Botas das poses originais compostas por trás da roupa, linha dos pés preservada."
   }
 }

@@ -36,5 +36,10 @@
       "frente-expressao-11",
       "frente-parado"
     ]
+  },
+  "locomotionRevision": {
+    "source": "Galdrim R18, primeiro passo existente por direção",
+    "backup": "D:/CODEX/Backups/dc-taverna-top5/20261102-212150-galdrim-caminhada",
+    "method": "Parte superior comum às poses de repouso e caminhada. Botas das poses originais compostas por trás da roupa, linha dos pés preservada."
   }
 }
