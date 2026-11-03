@@ -90,7 +90,7 @@ function assemble(spec: Spec): MapDefinition {
 const specs: Spec[] = [
   {
     id: 'hall', name: names.hall, image: '02-hall', pixels: [1254, 1254],
-    floors: [[.045,.30,.955,.91], [.445,.04,.56,.33], [.445,.89,.565,.96], [0,.59,.10,.69], [.90,.47,1,.57]],
+    floors: [[.045,.30,.955,.91], [.47,.04,.56,.33], [.445,.89,.565,.96], [0,.59,.10,.69], [.90,.47,1,.57]],
     blocks: [[.05,.82,.15,.91], [.15,.84,.34,.91], [.34,.83,.41,.91], [.62,.84,.79,.91], [.79,.78,.96,.91]],
     seats: [[.17,.826,.31,.852], [.64,.826,.76,.852]],
     doors: [
@@ -103,7 +103,7 @@ const specs: Spec[] = [
   },
   {
     id:'cinema',name:names.cinema,image:'01-cinema',pixels:[1106,1422],
-    floors:[[.025,.20,.975,.955],[.91,.57,.98,.71]],
+    floors:[[.025,.28,.975,.955],[.025,.20,.15,.29],[.85,.20,.975,.29],[.91,.57,.98,.71]],
     blocks:[
       ...[.045,.20,.48,.64].flatMap(x => [.36,.485,.61].map(y => [x,y,x+.14,y+.105] as Rect)),
       [.78,.76,.935,.935],
@@ -111,14 +111,14 @@ const specs: Spec[] = [
     layers:[...[.045,.20,.48,.64].flatMap(x => [.36,.485,.61].map(y => [x,y,x+.14,y+.105] as Rect))],
     seats:[],
     doors:[{from:line('x',35,19,21),to:{map:'hall',x:10,y:20,dir:'right'}}],
-    things:[{id:'tela-do-cinema',kind:'tela',name:'Tela do cinema',area:{x:15,y:4,w:18,h:2},
+    things:[{id:'tela-do-cinema',kind:'tela',name:'Tela do cinema',area:{x:15,y:8,w:18,h:2},
       // Taller than the painted screen (2.55:1): it runs over the lower frame so the 16:9 film is bigger.
       picture:{x:15.60,y:1.43,w:16.7,h:8.4}}],
   },
   {
     id:'cozinha',name:names.cozinha,image:'04-cozinha',pixels:[1183,1330],
     floors:[[.05,.315,.95,.93],[.025,.49,.12,.60],[.89,.49,.98,.60]],
-    blocks:[[.32,.47,.69,.63],[.04,.77,.26,.91],[.80,.73,.96,.93]],
+    blocks:[[.31,.47,.69,.635],[.035,.765,.265,.915],[.80,.73,.96,.93]],
     // The crate of apples by the barrel (painted) is the fruit mission.
     things:[{id:'caixa-de-frutas',kind:'missao',name:'Caixa de frutas',quest:'/quests/fruta',action:'Missão da fruta',area:{x:13,y:24,w:6,h:7}}],
     doors:[
@@ -130,7 +130,7 @@ const specs: Spec[] = [
     id:'taverna',name:names.taverna,image:'03-taverna',pixels:[1182,1330],
     // The back wall is solid: only the corridor to the door (between its stone jambs) leads through it.
     floors:[[.055,.29,.945,.93],[.39,.04,.50,.34],[.025,.44,.12,.57]],
-    blocks:[[.055,.23,.43,.33],[.62,.18,.91,.28],[.28,.54,.39,.75],[.61,.54,.72,.75],[.035,.75,.21,.925],[.83,.78,.97,.93]],
+    blocks:[[.035,.23,.435,.33],[.62,.18,.91,.28],[.28,.54,.39,.75],[.61,.54,.72,.75],[.035,.75,.21,.925],[.83,.78,.97,.93]],
     layers:[[.035,.19,.43,.325],[.28,.58,.395,.68],[.61,.58,.725,.68],
       [.30,.53,.37,.58],[.30,.68,.37,.75],[.63,.53,.70,.58],[.63,.68,.70,.75]],
     frontSeats:[[.30,.55,.37,.58],[.63,.55,.70,.58],[.11,.32,.17,.35],[.21,.32,.26,.35],[.30,.32,.36,.35]],
@@ -144,7 +144,7 @@ const specs: Spec[] = [
     id:'jogos',name:names.jogos,image:'06-jogos-musica',pixels:[1254,1254],
     // R09: a door at the top centre leads up to the infirmary; the lute moved to the right wall.
     floors:[[.055,.23,.945,.875],[0,.47,.13,.59],[.34,.84,.44,.96],[.44,.04,.56,.25]],
-    blocks:[[.08,.14,.33,.35],[.86,.62,.94,.70],[.40,.46,.64,.70],[.64,.76,.92,.87],[.07,.70,.24,.87]],
+    blocks:[[.07,.14,.33,.36],[.86,.61,.95,.72],[.40,.46,.64,.70],[.64,.76,.92,.87],[.07,.70,.24,.87]],
     seats:[[.65,.744,.91,.773]],
     doors:[
       {from:line('x',8,16,18),to:{map:'jardim',x:43,y:25,dir:'left'}},
@@ -159,7 +159,7 @@ const specs: Spec[] = [
   {
     id:'banhos',name:names.banhos,image:'05-banho',pixels:[1254,1254],
     floors:[[.06,.24,.94,.90],[.90,.45,.995,.62]],
-    blocks:[[.07,.24,.41,.39],[.45,.25,.56,.36],[.76,.22,.90,.41],[.08,.68,.24,.88],[.81,.74,.93,.88]],
+    blocks:[[.07,.24,.415,.39],[.445,.25,.56,.36],[.75,.22,.90,.415],[.08,.68,.24,.88],[.81,.74,.93,.88]],
     doors:[{from:line('x',39,16,18),to:{map:'jardim',x:4,y:25,dir:'right'}}],
   },
   {

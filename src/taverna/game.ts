@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import{backgroundFrameAt}from'../../taverna/shared/fountain.ts';
 import type{BackgroundAnimation}from'../../taverna/shared/map.ts';
 import {floatingShift} from './floating.ts';
+import { galdrimFraming } from './galdrim-framing';
 import {curiosityLine,inThing,nearbyCuriosity} from '../../taverna/shared/curiosities.ts';
 import {costumeAtlas} from '../../taverna/shared/costumes.ts';
 import {COMPANIONS,isLabCharacter,labCharacterScale,spriteDensity,spriteFeet} from '../../taverna/shared/lab.ts';
@@ -227,6 +228,7 @@ class Avatar {
   private species='';
   private media = '';
   private labelSize = 0;
+  private framed?: { sheet: string; frame: string; scale: number };
   private pet?: Companion;
 
   constructor(private readonly scene: Phaser.Scene, private sheet: string, traveler: TravelerState, mine: boolean, tints: Record<string, string>, scale: number) {
@@ -252,7 +254,6 @@ class Avatar {
     this.mapScale=mapScale;
     const scale=mapScale*labCharacterScale(this.sheet,this.species);
     this.scale = scale;
-    this.body.setScale(scale/spriteDensity(this.sheet));
     this.ground.setScale(Math.max(scale, 0.65));
     this.label.setY(-SHEET.head * scale - 4);
     this.pet?.resize(mapScale);
@@ -294,10 +295,11 @@ class Avatar {
   private stand() {
     const profile=this.seat==='left'?'sentado-esquerda':this.seat==='right'?'sentado-direita':null;
     const sit=this.seat && SIT[this.seat];
-    this.body.setAngle(0).setOrigin(.5,spriteFeet(this.sheet)).setScale(this.scale/spriteDensity(this.sheet)).setFlipX(this.seat==='left' && !this.body.texture.has('sentado-esquerda'));
+    this.body.setAngle(0).setOrigin(.5,spriteFeet(this.sheet)).setFlipX(this.seat==='left' && !this.body.texture.has('sentado-esquerda'));
     if(sit){this.body.stop().setFrame(profile && this.body.texture.has(profile)?profile:sit.frame).setY(2+sit.drop*this.scale);}
     else if(this.body.texture.has(`${SIDES[this.dir]}-parado-2`))this.body.play(`${this.sheet}:parado-${SIDES[this.dir]}`,true).setY(2);
     else this.body.stop().setFrame(`${SIDES[this.dir]}-parado`).setY(2);
+    this.frameBody();
   }
 
   // Running plays the same stride faster.
@@ -388,8 +390,17 @@ class Avatar {
     this.label.setText(`${name}${media}`);
   }
 
+  private frameBody() {
+    const sheet = this.sheet, frame = this.body.frame.name, scale = this.scale / spriteDensity(sheet);
+    if (this.framed?.sheet === sheet && this.framed.frame === frame && this.framed.scale === scale) return;
+    const [width, height, offset] = galdrimFraming(sheet, frame);
+    this.body.setScale(scale * width, scale * height).setX(offset * scale);
+    this.framed = { sheet, frame, scale };
+  }
+
   // What floats above the avatar goes where it is, every frame.
   sync() {
+    this.frameBody();
     this.body.setVisible(this.sheet!=='opicutim-invisivel');this.ground.setVisible(this.sheet!=='opicutim-invisivel');
     const size=Math.round(12*DPR()/this.scene.cameras.main.zoom);
     if(size!==this.labelSize){this.labelSize=size;this.label.setFontSize(size).setStroke('#1a0f07',Math.max(2,size/5));}

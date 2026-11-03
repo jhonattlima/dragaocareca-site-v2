@@ -69,6 +69,7 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
         chair(add(`chair-front-${i}`, '/taverna/r05/cadeira-frente.png', u,.635,2.5),0,'down',.60);
         const table = add(`table-${i}`, '/taverna/r05/mesa.png', u,.715,3.5);
         table.depth = (table.y-table.h*.5)*32; table.split = .5;
+        table.footprint = [.06, .18, .94, .96];
         chair(add(`chair-back-${i}`, '/taverna/r05/cadeira-costas.png', u,.82,2.5),0,'up',.17);
       }
       for (const [i,u] of [.15,.24,.335].entries()) chair(add(`stool-${i}`, '/taverna/r07/banqueta.png',u,.355,1.65),0,'up',.31);
@@ -103,6 +104,7 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
     if (id === 'jogos') {
       const table = add('dice','/taverna/r09/mesa-dados-pintada.png',.5207,.7065,7.809,'mesa-de-dados');
       table.depth = (table.y-table.h*.5)*32; table.split = .5;
+      table.footprint = [.045, .10, .955, 1];
       const o = add('sofa','/taverna/r09/sofa-pintado.png',.7759,.8708,9.085);
       chair(o,-.22,'up',.20); chair(o,.22,'up',.20);
       add('board','/taverna/r09/quadro-missoes.png',.844,.30,3.73,'quadro-de-missoes').shadow = true;
@@ -130,6 +132,9 @@ export function arrangeFurniture(original: Record<string, MapDefinition>): Recor
       if (o.solid === false) return false;
       const foot = o.foot ?? (o.h > o.w * 1.2 ? .3 : .5);
       const v = (py - (o.y - o.h)) / o.h, u = (px - (o.x - o.w / 2)) / o.w;
+      // A table occupies a continuous area even where the gaps between its legs are transparent.
+      const footprint = o.footprint;
+      if (footprint && u >= footprint[0] && v >= footprint[1] && u <= footprint[2] && v <= footprint[3]) return true;
       if (v < 1 - foot || v > 1 || u < 0 || u >= 1) return false;
       return o.mask[Math.min(o.mask.length - 1, Math.floor(v * o.mask.length))]?.[Math.floor(u * o.mask[0].length)] === '1';
     };

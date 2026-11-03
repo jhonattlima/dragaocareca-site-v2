@@ -50,7 +50,7 @@ export type Thing = { id: string; kind: ThingKind; name: string; area: Box; pict
 // `foot` of it (a tree, only its trunk), none when `solid` is false (a shrub). An image with `frames` is a
 // strip of that many equal frames side by side (`bounds` is within the first): the portal's moving light,
 // the bebeholder's faces. `shadow` lays a soft contact shadow under a sprite drawn without one.
-export type Furniture = {id:string;src:string;x:number;y:number;w:number;h:number;depth:number;bounds:{x:number;y:number;w:number;h:number};contours:Spot[][];mask:string[];thingId?:string;frontCut?:number;split?:number;solid?:boolean;foot?:number;frames?:number;shadow?:boolean};
+export type Furniture = {id:string;src:string;x:number;y:number;w:number;h:number;depth:number;bounds:{x:number;y:number;w:number;h:number};contours:Spot[][];mask:string[];thingId?:string;frontCut?:number;split?:number;solid?:boolean;foot?:number;footprint?:readonly [left:number,top:number,right:number,bottom:number];frames?:number;shadow?:boolean};
 export type BackgroundAnimation = Box & {id:string;src:string;underlaySrc?:string;frameWidth:number;frameHeight:number;frames:number;columns:number;frameMs:number};
 export type MapDefinition = {
   backgroundAnimations?:BackgroundAnimation[];
