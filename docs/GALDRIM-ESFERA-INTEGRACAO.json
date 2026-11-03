@@ -5,17 +5,26 @@
   "installed": [
     {
       "file": "public/taverna/sprites/galdrim-r18.png",
-      "sha256": "f89a0caf2ca7877e05d014dedaeaad68cb5d2a872b173801ef45da4973dfbbe7"
+      "sha256": "787df317982581c78624fed32979b24d2b93f4e872b658120e932e868bf7962f",
+      "previousIntegration": {
+        "sha256": "f89a0caf2ca7877e05d014dedaeaad68cb5d2a872b173801ef45da4973dfbbe7"
+      }
     },
     {
       "file": "public/taverna/sprites/galdrim-r18.webp",
-      "sha256": "2156d2d6010e6308ed508911984b8e7fe316d03df6e7270ade1d518596002351"
+      "sha256": "e61b2314a45987ecaeea9c5923f7518d6faf62553a2ee8ac00df0e7b8d6b9b8b",
+      "previousIntegration": {
+        "sha256": "2156d2d6010e6308ed508911984b8e7fe316d03df6e7270ade1d518596002351"
+      }
     },
     {
       "file": "public/taverna/sprites/galdrim-r18.json",
-      "sha256": "61d7e4871290ed663b32b9959769ced01162551e9021a1ccb0f392056f15e923",
-      "sourceSha256": "48cd46b06cff8b5d55b0efd892ffd0e88d15bdf5d098b3decacf33a6ae575c6c",
-      "newlineNormalization": "LF, como no repositório; a fonte original CRLF permanece preservada."
+      "sha256": "ac800afb156237827f647a4d78f090cf059ad8b50ced46a9eba1d99eb18fe25b",
+      "previousIntegration": {
+        "sha256": "61d7e4871290ed663b32b9959769ced01162551e9021a1ccb0f392056f15e923",
+        "sourceSha256": "48cd46b06cff8b5d55b0efd892ffd0e88d15bdf5d098b3decacf33a6ae575c6c",
+        "newlineNormalization": "LF, como no repositório; a fonte original CRLF permanece preservada."
+      }
     }
   ],
   "manifest": {
@@ -73,5 +82,26 @@
     "Retrato pixel art frontal atualizado no mesmo endereço; fotos personalizadas não são alteradas.",
     "Cajado/livro anteriores preservados no backup e no histórico Git.",
     "Benan Danti foi integrado posteriormente; ver BENAN-DANTI-INTEGRACAO.json."
-  ]
+  ],
+  "frontOrbRevision": {
+    "source": "historico/frente-parado-esfera-grande.png",
+    "sourceSha256": "c7bfd53a033b22588822baee64ba94f29b0a3dfcacf78d955ca90fff127b1dbe",
+    "backup": "D:/CODEX/Backups/dc-taverna-top5/20261102-211739-galdrim-esfera-frontal",
+    "updatedFrames": [
+      "frente-parado-1",
+      "frente-parado-2",
+      "frente-expressao-1",
+      "frente-expressao-2",
+      "frente-expressao-3",
+      "frente-expressao-4",
+      "frente-expressao-5",
+      "frente-expressao-6",
+      "frente-expressao-7",
+      "frente-expressao-8",
+      "frente-expressao-9",
+      "frente-expressao-10",
+      "frente-expressao-11",
+      "frente-parado"
+    ]
+  }
 }
