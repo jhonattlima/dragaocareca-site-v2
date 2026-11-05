@@ -26,7 +26,9 @@ const roman = ['I', 'II', 'III', 'IV', 'V'];
 const letterKinds = ['Causo', 'Pergunta', 'Confissão', 'Teoria', 'Desabafo', 'Outro'];
 const LETTER_MAX = 1500;
 const embers = Array.from({ length: 14 }, (_, i) => ({ left: (i * 53) % 100, delay: (i * 0.7) % 9, drift: ((i % 5) - 2) * 30 }));
-const showcase = [...UPCOMING, ...PARTY];
+const featuredHeroes = new Map(['tiamat', 'troah', 'bron', 'galdrim', 'aurin'].map((key, index) => [key, index]));
+const showcase = [...UPCOMING, ...PARTY].sort((a, b) =>
+  (featuredHeroes.get(a.key) ?? featuredHeroes.size) - (featuredHeroes.get(b.key) ?? featuredHeroes.size));
 ---
 <SiteLayout>
   <section class="hero" aria-labelledby="hero-title">
