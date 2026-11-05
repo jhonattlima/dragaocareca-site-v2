@@ -1,0 +1,56 @@
+---
+import MapTrail from './MapTrail.astro';
+import MapViewer from './MapViewer.astro';
+import { CONTINENT_MAP, SWAMP_ART, SWAMP_MAP, WIKI_BASE, swampFog, swampLandmarks, type WikiPlace } from './data';
+
+interface Props { place?: WikiPlace }
+const { place } = Astro.props;
+const name = place?.name ?? 'Pântano dos Sussurros';
+const base = '/wiki/pantano/atlas-r4';
+const details: Record<string, [string, number, number]> = {
+  'arvore-mais-velha': ['norte', 34, 49],
+  'capela-muda': ['norte', 70, 47],
+  'povoado-dos-pescadores': ['oeste', 34, 28],
+  'casa-da-vela-benta': ['oeste', 65, 67],
+  'charco-das-lagrimas': ['sul', 27, 49],
+  'trilha-dos-sussurros': ['sul', 78, 72],
+  'passarela-das-velas': ['sul', 72, 24],
+};
+const detail = place && details[place.slug];
+const art = detail ? { src: `${base}/${detail[0]}.webp`, width: 1254, height: 1254 } : SWAMP_ART;
+const focus: [number,number] = detail ? [detail[1], detail[2]] : [50,49];
+const trail: {label:string;href?:string}[] = [
+  {label:'Mundo', href:WIKI_BASE}, {label:'Verídia', href:`${CONTINENT_MAP}?foco=${encodeURIComponent('Pântano dos Sussurros')}`},
+  {label:'Pântano dos Sussurros', href:place ? `${SWAMP_MAP}?foco=${encodeURIComponent(place.name)}` : undefined},
+];
+if (place) trail.push({label:place.name});
+---
+<MapViewer width={art.width} height={art.height} label={`Mapa de ${name}`} focus={focus} start="fit" zoom={detail ? 1.55 : 1.12} maxZoom={4} fog={swampFog} slack={0.12} class="wiki-city-viewer wiki-swamp-viewer wiki-horror-viewer">
+  {detail ? <img class="map-art" decoding="async" src={art.src} alt={`Vista aproximada de ${name}`} width={art.width} height={art.height} draggable="false" /> :
+    <div class="wiki-swamp-art" aria-hidden="true">
+      <img class="wiki-swamp-base" src={art.src} alt="" width={SWAMP_ART.previewWidth} height={SWAMP_ART.previewWidth} decoding="async" draggable="false" />
+      {Array.from({length:9}, (_,index) => {
+        const column = index % 3, row = Math.floor(index / 3);
+        return <img data-map-tile={`${base}/tile-${row}-${column}.webp`} data-x={column/3} data-y={row/3} alt="" width="836" height="836" decoding="async" draggable="false" style={`left:${column*100/3}%;top:${row*100/3}%`} />;
+      })}
+    </div>}
+  <Fragment slot="markers">
+    {!place && swampLandmarks.map(local => <a href={local.href} class="wiki-city-pin wiki-city-pin-available wiki-swamp-pin" style={`--x:${local.x}%;--y:${local.y}%`} data-map-marker data-name={local.name} aria-label={`Aproximar para ${local.name}`} title={local.name}>
+      <span class="wiki-city-pin-symbol" aria-hidden="true">{local.symbol}</span>
+      <span class="wiki-city-pin-tooltip"><strong>{local.name}</strong><small>{local.category} · Aproximar</small></span>
+    </a>)}
+  </Fragment>
+  <Fragment slot="overlay">
+    <MapTrail trail={trail}/>
+    <header class="wiki-city-heading wiki-horror-heading wiki-swamp-heading">
+      <h1>{name}</h1>
+      <small>{place?.lead ?? 'Nos arredores de Podquest'}</small>
+      <a href="#wiki-historias-descobertas">{place ? 'Pergaminhos deste lugar' : 'Pergaminhos do Pântano'} ↓</a>
+      {!place && <a href="#wiki-locais-pantano">Lugares do Pântano ↓</a>}
+    </header>
+  </Fragment>
+</MapViewer>
+{!place && <section id="wiki-locais-pantano" class="wiki-swamp-places" aria-labelledby="wiki-locais-titulo">
+  <h2 id="wiki-locais-titulo">Lugares do Pântano</h2>
+  <ul>{swampLandmarks.map(local => <li><a href={local.href}><span aria-hidden="true">{local.symbol}</span><strong>{local.name}</strong></a></li>)}</ul>
+</section>}

@@ -13,7 +13,7 @@ test('gerenciadores: cronômetro, sigilo, descoberta concorrente, arquivo, prazo
  const scroll=await post(a,'save-scroll',{title:'História secreta',body:'SEGREDO-ANTES-DA-HORA',author:'Troah',wiki_place:place});
  const start=Date.now()+3600000;let event=await post(a,'save-event',{title:'Gincana',starts_at:new Date(start).toISOString(),ends_at:new Date(start+86400000).toISOString(),published:true,xp:5,first_bonus:10,items:[{scroll:scroll.id,object_id:object}]});
  const countdown=await get(b,'events');assert.equal(countdown[0].state,'countdown');assert.equal(countdown[0].found,0);assert.ok(!JSON.stringify(countdown).includes('SEGREDO'));assert.ok(!JSON.stringify(countdown).includes(object));
- const discover=async u=>{const r=await fetch(url+'/api/dc/scroll-discover',{method:'POST',headers:{'Content-Type':'application/json','X-Tavern-Key':secret},body:JSON.stringify({profile:u.p.id,object})});const d=await r.json();if(!r.ok)throw Error(JSON.stringify(d));return d;};
+ const discover=async (u, target=object)=>{const r=await fetch(url+'/api/dc/scroll-discover',{method:'POST',headers:{'Content-Type':'application/json','X-Tavern-Key':secret},body:JSON.stringify({profile:u.p.id,object:target})});const d=await r.json();if(!r.ok)throw Error(JSON.stringify(d));return d;};
  assert.equal((await discover(b)).finds.length,0);assert.deepEqual(await root.send('/api/dc/released-scrolls',{method:'GET'}),[]);
  event={...event,starts_at:new Date(Date.now()-10000).toISOString(),items:[{scroll:scroll.id,object_id:object}]};await post(a,'save-event',event);
  const results=await Promise.all([discover(b),discover(c)]);assert.equal(results.flatMap(r=>r.finds).filter(f=>f.first).length,1);assert.equal(results.flatMap(r=>r.finds).reduce((n,f)=>n+f.xp,0),20);
@@ -38,4 +38,25 @@ test('gerenciadores: cronômetro, sigilo, descoberta concorrente, arquivo, prazo
  const guildQuest=await post(a,'save-quest',{title:'Só guilders',description:'Público restrito',proof:'none',audience:'guilder',repeat:'once',interval_hours:24,xp:0,published:true});await assert.rejects(post(b,'submit',{quest:guildQuest.id}));await post(c,'submit',{quest:guildQuest.id});
  assert.equal((await root.send('/api/dc/released-scrolls?path='+encodeURIComponent('/wiki/lugares/cemiterio-sombrio'),{method:'GET'})).length,1);assert.equal((await root.send('/api/dc/released-scrolls?path='+encodeURIComponent('/wiki/lugares/outro'),{method:'GET'})).length,0);
  const stats=await get(a,'stats');assert.equal(stats.find(r=>r.id===b.p.id).scrolls,1);assert.equal(stats.find(r=>r.id===b.p.id).revoked,1);
+
+ const zores = state.scrolls.filter(record => /^zorespantano\d{3}$/.test(record.id));
+ assert.equal(zores.length,10);
+ assert.ok(zores.every(record => record.author === 'Zores' && state.catalog.places.some(p => p.id === record.wiki_place)));
+ const getReleased = path => new PocketBase(url).send('/api/dc/released-scrolls?path='+encodeURIComponent(path),{method:'GET'});
+ const swampPath = '/wiki/pantano-dos-sussurros';
+ assert.equal((await getReleased(swampPath)).length,1,'acervo privado sem os textos de Zores');
+ const trail = zores.filter(record => record.wiki_place === 'trilha-dos-sussurros');
+ const hidingPlaces = state.catalog.objects.slice(1,3);
+ assert.equal(trail.length,2);
+ await post(a,'save-event',{
+   title:'Teste de descobertas de Zores', starts_at:new Date(Date.now()-10000).toISOString(),
+   ends_at:new Date(Date.now()+3600000).toISOString(), published:true, xp:0, first_bonus:0,
+   items:trail.map((record,index) => ({scroll:record.id, object_id:hidingPlaces[index].id})),
+ });
+ for (const hidingPlace of hidingPlaces) assert.equal((await discover(b,hidingPlace.id)).finds.length,1);
+ const trailStories = await getReleased('/wiki/lugares/trilha-dos-sussurros');
+ assert.deepEqual(trailStories.map(row => row.series_order).sort((a,b) => a-b),[5,8]);
+ assert.ok(trailStories.every(row => row.author==='Zores' && row.discoverer==='Herói1'));
+ assert.equal((await getReleased(swampPath)).length,3,'região reúne o cemitério e os dois achados da trilha');
+ assert.equal((await getReleased('/wiki/lugares/capela-muda')).length,0);
 });

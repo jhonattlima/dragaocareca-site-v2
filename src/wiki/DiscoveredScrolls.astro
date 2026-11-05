@@ -1,6 +1,103 @@
-<section id="wiki-historias-descobertas" data-wiki-scrolls hidden aria-label="Histórias descobertas na Guilda"><h2>Pergaminhos descobertos</h2><div></div></section>
-<style>[data-wiki-scrolls]{margin:24px;padding:24px;background:#f2e6cd;color:#302113;border:1px solid #a87e43;border-radius:10px}[data-wiki-scrolls] :global(article){margin:20px 0}[data-wiki-scrolls] :global(p){white-space:pre-wrap;line-height:1.6}[data-wiki-scrolls] :global(small){font:14px system-ui} :global(button.is-discovered){opacity:1!important;filter:none!important;border-color:#efc77b!important}:global(button.is-discovered .wiki-pin-tooltip){color:#fff3d1}</style>
+---
+import { SWAMP_MAP, swampLandmarks } from './data';
+const path = Astro.url.pathname.replace(/\/$/, '');
+const regional = path === SWAMP_MAP;
+const swampLocal = swampLandmarks.some(place => place.href === path);
+---
+<section id="wiki-historias-descobertas" class:list={['wiki-scroll-collection', (regional || swampLocal) && 'wiki-scroll-swamp']}
+  data-wiki-scrolls data-regional={regional ? 'true' : undefined} hidden={!regional && !swampLocal} aria-labelledby="wiki-scroll-title">
+  <h2 id="wiki-scroll-title">{regional ? 'Pergaminhos do Pântano' : 'Pergaminhos descobertos'}</h2>
+  {(regional || swampLocal) && <p data-scroll-state role="status">Carregando descobertas…</p>}
+  <nav data-scroll-index aria-label="Índice dos pergaminhos" hidden><ol></ol></nav>
+  <div data-scroll-stories></div>
+  {swampLocal && <a class="wiki-scroll-all" href={`${SWAMP_MAP}#wiki-historias-descobertas`}>Ver os pergaminhos de todo o Pântano →</a>}
+</section>
+<style>
+  .wiki-scroll-collection { width:min(780px,calc(100% - 28px)); margin:30px auto; padding:clamp(16px,4vw,34px); background:#f2e6cd; color:#302113; border:1px solid #a87e43; border-radius:10px; box-sizing:border-box; }
+  .wiki-scroll-swamp { background:#1d262c; color:#eee3cb; border-color:#655b4d; }
+  .wiki-scroll-collection :global(article) { margin:24px 0 0; padding-top:16px; border-top:1px solid #9a80665f; scroll-margin-top:104px; }
+  .wiki-scroll-collection :global(article p) { white-space:pre-wrap; line-height:1.6; font-size:19px; }
+  .wiki-scroll-collection :global(small) { font:14px system-ui; }
+  .wiki-scroll-swamp :global(a) { color:#f1d69a; }
+  .wiki-scroll-collection :global(.wiki-scroll-nav) { display:flex; flex-wrap:wrap; gap:12px 24px; margin-top:16px; }
+  .wiki-scroll-all { display:inline-block; margin-top:20px; }
+  :global(button.is-discovered) { opacity:1!important; filter:none!important; border-color:#efc77b!important; }
+  :global(button.is-discovered .wiki-pin-tooltip) { color:#fff3d1; }
+</style>
 <script>
-async function mount(){const root=document.querySelector<HTMLElement>('[data-wiki-scrolls]');if(!root||root.dataset.ready)return;root.dataset.ready='1';try{const r=await fetch('/api/wiki-scrolls?path='+encodeURIComponent(location.pathname));if(!r.ok)return;const rows=await r.json();for(const item of rows){if(item.place?.href!==location.pathname)continue;const a=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p'),credit=document.createElement('small');a.id='descoberto-'+item.id;h.textContent=item.title+' · '+item.place.name;p.textContent=item.body;credit.textContent='Escrito por '+item.author+' · Descoberto por '+item.discoverer;a.append(h,p,credit);root.querySelector('div')!.append(a);root.hidden=false;document.querySelectorAll<HTMLElement>('[data-wiki-scrolls-link]').forEach(link=>link.hidden=false);for(const pin of document.querySelectorAll<HTMLElement>('button[data-map-marker][data-name]')){if(pin.dataset.name?.trim()!==item.place.name.trim())continue;pin.classList.add('is-discovered');pin.setAttribute('aria-label','Ler história de '+item.place.name);pin.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();root.hidden=false;a.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});a.tabIndex=-1;a.focus({preventScroll:true});},{capture:true});const hint=pin.querySelector('small');if(hint)hint.textContent='História descoberta';}}}catch{}}
-mount();document.addEventListener('astro:page-load',mount);
+  type Scroll = { id: string; title: string; body: string; author: string; discoverer: string; series_order?: number; place: { name: string; href: string; region?: string } };
+  function link(href: string, label: string) {
+    const anchor = document.createElement('a');
+    anchor.href = href;
+    anchor.textContent = label;
+    return anchor;
+  }
+  async function mount() {
+    const root = document.querySelector<HTMLElement>('[data-wiki-scrolls]');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const path = location.pathname.replace(/\/$/, '');
+    const regional = root.dataset.regional === 'true';
+    const state = root.querySelector<HTMLElement>('[data-scroll-state]');
+    const stories = root.querySelector('[data-scroll-stories]')!;
+    try {
+      const response = await fetch('/api/wiki-scrolls?path=' + encodeURIComponent(path));
+      if (!response.ok) throw Error('Não foi possível carregar as descobertas');
+      const items: Scroll[] = await response.json();
+      const rows = items.filter(item => item.place?.href === path || (regional && item.place?.region === 'pantano-dos-sussurros'))
+        .sort((a,b) => (a.series_order ?? Infinity) - (b.series_order ?? Infinity));
+      if (state) state.textContent = regional
+        ? `${new Set(rows.flatMap(item => item.series_order ? [item.series_order] : [])).size} de 10 pergaminhos de Zores descobertos na Guilda.`
+        : rows.length ? '' : 'Ainda não há pergaminhos descobertos neste lugar.';
+      const index = root.querySelector<HTMLElement>('[data-scroll-index]')!;
+      const sequence = rows.filter(item => item.series_order);
+      for (const item of rows) {
+        const article = document.createElement('article');
+        article.id = 'descoberto-' + item.id;
+        const title = document.createElement('h3');
+        title.textContent = item.title;
+        const body = document.createElement('p');
+        body.textContent = item.body;
+        const credit = document.createElement('small');
+        credit.textContent = `Escrito por ${item.author} · Descoberto por ${item.discoverer}`;
+        article.append(title, body, credit);
+        if (regional) {
+          const entry = document.createElement('li');
+          entry.append(link('#' + article.id, `${item.title} · ${item.place.name}`));
+          index.querySelector('ol')!.append(entry);
+          index.hidden = false;
+          const nav = document.createElement('nav');
+          nav.className = 'wiki-scroll-nav';
+          nav.setAttribute('aria-label', 'Navegação do pergaminho');
+          if (item.place.href !== path) nav.append(link(item.place.href, item.place.name + ' ↗'));
+          const i = sequence.indexOf(item);
+          if (i > 0) nav.append(link('#descoberto-' + sequence[i-1].id, '← Anterior revelado'));
+          if (i >= 0 && i + 1 < sequence.length) nav.append(link('#descoberto-' + sequence[i+1].id, 'Próximo revelado →'));
+          if (nav.childNodes.length) article.append(nav);
+        }
+        stories.append(article);
+        root.hidden = false;
+        document.querySelectorAll<HTMLElement>('[data-wiki-scrolls-link]').forEach(el => { el.hidden = false; });
+        for (const pin of document.querySelectorAll<HTMLButtonElement>('button[data-map-marker][data-name]')) {
+          if (pin.dataset.name?.trim() !== item.place.name.trim() || pin.classList.contains('is-discovered')) continue;
+          pin.classList.add('is-discovered');
+          pin.setAttribute('aria-label', 'Ler história de ' + item.place.name);
+          pin.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            article.tabIndex = -1;
+            article.focus({ preventScroll: true });
+            article.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+          }, { capture: true });
+          const hint = pin.querySelector('small');
+          if (hint) hint.textContent = 'História descoberta';
+        }
+      }
+      if (location.hash.startsWith('#descoberto-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    } catch {
+      if (state) state.textContent = 'Não foi possível carregar os pergaminhos agora.';
+    }
+  }
+  mount();
+  document.addEventListener('astro:page-load', mount);
 </script>

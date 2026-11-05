@@ -20,7 +20,7 @@ import { CONTINENT_MAP, PODQUEST_ART, WIKI_BASE, podquestFog, podquestLandmarks 
       ))}
     </Fragment>
     <Fragment slot="overlay">
-      <MapTrail trail={[{ label: 'Mundo', href: WIKI_BASE }, { label: 'Verídia', href: CONTINENT_MAP }, { label: 'Podquest' }]} />
+      <MapTrail trail={[{ label: 'Mundo', href: WIKI_BASE }, { label: 'Verídia', href: `${CONTINENT_MAP}?foco=Podquest` }, { label: 'Podquest' }]} />
       <header class="wiki-city-heading"><p>Atlas do Dragão Careca · Em teste</p><h1>Podquest</h1><small>A Guilda fica fora das muralhas, à beira da estrada, com a floresta atrás.</small></header>
       <p class="wiki-city-caption">Arraste para explorar e toque num ponto para ver o lugar.</p>
     </Fragment>

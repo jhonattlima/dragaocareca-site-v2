@@ -25,5 +25,15 @@ routerAdd('POST','/api/dc/scroll-discover',e=>{
  return e.json(200,{finds:require(__hooks+'/lib/event-management.js').discover(e.app,b.profile,b.object)});
 },$apis.bodyLimit(4096));
 routerAdd('GET','/api/dc/released-scrolls',e=>{
- const lib=require(__hooks+'/lib/event-management.js'),path=e.request.url.query().get('path'),places=require(__hooks+'/lib/event-catalog.js').places;return e.json(200,lib.rows(e.app,'dc_event_scrolls','first_profile != ""').map(i=>({id:i.id,...JSON.parse(i.getString('released'))})).filter(r=>!path||places.some(p=>p.id===r.wiki_place&&p.href===path)));
+ const lib = require(__hooks+'/lib/event-management.js');
+ const path = e.request.url.query().get('path');
+ const places = require(__hooks+'/lib/event-catalog.js').places;
+ const matchesPath = place => place.href === path ||
+   (place.region && places.some(region => region.id === place.region && region.href === path));
+ const validIds = new Set(places.filter(matchesPath).map(place => place.id));
+ const released = lib.rows(e.app,'dc_event_scrolls','first_profile != ""').map(item => {
+   const series = /^zorespantano(\d{3})$/.exec(item.getString('scroll'));
+   return {id:item.id, ...JSON.parse(item.getString('released')), ...(series ? {series_order:Number(series[1])} : {})};
+ });
+ return e.json(200, released.filter(row => !path || validIds.has(row.wiki_place)));
 });

@@ -4,27 +4,27 @@ import MapViewer from '../../../wiki/MapViewer.astro';
 import { WORLD, pirateArchipelago, worldContinents } from '../../../wiki/data';
 const regions = [...worldContinents, pirateArchipelago];
 // Each known land clears the mist around itself; a soft clearing over the middle keeps the seas between them readable.
-const pieceHeight = (width: number) => width * WORLD.width * 2 / 3 / WORLD.height;
+const pieceHeight = (region: typeof regions[number]) => region.width * WORLD.width * region.heightRatio / WORLD.height;
 const fog = [
   { x: 50, y: 50, rx: 34, ry: 40 },
-  ...regions.map(region => ({ x: region.x, y: region.y, rx: region.width * .85, ry: pieceHeight(region.width) * .95 })),
+  ...regions.map(region => ({ x: region.x, y: region.y, rx: region.width * .78, ry: Math.max(12, pieceHeight(region) * .84) })),
 ];
 // Names in the mist hint that the atlas goes on; they are not places yet. Phones show the whole height of the
 // world, so there the names sit farther out (phoneY) to stay clear of the coasts.
 const unknown = [
   { x: 30, y: 21, phoneY: 17, text: 'Mares não navegados' },
   { x: 70, y: 21, phoneY: 16, text: 'Terras encobertas' },
-  { x: 30, y: 80, phoneY: 84, text: 'Além da névoa' },
-  { x: 58, y: 80, phoneY: 85, text: 'Terras encobertas' },
+  { x: 18, y: 67, phoneY: 64, text: 'Além da névoa' },
+  { x: 83, y: 72, phoneY: 76, text: 'Terras encobertas' },
 ];
 ---
 <WikiLayout title="Mapa-múndi · Prévia" description="Atlas em teste com continentes e arquipélago num mar cercado de névoa, à espera de novas terras.">
-  <MapViewer width={WORLD.width} height={WORLD.height} label="Mapa-múndi" start="fit" zoom={1.55} coverCap={1.2} fog={fog} slack={0.2} class="wiki-world-viewer">
+  <MapViewer width={WORLD.width} height={WORLD.height} label="Mapa-múndi" start="fit" zoom={1.22} coverCap={1.2} fog={fog} slack={0.2} class="wiki-world-viewer">
     <div class="wiki-world-ocean" aria-hidden="true"></div>
-    {regions.map(region => <img decoding="async" class="wiki-world-piece" src={region.image} alt="" aria-hidden="true" draggable="false" style={`--x:${region.x}%;--y:${region.y}%;--w:${region.width}%`} />)}
+    {regions.map(region => <img decoding="async" class="wiki-world-piece" src={region.image} alt="" aria-hidden="true" draggable="false" style={`--x:${region.x}%;--y:${region.y}%;--w:${region.width}%;--h:${pieceHeight(region)}%;--rotation:${region.rotation}deg`} />)}
     <Fragment slot="markers">
       {regions.map(region => (
-        <a href={region.href} class:list={['wiki-world-continent', `is-${region.tone}`]} style={`--x:${region.x}%;--y:${region.y}%`} data-map-marker data-name={region.name} aria-label={`Aproximar para ${region.name}, ${region.category}`}>
+        <a href={region.href} class:list={['wiki-world-continent', `is-${region.tone}`]} style={`--x:${region.x}%;--y:${region.y}%`} data-map-marker data-name={region.name} aria-label={`Aproximar para ${region.name}, ${region.category}`} title={region.name}>
           <span class="wiki-world-continent-symbol" aria-hidden="true">{region.tone === 'ice' ? '❄' : region.tone === 'pirate' ? '⚓' : '✦'}</span>
           <span><strong>{region.name}</strong><small>{region.category}</small></span>
         </a>
