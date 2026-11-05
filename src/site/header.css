@@ -96,13 +96,16 @@
   height: 220px;
   margin-left: -98px;
   transform-origin: 50% 0;
+  transform: scale(var(--sh-banner-scale, 1)) rotate(var(--sh-banner-tilt, 0deg));
   animation: sh-swing 2.8s cubic-bezier(0.25, 0.8, 0.3, 1) both;
   filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.55));
   transition: transform 0.35s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 .sh.sh-calm .sh-banner { animation: none; }
-.sh-crest:hover .sh-banner { animation: sh-nudge 1.6s ease-in-out; }
-.sh.is-compact .sh-banner { transform: scale(0.52); }
+@media (hover: hover) {
+  .sh-crest:hover .sh-banner { --sh-banner-tilt: 3deg; }
+}
+.sh.is-compact .sh-banner { --sh-banner-scale: 0.52; }
 .sh-banner-cloth { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sh-banner img {
   position: absolute;
@@ -136,11 +139,6 @@
   65% { rotate: -2deg; }
   82% { rotate: 1deg; }
   100% { rotate: 0deg; translate: 0 0; }
-}
-@keyframes sh-nudge {
-  0%, 100% { rotate: 0deg; }
-  30% { rotate: 2.5deg; }
-  60% { rotate: -1.5deg; }
 }
 
 /* Account */
@@ -239,11 +237,12 @@
   .sh-banner { top: 10px; width: 124px; height: 140px; margin-left: -62px; }
   .sh-banner img { top: 19px; width: 100px; }
   .sh-banner-motto { display: none; }
-  .sh.is-compact .sh-banner { transform: scale(0.6); }
+  .sh.is-compact .sh-banner { --sh-banner-scale: 0.6; }
   .sh-login span { display: none; }
   .sh-login { width: 44px; height: 44px; padding: 0 !important; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sh-banner, .sh-crest:hover .sh-banner { animation: none; }
+  .sh-banner { animation: none; transition: none; }
+  .sh-crest:hover .sh-banner { --sh-banner-tilt: 0deg; }
 }
