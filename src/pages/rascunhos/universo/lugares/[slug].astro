@@ -5,6 +5,7 @@ import { WIKI_BASE, CONTINENT_MAP, PODQUEST_MAP, wikiPlace, wikiPlaces, placeUrl
 import { storiesForPlace, storyUrl } from '../../../../wiki/stories';
 import GuildHallMap from '../../../../wiki/GuildHallMap.astro';
 import CemeteryMap from '../../../../wiki/CemeteryMap.astro';
+import SwampMap from '../../../../wiki/SwampMap.astro';
 
 const place = wikiPlace(Astro.params.slug);
 if (!place) return Astro.redirect(WIKI_BASE, 302);
@@ -14,7 +15,7 @@ const stories = storiesForPlace(place.slug);
 const isGuild = place.slug === 'guilda-do-dragao-careca';
 ---
 <WikiLayout title={`${place.name} · Wiki em teste`} description={place.lead}>
-  {isGuild ? <GuildHallMap /> : place.slug === 'cemiterio-sombrio' ? <CemeteryMap/> : (
+  {isGuild ? <GuildHallMap /> : place.slug === 'cemiterio-sombrio' ? <CemeteryMap/> : place.parent === 'pantano-dos-sussurros' ? <SwampMap place={place}/> : (
   <div class="wiki-page wiki-place-page">
     <div class="wiki-wrap">
       <nav class="wiki-breadcrumb" aria-label="Localização"><a href={WIKI_BASE}>Mundo</a><span aria-hidden="true">/</span><a href={CONTINENT_MAP}>Verídia</a><span aria-hidden="true">/</span>{parent && <><a href={parent.slug === 'podquest' ? PODQUEST_MAP : placeUrl(parent.slug)}>{parent.name}</a><span aria-hidden="true">/</span></>}<span aria-current="page">{place.name}</span></nav>

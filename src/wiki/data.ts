@@ -6,7 +6,7 @@
 export type WikiPlace = {
   slug: string;
   name: string;
-  category: 'Cidade' | 'Sede da Guilda' | 'Pântano' | 'Cemitério';
+  category: string;
   icon: 'city' | 'guild' | 'swamp' | 'grave';
   x: number;
   y: number;
@@ -32,12 +32,12 @@ export type AtlasLandmark = { name: string; category: string; x: number; y: numb
 // so adding a continent to the list is all it takes to reveal it.
 export const WORLD = { width: 4000, height: 2600 };
 export const worldContinents = [
-  { name: 'Verídia', category: 'Continente de Podquest', x: 33.75, y: 38.29, width: 23.12, image: '/wiki/continents/veridia-pantano-r3.webp', href: CONTINENT_MAP, tone: 'verdant' },
-  { name: 'Nivária', category: 'Continente de gelo', x: 35.62, y: 62.83, width: 20.62, image: '/wiki/continents/nivaria-v2.webp', href: ICE_CONTINENT_MAP, tone: 'ice' },
-  { name: 'Dourávia', category: 'Continente das terras quentes', x: 63.75, y: 37.17, width: 19.38, image: '/wiki/continents/douravia-v2.webp', href: DOURAVIA_MAP, tone: 'sun' },
-  { name: 'Brumária', category: 'Continente de florestas e pântanos', x: 64.38, y: 62.83, width: 20.00, image: '/wiki/continents/brumaria-v2.webp', href: BRUMARIA_MAP, tone: 'mist' },
+  { name: 'Verídia', category: 'Continente de Podquest', x: 29, y: 38, width: 35, heightRatio: .67, rotation: -7, image: '/wiki/continents/veridia-pantano-r3.webp', href: CONTINENT_MAP, tone: 'verdant' },
+  { name: 'Nivária', category: 'Continente de gelo', x: 48, y: 80, width: 51, heightRatio: .41, rotation: 3, image: '/wiki/continents/nivaria-v2.webp', href: ICE_CONTINENT_MAP, tone: 'ice' },
+  { name: 'Dourávia', category: 'Continente das terras quentes', x: 73, y: 40, width: 24, heightRatio: .67, rotation: 28, image: '/wiki/continents/douravia-v2.webp', href: DOURAVIA_MAP, tone: 'sun' },
+  { name: 'Brumária', category: 'Continente de florestas e pântanos', x: 60, y: 59, width: 16, heightRatio: .67, rotation: -14, image: '/wiki/continents/brumaria-v2.webp', href: BRUMARIA_MAP, tone: 'mist' },
 ] as const;
-export const pirateArchipelago = { name: 'Arquipélago das Velas Negras', category: 'Arquipélago pirata', x: 48.75, y: 49.44, width: 12.50, image: '/wiki/continents/arquipelago-v2.webp', href: PIRATE_MAP, tone: 'pirate' } as const;
+export const pirateArchipelago = { name: 'Arquipélago das Velas Negras', category: 'Arquipélago pirata', x: 53, y: 31, width: 12, heightRatio: .5, rotation: 31, image: '/wiki/continents/arquipelago-v2.webp', href: PIRATE_MAP, tone: 'pirate' } as const;
 export const verdianLandmarks: AtlasLandmark[] = [
   { name: 'Pântano dos Sussurros', category: 'Pântano', tone:'haunted', x: 48.6, y: 37.4, symbol: '≋', description: 'Pântano a noroeste de Podquest. Abrir o mapa dos seus caminhos e do Cemitério dos Esquecidos.', href: SWAMP_MAP },
   { name: 'Podquest', category: 'Cidade', x: 53, y: 46, symbol: '⌂', description: 'Cidade da Guilda do Dragão Careca.', href: PODQUEST_MAP },
@@ -97,8 +97,20 @@ export const wikiPlaces: WikiPlace[] = [
       'A introdução da aventura também apresenta uma missão para custear o conserto do telhado, danificado por um vendaval. O texto recebido termina no começo dessa missão.',
     ],
   },
-  { slug: 'pantano-dos-sussurros', name: 'Pântano dos Sussurros', category: 'Pântano', icon: 'swamp', x:48.6, y:37.4, lead:'O pântano próximo a Podquest, onde fica o Cemitério dos Esquecidos.', image:'/wiki/pantano/pantano-terror-r2.webp', paragraphs:['Explore o mapa do pântano para localizar o Cemitério dos Esquecidos. As histórias deste lugar serão acrescentadas aos pergaminhos descobertos.'] },
+  { slug: 'pantano-dos-sussurros', name: 'Pântano dos Sussurros', category: 'Pântano', icon: 'swamp', x:48.6, y:37.4, lead:'Os alagados a noroeste de Podquest.', image:'/wiki/pantano/pantano-terror-r2.webp', paragraphs:['Siga os canais e as trilhas para conhecer os lugares do pântano. Os pergaminhos são revelados na Wiki à medida que forem encontrados na Guilda.'] },
   { slug: 'cemiterio-sombrio', name: 'Cemitério dos Esquecidos', category: 'Cemitério', icon: 'grave', x:67, y:45, parent:'pantano-dos-sussurros', lead:'Um dos lugares do Pântano dos Sussurros.', image:'/wiki/pantano/cemiterio-dos-esquecidos-r2.webp', paragraphs:['A história deste lugar será revelada quando seu pergaminho for encontrado na Guilda.'] },
+  ...([
+    ['arvore-mais-velha', 'Árvore Mais Velha', 'Árvore', 28, 22, 'Um salgueiro enorme se ergue acima dos canais.'],
+    ['povoado-dos-pescadores', 'Povoado dos Pescadores', 'Povoado', 19, 43, 'Casinhas e velhos ancoradouros na margem ocidental.'],
+    ['casa-da-vela-benta', 'Casa da Vela Benta', 'Casa', 26, 58, 'Uma casa isolada, mais abaixo do povoado.'],
+    ['trilha-dos-sussurros', 'Trilha dos Sussurros', 'Trilha', 78, 80, 'Um desvio estreito entre os bancos de lama e as águas escuras.'],
+    ['capela-muda', 'Capela Muda', 'Capela', 45, 22, 'Uma capela em ruínas que ainda conserva o campanário.'],
+    ['charco-das-lagrimas', 'Charco das Lágrimas', 'Charco', 34, 74, 'Uma lagoa baixa cercada de raízes, ao sul do povoado.'],
+    ['passarela-das-velas', 'Passarela das Velas', 'Passarela', 76, 59, 'O caminho de tábuas que liga o cemitério à trilha do sudeste.'],
+  ] as const).map(([slug, name, category, x, y, lead]): WikiPlace => ({
+    slug, name, category, x, y, lead,
+    icon: 'swamp', parent: 'pantano-dos-sussurros', image: '/wiki/pantano/pantano-terror-r2.webp', paragraphs: [],
+  })),
 ];
 
 export const wikiPlace = (slug: string | undefined) => wikiPlaces.find(place => place.slug === slug);
@@ -127,8 +139,11 @@ export const podquestLandmarks = [
   { name: 'Portão da cidade', category: 'Muralha', x: 45.2, y: 60.5, symbol: '⌂', status: 'soon', art: '/wiki/landmarks/portao.webp', artWidth: 9.8 },
 ] as const;
 
-export const SWAMP_ART = { src:'/wiki/pantano/pantano-terror-r2.webp', width:1254, height:1254 };
-export const swampLandmarks = [{name:'Cemitério dos Esquecidos',category:'Cemitério',x:67,y:45,symbol:'♰',href:placeUrl('cemiterio-sombrio')}];
-export const swampFog = [{x:61,y:52,rx:55,ry:54},{x:79,y:79,rx:29,ry:33}];
+export const SWAMP_ART = { src:'/wiki/pantano/atlas-r4/visao-geral.webp', width:2508, height:2508, previewWidth:1254 };
+const swampSymbols: Record<string, string> = {Cemitério:'♰', Árvore:'♣', Povoado:'⌂', Casa:'◈', Trilha:'↝', Capela:'✚', Charco:'≈', Passarela:'✦'};
+export const swampLandmarks = wikiPlaces.filter(place => place.parent === 'pantano-dos-sussurros').map(place => ({
+  ...place, href: placeUrl(place.slug), symbol: swampSymbols[place.category] ?? '✦',
+}));
+export const swampFog = [{x:50,y:49,rx:67,ry:65},{x:79,y:79,rx:34,ry:35}];
 
 export const CEMETERY_ART={src:'/wiki/pantano/cemiterio-dos-esquecidos-r2.webp',width:1254,height:1254};

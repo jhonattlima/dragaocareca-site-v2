@@ -6,7 +6,13 @@ test('pântano: posição solicitada, cemitério interno e destinos do gerenciad
  assert.ok(catalog.places.some(p=>p.id==='pantano-dos-sussurros'&&p.href===SWAMP_MAP));assert.ok(catalog.places.some(p=>p.id==='cemiterio-sombrio'&&p.href==='/wiki/lugares/cemiterio-sombrio'));
  const cemetery=await readFile(new URL('../../public'+CEMETERY_ART.src,import.meta.url));const cemeteryMeta=await sharp(cemetery).metadata();assert.equal(cemeteryMeta.width,CEMETERY_ART.width);assert.equal(cemeteryMeta.height,CEMETERY_ART.height);assert.ok(cemetery.length<700000,'mapa próprio do cemitério abaixo de700KB');
  const edge=await sharp(await readFile(new URL('../../public/wiki/nevoa/mascara-borda-organica.webp',import.meta.url))).extractChannel(3).raw().toBuffer();for(let n=0;n<512;n++){assert.equal(edge[n],0);assert.equal(edge[511*512+n],0);assert.equal(edge[n*512],0);assert.equal(edge[n*512+511],0);}assert.equal(edge[256*512+256],255,'centro não é apagado');
- const root=new URL('../../public',import.meta.url),map=await readFile(new URL('.'+SWAMP_ART.src,root.href+'/'));const meta=await sharp(map).metadata();assert.equal(meta.width,SWAMP_ART.width);assert.equal(meta.height,SWAMP_ART.height);assert.ok(map.length<700000,'mapa abaixo de700KB');
+ const root=new URL('../../public',import.meta.url),map=await readFile(new URL('.'+SWAMP_ART.src,root.href+'/'));const meta=await sharp(map).metadata();assert.equal(meta.width,SWAMP_ART.previewWidth);assert.equal(meta.height,SWAMP_ART.previewWidth);assert.ok(map.length<700000,'mapa abaixo de700KB');
+ for(const place of swampLandmarks)assert.ok(catalog.places.some(p=>p.href===place.href && p.region==='pantano-dos-sussurros'), place.name);
+ for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+   const bytes=await readFile(new URL(`./wiki/pantano/atlas-r4/tile-${row}-${col}.webp`,root.href+'/'));
+   const tile=await sharp(bytes).metadata();
+   assert.deepEqual([tile.width,tile.height],[SWAMP_ART.width/3,SWAMP_ART.height/3]);
+ }
  for(const name of ['nevoa-densa-r2','nevoa-transicao-r2']){const img=await readFile(new URL('./wiki/nevoa/'+name+'.webp',root.href+'/')),m=await sharp(img).metadata(),alpha=await sharp(img).extractChannel(3).raw().toBuffer();assert.equal(m.width,512);assert.equal(m.hasAlpha,true);assert.ok(img.length<100000,'névoa abaixo de100KB');assert.ok(alpha.some(a=>a===0)&&alpha.some(a=>a>0&&a<255),'transparência real e transição suave');}
 });
 test('névoa: clareiras orgânicas acompanham pan/zoom e véu começa antes dos bancos densos',()=>{

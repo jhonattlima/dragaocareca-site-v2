@@ -19,8 +19,16 @@ module.exports={
     {
       "id": "cemiterio-sombrio",
       "name": "Cemitério dos Esquecidos",
-      "href": "/wiki/lugares/cemiterio-sombrio"
+      "href": "/wiki/lugares/cemiterio-sombrio",
+      "region": "pantano-dos-sussurros"
     },
+    { id: 'arvore-mais-velha', name: 'Árvore Mais Velha', href: '/wiki/lugares/arvore-mais-velha', region: 'pantano-dos-sussurros' },
+    { id: 'povoado-dos-pescadores', name: 'Povoado dos Pescadores', href: '/wiki/lugares/povoado-dos-pescadores', region: 'pantano-dos-sussurros' },
+    { id: 'casa-da-vela-benta', name: 'Casa da Vela Benta', href: '/wiki/lugares/casa-da-vela-benta', region: 'pantano-dos-sussurros' },
+    { id: 'trilha-dos-sussurros', name: 'Trilha dos Sussurros', href: '/wiki/lugares/trilha-dos-sussurros', region: 'pantano-dos-sussurros' },
+    { id: 'capela-muda', name: 'Capela Muda', href: '/wiki/lugares/capela-muda', region: 'pantano-dos-sussurros' },
+    { id: 'charco-das-lagrimas', name: 'Charco das Lágrimas', href: '/wiki/lugares/charco-das-lagrimas', region: 'pantano-dos-sussurros' },
+    { id: 'passarela-das-velas', name: 'Passarela das Velas', href: '/wiki/lugares/passarela-das-velas', region: 'pantano-dos-sussurros' },
     {
       "id": "/wiki/continente",
       "name": "Verídia",

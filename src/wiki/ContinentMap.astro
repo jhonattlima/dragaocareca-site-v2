@@ -31,7 +31,7 @@ const fog = [{ x: 50, y: 50, rx: 65, ry: 68 }];
       ))}
     </Fragment>
     <Fragment slot="overlay">
-      <MapTrail trail={[{ label: 'Mundo', href: WIKI_BASE }, { label: name }]} />
+      <MapTrail trail={[{ label: 'Mundo', href: `${WIKI_BASE}?foco=${encodeURIComponent(name)}` }, { label: name }]} />
       <header class="wiki-atlas-title"><p>Atlas do Dragão Careca <span>· Em teste</span></p><h1>{name}</h1><small>{subtitle}</small></header>
       <div class="wiki-compass" aria-hidden="true"><span>N</span>✦</div>
       <p class="wiki-map-caption">Nomes e posições ainda podem mudar conforme a história da Guilda crescer.</p>

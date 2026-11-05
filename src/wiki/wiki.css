@@ -161,7 +161,7 @@ html, body { margin: 0; min-height: 100%; }
 /* The world is a scrollable ocean. Each approved landmass remains an independent transparent layer. */
 .wiki-world-ocean { position: absolute; inset: 0; background: radial-gradient(ellipse 88% 76% at 50% 48%, #176078 0%, #164e66 42%, #123c52 72%, #0d293a 100%), repeating-radial-gradient(ellipse at 45% 47%, transparent 0 36px, #c9e5df08 39px 42px); }
 .wiki-world-ocean::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 72% 64% at center, transparent 51%, #09202d88 100%); pointer-events: none; }
-.wiki-world-piece { position: absolute; z-index: 2; left: var(--x); top: var(--y); width: var(--w); height: auto; translate: -50% -50%; filter: drop-shadow(0 10px 13px #061d2788); user-select: none; pointer-events: none; }
+.wiki-world-piece { position: absolute; z-index: 2; left: var(--x); top: var(--y); width: var(--w); height: var(--h); translate: -50% -50%; rotate: var(--rotation); user-select: none; pointer-events: none; }
 .wiki-world-continent { z-index: 5; }
 .wiki-world-continent.is-sun { border-color: #efc780; background: #533322eb; }
 .wiki-world-continent.is-mist { border-color: #bad2b4; background: #284834eb; }
@@ -256,3 +256,22 @@ html, body { margin: 0; min-height: 100%; }
 .wiki-horror-viewer.has-fog{background:#242a2e}.wiki-horror-viewer .map-fog-dense{background:#293038}.wiki-horror-viewer .map-fog-bank{opacity:.38;filter:brightness(.58) saturate(.4)}.wiki-horror-viewer .map-fog-veil{opacity:.13;filter:brightness(.72) saturate(.3)}
 .wiki-horror-heading{top:auto;bottom:22px;width:min(380px,50vw);background:#171c24e8}.wiki-horror-heading a{display:block;margin-top:10px}.wiki-horror-heading a[hidden]{display:none}
 @media(max-width:750px){.wiki-horror-heading{bottom:14px;max-width:calc(100% - 78px);width:260px}.wiki-horror-heading h1{font-size:21px}.wiki-cemetery-viewer .wiki-trail{max-width:calc(100% - 74px);font-size:10px}.wiki-cemetery-viewer .wiki-trail ol{overflow-x:auto;white-space:nowrap}}
+
+.wiki-swamp-art { position:absolute; inset:0; pointer-events:none; mask:url(/wiki/nevoa/mascara-borda-organica.webp) center / 100% 100% no-repeat; }
+.wiki-swamp-art > img { position:absolute; display:block; max-width:none; }
+.wiki-swamp-art .wiki-swamp-base { inset:0; width:100%; height:100%; }
+.wiki-swamp-art [data-map-tile] { width:calc(100% / 3); height:calc(100% / 3); }
+.wiki-swamp-art [data-map-tile]:not([src]) { visibility:hidden; }
+.wiki-swamp-places { width:min(780px,calc(100% - 28px)); margin:30px auto; padding:clamp(16px,4vw,34px); border:1px solid #655b4d; border-radius:10px; background:#1d262c; color:#eee3cb; }
+.wiki-swamp-places ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; padding:0; list-style:none; }
+.wiki-swamp-places a { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 10px; color:#f1d69a; }
+.wiki-swamp-places a span { width:1.25em; text-align:center; }
+@media (max-width:750px) {
+  .wiki-swamp-pin.wiki-city-pin-available { width:34px; height:34px; }
+  .wiki-swamp-pin.wiki-city-pin-available .wiki-city-pin-symbol { width:30px; height:30px; }
+  .wiki-swamp-viewer .wiki-trail { max-width:calc(100% - 62px); }
+  .wiki-swamp-viewer .wiki-trail ol { overflow-x:auto; white-space:nowrap; }
+  .wiki-world-continent:not(.is-pirate) { translate:-50% 25%; }
+  .wiki-world-continent.is-pirate { padding:4px; }
+  .wiki-world-continent.is-pirate > span:last-child { display:none; }
+}
