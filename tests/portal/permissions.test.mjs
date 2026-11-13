@@ -410,19 +410,44 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
       await b.collection('dc_profiles').authWithPassword(old.email,password);
     }
   });
-  await t.test('Dragão Hero: o endereço secreto só abre para administradores', async () => {
-    const route = '/membros/bastidores/dragao-hero-haq2ck2ijm';
+  await t.test('jogos dos bastidores: os endereços secretos só abrem para administradores', async () => {
+    const games = [
+      ['/membros/bastidores/dragao-hero-haq2ck2ijm', /<title>Dragão Hero/],
+    ];
+    for (const [route, title] of games) {
+      const outside = await request(route);
+      assert.equal(outside.status, 302);
+      assert.equal(outside.headers.get('location'), `/login?next=${encodeURIComponent(route)}`);
+      const member = await request(route, a);
+      assert.equal(member.status, 404, 'membro comum não descobre a página');
+      assert.equal(member.headers.get('cache-control'), 'private, no-store');
+      const stage = await request(route, admin);
+      assert.equal(stage.status, 200);
+      assert.equal(stage.headers.get('cache-control'), 'private, no-store');
+      assert.equal(stage.headers.get('x-robots-tag'), 'noindex, nofollow');
+      assert.match(await stage.text(), title);
+    }
+  });
+  await t.test('Galdrim na Neve: o Arcade da Taverna abre para membros confirmados', async () => {
+    const route = '/membros/jogos/galdrim-na-neve';
     const outside = await request(route);
     assert.equal(outside.status, 302);
     assert.equal(outside.headers.get('location'), `/login?next=${encodeURIComponent(route)}`);
-    const member = await request(route, a);
-    assert.equal(member.status, 404, 'membro comum não descobre a página');
-    assert.equal(member.headers.get('cache-control'), 'private, no-store');
-    const stage = await request(route, admin);
-    assert.equal(stage.status, 200);
-    assert.equal(stage.headers.get('cache-control'), 'private, no-store');
-    assert.equal(stage.headers.get('x-robots-tag'), 'noindex, nofollow');
-    assert.match(await stage.text(), /<title>Dragão Hero/);
+    const waiting = await request(route, pending);
+    assert.equal(waiting.status, 302);
+    assert.equal(waiting.headers.get('location'), '/membros/quests');
+    const game = await request(route, a);
+    assert.equal(game.status, 200);
+    assert.equal(game.headers.get('cache-control'), 'private, no-store');
+    assert.equal(game.headers.get('x-robots-tag'), 'noindex, nofollow');
+    const page = await game.text();
+    assert.match(page, /<title>Galdrim na Neve/);
+    assert.match(page, /href="\/membros\/quests"/, 'o menu do jogo volta ao quadro');
+    const board = await (await request('/membros/quests', a)).text();
+    assert.match(board, /Arcade da Taverna/);
+    assert.match(board, /href="\/membros\/jogos\/galdrim-na-neve"/);
+    assert.doesNotMatch(await (await request('/membros/quests', pending)).text(), /Arcade da Taverna/);
+    assert.equal((await request('/membros/bastidores/galdrim-na-neve-u0wv2wmx89', admin)).status, 404, 'o endereço de teste fechado saiu');
   });
   await t.test('as rotas Astro protegem mutações e armazenam fotos no PocketBase', async () => {
     const foreign = await request('/api/entries', a, { method: 'POST', headers: { origin: 'https://outro.example' }, body: '{}' });

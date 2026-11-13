@@ -1,0 +1,175 @@
+---
+import { guildSession } from '../../../guild/app';
+import '../../../arcade/galdrim/galdrim.css';
+
+// Galdrim na Neve, the Guild's first arcade game: the whole screen is the slope, without the Guild's frame.
+// Any confirmed member plays; a visitor goes through the door first and a pending account waits on the board.
+const { profile, redirect, base } = await guildSession(Astro);
+if (redirect) return redirect;
+if (profile.role === 'pending') return Astro.redirect(`${base}/quests`);
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+const guildHref = `${base}/quests`;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0a111b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>Galdrim na Neve · Guilda do Dragão Careca</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@800&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" />
+  </head>
+  <body>
+    <main class="gn" id="gn" aria-label="Galdrim na Neve">
+      <div class="gn-stage" id="gn-stage" role="img" aria-label="Encosta nevada de Nivária, onde Galdrim esquia"></div>
+
+      <div class="gn-touch" aria-hidden="true">
+        <span class="gn-touch__zone gn-touch__zone--magic"><i class="gn-ico gn-ico--estilhaco"></i>Magia</span>
+        <span class="gn-touch__zone gn-touch__zone--jump">Salto<b>⤒</b></span>
+      </div>
+
+      <header class="gn-hud" id="gn-hud" hidden>
+        <div class="gn-hud__left">
+          <span class="gn-hud__dist" id="gn-dist">0 m</span>
+          <span class="gn-hud__region" id="gn-region">Encosta de Nivária</span>
+          <span class="gn-hud__mode" id="gn-mode"></span>
+        </div>
+        <div class="gn-combo" id="gn-combo" hidden aria-live="polite">
+          <span class="gn-combo__mult"><i class="gn-ico gn-ico--combo" aria-hidden="true"></i><span id="gn-combo-mult">×1</span></span>
+          <span class="gn-combo__value" id="gn-combo-value">0</span>
+          <span class="gn-combo__names" id="gn-combo-names"></span>
+          <span class="gn-combo__timer"><i id="gn-combo-timer"></i></span>
+        </div>
+        <div class="gn-hud__right">
+          <div class="gn-hud__stats">
+            <span class="gn-hud__points"><span id="gn-points">0</span> pts</span>
+            <span class="gn-hud__crystals"><i class="gn-ico gn-ico--cristal" aria-hidden="true"></i><span id="gn-crystals">0</span></span>
+            <span class="gn-hud__manarow"><i class="gn-ico gn-ico--mana" aria-hidden="true"></i><span class="gn-mana" id="gn-mana" title="Mana"><i id="gn-mana-fill"></i><b style="left: 34%"></b><b style="left: 68%"></b></span></span>
+          </div>
+          <div class="gn-hud__buttons">
+            <button class="gn-icon gn-icon--mute" id="gn-mute" type="button" aria-label="Sem som" aria-pressed="false"><i class="gn-ico gn-ico--som" aria-hidden="true"></i></button>
+            <button class="gn-icon" id="gn-pause-btn" type="button" aria-label="Pausar"><i class="gn-ico gn-ico--pausa" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <span class="gn-wind" id="gn-wind" hidden></span>
+      </header>
+
+      <div class="gn-banner" id="gn-banner" hidden aria-live="polite">
+        <i class="gn-face gn-banner__face" id="gn-banner-face" aria-hidden="true"></i>
+        <span class="gn-banner__eyebrow" id="gn-banner-eyebrow"></span>
+        <strong class="gn-banner__title" id="gn-banner-title"></strong>
+        <span class="gn-banner__sub" id="gn-banner-sub"></span>
+      </div>
+      <p class="gn-hint" id="gn-hint" hidden></p>
+      <p class="gn-chaser" id="gn-chaser" hidden><b>◀</b><span id="gn-chaser-name">Urso</span><span id="gn-chaser-m">20 m</span></p>
+
+      <section class="gn-screen gn-screen--menu" id="gn-menu">
+        <div class="gn-panel gn-menu">
+          <div class="gn-menu__head">
+            <p class="gn-eyebrow">A Guilda do Dragão Careca apresenta</p>
+            <h1 class="gn-logo"><span class="gn-logo__name">Galdrim</span><span class="gn-logo__plaque">na Neve</span></h1>
+            <p class="gn-tagline">O Elfo Mago de Gelo desce Nivária inteira: oito lugares, um urso de mau humor e uma avalanche no fim.</p>
+            <div class="gn-actions">
+              <button class="gn-btn gn-btn--primary" id="gn-daily" type="button"><span id="gn-daily-label">Descida do Dia</span><small id="gn-daily-best">A mesma encosta para a Guilda toda</small></button>
+              <button class="gn-btn" id="gn-free" type="button"><span>Descida livre</span><small>Encosta nova a cada vez</small></button>
+            </div>
+          </div>
+          <div class="gn-menu__side">
+            <div class="gn-record"><span class="gn-label"><i class="gn-ico gn-ico--recorde" aria-hidden="true"></i>Recorde neste aparelho</span><strong id="gn-best">Ainda sem descidas</strong></div>
+            <div class="gn-quests">
+              <h2 class="gn-label"><i class="gn-ico gn-ico--missoes" aria-hidden="true"></i>Missões <span id="gn-seals"></span></h2>
+              <ol id="gn-missions"></ol>
+            </div>
+            <div class="gn-row">
+              <button class="gn-chip" id="gn-how" type="button">Como jogar</button>
+              <button class="gn-chip gn-chip--toggle" id="gn-sound" type="button" aria-pressed="true">Som</button>
+              <button class="gn-chip gn-chip--toggle" id="gn-music" type="button" aria-pressed="true">Música</button>
+              <a class="gn-chip" href={guildHref}>Guilda</a>
+            </div>
+            <p class="gn-rotate" id="gn-rotate" hidden><i class="gn-ico gn-ico--girar" aria-hidden="true"></i>Melhor com o celular deitado.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="gn-screen gn-screen--dim" id="gn-pause" hidden>
+        <div class="gn-panel gn-panel--small">
+          <p class="gn-eyebrow">Descida parada</p>
+          <h2 class="gn-title">Pausado</h2>
+          <div class="gn-actions gn-actions--stack">
+            <button class="gn-btn gn-btn--primary" id="gn-resume" type="button"><span>Continuar</span></button>
+            <button class="gn-btn" id="gn-restart" type="button"><span>Recomeçar</span></button>
+            <button class="gn-btn" id="gn-pause-help" type="button"><span>Como jogar</span></button>
+            <button class="gn-btn" id="gn-quit" type="button"><span>Sair para o menu</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="gn-screen gn-screen--dim" id="gn-results" hidden>
+        <div class="gn-panel gn-results">
+          <div>
+            <div class="gn-r-head">
+              <i class="gn-face gn-face--tonto" id="gn-r-face" aria-hidden="true"></i>
+              <div>
+                <p class="gn-eyebrow" id="gn-r-mode">Fim da descida</p>
+                <h2 class="gn-title" id="gn-r-points">0 pontos</h2>
+              </div>
+            </div>
+            <p class="gn-reason" id="gn-r-reason"></p>
+            <p class="gn-badge" id="gn-r-record" hidden>Novo recorde</p>
+            <div class="gn-actions">
+              <button class="gn-btn gn-btn--primary" id="gn-again" type="button"><span>Descer de novo</span></button>
+              <button class="gn-btn" id="gn-menu-btn" type="button"><span>Menu</span></button>
+            </div>
+          </div>
+          <div>
+            <dl class="gn-stats">
+              <div><dt>Distância</dt><dd id="gn-r-dist">0 m</dd></div>
+              <div><dt>Cristais</dt><dd id="gn-r-crystals">0</dd></div>
+              <div><dt>Melhor combo</dt><dd id="gn-r-combo">0</dd></div>
+              <div><dt>Mortais</dt><dd id="gn-r-flips">0</dd></div>
+              <div><dt>Pousos perfeitos</dt><dd id="gn-r-perfect">0</dd></div>
+              <div><dt>Lugares</dt><dd id="gn-r-places">1 de 8</dd></div>
+            </dl>
+            <div class="gn-done" id="gn-r-missions-box" hidden>
+              <h3 class="gn-label"><i class="gn-ico gn-ico--missoes" aria-hidden="true"></i>Missões cumpridas</h3>
+              <ul id="gn-r-missions"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="gn-screen gn-screen--dim" id="gn-help" hidden>
+        <div class="gn-panel gn-help">
+          <h2 class="gn-title gn-title--face"><i class="gn-face gn-face--concentrado" aria-hidden="true"></i>Como jogar</h2>
+          <div class="gn-help__cols">
+            <dl class="gn-keys">
+              <div><dt>Saltar</dt><dd><kbd>Espaço</kbd> <kbd>↑</kbd> ou toque à direita</dd></div>
+              <div><dt>Mortal</dt><dd>Segure o salto no ar e solte antes de tocar a neve</dd></div>
+              <div><dt><i class="gn-ico gn-ico--estilhaco" aria-hidden="true"></i>Estilhaço</dt><dd><kbd>Shift</kbd> <kbd>E</kbd> ou toque à esquerda: quebra o próximo obstáculo</dd></div>
+              <div><dt><i class="gn-ico gn-ico--ponte" aria-hidden="true"></i>Ponte de Gelo</dt><dd>Segure a magia no ar: o gelo cresce sob os esquis</dd></div>
+              <div><dt>Pausa · som</dt><dd><kbd>P</kbd> <kbd>Esc</kbd> · <kbd>M</kbd> · <kbd>R</kbd> recomeça</dd></div>
+            </dl>
+            <dl class="gn-keys">
+              <div><dt>Pouso</dt><dd>Esquis alinhados com a neve. Perfeito vale pontos e mana.</dd></div>
+              <div><dt><i class="gn-ico gn-ico--combo" aria-hidden="true"></i>Combo</dt><dd>Manobras seguidas multiplicam os pontos. Fica parado na neve um segundo e o combo fecha; cai e ele some.</dd></div>
+              <div><dt>Aura de Inverno</dt><dd>4 manobras seguidas: Galdrim atravessa tudo por alguns segundos.</dd></div>
+              <div><dt><i class="gn-ico gn-ico--mana" aria-hidden="true"></i>Mana</dt><dd>Cristais, runas, mortais e grinds enchem a barra. O Estilhaço gasta um terço.</dd></div>
+              <div><dt>Gelo e água</dt><dd>No gelo você desliza mais. Na água, só com salto ou ponte.</dd></div>
+            </dl>
+          </div>
+          <div class="gn-actions"><button class="gn-btn gn-btn--primary" id="gn-help-back" type="button"><span>Entendi</span></button></div>
+        </div>
+      </section>
+    </main>
+    <script>
+      import { boot } from '../../../arcade/galdrim/main.ts';
+      boot(document.getElementById('gn')!);
+    </script>
+  </body>
+</html>

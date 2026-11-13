@@ -4,6 +4,7 @@ import GuildLayout from '../../../guild/GuildLayout.astro';
 import Glyph from '../../../site/Glyph.astro';
 import { guildSession } from '../../../guild/app';
 import { GAME_ART } from '../../../guild/games';
+import galdrimCover from '../../../arcade/galdrim/assets/final/capa-card.webp';
 import { QUESTS, bloodNext, dailyLog, dailyStreak, findQuest, questLogs, questState, taskProgress } from '../../../guild/quests';
 
 const { session, profile, redirect, base } = await guildSession(Astro);
@@ -57,6 +58,22 @@ const streakLabel = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'} se
             </a>
           ))}
         </div>
+      </section>
+    )}
+
+    {!pending && (
+      <section class="arcade" aria-labelledby="arcade-title">
+        <h2 id="arcade-title">Arcade da Taverna</h2>
+        <a class="arcade-card" href={`${base}/jogos/galdrim-na-neve`}>
+          <span class="arcade-art"><img src={galdrimCover.src} alt="" width={galdrimCover.width} height={galdrimCover.height} loading="lazy" decoding="async" /></span>
+          <span class="arcade-body">
+            <span class="arcade-tag">Novo</span>
+            <strong class="arcade-title">Galdrim na Neve</strong>
+            <span class="arcade-blurb">Desça Nivária com o Elfo Mago de Gelo: oito lugares, um urso de mau humor e uma avalanche no fim. A Descida do Dia é a mesma para a Guilda toda.</span>
+            <span class="arcade-meta"><span class="arcade-tip">Melhor com o celular deitado · </span><span>Ainda sem XP: vale a glória</span></span>
+            <span class="ga-btn is-red">Descer a encosta</span>
+          </span>
+        </a>
       </section>
     )}
 

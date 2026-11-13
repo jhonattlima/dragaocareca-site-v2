@@ -24,7 +24,8 @@
     "taverna:dev": "npm run dev --prefix taverna",
     "taverna:test": "npm run check --prefix taverna && npm test --prefix taverna",
     "taverna:demo": "npm run build && node scripts/taverna-demo.mjs",
-    "taverna:sprite": "node scripts/taverna-sprite.mjs"
+    "taverna:sprite": "node scripts/taverna-sprite.mjs",
+    "test:arcade": "node --experimental-strip-types --test tests/arcade/*.test.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.6",
