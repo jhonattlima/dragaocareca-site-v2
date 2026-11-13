@@ -1,0 +1,980 @@
+{
+  "jogo": "Galdrim na Neve",
+  "pasta_entregas": "entregas/",
+  "itens": [
+    {
+      "id": "A1",
+      "arquivo": "galdrim-esqui-poses.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Galdrim",
+      "referencias": [
+        "02-galdrim-lado-direita.png",
+        "01-galdrim-folha-taverna.png",
+        "04-galdrim-retrato-orbe.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 5,
+        "linhas": 3,
+        "celulas": [
+          "deslizar",
+          "deslizar (capa)",
+          "agachado veloz",
+          "impulso c/ cajado",
+          "preparar salto",
+          "salto",
+          "no ar",
+          "mortal encolhido",
+          "pouso",
+          "grind",
+          "conjurar 1",
+          "conjurar 2",
+          "desequilibrio",
+          "comemorar",
+          "olhar p/ tras"
+        ]
+      },
+      "guia": "guia-galdrim-esqui-poses.png"
+    },
+    {
+      "id": "A2",
+      "arquivo": "galdrim-tombos-e-itens.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Galdrim",
+      "referencias": [
+        "02-galdrim-lado-direita.png",
+        "01-galdrim-folha-taverna.png",
+        "04-galdrim-retrato-orbe.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 2,
+        "celulas": [
+          "tombo 1",
+          "tombo 2",
+          "tombo 3",
+          "cara na neve",
+          "sentado tonto 1",
+          "sentado tonto 2",
+          "esqui solto",
+          "cajado solto"
+        ]
+      },
+      "guia": "guia-galdrim-tombos-e-itens.png"
+    },
+    {
+      "id": "A3",
+      "arquivo": "galdrim-retratos.png",
+      "tamanho": "1024x1024",
+      "prioridade": 3,
+      "grupo": "Galdrim",
+      "referencias": [
+        "04-galdrim-retrato-orbe.png",
+        "03-galdrim-frente.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 3,
+        "linhas": 2,
+        "celulas": [
+          "feliz",
+          "concentrado",
+          "assustado",
+          "tonto",
+          "vibrando",
+          "piscadela"
+        ]
+      },
+      "guia": "guia-galdrim-retratos.png"
+    },
+    {
+      "id": "B1",
+      "arquivo": "magia-gelo.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Magia e efeitos",
+      "referencias": [
+        "06-efeitos-gelo-exemplo.png",
+        "paleta-nivaria.png",
+        "05-galdrim-poses-magia.png"
+      ],
+      "layout": {
+        "tipo": "linhas",
+        "colunas": 6,
+        "linhas": 5,
+        "celulas": [
+          "estilhaco: projetil x6",
+          "estilhaco: impacto x6",
+          "ponte de gelo: inicio, meio A, meio B, fim, rachando, quebrando",
+          "rastro do cajado x6",
+          "aura de inverno x6"
+        ]
+      },
+      "guia": "guia-magia-gelo.png"
+    },
+    {
+      "id": "B2",
+      "arquivo": "efeitos-neve.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Magia e efeitos",
+      "referencias": [
+        "06-efeitos-gelo-exemplo.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "linhas",
+        "colunas": 6,
+        "linhas": 6,
+        "celulas": [
+          "jato dos esquis x6",
+          "poeira do pouso x6",
+          "explosao da queda x6",
+          "sopro pequeno x6",
+          "faiscas no gelo x6",
+          "pedacos de neve x6"
+        ]
+      },
+      "guia": "guia-efeitos-neve.png"
+    },
+    {
+      "id": "B3",
+      "arquivo": "coletaveis.png",
+      "tamanho": "1024x1024",
+      "prioridade": 1,
+      "grupo": "Magia e efeitos",
+      "referencias": [
+        "06-efeitos-gelo-exemplo.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "linhas",
+        "colunas": 6,
+        "linhas": 4,
+        "celulas": [
+          "cristal girando x6",
+          "cristal raro x6",
+          "runa brilhando x6",
+          "estouro da coleta x6"
+        ]
+      },
+      "guia": "guia-coletaveis.png"
+    },
+    {
+      "id": "C1",
+      "arquivo": "obstaculos-comuns.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Obstaculos e objetos",
+      "referencias": [
+        "01-galdrim-folha-taverna.png",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png",
+        "09-tiamat-para-o-boneco-de-neve.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 2,
+        "celulas": [
+          "pedra pequena",
+          "pedra grande",
+          "tronco caido",
+          "boneco careca",
+          "boneco quebrado",
+          "espinhos de gelo",
+          "treno quebrado",
+          "placa vazia"
+        ]
+      },
+      "guia": "guia-obstaculos-comuns.png"
+    },
+    {
+      "id": "C2",
+      "arquivo": "floresta-objetos.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Obstaculos e objetos",
+      "referencias": [
+        "01-galdrim-folha-taverna.png",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 2,
+        "celulas": [
+          "pinheiro A",
+          "pinheiro B",
+          "toco",
+          "tronco longo (grind)",
+          "galho baixo",
+          "pilha de lenha",
+          "coruja",
+          "raposa do artico"
+        ]
+      },
+      "guia": "guia-floresta-objetos.png"
+    },
+    {
+      "id": "C3",
+      "arquivo": "lago-objetos.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Obstaculos e objetos",
+      "referencias": [
+        "01-galdrim-folha-taverna.png",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 2,
+        "celulas": [
+          "cabana de pesca",
+          "buraco no gelo",
+          "pescador elfo",
+          "peixe pulando",
+          "juncos congelados",
+          "rachadura",
+          "placa de gelo solta",
+          "barril de peixes"
+        ]
+      },
+      "guia": "guia-lago-objetos.png"
+    },
+    {
+      "id": "C4",
+      "arquivo": "ruinas-objetos.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Obstaculos e objetos",
+      "referencias": [
+        "01-galdrim-folha-taverna.png",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 2,
+        "celulas": [
+          "arco de pedra",
+          "coluna quebrada A",
+          "coluna quebrada B",
+          "pedra runica",
+          "estatua semienterrada",
+          "escadaria",
+          "muro caido (grind)",
+          "tocha de gelo"
+        ]
+      },
+      "guia": "guia-ruinas-objetos.png"
+    },
+    {
+      "id": "C5",
+      "arquivo": "vila-objetos.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Obstaculos e objetos",
+      "referencias": [
+        "01-galdrim-folha-taverna.png",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 2,
+        "celulas": [
+          "casa A",
+          "casa B",
+          "casa C",
+          "varal de bandeirinhas (grind)",
+          "lampiao",
+          "carroca",
+          "poco",
+          "barris e caixas"
+        ]
+      },
+      "guia": "guia-vila-objetos.png"
+    },
+    {
+      "id": "C6",
+      "arquivo": "vale-ursos-objetos.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Obstaculos e objetos",
+      "referencias": [
+        "01-galdrim-folha-taverna.png",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 2,
+        "celulas": [
+          "urso dormindo 1",
+          "urso dormindo 2",
+          "urso correndo 1",
+          "urso correndo 2",
+          "urso congelado",
+          "caverna",
+          "arvore retorcida",
+          "colmeia congelada"
+        ]
+      },
+      "guia": "guia-vale-ursos-objetos.png"
+    },
+    {
+      "id": "C7",
+      "arquivo": "baia-objetos.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Obstaculos e objetos",
+      "referencias": [
+        "01-galdrim-folha-taverna.png",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 2,
+        "celulas": [
+          "placa de gelo P",
+          "placa de gelo M",
+          "placa de gelo G",
+          "iceberg",
+          "foca 1",
+          "foca 2",
+          "baleia saltando",
+          "borda do penhasco"
+        ]
+      },
+      "guia": "guia-baia-objetos.png"
+    },
+    {
+      "id": "C8",
+      "arquivo": "cordilheira-objetos.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Obstaculos e objetos",
+      "referencias": [
+        "01-galdrim-folha-taverna.png",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 2,
+        "celulas": [
+          "rocha esculpida",
+          "bandeirolas (grind)",
+          "cranio do dragao careca",
+          "avalanche 1",
+          "avalanche 2",
+          "avalanche 3",
+          "totem de pedras",
+          "cristal gigante"
+        ]
+      },
+      "guia": "guia-cordilheira-objetos.png"
+    },
+    {
+      "id": "D1",
+      "arquivo": "fundo-encosta-longe.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "longe"
+      },
+      "guia": "guia-camada-longe.png"
+    },
+    {
+      "id": "D2",
+      "arquivo": "fundo-encosta-meio.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "meio"
+      },
+      "guia": "guia-camada-meio.png"
+    },
+    {
+      "id": "D3",
+      "arquivo": "fundo-encosta-perto.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "perto"
+      },
+      "guia": "guia-camada-perto.png"
+    },
+    {
+      "id": "D4",
+      "arquivo": "fundo-floresta-longe.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "longe"
+      },
+      "guia": "guia-camada-longe.png"
+    },
+    {
+      "id": "D5",
+      "arquivo": "fundo-floresta-meio.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "meio"
+      },
+      "guia": "guia-camada-meio.png"
+    },
+    {
+      "id": "D6",
+      "arquivo": "fundo-floresta-perto.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "perto"
+      },
+      "guia": "guia-camada-perto.png"
+    },
+    {
+      "id": "D7",
+      "arquivo": "fundo-lago-longe.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "longe"
+      },
+      "guia": "guia-camada-longe.png"
+    },
+    {
+      "id": "D8",
+      "arquivo": "fundo-lago-meio.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "meio"
+      },
+      "guia": "guia-camada-meio.png"
+    },
+    {
+      "id": "D9",
+      "arquivo": "fundo-lago-perto.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "perto"
+      },
+      "guia": "guia-camada-perto.png"
+    },
+    {
+      "id": "D10",
+      "arquivo": "fundo-ruinas-longe.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "longe"
+      },
+      "guia": "guia-camada-longe.png"
+    },
+    {
+      "id": "D11",
+      "arquivo": "fundo-ruinas-meio.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "meio"
+      },
+      "guia": "guia-camada-meio.png"
+    },
+    {
+      "id": "D12",
+      "arquivo": "fundo-ruinas-perto.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "perto"
+      },
+      "guia": "guia-camada-perto.png"
+    },
+    {
+      "id": "D13",
+      "arquivo": "fundo-vila-longe.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "longe"
+      },
+      "guia": "guia-camada-longe.png"
+    },
+    {
+      "id": "D14",
+      "arquivo": "fundo-vila-meio.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "meio"
+      },
+      "guia": "guia-camada-meio.png"
+    },
+    {
+      "id": "D15",
+      "arquivo": "fundo-vila-perto.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "perto"
+      },
+      "guia": "guia-camada-perto.png"
+    },
+    {
+      "id": "D16",
+      "arquivo": "fundo-vale-ursos-longe.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "longe"
+      },
+      "guia": "guia-camada-longe.png"
+    },
+    {
+      "id": "D17",
+      "arquivo": "fundo-vale-ursos-meio.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "meio"
+      },
+      "guia": "guia-camada-meio.png"
+    },
+    {
+      "id": "D18",
+      "arquivo": "fundo-vale-ursos-perto.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "perto"
+      },
+      "guia": "guia-camada-perto.png"
+    },
+    {
+      "id": "D19",
+      "arquivo": "fundo-baia-longe.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "longe"
+      },
+      "guia": "guia-camada-longe.png"
+    },
+    {
+      "id": "D20",
+      "arquivo": "fundo-baia-meio.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "meio"
+      },
+      "guia": "guia-camada-meio.png"
+    },
+    {
+      "id": "D21",
+      "arquivo": "fundo-baia-perto.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "perto"
+      },
+      "guia": "guia-camada-perto.png"
+    },
+    {
+      "id": "D22",
+      "arquivo": "fundo-cordilheira-longe.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "longe"
+      },
+      "guia": "guia-camada-longe.png"
+    },
+    {
+      "id": "D23",
+      "arquivo": "fundo-cordilheira-meio.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "meio"
+      },
+      "guia": "guia-camada-meio.png"
+    },
+    {
+      "id": "D24",
+      "arquivo": "fundo-cordilheira-perto.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "perto"
+      },
+      "guia": "guia-camada-perto.png"
+    },
+    {
+      "id": "D25",
+      "arquivo": "nuvens.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Cenarios de fundo",
+      "referencias": [
+        "07-nivaria-mapa-ilha.jpg",
+        "08-nivaria-continente.jpg",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "camada",
+        "camada": "nuvens"
+      },
+      "guia": "guia-camada-nuvens.png"
+    },
+    {
+      "id": "E1",
+      "arquivo": "texturas-terreno.png",
+      "tamanho": "1024x1024",
+      "prioridade": 1,
+      "grupo": "Terreno",
+      "referencias": [
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 2,
+        "linhas": 2,
+        "celulas": [
+          "neve",
+          "gelo",
+          "pedra",
+          "telhado"
+        ]
+      },
+      "guia": "guia-texturas-terreno.png"
+    },
+    {
+      "id": "E2",
+      "arquivo": "bordas-terreno.png",
+      "tamanho": "1536x1024",
+      "prioridade": 1,
+      "grupo": "Terreno",
+      "referencias": [
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "linhas",
+        "colunas": 1,
+        "linhas": 4,
+        "celulas": [
+          "borda de neve",
+          "borda de gelo",
+          "borda de pedra",
+          "borda de telhado c/ pingentes"
+        ]
+      },
+      "guia": "guia-bordas-terreno.png"
+    },
+    {
+      "id": "F1",
+      "arquivo": "icones.png",
+      "tamanho": "1024x1024",
+      "prioridade": 1,
+      "grupo": "Interface",
+      "referencias": [
+        "06-efeitos-gelo-exemplo.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 3,
+        "celulas": [
+          "cristal",
+          "mana",
+          "combo",
+          "estilhaco",
+          "ponte de gelo",
+          "pausa",
+          "som",
+          "missoes",
+          "recorde",
+          "medalha",
+          "girar celular",
+          "tela cheia"
+        ]
+      },
+      "guia": "guia-icones.png"
+    },
+    {
+      "id": "F2",
+      "arquivo": "marcos-e-portais.png",
+      "tamanho": "1536x1024",
+      "prioridade": 2,
+      "grupo": "Interface",
+      "referencias": [
+        "01-galdrim-folha-taverna.png",
+        "10-jogo-atual.png",
+        "paleta-nivaria.png"
+      ],
+      "layout": {
+        "tipo": "grade",
+        "colunas": 4,
+        "linhas": 2,
+        "celulas": [
+          "placa de madeira",
+          "portal floresta",
+          "portal lago",
+          "portal ruinas",
+          "portal vila",
+          "portal vale",
+          "portal baia",
+          "portal cordilheira"
+        ]
+      },
+      "guia": "guia-marcos-e-portais.png"
+    },
+    {
+      "id": "F3",
+      "arquivo": "capa-paisagem.png",
+      "tamanho": "1536x1024",
+      "prioridade": 3,
+      "grupo": "Interface",
+      "referencias": [
+        "02-galdrim-lado-direita.png",
+        "01-galdrim-folha-taverna.png",
+        "04-galdrim-retrato-orbe.png",
+        "paleta-nivaria.png",
+        "07-nivaria-mapa-ilha.jpg"
+      ],
+      "layout": null
+    },
+    {
+      "id": "F4",
+      "arquivo": "capa-retrato.png",
+      "tamanho": "1024x1536",
+      "prioridade": 3,
+      "grupo": "Interface",
+      "referencias": [
+        "02-galdrim-lado-direita.png",
+        "01-galdrim-folha-taverna.png",
+        "04-galdrim-retrato-orbe.png",
+        "paleta-nivaria.png",
+        "07-nivaria-mapa-ilha.jpg"
+      ],
+      "layout": null
+    }
+  ]
+}
