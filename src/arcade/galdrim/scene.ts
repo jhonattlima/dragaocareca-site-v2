@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import { STEP, PACE, CAM_ZOOM, VIEW_H, SEG, TAU, PX_PER_M, MAGIC, clamp, lerp, band, angleDiff } from './config.ts';
 import { BIOMES, regionAt, type Biome } from './biomes.ts';
 import { type Input, type SimEvent, type Sim, idleInput } from './sim.ts';
-import type { House, Rail } from './world.ts';
+import type { House, Rail, World } from './world.ts';
 import * as ART from './art.ts';
 import sheetUrl from './assets/galdrim-taverna.png?url';
 
@@ -55,6 +55,17 @@ const unhex = (h: number): RGB => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
 const ratio = (c: RGB, day: RGB): RGB => [c[0] / day[0], c[1] / day[1], c[2] / day[2]];
 const mul = (h: number, r: RGB) => { const c = unhex(h); return hex([c[0] * r[0], c[1] * r[1], c[2] * r[2]]); };
 const mix = (a: number, b: number, t: number) => { const x = unhex(a), y = unhex(b); return hex([lerp(x[0], y[0], t), lerp(x[1], y[1], t), lerp(x[2], y[2], t)]); };
+/** A pale ice-blue pixel turned crimson: the shading is kept, the pale body becomes a strong red that shows on snow. */
+const toCrimson = (r: number, g: number, b: number): RGB => {
+  const max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255, l = (max + min) / 2, d = max - min;
+  const s0 = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  const shine = l > 0.9 && s0 < 0.3;   // the white glints stay light
+  const S = shine ? 0.55 : Math.min(1, 0.45 + s0 * 0.6), L = shine ? 0.86 : 0.1 + l * 0.6;
+  const q = L < 0.5 ? L * (1 + S) : L + S - L * S, p = 2 * L - q;
+  const ch = (t: number) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+  const h = 352 / 360;
+  return [ch(h + 1 / 3) * 255, ch(h) * 255, ch(h - 1 / 3) * 255];
+};
 const tintOf = (c: RGB, day: RGB) => hex([255 * Math.min(1.15, c[0] / day[0]), 255 * Math.min(1.15, c[1] / day[1]), 255 * Math.min(1.15, c[2] / day[2])]);
 
 // ---------- Galdrim's Taverna sheet (stand-in until the ski poses arrive) ----------
@@ -67,12 +78,32 @@ const BOARD_INK: Record<string, [string, string | null]> = {
 };
 /** A drop or rise steeper than this between two samples is a sheer step, not slope. */
 const STEEP = 40;
+// Region colours blend over this many metres past a border; the deep shade follows the lowest ground within
+// DEEP_REACH samples, smoothed over DEEP_SMOOTH more.
+const BLEND_M = 12;
+const DEEP_REACH = 10;
+const DEEP_SMOOTH = 6;
+// Share of the nearest mountains' height, from their foot up, that fades into the valley mist below them.
+const FLOOR_MIST = 0.3;
+// The shade on a drop's face: width from the edge, reach below the foot, alpha (stacked, so darkest at the edge).
+const DROP_SHADE = [[22, 0, 0.06], [12, 10, 0.07], [5, 20, 0.08]] as const;
 
 type View = { x0: number; x1: number; y0: number; y1: number };
 type Look = { tex: string; frame?: string; ox: number; oy: number; s: number; final: boolean };
 type FxAnim = { img: Phaser.GameObjects.Image; prefix: string; n: number; fps: number; t: number; scale: number };
 type Debris = { img: Phaser.GameObjects.Image; x: number; y: number; vx: number; vy: number; r: number; vr: number };
-type Popup = { text: Phaser.GameObjects.Text; t: number; x: number; y: number; life: number };  // x, y: offset from Galdrim
+type Popup = { text: Phaser.GameObjects.Text; t: number; x: number; y: number; life: number; big: boolean };  // x, y: offset from Galdrim
+type FontStyle = Phaser.GameObjects.TextStyle & { _font: string; metrics: Phaser.Types.GameObjects.Text.TextMetrics };
+// Drawn at most at twice the CSS size: sharper buys little on a phone and costs a third more pixels every frame.
+const MAX_DPR = 2;
+const screenDpr = () => Math.min(MAX_DPR, Math.max(1, window.devicePixelRatio || 1));
+// Labels are made ready (hidden) this far ahead of the view, one per frame, so none is made the instant it shows.
+const LABEL_AHEAD = 1800;
+// The rim around hazards: eight directions, this many world units out (about 1.5 CSS px on a phone).
+const RIM_W = 3.4;
+const RIM = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.71, 0.71], [-0.71, 0.71], [0.71, -0.71], [-0.71, -0.71]];
+// Chrome, Android's browsers and Edge: where ready-decoded bitmaps were checked to upload fast and to look the same.
+const CHROMIUM = !!(navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands?.some(b => /Chromium/.test(b.brand));
 type Flake = { x: number; y: number; z: number; ph: number };
 
 type BgSet = { id: string; root: Phaser.GameObjects.Container; layers: Phaser.GameObjects.TileSprite[]; fogs: Phaser.GameObjects.Image[]; alpha: number };
@@ -130,8 +161,10 @@ export class SlopeScene extends Phaser.Scene {
   private ropes: Phaser.GameObjects.Rope[] = [];
   private ropeUsed = 0;
   private acc = 0;
-  private hitstop = 0;
   private slowmo = 0;
+  // Pace of the descent (see PACE) and the flow of tricks that quickens it, 0..1.
+  private pace = PACE.start;
+  private flow = 0;
   private clock = 0;
 
   private bgLayer!: Phaser.GameObjects.Layer;
@@ -148,6 +181,7 @@ export class SlopeScene extends Phaser.Scene {
   private moon!: Phaser.GameObjects.Image;
   private clouds!: Phaser.GameObjects.TileSprite;
   private floor!: Phaser.GameObjects.Image;
+  private floorMist!: Phaser.GameObjects.Image;
   private sets = new Map<string, BgSet>();
   private shownBiome = '';
   private setDepth = 10;
@@ -161,6 +195,7 @@ export class SlopeScene extends Phaser.Scene {
   private fgG!: Phaser.GameObjects.Graphics;
   private vignette!: Phaser.GameObjects.Image;
   private obstacles!: Pool;
+  private obstacleRims!: Pool;
   private branchTrees!: Pool;
   private pickups!: Pool;
   private glows!: Pool;
@@ -170,6 +205,17 @@ export class SlopeScene extends Phaser.Scene {
   private shots!: Pool;
   private labels = new Map<string, Phaser.GameObjects.Text>();
   private labelSeen = new Set<string>();
+  // Text measured once per font (Phaser otherwise scans pixels for every new text) and the fitted size of each plaque.
+  private fontMetrics = new Map<string, Phaser.Types.GameObjects.Text.TextMetrics>();
+  private labelFits = new Map<string, number>();
+  private labelScratch?: Phaser.GameObjects.Text;
+  private labelBudget = 0;
+  private bgReady: { key: string; img: HTMLImageElement | ImageBitmap }[] = [];
+  private bgFetching = new Set<string>();
+  private shaderJobs: (() => void)[] = [];
+  // Where each 250 m post (and the record flag) stands in the current descent's world.
+  private spots = new Map<number, number | null>();
+  private spotsWorld: World | null = null;
 
   // Galdrim
   private gal!: Phaser.GameObjects.Container;
@@ -227,10 +273,59 @@ export class SlopeScene extends Phaser.Scene {
     this.load.image(`f-${key}`, url);
     return true;
   }
+  /**
+   * Fetches the layers of a place on the way down. The browser decodes them off the main thread and they reach the
+   * GPU one per frame (the loader decoded and uploaded all three in a single frame: a hitch of up to 70 ms). Chromium
+   * gets them as ready bitmaps (its upload of an image decodes it all over again), made premultiplied and upside down
+   * as Phaser uploads images: WebGL ignores those upload flags for a bitmap, so it must come that way already.
+   */
   private prefetch(id: string) {
-    let any = false;
-    for (const n of LAYER_NAMES) any = this.queueBg(`bg-${id}-${n}`) || any;
-    if (any && !this.load.isLoading()) this.load.start();
+    for (const n of LAYER_NAMES) {
+      const key = `bg-${id}-${n}`, url = FINAL?.bg[key] ? finalUrl(`${key}.webp`) : undefined;
+      if (!url || this.textures.exists(`f-${key}`) || this.bgFetching.has(key)) continue;
+      this.bgFetching.add(key);
+      const ready = (img: HTMLImageElement | ImageBitmap) => { this.bgReady.push({ key, img }); };
+      const viaImage = () => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+        img.decode().then(() => ready(img), () => this.bgFetching.delete(key));
+      };
+      if (!CHROMIUM) { viaImage(); continue; }
+      fetch(url)
+        .then(r => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+        .then(b => createImageBitmap(b, { premultiplyAlpha: 'premultiply', imageOrientation: 'flipY' }))
+        .then(ready, viaImage);
+    }
+  }
+  /** Work kept off the busy moments, a little per frame: one decoded background, then the shader variants. */
+  private warmUp() {
+    const b = this.bgReady.shift();
+    if (b) {
+      this.bgFetching.delete(b.key);
+      if (!this.textures.exists(`f-${b.key}`)) { this.textures.addImage(`f-${b.key}`, b.img as HTMLImageElement); this.onLoaded(`f-${b.key}`); }
+      return;
+    }
+    for (let i = 0; i < 2 && this.shaderJobs.length; i++) this.shaderJobs.shift()!();
+  }
+  /**
+   * Phaser builds a shader for each number of textures drawn together, the first time that number comes up: mid-run
+   * that is a stall of 10-80 ms on a phone. Every variant is built while the title is up instead.
+   */
+  private queueShaders() {
+    const renderer = this.game.renderer as Phaser.Renderer.WebGL.WebGLRenderer;
+    const nodes = renderer?.renderNodes;
+    if (!nodes) return;
+    type Batch = { maxTexturesPerBatch: number; finalizeTextureCount(n: number): void; programManager: { getCurrentProgramSuite(): unknown } };
+    for (const name of ['BatchHandlerQuad', 'BatchHandlerTileSprite', 'BatchHandlerStrip']) {
+      const node = nodes.getNode(name) as unknown as Batch | null;
+      if (!node?.finalizeTextureCount || !node.programManager) continue;
+      for (let n = 1; n <= node.maxTexturesPerBatch; n++) {
+        this.shaderJobs.push(() => {
+          try { node.finalizeTextureCount(n); node.programManager.getCurrentProgramSuite(); } catch { /* drawn on demand instead */ }
+        });
+      }
+    }
   }
   private onLoaded(key: string) {
     if (!key.startsWith('f-bg-')) return;
@@ -264,7 +359,10 @@ export class SlopeScene extends Phaser.Scene {
     this.aurora = this.add.tileSprite(0, 0, 4, 4, 'bg-aurora').setOrigin(0).setDepth(-7).setBlendMode(Phaser.BlendModes.ADD);
     this.clouds = this.add.tileSprite(0, 0, 4, 4, this.textures.exists('f-bg-clouds') ? 'f-bg-clouds' : 'bg-clouds').setOrigin(0).setDepth(-6);
     this.floor = this.add.image(0, 0, 'px-white').setOrigin(0).setDepth(9);
-    this.bgLayer.add([this.sky, this.stars, this.sun, this.moon, this.aurora, this.clouds, this.floor]);
+    // Over a deep drop the view reaches below the painted mountains: their foot melts into a valley mist there,
+    // instead of ending in a ragged edge over a flat slab of colour.
+    this.floorMist = this.add.image(0, 0, 'bg-fog').setOrigin(0).setDepth(1e6);
+    this.bgLayer.add([this.sky, this.stars, this.sun, this.moon, this.aurora, this.clouds, this.floor, this.floorMist]);
 
     // World
     const w = this.worldLayer;
@@ -277,6 +375,7 @@ export class SlopeScene extends Phaser.Scene {
     this.railG = this.add.graphics().setDepth(25);
     this.bridgePieces = new Pool(this, w, 26);
     this.branchTrees = new Pool(this, w, 29);
+    this.obstacleRims = new Pool(this, w, 29.5);
     this.obstacles = new Pool(this, w, 30);
     this.glows = new Pool(this, w, 34);
     this.pickups = new Pool(this, w, 35);
@@ -331,13 +430,15 @@ export class SlopeScene extends Phaser.Scene {
     this.cloud = P(puff, 61, { lifespan: { min: 700, max: 1400 }, speed: { min: 40, max: 220 }, angle: { min: 200, max: 330 }, scale: { start: 2.6, end: 1.2 }, alpha: { start: 0.9, end: 0 }, gravityY: 60, maxParticles: 260 });
     this.glitter = P({ tex: 'fx-glow' }, 49, { lifespan: { min: 360, max: 700 }, speed: { min: 6, max: 40 }, scale: { start: 0.28, end: 0 }, alpha: { start: 0.7, end: 0 }, blendMode: Phaser.BlendModes.ADD, maxParticles: 300 });
 
-    // Popups
-    for (let i = 0; i < 10; i++) {
-      const text = this.add.text(0, 0, '', { fontFamily: '"Alegreya", "Cinzel", Georgia, serif', fontStyle: '800', fontSize: '30px', color: '#ffffff', stroke: '#142030', strokeThickness: 7, align: 'center' })
+    // Popups: one set per size, so a trick only redraws its words (a new font size made Phaser measure the type again).
+    for (let i = 0; i < 12; i++) {
+      const big = i >= 6;
+      const text = this.makeText('', { fontFamily: '"Alegreya", "Cinzel", Georgia, serif', fontStyle: '800', fontSize: big ? '36px' : '28px', color: big ? '#f9dc86' : '#ffffff', stroke: '#142030', strokeThickness: 7, align: 'center' })
         .setOrigin(0.5, 1).setScale(0.5).setDepth(70).setVisible(false);
       w.add(text);
-      this.popups.push({ text, t: 0, x: 0, y: 0, life: 0 });
+      this.popups.push({ text, t: 0, x: 0, y: 0, life: 0, big });
     }
+    this.whenFontsReady();
 
     // Foreground: falling snow, speed lines, vignette
     this.fgG = this.add.graphics();
@@ -349,6 +450,7 @@ export class SlopeScene extends Phaser.Scene {
     this.load.on('filecomplete', (key: string) => this.onLoaded(key));
     this.layout();
     this.prefetch(BIOMES[1].id);
+    this.queueShaders();
     this.hooks.onReady?.(this);
   }
 
@@ -411,6 +513,34 @@ export class SlopeScene extends Phaser.Scene {
     this.canvasTex('bg-clouds', 1024, 300, ART.paintClouds);
     this.canvasTex('bg-fog', 4, 128, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
     this.canvasTex('fg-vignette', 256, 256, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, w * 0.3, w / 2, h / 2, w * 0.72); g.addColorStop(0, 'rgba(8,14,26,0)'); g.addColorStop(1, 'rgba(8,14,26,.75)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+    // The crystals are red: the pale blue ones melted into the snow and the ice (a player with low vision asked).
+    this.recolor(['pk-cristal', ...Array.from({ length: 12 }, (_, i) => `pk-cristal-${i}`)], 'pk-red', toCrimson);
+  }
+  /** Repaints some looks pixel by pixel into a texture of their own, under the same keys (drawn once, at the start). */
+  private recolor(keys: string[], texKey: string, paint: (r: number, g: number, b: number) => RGB) {
+    if (this.textures.exists(texKey)) return;
+    const parts = keys.flatMap(k => {
+      const l = this.looks.get(k), f = l && this.textures.getFrame(l.tex, l.frame);
+      return l && f ? [{ k, l, f }] : [];
+    });
+    if (!parts.length) return;
+    const c = document.createElement('canvas');
+    c.width = parts.reduce((a, p) => a + p.f.cutWidth + 2, 0);
+    c.height = Math.max(...parts.map(p => p.f.cutHeight));
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
+    const at: number[] = [];
+    let x = 0;
+    for (const p of parts) {
+      ctx.drawImage(p.f.source.image as CanvasImageSource, p.f.cutX, p.f.cutY, p.f.cutWidth, p.f.cutHeight, x, 0, p.f.cutWidth, p.f.cutHeight);
+      at.push(x);
+      x += p.f.cutWidth + 2;
+    }
+    const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) [d[i], d[i + 1], d[i + 2]] = paint(d[i], d[i + 1], d[i + 2]);
+    ctx.putImageData(img, 0, 0);
+    const tex = this.textures.addCanvas(texKey, c);
+    if (!tex) return;
+    parts.forEach((p, i) => { tex.add(p.k, 0, at[i], 0, p.f.cutWidth, p.f.cutHeight); this.looks.set(p.k, { ...p.l, tex: texKey, frame: p.k }); });
   }
   private biomeSet(id: string) {
     let set = this.sets.get(id);
@@ -462,12 +592,13 @@ export class SlopeScene extends Phaser.Scene {
     const fin = set.layers[1].texture.key.startsWith('f-');
     set.fogs.forEach((f, i) => f.setPosition(0, top + h * (fin ? (i ? 0.4 : 0.22) : i ? 0.62 : 0.5)).setDisplaySize(this.W, h * (fin ? 0.2 : 0.3)));
     this.floor.setPosition(0, top + h - 1).setDisplaySize(this.W, Math.max(0, this.H - top - h + 2));
+    this.floorMist.setPosition(0, top + h * (1 - FLOOR_MIST)).setDisplaySize(this.W, h * FLOOR_MIST + 1);
   }
 
   // ---------- Run control ----------
   setSim(sim: Sim) {
     this.sim = sim;
-    this.acc = 0; this.hitstop = 0; this.slowmo = 0;
+    this.acc = 0; this.slowmo = 0; this.pace = PACE.start; this.flow = 0;
     this.controls = idleInput();
     this.trail.length = 0;
     this.lastTrail = { x: -1e9, y: 0, air: true };
@@ -482,11 +613,13 @@ export class SlopeScene extends Phaser.Scene {
   }
 
   private lastNow = 0;
-  update() {
+  update(time: number) {
+    this.warmUp();
     const sim = this.sim;
     if (!sim) return;
-    // Real elapsed time (Phaser trims its delta whenever the window is out of focus, which would slow the descent).
-    const now = performance.now();
+    // Real elapsed time (Phaser trims its delta whenever the window is out of focus, which would slow the descent),
+    // read from the frame's own timestamp: steadier than the moment this code happens to run.
+    const now = time > 0 ? time : performance.now();
     const real = this.lastNow ? clamp((now - this.lastNow) / 1000, 0, 0.1) : 1 / 60;
     this.lastNow = now;
     this.adapt(real);
@@ -494,19 +627,20 @@ export class SlopeScene extends Phaser.Scene {
     if (this.slowmo > 0) { this.slowmo -= real; dt *= 0.35; }
     if (!this.paused) {
       this.clock += dt;
-      if (this.hitstop > 0) this.hitstop -= real;
-      else {
-        this.acc += dt * PACE;
-        let steps = 0;
-        while (this.acc >= STEP && steps < 30) {
-          sim.step(STEP, this.controls);
-          this.controls.jumpPressed = this.controls.magicPressed = this.controls.magicReleased = false;
-          for (const e of sim.events) { this.react(e, sim); this.hooks.onEvent?.(e, sim); }
-          this.acc -= STEP;
-          steps++;
-        }
-        if (steps === 30) this.acc = 0;
+      this.flow = Math.max(0, this.flow - real * PACE.flowDecay);
+      const far = clamp(sim.dist / PACE.farM, 0, 1);
+      const target = sim.phase === 'run' ? Math.min(PACE.max, PACE.start + (PACE.far - PACE.start) * far + PACE.flow * this.flow) : PACE.start;
+      this.pace += (target - this.pace) * (1 - Math.exp(-PACE.ease * real));
+      this.acc += dt * this.pace;
+      let steps = 0;
+      while (this.acc >= STEP && steps < 30) {
+        sim.step(STEP, this.controls);
+        this.controls.jumpPressed = this.controls.magicPressed = this.controls.magicReleased = false;
+        for (const e of sim.events) { this.react(e, sim); this.hooks.onEvent?.(e, sim); }
+        this.acc -= STEP;
+        steps++;
       }
+      if (steps === 30) this.acc = 0;
     }
     this.draw(this.paused ? 0 : dt, clamp(this.acc / STEP, 0, 1));
     this.hooks.onFrame?.(sim, real);
@@ -535,10 +669,10 @@ export class SlopeScene extends Phaser.Scene {
         this.puffAt(e.x, e.y, n, 190, 350, 0.9);
         this.squash = this.finalGal ? (e.heavy ? { x: 1.08, y: 0.9 } : { x: 1.04, y: 0.95 }) : e.heavy ? { x: 1.2, y: 0.74 } : { x: 1.12, y: 0.86 };
         if (e.heavy || e.perfect || e.impact > 380) this.playFx('fx-dust', e.x, e.y + 3, { rot: sim.world.angle(e.x), fps: 20, scale: e.heavy ? 1.15 : 0.85, tint: mix(0xffffff, hex(this.pal.shade), 0.2) });
-        if (e.perfect) { this.sparks.setParticleTint(0xbfeeff); this.sparks.explode(Math.round(10 * q), e.x, e.y - 10); }
+        if (e.perfect) { this.sparks.setParticleTint(0xbfeeff); this.sparks.explode(Math.round(10 * q), e.x, e.y - 10); this.addFlow(0.1); }
         break;
       }
-      case 'stumble': this.puffAt(e.x, e.y, 14 * q, 180, 360, 1); break;
+      case 'stumble': this.puffAt(e.x, e.y, 14 * q, 180, 360, 1); this.flow *= 0.3; break;
       case 'crash':
         this.crashAt = this.clock;
         this.crashFace = /mau jeito|pedra|pedrona|rocha|toco|tronco/.test(e.reason);
@@ -549,16 +683,15 @@ export class SlopeScene extends Phaser.Scene {
         this.slowmo = 0.5;
         break;
       case 'pickup': {
-        const tint = e.kind === 'raro' ? 0xd8c4ff : e.kind === 'runa' ? 0x7af0ff : 0xbfeeff;
+        const tint = e.kind === 'raro' ? 0xd8c4ff : e.kind === 'runa' ? 0x7af0ff : 0xff9a9a;
         this.sparks.setParticleTint(tint); this.sparks.explode(Math.round((e.kind === 'cristal' ? 8 : 18) * q), e.x, e.y);
         this.playFx('fx-collect', e.x, e.y, { add: true, fps: 22, scale: e.kind === 'cristal' ? 0.6 : 1, tint });
-        if (e.kind !== 'cristal') this.hitstop = 0.04;
         break;
       }
       case 'trick': {
         const big = e.pts >= 250;
         this.popup(`+${e.pts}`, e.name, sim.x, sim.y - 92, big);
-        if (big) this.hitstop = 0.05;
+        this.addFlow(big ? 0.3 : 0.18);
         break;
       }
       case 'cast': this.castAt = this.clock; this.sparks.setParticleTint(0xbfeeff); this.sparks.explode(Math.round(10 * q), e.x, e.y); break;
@@ -566,10 +699,9 @@ export class SlopeScene extends Phaser.Scene {
         this.shards.setParticleTint(e.kind === 'urso' ? 0xbfeeff : 0xdff6ff); this.shards.explode(Math.round(18 * q), e.x, e.y);
         this.playFx('fx-hit', e.x, e.y, { add: true, fps: 20 });
         this.chunks.setParticleTint(this.chunkTint(e.kind)); this.chunks.explode(Math.round(12 * q), e.x, e.y);
-        this.hitstop = 0.06;
         break;
       }
-      case 'aura': if (e.on) this.worldCam.flash(260, 170, 235, 255); break;
+      case 'aura': if (e.on) { this.worldCam.flash(260, 170, 235, 255); this.addFlow(1); } break;
       case 'nearMiss': this.sparks.setParticleTint(0xf9dc86); this.sparks.explode(Math.round(8 * q), e.x, e.y); break;
       case 'combo': this.popup(`+${e.total}`, `Combo ×${e.mult}`, sim.x + 40, sim.y - 120, true); break;
     }
@@ -631,10 +763,11 @@ export class SlopeScene extends Phaser.Scene {
   }
 
   private popup(pts: string, name: string, x: number, y: number, big: boolean) {
-    const p = this.popups.find(u => u.life <= 0) ?? this.popups.reduce((a, b) => (a.t > b.t ? a : b));
+    const pool = this.popups.filter(u => u.big === big);
+    const p = pool.find(u => u.life <= 0) ?? pool.reduce((a, b) => (a.t > b.t ? a : b));
     // Points ride along with Galdrim (a fast descent would leave them behind), stacked above the ones still showing.
     const above = this.popups.filter(u => u.life > 0 && u !== p).length;
-    p.text.setText(`${pts}\n${name}`).setVisible(true).setFontSize(big ? 36 : 28).setColor(big ? '#f9dc86' : '#ffffff');
+    p.text.setText(`${pts}\n${name}`).setVisible(true);
     p.x = x - (this.sim?.x ?? x) + 30; p.y = y - (this.sim?.y ?? y) - 34 * above; p.t = 0; p.life = big ? 1.3 : 1;
   }
 
@@ -702,6 +835,20 @@ export class SlopeScene extends Phaser.Scene {
     this.worldCam.setZoom(zoom).centerOn(c.x, c.y);
   }
 
+  /** Firm snow for a post marking `mark` (within 8 m of it), once the slope there has been built. */
+  private spotFor(w: World, mark: number) {
+    if (this.spotsWorld !== w) { this.spots.clear(); this.spotsWorld = w; }
+    let x = this.spots.get(mark);
+    if (x === undefined) {
+      if (mark + 400 > w.genX) return null;
+      x = w.firmSpot(mark, 320, 60);
+      this.spots.set(mark, x);
+    }
+    return x;
+  }
+
+  private addFlow(n: number) { this.flow = Math.min(1, this.flow + n); }
+
   private framing() { return this.H > this.W ? CAM_ZOOM.tall : CAM_ZOOM.wide; }
 
   /** The bear or the avalanche, while one is close enough on Galdrim's heels to be framed with him. */
@@ -760,7 +907,9 @@ export class SlopeScene extends Phaser.Scene {
       set.layers.forEach((t, i) => t.setTilePosition((this.cam.x * factors[i] * this.baseZoom) / (t.tileScaleX || 1), 0).setTint(tints[i]));
       set.fogs.forEach((f, i) => f.setTint(fogTint).setAlpha(i ? 0.32 : 0.5));
     }
-    this.floor.setTint(mix(tintOf(p.near, DAY.near), 0xffffff, 0.15));
+    const mist = mix(hex(p.fog), tintOf(p.near, DAY.near), 0.2);
+    this.floor.setTint(mist);
+    this.floorMist.setTint(mist);
   }
 
   private dropSet(set: BgSet) {
@@ -783,14 +932,16 @@ export class SlopeScene extends Phaser.Scene {
     g.clear(); glow.clear();
     const { k0, k1 } = w.sampleRange(v.x0 - SEG * 2, v.x1 + SEG * 2);
     const bottom = v.y1 + 60;
-    // Runs of samples with the same surface and place.
-    type Run = { a: number; b: number; s: string; biome: Biome };
+    // Runs of samples with the same surface and place. Past a region's border its colours take over from the last
+    // place's in eighths over BLEND_M metres (a single hard seam looked like a piece still loading).
+    type Run = { a: number; b: number; s: string; biome: Biome; prev: Biome; t: number };
     const runs: Run[] = [];
     for (let k = k0; k <= k1; k++) {
-      const s = w.surfaceSample(k), biome = regionAt(Math.max(0, (k * SEG) / PX_PER_M)).biome;
+      const s = w.surfaceSample(k), m = Math.max(0, (k * SEG) / PX_PER_M), reg = regionAt(m);
+      const t = reg.from > 0 ? Math.min(1, Math.floor(((m - reg.from) / BLEND_M) * 8) / 8) : 1;
       const last = runs[runs.length - 1];
-      if (last && last.s === s && last.biome === biome) last.b = k;
-      else { if (last) last.b = k; runs.push({ a: k, b: k, s, biome }); }
+      if (last && last.s === s && last.biome === reg.biome && last.t === t) last.b = k;
+      else { if (last) last.b = k; runs.push({ a: k, b: k, s, biome: reg.biome, prev: t < 1 ? regionAt(reg.from - 0.01).biome : reg.biome, t }); }
     }
     const ribbon = (r: Run, top: number, depth: number, color: number, alpha: number) => {
       g.fillStyle(color, alpha);
@@ -802,8 +953,26 @@ export class SlopeScene extends Phaser.Scene {
       g.closePath();
       g.fillPath();
     };
-    const colors = runs.map(r => this.surfaceColors(r.biome, r.s));
-    runs.forEach((r, i) => { if (r.s !== 'water') ribbon(r, 0, Infinity, colors[i][2], 1); });
+    const blend = (a: number[], b: number[], t: number) => (t >= 1 ? b : a.map((c, i) => mix(c, b[i], t)));
+    const colors = runs.map(r => blend(this.surfaceColors(r.prev, r.s), this.surfaceColors(r.biome, r.s), r.t));
+    // The body of the slope is one mass of the place's own snow (or lake ice) under every surface: roofs, ruin
+    // blocks and rock no longer stand on columns of their own colour down to the bottom of the screen.
+    const deepOf = (b: Biome) => this.surfaceColors(b, b.surface)[2];
+    runs.forEach(r => { if (r.s !== 'water') ribbon(r, 0, Infinity, r.t >= 1 ? deepOf(r.biome) : mix(deepOf(r.prev), deepOf(r.biome), r.t), 1); });
+    // Deeper in, the snow darkens. The shade follows the lower line of the ground nearby, smoothed, so it runs on
+    // unbroken under steps, pits and rooftops instead of copying every edge.
+    const lowEdge: number[] = [], low: number[] = [];
+    for (let k = k0; k <= k1; k++) { let y = -Infinity; for (let j = k - DEEP_REACH; j <= k + DEEP_REACH; j++) y = Math.max(y, w.sample(j)); lowEdge.push(y); }
+    for (let i = 0; i < lowEdge.length; i++) {
+      let sum = 0, n = 0;
+      for (let j = Math.max(0, i - DEEP_SMOOTH); j <= Math.min(lowEdge.length - 1, i + DEEP_SMOOTH); j++) { sum += lowEdge[j]; n++; }
+      low.push(sum / n);
+    }
+    for (const [depth, alpha] of [[220, 0.1], [420, 0.12]] as const) {
+      g.fillStyle(0x0a1830, alpha).beginPath().moveTo(k0 * SEG, low[0] + depth);
+      for (let i = 1; i < low.length; i++) g.lineTo((k0 + i) * SEG, low[i] + depth);
+      g.lineTo(k1 * SEG, bottom).lineTo(k0 * SEG, bottom).closePath().fillPath();
+    }
     // The surface layers stop at a sheer step (a roof edge, a cliff, a lake bank) instead of being dragged down it.
     const pieces: (Run & { c: number })[] = [];
     runs.forEach((r, c) => {
@@ -838,12 +1007,32 @@ export class SlopeScene extends Phaser.Scene {
       }
       g.strokePath();
     }
-    // The lit edge and shadow of each sheer drop
+    // A soft shade along the face of each sheer drop: one per drop, however many samples it spans (one band per
+    // sample overlapped into dark blocks), fading away from the edge.
+    const steepDown = (k: number) => w.sample(k) - w.sample(k - 1) > STEEP && w.surfaceSample(k - 1) !== 'water' && w.surfaceSample(k) !== 'water';
     for (let k = k0 + 1; k <= k1; k++) {
-      const ya = w.sample(k - 1), yb = w.sample(k);
-      if (yb - ya <= STEEP || w.surfaceSample(k - 1) === 'water' || w.surfaceSample(k) === 'water') continue;
-      const xa = (k - 1) * SEG, xb = k * SEG;
-      g.fillStyle(0x0a1830, 0.2).beginPath().moveTo(xa - 12, ya + 10).lineTo(xa, ya).lineTo(xb, yb).lineTo(xb, yb + 24).lineTo(xa - 12, yb + 24).closePath().fillPath();
+      if (!steepDown(k)) continue;
+      const a = k - 1;
+      while (k + 1 <= k1 && steepDown(k + 1)) k++;
+      const xa = a * SEG, ya = w.sample(a), xb = k * SEG, yb = w.sample(k);
+      // The upper ground's bands reach the face too (they stopped a sample short of it, leaving a pale wedge).
+      const ri = runs.findIndex(r => r.a <= a && a <= r.b);
+      if (ri >= 0 && runs[ri].s !== 'roof') for (const [depth, alpha] of [[120, 0.45], [44, 0.55]] as const) {
+        g.fillStyle(colors[ri][1], alpha).beginPath().moveTo(xa, ya);
+        let px = xa, py = ya, cut = false;
+        for (let j = a + 1; j <= k && !cut; j++) {
+          const x = j * SEG, y = w.sample(j);
+          if (y >= ya + depth) { g.lineTo(px + ((x - px) * (ya + depth - py)) / (y - py), ya + depth); cut = true; }
+          else { g.lineTo(x, y); px = x; py = y; }
+        }
+        if (!cut) g.lineTo(xb, ya + depth);
+        g.lineTo(xa, ya + depth).closePath().fillPath();
+      }
+      for (const [wide, below, alpha] of DROP_SHADE) {
+        g.fillStyle(0x0a1830, alpha).beginPath().moveTo(xa - wide, ya + wide * 0.8);
+        for (let j = a; j <= k; j++) g.lineTo(j * SEG, w.sample(j));
+        g.lineTo(xb, yb + below).lineTo(xa - wide, yb + below).closePath().fillPath();
+      }
     }
     // Houses under the roofs of the Tundra village
     for (const h of w.houses) if (h.x1 >= v.x0 && h.x0 <= v.x1) this.drawHouse(h, g, glow);
@@ -856,10 +1045,15 @@ export class SlopeScene extends Phaser.Scene {
       if (r.s === 'roof') { ribbon(r, 6, 18, bandC, 1); if (!textured('roof')) ribbon(r, 0, 8, surf, 1); continue; }
       ribbon(r, 0, 120, bandC, 0.45);
       ribbon(r, 0, 44, bandC, 0.55);
-      // Deeper in, the snow darkens: it reads as depth on the open face of a cliff or a pit.
-      ribbon(r, 220, Infinity, 0x0a1830, 0.1);
-      ribbon(r, 420, Infinity, 0x0a1830, 0.12);
       if (!textured(r.s)) ribbon(r, 0, r.s === 'rock' ? 4 : 12, surf, 1);
+    }
+    // Under each house the ground of the street goes on, level with the lower street: its bands here, its snow
+    // texture below (each house otherwise stood on a pale column of its own).
+    const yards = w.houses.filter(h => h.x1 >= v.x0 && h.x0 <= v.x1).map(h => ({ h, y: Math.max(h.street, w.ground(h.x1 + SEG * 2)) }));
+    for (const { h, y } of yards) {
+      const bandC = this.surfaceColors(regionAt(Math.max(0, h.x0 / PX_PER_M)).biome, 'snow')[1];
+      g.fillStyle(bandC, 0.45).fillRect(h.x0, y, h.x1 - h.x0, 120);
+      g.fillStyle(bandC, 0.55).fillRect(h.x0, y, h.x1 - h.x0, 44);
     }
     this.ropeUsed = 0;
     const light = tintOf(this.pal.snow, DAY.snow);
@@ -870,6 +1064,8 @@ export class SlopeScene extends Phaser.Scene {
       if (tx) this.strip(`tx-${r.s}`, xa, xb, x => w.ground(x) - 2 + tx.h / 2, 11, light, r.s === 'roof' ? 1 : 0.9, r.s === 'roof' ? 1 : 0);
       this.strip(`rim-${r.s}`, xa, xb, x => w.ground(x) + (0.5 - rim.top) * rim.h, 12, light, 1, 1);
     }
+    const txSnow = textured('snow') ? FINAL!.strips!['tx-snow'] : undefined;
+    if (txSnow) for (const { h, y } of yards) this.strip('tx-snow', Math.max(h.x0, v.x0 - SEG * 2), Math.min(h.x1, v.x1 + SEG * 2), () => y - 2 + txSnow.h / 2, 11, light, 0.9, 0);
     for (let i = this.ropeUsed; i < this.ropes.length; i++) this.ropes[i].setVisible(false);
     pieces.forEach(r => {
       if (r.s === 'water' || textured(r.s)) return;
@@ -1074,7 +1270,7 @@ export class SlopeScene extends Phaser.Scene {
     const w = sim.world, t = this.clock, night = this.night;
     const farTint = mix(0xffffff, hex(this.pal.fog), 0.45);
     const lightTint = tintOf(this.pal.snow, DAY.snow);
-    this.decorFar.begin(); this.decorNear.begin(); this.obstacles.begin(); this.branchTrees.begin(); this.pickups.begin(); this.glows.begin(); this.markers.begin(); this.shots.begin();
+    this.decorFar.begin(); this.decorNear.begin(); this.obstacles.begin(); this.obstacleRims.begin(); this.branchTrees.begin(); this.pickups.begin(); this.glows.begin(); this.markers.begin(); this.shots.begin();
     this.labelSeen.clear();
     const pad = 260;
     for (const d of w.decor) {
@@ -1100,11 +1296,12 @@ export class SlopeScene extends Phaser.Scene {
       const s = this.obstacles.use(o.id, key);
       const lean = o.kind === 'galho' ? 0 : o.kind === 'coluna' || o.kind === 'chamine' ? o.angle * 0.25 : o.angle * 0.85;
       s.setPosition(o.x, o.base - o.lift + 2).setRotation(lean).setTint(lightTint);
+      if (o.kind === 'urso' && !o.frozen && !alt) s.setScale(s.scaleX, s.scaleY * (1 + Math.sin(t * 2 + o.id) * 0.03));
+      this.rim(o.id, key, s);
       if (o.kind === 'galho') {
         const tree = this.look(this.branchTrees.use(o.id, 'dc-pinheiro-a'), 'dc-pinheiro-a', this.isFinal('dc-pinheiro-a') ? 1 : 1.05);
         tree.setPosition(o.x - o.w / 2 - 4, o.base + 4).setTint(lightTint);
       }
-      if (o.kind === 'urso' && !o.frozen && !alt) s.setScale(s.scaleX, s.scaleY * (1 + Math.sin(t * 2 + o.id) * 0.03));
     }
     for (const p of w.pickups) {
       if (p.got || p.x < v.x0 - 60 || p.x > v.x1 + 60) continue;
@@ -1119,31 +1316,41 @@ export class SlopeScene extends Phaser.Scene {
         gl.setPosition(p.x, p.y + bob).setBlendMode(Phaser.BlendModes.ADD).setScale(1.1 + Math.sin(t * 4) * 0.1).setAlpha(0.8).setTint(p.kind === 'raro' ? 0xc9a8ff : 0x7af0ff);
       }
     }
-    // Gates into each place, a post every 250 m, and a golden flag at the record.
+    // Gates into each place, a post every 250 m, and a golden flag at the record. Their names are made a little
+    // before they come into view (see LABEL_AHEAD).
+    const ahead = v.x1 + pad + LABEL_AHEAD;
+    this.labelBudget = 1;
     for (const p of w.portals) {
-      if (p.x < v.x0 - pad || p.x > v.x1 + pad) continue;
+      if (p.x < v.x0 - pad || p.x > ahead) continue;
+      const show = p.x <= v.x1 + pad;
       // Each place has its own gateway (the start has the plain signpost); the name goes on its blank plaque.
       const id = p.biome.id === BIOMES[0].id ? 'placa' : p.biome.id;
       const key = this.isFinal(`mk-portal-${id}`) ? `mk-portal-${id}` : 'mk-portal';
-      this.markers.use(p.id, key).setPosition(p.x, p.base + 4).setTint(lightTint);
+      // Both posts reach the snow: the gateway stands on the lower of the two (the world gives it a level bench).
+      const base = Math.max(p.base, w.ground(p.x - 72), w.ground(p.x + 72)) + 4;
+      if (show) this.markers.use(p.id, key).setPosition(p.x, base).setTint(lightTint);
       const fr = FINAL?.frames[key], bd = FINAL?.boards?.[key];
       if (fr && bd) {
         const [, , , fw, fh, ox, oy, s] = fr, W = fw * s, H = fh * s, [ink, line] = BOARD_INK[id] ?? BOARD_INK.placa;
-        this.label(`portal-${p.id}`, p.biome.name, p.x + (bd[0] - ox) * W, p.base + 4 - (oy - bd[1]) * H, 16, ink, line, bd[2] * W, bd[3] * H);
-      } else this.label(`portal-${p.id}`, p.biome.name, p.x, p.base - 79, 15, '#3b2717', null, 112);
+        this.label(`portal-${p.id}`, p.biome.name, p.x + (bd[0] - ox) * W, base - (oy - bd[1]) * H, 16, ink, line, bd[2] * W, bd[3] * H, show);
+      } else this.label(`portal-${p.id}`, p.biome.name, p.x, base - 83, 15, '#3b2717', null, 112, 0, show);
     }
+    // Posts and the flag stand on firm snow near their mark (up to 8 m off, never on water, a ramp or a drop).
     const step = 250 * PX_PER_M;
-    for (let x = Math.ceil(v.x0 / step) * step; x <= v.x1 + pad; x += step) {
-      if (x <= 0) continue;
-      const base = w.ground(x);
-      this.markers.use(-1000000 - x, 'mk-placa').setPosition(x, base + 4).setTint(lightTint);
-      this.label(`m-${x}`, `${Math.round(x / PX_PER_M)} m`, x + 6, base - 58, 18, '#2a1a10', null);
+    for (let mark = Math.ceil((v.x0 - 200) / step) * step; mark <= ahead + 200; mark += step) {
+      if (mark <= 0) continue;
+      const x = this.spotFor(w, mark);
+      if (x === null || x < v.x0 - pad || x > ahead) continue;
+      const base = w.ground(x), show = x <= v.x1 + pad;
+      if (show) this.markers.use(-1000000 - mark, 'mk-placa').setPosition(x, base + 4).setTint(lightTint);
+      this.label(`m-${mark}`, `${Math.round(mark / PX_PER_M)} m`, x + 6, base - 58, 18, '#2a1a10', null, 115, 0, show);
     }
     if (this.recordM > 20 && sim.phase !== 'demo') {
-      const x = this.recordM * PX_PER_M;
-      if (x > v.x0 - pad && x < v.x1 + pad) {
-        this.markers.use(-1, 'mk-recorde').setPosition(x, w.ground(x) + 4);
-        this.label('recorde', 'Recorde', x + 12, w.ground(x) - 124, 20, '#f9dc86', '#3b2717');
+      const x = this.spotFor(w, Math.round(this.recordM * PX_PER_M));
+      if (x !== null && x > v.x0 - pad && x < ahead) {
+        const show = x < v.x1 + pad;
+        if (show) this.markers.use(-1, 'mk-recorde').setPosition(x, w.ground(x) + 4);
+        this.label('recorde', 'Recorde', x + 12, w.ground(x) - 124, 20, '#f9dc86', '#3b2717', 115, 0, show);
       }
     }
     sim.shots.forEach((s, i) => {
@@ -1155,21 +1362,89 @@ export class SlopeScene extends Phaser.Scene {
       this.glitter.setParticleTint(0xbfeeff);
       if (Math.random() < this.quality) this.glitter.emitParticleAt(s.x, s.y, 1);
     });
-    this.decorFar.end(); this.decorNear.end(); this.obstacles.end(); this.branchTrees.end(); this.pickups.end(); this.glows.end(); this.markers.end(); this.shots.end();
+    this.decorFar.end(); this.decorNear.end(); this.obstacles.end(); this.obstacleRims.end(); this.branchTrees.end(); this.pickups.end(); this.glows.end(); this.markers.end(); this.shots.end();
     for (const [k, txt] of this.labels) if (!this.labelSeen.has(k)) { txt.destroy(); this.labels.delete(k); }
   }
-  /** A name written in the world. With `fitH` the type shrinks until the words fit a wrap x fitH box. */
-  private label(key: string, text: string, x: number, y: number, size: number, color: string, stroke: string | null, wrap = 115, fitH = 0) {
+  /**
+   * A dark rim around a hazard, from eight copies of its silhouette just behind it: painted scenery has none, so
+   * what Galdrim must dodge reads apart from the background at a glance.
+   */
+  private rim(id: number, key: string, s: Phaser.GameObjects.Image) {
+    const ink = mix(0x0b1424, hex(this.pal.fog), this.night * 0.15);
+    RIM.forEach(([dx, dy], j) => {
+      this.obstacleRims.use(id * RIM.length + j, key)
+        .setPosition(s.x + dx * RIM_W, s.y + dy * RIM_W).setRotation(s.rotation).setScale(s.scaleX, s.scaleY).setFlipX(s.flipX)
+        .setTint(ink).setTintMode(Phaser.TintModes.FILL).setAlpha(0.92);
+    });
+  }
+  /**
+   * A name written in the world. With `fitH` the type shrinks until the words fit a wrap x fitH box. With `show` false
+   * it is only made ready, hidden, ahead of the view: one such label per frame.
+   */
+  private label(key: string, text: string, x: number, y: number, size: number, color: string, stroke: string | null, wrap = 115, fitH = 0, show = true) {
     let t = this.labels.get(key);
     if (!t) {
-      t = this.add.text(0, 0, text, { fontFamily: '"Cinzel", Georgia, serif', fontStyle: '700', fontSize: `${size * 2}px`, color, align: 'center', stroke: stroke ?? undefined, strokeThickness: stroke ? (fitH ? 4 : 6) : 0, wordWrap: { width: wrap * 2 }, lineSpacing: -size * 0.3 })
-        .setOrigin(0.5, 0.5).setScale(0.5).setDepth(19);
-      for (let f = size - 1; fitH && f >= 8 && (t.displayHeight > fitH || t.displayWidth > wrap + 1); f--) t.setFontSize(f * 2).setLineSpacing(-f * 0.3);
+      if (!show && this.labelBudget <= 0) return;
+      this.labelBudget--;
+      const f = fitH ? this.fitLabel(text, size, wrap, fitH, stroke) : size;
+      t = this.makeText(text, this.labelStyle(f, color, stroke, wrap, fitH)).setOrigin(0.5, 0.5).setScale(0.5).setDepth(19);
       this.worldLayer.add(t);
       this.labels.set(key, t);
     }
-    t.setPosition(x, y);
+    t.setPosition(x, y).setVisible(show);
     this.labelSeen.add(key);
+  }
+  private labelStyle(f: number, color: string, stroke: string | null, wrap: number, fitH: number): Phaser.Types.GameObjects.Text.TextStyle {
+    return { fontFamily: '"Cinzel", Georgia, serif', fontStyle: '700', fontSize: `${f * 2}px`, color, align: 'center', stroke: stroke ?? undefined, strokeThickness: stroke ? (fitH ? 4 : 6) : 0, wordWrap: { width: wrap * 2 }, lineSpacing: -f * 0.3 };
+  }
+  /** The largest size (8 at least) at which a plaque's words fit its box, worked out with Phaser's own wrap and sizing, without drawing. */
+  private fitLabel(text: string, size: number, wrap: number, fitH: number, stroke: string | null) {
+    const id = `${text}|${size}|${wrap}|${fitH}|${stroke ? 1 : 0}`;
+    const known = this.labelFits.get(id);
+    if (known) return known;
+    const t = (this.labelScratch ??= this.make.text({ text: '', style: this.labelStyle(size, '#000', stroke, wrap, fitH) }, false));
+    const st = t.style as FontStyle;
+    st.wordWrapWidth = wrap * 2;
+    st.strokeThickness = stroke ? 4 : 0;
+    let f = size;
+    for (; f > 8; f--) {
+      st.fontSize = `${f * 2}px`;
+      st._font = [st.fontStyle, st.fontSize, st.fontFamily].join(' ').trim();
+      st.metrics = this.metricsOf(st);
+      t.lineSpacing = -f * 0.3;
+      const box = Phaser.GameObjects.GetTextSize(t, st.metrics, t.getWrappedText(text));
+      if (box.height / 2 <= fitH && box.width / 2 <= wrap + 1) break;
+    }
+    if (this.fontsReady) this.labelFits.set(id, f);
+    return f;
+  }
+  private metricsOf(st: FontStyle) {
+    let m = this.fontMetrics.get(st._font);
+    if (!m) { m = Phaser.GameObjects.MeasureText(st); if (this.fontsReady) this.fontMetrics.set(st._font, m); }
+    return m;
+  }
+  /** A text whose font is measured once: each new one otherwise has Phaser scan the glyphs' pixels, a hitch mid-run. */
+  private makeText(str: string, style: Phaser.Types.GameObjects.Text.TextStyle) {
+    const font = [style.fontStyle ?? '', style.fontSize, style.fontFamily].join(' ').trim();
+    const metrics = this.fontMetrics.get(font);
+    const t = this.add.text(0, 0, str, metrics ? { ...style, metrics } : style);
+    if (!metrics && this.fontsReady) this.fontMetrics.set(font, t.style.getTextMetrics());
+    return t;
+  }
+  private fontsReady = false;
+  /** The type is a web font that may arrive after the scene: measures are kept only once it is here, and the popups
+   *  (made at the start, perhaps with the fallback) take its measure then. */
+  private whenFontsReady() {
+    const fonts = document.fonts;
+    if (!fonts?.load) return;
+    const faces = ['800 36px "Alegreya"', '700 32px "Cinzel"'];
+    Promise.all(faces.map(f => fonts.load(f))).catch(() => []).then(() => {
+      if (!faces.every(f => fonts.check(f))) return;
+      this.fontMetrics.clear();
+      this.labelFits.clear();
+      this.fontsReady = true;
+      for (const p of this.popups) if (p.text.active) p.text.style.update(true);
+    });
   }
 
   private drawGaldrim(sim: Sim, x: number, y: number, rot: number, dt: number) {
@@ -1383,7 +1658,7 @@ export class SlopeScene extends Phaser.Scene {
 
   private drawPopups(dt: number) {
     // On a small screen the world is drawn small: points grow back to a readable size (about 15 CSS px).
-    const css = (this.cam.zoom * this.baseZoom) / Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
+    const css = (this.cam.zoom * this.baseZoom) / screenDpr();
     const boost = clamp(1.05 / css, 1, 2.2);
     for (const p of this.popups) {
       if (p.life <= 0) continue;
@@ -1428,7 +1703,7 @@ export class SlopeScene extends Phaser.Scene {
 }
 
 export function startGame(parent: HTMLElement, hooks: SceneHooks): Phaser.Game {
-  const DPR = () => Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
+  const DPR = screenDpr;
   const scene = new SlopeScene();
   scene.hooks = hooks;
   const game = new Phaser.Game({
@@ -1436,7 +1711,8 @@ export function startGame(parent: HTMLElement, hooks: SceneHooks): Phaser.Game {
     parent,
     transparent: false,
     backgroundColor: '#0a111b',
-    render: { antialias: true, pixelArt: false, powerPreference: 'high-performance' },
+    // Up to 8 textures per draw: fewer shader variants to build (see queueShaders) and a shorter lookup per pixel.
+    render: { antialias: true, pixelArt: false, powerPreference: 'high-performance', maxTextures: 8 },
     scale: { mode: Phaser.Scale.NONE, width: parent.clientWidth * DPR(), height: parent.clientHeight * DPR(), zoom: 1 / DPR() },
     scene,
     banner: false,
