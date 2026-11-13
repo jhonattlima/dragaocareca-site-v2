@@ -5,8 +5,17 @@ export const STEP = 1 / 120;
 export const VIEW_H = 540;
 export const SEG = 16;
 export const PX_PER_M = 40;
-// After the first playtest: a little slower and seen from a little farther, so what comes can be read in time.
-export const PACE = 0.85;      // share of real time the descent runs at: every arc, gap and chase keeps its shape, only slower
+// The descent's pace, as a share of real time: every arc, gap and chase keeps its shape, only the clock changes.
+// It opens calm, quickens with the distance and with a clean flow of tricks (lost on a stumble), up to full speed.
+export const PACE = {
+  start: 0.9,
+  far: 0.96,       // reached at farM metres
+  farM: 1600,
+  flow: 0.06,      // extra pace at full flow
+  max: 1,
+  ease: 0.8,       // 1/s: how gently the pace follows (no sudden lurch)
+  flowDecay: 0.05, // flow lost per second without tricks
+};
 // Steady framing (1 was the old close-up), opened only to fit a bear or the avalanche. A phone held upright is narrow:
 // farther than this Galdrim would be a speck, so it keeps a closer shot.
 export const CAM_ZOOM = { wide: 0.72, tall: 0.86 };

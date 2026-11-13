@@ -58,15 +58,16 @@ export class World {
   private gslope = 0.26;
   private lastRegionFrom = -1;
   private lastSection: SectionKind | 'portal' | 'start' = 'start';
+  private startX = 1800;
 
   constructor(seed: number) {
     this.seed = seed;
     this.r = rng(seed);
     this.push(0, 'snow');
     this.generate(2600);
-    // The signpost a little way down the first slope (after the opening banner has gone)
+    // The signpost a little way down the first slope (after the opening banner has gone), on its own level bench.
     const start = regionAt(0);
-    this.portals.push({ id: this.id++, x: 1800, base: this.ground(1800), biome: start.biome, name: start.name, m: 0 });
+    this.portals.push({ id: this.id++, x: this.startX, base: this.ground(this.startX), biome: start.biome, name: start.name, m: 0 });
   }
 
   // ---------- Sampling ----------
@@ -115,7 +116,12 @@ export class World {
 
   private nextSection() {
     const x0 = this.genX, m = x0 / PX_PER_M, reg = regionAt(m), b = reg.biome, d = this.difficulty(m);
-    if (x0 < 1400) { this.slope(1500 - x0, 0.26, 0.04, 'snow'); this.lastRegionFrom = 0; return; }
+    if (x0 < 1400) {
+      this.slope(1660 - x0, 0.26, 0.04, 'snow');
+      this.startX = this.bench(260, 'snow');
+      this.lastRegionFrom = 0;
+      return;
+    }
     if (reg.from !== this.lastRegionFrom) {
       this.lastRegionFrom = reg.from;
       this.portalSection(reg.biome, reg.name, reg.from);
@@ -175,6 +181,34 @@ export class World {
       prev = wave;
     }
     this.gslope = target;
+  }
+
+  /** A short, almost level bench where a gateway stands with both posts on the snow. Returns its middle. */
+  private bench(len: number, s: Surface) {
+    const n = Math.round(len / SEG), s0 = this.gslope;
+    for (let j = 1; j <= n; j++) this.push(this.gy + lerp(s0, 0.03, smooth(Math.min(1, j / 5))) * SEG, s);
+    this.gslope = 0.03;
+    return this.genX - SEG * (n + 1) / 2;
+  }
+
+  /**
+   * The spot nearest x (within reach) where a post or a hovering rune reads as standing on the slope: plain snow
+   * going downhill, no water, no drop or ramp lip under it, and clear of obstacles by `clear`. Null when there is none.
+   */
+  firmSpot(x: number, reach: number, clear = 0): number | null {
+    for (let d = 0; d <= reach; d += SEG) {
+      for (const c of d ? [x + d, x - d] : [x]) {
+        if (this.waters.some(w => c > w.x0 - 40 && c < w.x1 + 40)) continue;
+        if (clear && this.obstacles.some(o => Math.abs(o.x - c) < clear)) continue;
+        let ok = true;
+        for (let dx = -32; dx < 32 && ok; dx += 8) {
+          const sl = (this.ground(c + dx + 8) - this.ground(c + dx)) / 8;
+          if (sl < -0.02 || sl > 0.8) ok = false;
+        }
+        if (ok) return c;
+      }
+    }
+    return null;
   }
 
   private bump(h: number, len: number, s: Surface) {
@@ -322,9 +356,9 @@ export class World {
   }
 
   private portalSection(b: Biome, name: string, m: number) {
-    const sx = this.genX;
-    this.slope(560, 0.2, 0.02, b.surface === 'ice' ? 'ice' : 'snow');
-    const x = sx + 300;
+    const sx = this.genX, s = b.surface === 'ice' ? 'ice' : 'snow';
+    this.slope(300, 0.16, 0.02, s);
+    const x = this.bench(260, s);
     this.portals.push({ id: this.id++, x, base: this.ground(x), biome: b, name, m });
     if (b.event) this.zones.push({ id: this.id++, kind: b.event, x: sx + (b.event === 'bear' ? 2600 : 3200), fired: false });
     this.lastSection = 'portal';
@@ -404,8 +438,9 @@ export class World {
       if (TRACK_SCENERY) this.decor.push({ id: this.id++, kind, x, base: this.ground(x), scale, flip, far: far || BACKDROP.has(kind) });
     }
     if (b.id === 'ruinas' && this.r.chance(0.5)) {
-      const x = x0 + this.r() * (x1 - x0);
-      this.pickups.push({ id: this.id++, kind: 'runa', x, y: this.ground(x) - 70, got: false, ph: 0 });
+      // A rune is a carved stone: it hovers just over plain snow, never over water, a drop or a rock.
+      const at = this.firmSpot(x0 + this.r() * (x1 - x0), 320, 160);
+      if (at !== null && at > x0 && at < x1 - 40) this.pickups.push({ id: this.id++, kind: 'runa', x: at, y: this.ground(at) - 64, got: false, ph: 0 });
     }
   }
 

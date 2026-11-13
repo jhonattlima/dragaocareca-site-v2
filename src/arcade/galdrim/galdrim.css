@@ -97,8 +97,10 @@ button { font: inherit; color: inherit; }
 .gn-hud__right { grid-column: 3; display: flex; justify-content: flex-end; align-items: flex-start; gap: 10px; }
 .gn-hud__stats { display: grid; justify-items: end; gap: 4px; }
 .gn-hud__points { font: 800 clamp(18px, 3.4vmin, 28px)/1 var(--gn-digits); font-variant-numeric: lining-nums tabular-nums; }
-.gn-hud__crystals { display: inline-flex; align-items: center; gap: .25em; font: 800 clamp(15px, 2.6vmin, 21px)/1 var(--gn-digits); color: var(--gn-ice-hi); }
+.gn-hud__crystals { display: inline-flex; align-items: center; gap: .25em; font: 800 clamp(15px, 2.6vmin, 21px)/1 var(--gn-digits); color: #ffb4b4; }
 .gn-hud__crystals .gn-ico { width: 1.05em; height: 1.05em; }
+/* The crystals are red in the game (easier to see on snow), and so is their counter. */
+.gn-ico--cristal { filter: hue-rotate(150deg) saturate(1.7) brightness(1.05); }
 .gn-hud__manarow { display: inline-flex; align-items: center; gap: 5px; }
 .gn-hud__manarow .gn-ico { width: 20px; height: 20px; }
 .gn-hud__crystals.is-bump { animation: gn-bump .25s ease; }
