@@ -1,4 +1,9 @@
 ---
 import Place from '../../rascunhos/universo/lugares/[slug].astro';
+import { WIKI_BASE, wikiPlace } from '../../../wiki/data';
+
+// The page below is rendered as a component here, and a component cannot redirect once the response has
+// started: an unknown place used to break the response (a 502 behind the proxy). The route decides first.
+if (!wikiPlace(Astro.params.slug)) return Astro.redirect(WIKI_BASE, 302);
 ---
 <Place />

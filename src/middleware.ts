@@ -6,6 +6,9 @@ import { GUILD_PREFIX, guildLinks } from './guild/host';
 // Shared by both hosts: the door, auth, APIs, share pages and Astro's own endpoints.
 const SHARED = /^\/(login|auth|api|t|_)(\/|$)/;
 const SITE_PAGES = /^\/(guilda|podcast)(\/|$)/;
+// Drafts stay in the project and open with `astro dev`; a published build answers them with the 404 page.
+// (The wiki imports some of them as components, which is unaffected: only the addresses are closed.)
+const DRAFTS = /^\/rascunhos(\/|$)/;
 const inApp = (path: string) => path === GUILD_PREFIX || path.startsWith(`${GUILD_PREFIX}/`);
 // Old addresses of the members' pages, mapped to their place inside the app. Done here rather than in
 // astro.config's redirects so the Guild host, where /top5 or /medalhas are the app's own pages, is left alone.
@@ -31,6 +34,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const guild = guildLinks(url);
   context.locals.guild = guild;
+  if (!import.meta.env.DEV && DRAFTS.test(path)) return next('/404');
   let response: Response;
   if (guild.onGuild) {
     // On the Guild host the app answers at the root: /ficha is /membros/ficha inside the project.

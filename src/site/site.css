@@ -1241,6 +1241,8 @@ body.site.has-player { padding-bottom: 96px; }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding: 2px 20px 6px; scrollbar-width: none; }
   .chip { flex: none; }
   .search button { display: none; }
+  /* "Aventureiros." is one long word: at the 40px floor it ran past phones narrower than ~400px. */
+  .guild-hero h1 { font-size: min(40px, 9.4vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-sky, .hero-party { animation: none !important; }
