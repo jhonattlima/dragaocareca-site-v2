@@ -5,6 +5,8 @@
 .env.*
 !.env.example
 node_modules
+# The public site is a separate deploy (site/Dockerfile); the Guild's build leaves it out.
+site
 taverna/node_modules
 taverna/arte
 dist

@@ -1,0 +1,34 @@
+---
+import DiscoveredScrolls from './DiscoveredScrolls.astro';
+import { hostLinks } from '../lib/host';
+import AtlasTree from './AtlasTree.astro';
+import './wiki.css';
+
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+const { siteBase, guildBase } = hostLinks(Astro);
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#182729" />
+    <meta name="description" content={description} />
+    <title>{title} · Atlas do Dragão Careca</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Crimson+Pro:wght@400;600&display=swap" />
+  </head>
+  <body class="wiki-body">
+    <a class="wiki-skip" href="#wiki-main">Pular para o conteúdo</a>
+    <nav class="wiki-flags" aria-label="Voltar aos sites do Dragão Careca">
+      <a class="wiki-flag wiki-flag-dc" href={`${siteBase || ''}/`} aria-label="Ir para o site do Dragão Careca"><span class="wiki-flag-mark" aria-hidden="true">✦</span><span>Dragão Careca</span></a>
+      <a class="wiki-flag wiki-flag-guild" href={`${guildBase || ''}/`} aria-label="Ir para a Guilda"><span class="wiki-flag-mark" aria-hidden="true">⚔</span><span>Guilda</span></a>
+    </nav>
+    <AtlasTree />
+    <main id="wiki-main"><slot /><DiscoveredScrolls/></main>
+  </body>
+</html>

@@ -1,5 +1,5 @@
 ---
-import Glyph from '../site/Glyph.astro';
+import Glyph from '@compartilhado/Glyph.astro';
 import { hostLinks } from './host';
 
 // The Guild's podcast player: a pill floating at the top, always there. Tap it to see the episode,
@@ -51,7 +51,7 @@ const handoff = /^https?:\/\//.test(siteBase) ? new URL(siteBase).origin : '';
 </div>
 
 <script>
-  import { syncButtons } from '../site/player-core';
+  import { syncButtons } from '@compartilhado/player-core';
 
   type Result = { id: string; number: string; title: string; series: string; date: string; audio: string; cover: string; thumb: string; href: string };
   const root = document.querySelector<HTMLElement>('.gp[data-player]')!;

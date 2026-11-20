@@ -1,6 +1,6 @@
 ---
 import {safeImage} from '../portal/domain';
-import Glyph from '../site/Glyph.astro';
+import Glyph from '@compartilhado/Glyph.astro';
 interface Props {id:string;name:string;description?:string;rarity?:string;image?:string;awardedAt?:string;support?:boolean}
 const {id,name,description='',rarity='',image='',awardedAt='',support=false}=Astro.props;
 const art=safeImage(image);

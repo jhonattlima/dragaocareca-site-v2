@@ -1,8 +1,8 @@
 ---
 import { safeImage, medalName, durationLabel, profileInsignia, type Profile } from '../portal/domain';
 import { emblemOf } from '../lib/sheet';
-import MedalMark from './MedalMark.astro';
-import HostBadge from '../site/HostBadge.astro';
+import MedalMark from '@compartilhado/MedalMark.astro';
+import HostBadge from '@compartilhado/HostBadge.astro';
 
 // A member's portrait, or the crest they picked when there is none.
 interface Props { profile: Pick<Profile, 'avatar_url' | 'emblem' | 'support_months' | 'is_host'>; size?: number }

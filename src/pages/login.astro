@@ -1,11 +1,11 @@
 ---
 import GateLayout from '../guild/GateLayout.astro';
-import Glyph from '../site/Glyph.astro';
+import Glyph from '@compartilhado/Glyph.astro';
 import { portalSession, portalClient, googleProvider } from '../portal/server';
 import { maskPhone, safeReturnTo } from '../portal/domain';
 import { CHANNEL_NAMES, RESEND_SECONDS, phoneChannels, readPending, type PhoneChannel } from '../portal/phone';
 import { TELEGRAM_HINT_COOKIE, telegramConfig } from '../portal/telegram';
-import { PODCAST_EMAIL } from '../lib/podcast';
+import { PODCAST_EMAIL } from '@compartilhado/podcast';
 import { hostLinks } from '../guild/host';
 
 const session = await portalSession(Astro.request, Astro.cookies);

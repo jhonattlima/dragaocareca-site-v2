@@ -4,6 +4,11 @@ import react from '@astrojs/react';
 import node from '@astrojs/node';
 import { loadEnv } from 'vite';
 import { rm } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { sharedPublic } from './compartilhado/public-files.mjs';
+
+// The Guild app. The public site is its own Astro app in site/ with its own deploy; what both use lives
+// in compartilhado/ and is imported as @compartilhado/...
 
 // The old static mockups in public/rascunhos stay in the project for reference but are left out of every
 // build, so a deploy never publishes them. Their page counterparts are closed in src/middleware.ts.
@@ -24,7 +29,7 @@ for (const [key, value] of Object.entries(loaded)) {
 
 export default defineConfig({
   output: 'server',
-  integrations: [react(), leaveOutDrafts],
+  integrations: [react(), sharedPublic, leaveOutDrafts],
   adapter: node({
     mode: 'standalone',
   }),
@@ -33,5 +38,8 @@ export default defineConfig({
   // Trusting the proxy's X-Forwarded-Proto/Host keeps Astro.url on https: form posts pass the origin
   // check, auth cookies stay secure and OAuth callbacks point at the right address.
   security: { allowedDomains: [{ protocol: 'https' }] },
-  vite: { ssr: { external: ['@guilda/rules'] } },
+  vite: {
+    resolve: { alias: { '@compartilhado': fileURLToPath(new URL('./compartilhado', import.meta.url)) } },
+    ssr: { external: ['@guilda/rules'] },
+  },
 });

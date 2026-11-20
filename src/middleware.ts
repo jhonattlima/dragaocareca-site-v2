@@ -1,11 +1,12 @@
 import { defineMiddleware } from 'astro:middleware';
 import { sameOrigin } from './portal/domain';
 import { privateHeaders } from './portal/server';
-import { GUILD_PREFIX, guildLinks } from './guild/host';
+import { GUILD_PREFIX, guildLinks, siteOrigin } from './guild/host';
 
 // Shared by both hosts: the door, auth, APIs, share pages and Astro's own endpoints.
 const SHARED = /^\/(login|auth|api|t|_)(\/|$)/;
-const SITE_PAGES = /^\/(guilda|podcast)(\/|$)/;
+// The public site's pages. They live in the site's own app (site/) and are sent there from here.
+const SITE_PAGES = /^\/(guilda|podcast|personagens|wiki)(\/|$)/;
 // Drafts stay in the project and open with `astro dev`; a published build answers them with the 404 page.
 // (The wiki imports some of them as components, which is unaffected: only the addresses are closed.)
 const DRAFTS = /^\/rascunhos(\/|$)/;
@@ -55,7 +56,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (inApp(path)) return context.redirect(`${guild.guildBase}${path.slice(GUILD_PREFIX.length) || '/'}${url.search}`, 301);
     if (path === '/login') return context.redirect(`${guild.guildLogin}${url.search}`, 302);
   }
+  // Any other host: since the public site became its own deploy, this app only answers here when the Guild has
+  // no address of its own (tests on 127.0.0.1) or when a domain of the site still points at this app.
+  if (path === '/' || SITE_PAGES.test(path)) {
+    const site = siteOrigin(url);
+    if (site && new URL(site).host !== url.host) return context.redirect(`${site}${path}${url.search}`, 302);
+    if (path === '/') return context.redirect(`${guild.guildBase}/`, 302);
+  }
   response = await next();
-  if (protectedMutation || path === '/' || /^\/(guilda|membros|login|admin|t|podcast)(\/|$)/.test(path)) privateHeaders(response.headers);
+  if (protectedMutation || /^\/(membros|login|admin|t)(\/|$)/.test(path)) privateHeaders(response.headers);
   return response;
 });

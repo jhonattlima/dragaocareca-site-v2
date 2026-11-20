@@ -1,9 +1,9 @@
 ---
 import GuildLayout from '../../guild/GuildLayout.astro';
-import Glyph from '../../site/Glyph.astro';
-import PlayButton from '../../site/PlayButton.astro';
+import Glyph from '@compartilhado/Glyph.astro';
+import PlayButton from '@compartilhado/PlayButton.astro';
 import { guildSession } from '../../guild/app';
-import { formatDate, listEpisodes, searchEpisodes, SERIES, type Episode } from '../../lib/episodes';
+import { formatDate, listEpisodes, searchEpisodes, SERIES, type Episode } from '@compartilhado/episodes';
 
 const { profile, redirect, base } = await guildSession(Astro);
 if (redirect) return redirect;

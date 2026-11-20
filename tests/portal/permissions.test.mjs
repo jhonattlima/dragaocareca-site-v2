@@ -40,9 +40,9 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   const directory = await mkdtemp(path.join(tmpdir(), 'guilda-pocketbase-test-'));
   const password = randomBytes(32).toString('hex');
   const tavernaSecret = randomBytes(32).toString('base64url');
-  const port = await freePort(), appPort = await freePort();
-  const backend = `http://127.0.0.1:${port}`, site = `http://127.0.0.1:${appPort}`;
-  let pocketbase, astro, provider;
+  const port = await freePort(), appPort = await freePort(), sitePort = await freePort();
+  const backend = `http://127.0.0.1:${port}`, site = `http://127.0.0.1:${appPort}`, publicSite = `http://127.0.0.1:${sitePort}`;
+  let pocketbase, astro, siteApp, provider;
   const logs = [];
   // Stands in for oauth.telegram.org: one-time codes bound to a PKCE challenge, ID tokens with the phone claim.
   const telegramCodes = new Map();
@@ -72,7 +72,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   });
   await new Promise(resolve => tmdb.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => tmdb.close(resolve)));
-  t.after(async () => { await stop(astro); await stop(pocketbase); if (provider) await new Promise(resolve => provider.close(resolve)); await rm(directory, { recursive: true, force: true }); });
+  t.after(async () => { await stop(siteApp); await stop(astro); await stop(pocketbase); if (provider) await new Promise(resolve => provider.close(resolve)); await rm(directory, { recursive: true, force: true }); });
   await execute(binaryPath, ['superuser', 'create', 'tests@example.test', password, '--dir', directory, ...backendArgs]);
   pocketbase = spawn(binaryPath, ['serve', `--http=127.0.0.1:${port}`, '--dir', directory, ...backendArgs, '--hooksWatch=false', '--dev'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TAVERNA_MASTER_ID: '', DC_OTP_DEV_LOG: 'true', TELEGRAM_CLIENT_ID: 'tg-client', TELEGRAM_CLIENT_SECRET: 'tg-secret', TELEGRAM_OAUTH_URL: telegramUrl, TMDB_API_KEY: 'tmdb-test-key', DC_TMDB_URL: `http://127.0.0.1:${tmdb.address().port}` } });
   pocketbase.stdout.on('data', data => logs.push(String(data)));
@@ -241,15 +241,20 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.equal((await call(a, '/api/dc/filmao')).data.films.find(f => f.slug === 'proximo-filme').fresh, 1);
     assert.equal((await call(a, '/api/dc/filmao/nao-existe')).status, 404);
   });
-  astro = spawn(process.execPath, [path.join(process.env.PORTAL_TEST_DIST || path.join(projectRoot,'dist'),'server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), POCKETBASE_URL: backend, PORTAL_ENABLED: 'true', TAVERNA_MASTER_ID: '', TAVERNA_SECRET: tavernaSecret, TAVERNA_URL: 'https://taverna.example.test/', TAVERNA_ALLOW: `${identities[1].id}, ${identities[2].id}` }, stdio: ['ignore', 'pipe', 'pipe'] });
+  astro = spawn(process.execPath, [path.join(process.env.PORTAL_TEST_DIST || path.join(projectRoot,'dist'),'server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(appPort), SITE_URL: publicSite, POCKETBASE_URL: backend, PORTAL_ENABLED: 'true', TAVERNA_MASTER_ID: '', TAVERNA_SECRET: tavernaSecret, TAVERNA_URL: 'https://taverna.example.test/', TAVERNA_ALLOW: `${identities[1].id}, ${identities[2].id}` }, stdio: ['ignore', 'pipe', 'pipe'] });
   astro.stderr.on('data', data => logs.push(String(data)));
   await ready(site + '/api/entries', astro);
   const request = (path, pb, options = {}) => fetch(site + path, { redirect: 'manual', ...options, headers: { origin: site, ...(pb ? { cookie: `dc_auth=${pb.authStore.token}` } : {}), ...options.headers } });
+  // The public site is its own app (site/): it runs beside the Guild and reads the roster from the Guild's public route.
+  siteApp = spawn(process.execPath, [path.join(process.env.PORTAL_TEST_SITE_DIST || path.join(projectRoot,'site','dist'),'server/entry.mjs')], { cwd: projectRoot, env: { ...process.env, HOST: '127.0.0.1', PORT: String(sitePort), GUILD_URL: site }, stdio: ['ignore', 'pipe', 'pipe'] });
+  siteApp.stderr.on('data', data => logs.push(String(data)));
+  await ready(publicSite + '/api/health', siteApp);
+  const visit = (path, pb) => fetch(publicSite + path, { redirect: 'manual', headers: pb ? { cookie: `dc_auth=${pb.authStore.token}` } : {} });
   await t.test('todos os nove personagens do carrossel abrem fichas locais, inclusive as silhuetas', async () => {
-    const home = await (await request('/')).text();
+    const home = await (await visit('/')).text();
     for (const slug of ['bron','troah','kavartu','tiamat','aldabonero','baldur','lusa','galdrim','aurin']) {
       assert.match(home, new RegExp(`href="/personagens/${slug}"`));
-      const page = await request(`/personagens/${slug}`);
+      const page = await visit(`/personagens/${slug}`);
       assert.equal(page.status, 200);
       assert.match(await page.text(), /Interpretado por/);
     }
@@ -259,12 +264,16 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   });
   const form = data => { const f = new FormData(); for (const [key, value] of Object.entries(data)) f.set(key, value); return f; };
   await t.test('Astro consulta o backend e mantém sessões de dois usuários separadas', async () => {
-    for (const route of ['/', '/podcast', '/guilda', `/t/${entry.id}`]) {
-      const result = await request(route);
-      assert.equal(result.status, 200, route);
-      assert.match(result.headers.get('cache-control'), /private, no-store/);
-      assert.match(result.headers.get('vary'), /Cookie/);
+    // The public pages are the site's own app; the Guild sends them there. Shared Top 5 lists stay in the Guild.
+    for (const route of ['/', '/podcast', '/guilda']) {
+      assert.equal((await visit(route)).status, 200, route);
+      const moved = await request(route);
+      assert.equal(moved.status, 302, route); assert.equal(moved.headers.get('location'), `${publicSite}${route}`, route);
     }
+    const shared = await request(`/t/${entry.id}`);
+    assert.equal(shared.status, 200);
+    assert.match(shared.headers.get('cache-control'), /private, no-store/);
+    assert.match(shared.headers.get('vary'), /Cookie/);
     // The members' app is its own area: every page needs a login and the public site only links to its door.
     for (const route of ['/membros', '/membros/ficha', '/membros/ficha/editar', '/membros/aventureiros', '/membros/filmao', '/membros/top5', '/membros/medalhas', '/membros/feitos', '/membros/rankings', '/membros/quests', '/membros/quests/fruta', '/membros/notificacoes', '/membros/tavernav2', '/membros/mesas', '/membros/episodios']) {
       const closed = await request(route);
@@ -277,12 +286,17 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
       const result = await request(old);
       assert.equal(result.status, 301, old); assert.equal(new URL(result.headers.get('location'), site).pathname, moved);
     }
-    const guild = await (await request('/guilda')).text();
-    assert.doesNotMatch(guild, /href="\/(filmaocareca|top5|medalhas|feitos|perfil)/); assert.match(guild, /href="\/login"/);
+    const guild = await (await visit('/guilda')).text();
+    assert.doesNotMatch(guild, /href="\/(filmaocareca|top5|medalhas|feitos|perfil)/); assert.ok(guild.includes(`href="${site}/login"`));
+    // The site's Guild page lists members through the Guild's public route, which sends only what the page shows.
+    assert.match(guild, /Membro 1/);
+    const roster = await (await request('/api/public/members')).json();
+    assert.ok(roster.length > 0);
+    for (const person of roster) assert.deepEqual(Object.keys(person).sort(), ['avatar_url', 'character_name', 'display_name', 'is_host', 'role_name', 'support_months']);
     // The public site never reflects a login: even signed in, it only offers the door.
     for (const route of ['/', '/guilda', '/podcast']) {
-      const html = await (await request(route, a)).text();
-      assert.match(html, /class="sh-login" href="\/login"/, route); assert.doesNotMatch(html, /Abrir o Salão|Bem-vindo de volta|href="\/membros/, route);
+      const html = await (await visit(route, a)).text();
+      assert.ok(html.includes(`class="sh-login" href="${site}/login"`), route); assert.doesNotMatch(html, /Abrir o Salão|Bem-vindo de volta|href="\/membros/, route);
     }
     // The door stands on its own, without the site's header and menu.
     const door = await (await request('/login')).text();
@@ -319,9 +333,9 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
     assert.match(await (await request('/membros/rankings', b)).text(), /Você ainda não aparece neste quadro/);
   });
   await t.test('a wiki abre em /wiki e lista os lugares do atlas', async () => {
-    assert.match(await (await request('/')).text(), /href="\/wiki"/);
+    assert.match(await (await visit('/')).text(), /href="\/wiki"/);
     for (const route of ['/wiki', '/wiki/continente', '/wiki/continente-gelado', '/wiki/podquest', '/wiki/lugares/guilda-do-dragao-careca']) {
-      const page = await request(route);
+      const page = await visit(route);
       assert.equal(page.status, 200, route);
       const html = await page.text();
       assert.match(html, /Explorar lugares/, route);
@@ -329,18 +343,19 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
       assert.match(html, /Nivária/, route);
       assert.match(html, /Ferreiro/, route);
     }
-    const world = await (await request('/wiki')).text();
+    const world = await (await visit('/wiki')).text();
     assert.match(world, /href="\/wiki\/continente"/);
     assert.match(world, /href="\/wiki\/continente-gelado"/);
     assert.match(world, /href="\/wiki\/podquest\?local=Ferreiro"/);
-    const city = await (await request('/wiki/podquest')).text();
+    const city = await (await visit('/wiki/podquest')).text();
     assert.match(city, /guilda-v2\.webp/);
-    const hall = await (await request('/wiki/lugares/guilda-do-dragao-careca')).text();
+    const hall = await (await visit('/wiki/lugares/guilda-do-dragao-careca')).text();
     assert.match(hall, /guilda-v2\.webp/);
-    assert.match(hall, /href="\/membros\/quests"/);
-    assert.match(hall, /href="\/membros\/filmao"/);
+    // The hall's doors lead into the Guild app, on its own address.
+    assert.ok(hall.includes(`href="${site}/quests"`));
+    assert.ok(hall.includes(`href="${site}/filmao"`));
     assert.match(hall, /href="\/wiki\/contos\/uma-noite-na-guilda" target="_blank"/);
-    const tale = await (await request('/wiki/contos/uma-noite-na-guilda')).text();
+    const tale = await (await visit('/wiki/contos/uma-noite-na-guilda')).text();
     assert.match(tale, /Onde isso aconteceu\?/);
     assert.match(tale, /href="\/wiki\/podquest\?local=Guilda%20do%20Drag%C3%A3o%20Careca"/);
   });
