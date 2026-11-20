@@ -91,7 +91,7 @@ function normalize(row: RawEpisode): Episode {
     date: row.pubDate,
     guests: (row.guests ?? []).map(guest => guest.name ?? '').filter(Boolean),
     audio: safeHttpUrl(row.audioUrl) ?? '',
-    cover: `/api/art/episode/${row.episodeId}`,
+    cover: safeHttpUrl(row.coverUrl) && new URL(row.coverUrl!).origin === PUBLIC_MEDIA_ORIGIN ? `/api/art/episode/${row.episodeId}` : '/site/logo.webp',
   };
 }
 

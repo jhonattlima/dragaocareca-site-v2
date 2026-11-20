@@ -11,6 +11,7 @@ globalThis.fetch = async (url) => {
   calls.push(String(url));
   if (String(url).endsWith('/episodes/354')) return new Response(JSON.stringify({ ...row, episodeId: 354, coverUrl: 'https://untrusted.example/image' }));
   if (String(url).endsWith('/episodes/355')) return new Response(null, { status: 404 });
+  if (String(url).endsWith('/episodes/356')) return Response.json({ ...row, episodeId: 356, title: 'DC 10.5 - Bônus', coverUrl: null, audioUrl: null });
   if (String(url).endsWith('/episodes')) return Response.json([row]);
   if (String(url).endsWith('/episodes/353')) return Response.json(row);
   throw new Error(`Unexpected URL: ${url}`);
@@ -47,6 +48,15 @@ test('legacy feed/Telegram hash URLs map to new episode routes without external 
   assert.equal(legacyEpisodePath('#/episode/353'), '/podcast/353');
   assert.equal(legacyEpisodePath('#/episode/1/'), '/podcast/1');
   for (const value of ['#/episode/0', '#/episode/-1', '#/episode/1evil', '#/episode/https://evil.test', '#party']) assert.equal(legacyEpisodePath(value), null);
+});
+
+test('nullable media and fractional editorial numbers do not create guessed URLs or confuse API identity', async () => {
+  const episode = await getEpisode(356);
+  assert.equal(episode.id, 356);
+  assert.equal(episode.number, 10.5);
+  assert.equal(episode.audio, '');
+  assert.equal(episode.cover, '/site/logo.webp');
+  assert.equal(await remoteCover(356), null);
 });
 
 test.after(() => { globalThis.fetch = originalFetch; });
