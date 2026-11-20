@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PODCAST_SITE, PODCAST_SPOTIFY } from '../lib/podcast';
+import { PODCAST_SITE, PODCAST_SPOTIFY } from '@compartilhado/podcast';
 
 const PEEK = 72;
 

@@ -9,6 +9,15 @@
         "start"
       ],
       "port": 4321
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "site:start"
+      ],
+      "port": 4322
     }
   ]
 }

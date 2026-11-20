@@ -1,0 +1,75 @@
+---
+import SiteLayout from '../../site/SiteLayout.astro';
+import Glyph from '@compartilhado/Glyph.astro';
+import PlayButton from '@compartilhado/PlayButton.astro';
+import EpisodeCard from '../../site/EpisodeCard.astro';
+import { getEpisode, listEpisodes, formatDate } from '@compartilhado/episodes';
+import { CHARACTER_BY_PLAYER } from '@compartilhado/podcast';
+
+const id = Number(Astro.params.id);
+const episode = Number.isInteger(id) && id > 0 ? await getEpisode(id).catch(() => null) : null;
+if (!episode) return Astro.redirect('/podcast', 302);
+const episodes = await listEpisodes().catch(() => []);
+const index = episodes.findIndex(item => item.id === episode.id);
+const newer = index > 0 ? episodes[index - 1] : null;
+const older = index >= 0 && index < episodes.length - 1 ? episodes[index + 1] : null;
+const related = episode.series ? episodes.filter(item => item.series?.slug === episode.series?.slug && item.id !== episode.id).slice(0, 4) : [];
+const paragraphs = episode.summary.replace(/https?:\/\/\S+/g, '').split(/\n{2,}/).map(text => text.trim()).filter(Boolean);
+---
+<SiteLayout title={episode.number ? `DC ${episode.number} · ${episode.title}` : episode.title} description={episode.excerpt} image={`${episode.cover}?w=960`}>
+  <section class="page-head dark" style={`--head-art:url(${episode.cover}?w=960);text-align:left;padding-bottom:70px`}>
+    <div class="wrap episode-hero">
+      <div class="feature-art"><img src={`${episode.cover}?w=960`} alt={`Capa do episódio ${episode.title}`} width="960" height="960"/></div>
+      <div>
+        <nav class="crumbs" aria-label="Você está em"><a href="/podcast">Podcast</a><span aria-hidden="true">›</span>{episode.series ? <a href={`/podcast?quadro=${episode.series.slug}#episodios`}>{episode.series.name}</a> : <span>Episódio</span>}</nav>
+        <div class="ep-kicker">{episode.number && <span class="ep-number">DC {episode.number}</span>}</div>
+        <h1>{episode.title}</h1>
+        <p class="meta">
+          <span><Glyph name="calendar" size={17}/>{formatDate(episode.date)}</span>
+          {episode.duration && <span><Glyph name="clock" size={17}/>{episode.duration}</span>}
+          {episode.guests.length > 0 && <span>com {episode.guests.join(', ')}</span>}
+        </p>
+        <div class="actions">
+          <PlayButton episode={episode} label="Ouvir aqui"/>
+          {episode.spotifyUrl && <a class="btn btn-spotify" href={episode.spotifyUrl} target="_blank" rel="noopener noreferrer"><Glyph name="spotify" size={18}/>Spotify</a>}
+          {episode.youtubeUrl && <a class="btn btn-ghost" href={episode.youtubeUrl} target="_blank" rel="noopener noreferrer"><Glyph name="youtube" size={18}/>YouTube</a>}
+        </div>
+        {episode.spotifyEmbed && <iframe class="embed" src={episode.spotifyEmbed} title={`Player do Spotify: ${episode.title}`} loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>}
+      </div>
+    </div>
+  </section>
+
+  <section class="paper band torn-top">
+    <div class="wrap episode-body">
+      <article class="prose">
+        <p class="eyebrow">Sobre o episódio</p>
+        {paragraphs.map(text => <p>{text}</p>)}
+      </article>
+      <aside>
+        {episode.authors.length > 0 && (
+          <div class="side-card">
+            <h2>Na mesa</h2>
+            <ul>{episode.authors.map(name => <li><span>{CHARACTER_BY_PLAYER[name] ?? name}</span>{CHARACTER_BY_PLAYER[name] && <small>{name}</small>}</li>)}</ul>
+          </div>
+        )}
+        {episode.guests.length > 0 && <div class="side-card"><h2>Convidados</h2><ul>{episode.guests.map(name => <li>{name}</li>)}</ul></div>}
+        {episode.music.length > 0 && <div class="side-card"><h2>Trilha</h2><ul>{episode.music.map(name => <li>{name}</li>)}</ul></div>}
+      </aside>
+    </div>
+    {(newer || older) && (
+      <nav class="wrap ep-nav" aria-label="Outros episódios">
+        {older ? <a href={`/podcast/${older.id}`}><small>← Episódio anterior</small><strong>{older.number ? `DC ${older.number} · ` : ''}{older.title}</strong></a> : <span></span>}
+        {newer ? <a class="next" href={`/podcast/${newer.id}`}><small>Próximo episódio →</small><strong>{newer.number ? `DC ${newer.number} · ` : ''}{newer.title}</strong></a> : <span></span>}
+      </nav>
+    )}
+    {related.length > 0 && (
+      <div class="wrap" style="margin-top:80px">
+        <div class="section-head-row">
+          <div><p class="eyebrow">Mais do quadro</p><h2 class="section-title">{episode.series?.name}</h2></div>
+          <a class="btn btn-ink btn-sm" href={`/podcast?quadro=${episode.series?.slug}#episodios`}>Ver todos <Glyph name="arrow" size={16}/></a>
+        </div>
+        <div class="episodes episodes-4">{related.map(item => <EpisodeCard episode={item}/>)}</div>
+      </div>
+    )}
+  </section>
+</SiteLayout>

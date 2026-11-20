@@ -1,7 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
-import '../site/site.css';
-import Glyph from '../site/Glyph.astro';
+import '@compartilhado/site.css';
+import Glyph from '@compartilhado/Glyph.astro';
 import { privateHeaders } from '../portal/server';
 import { hostLinks } from './host';
 import AppHead from './AppHead.astro';
@@ -41,7 +41,7 @@ const site = `${hostLinks(Astro).siteBase}/`;
     </main>
     <script>
       // Someone arriving from the site mid-episode: keep it for after they sign in.
-      import { adoptHandoff } from '../site/player-handoff';
+      import { adoptHandoff } from '@compartilhado/player-handoff';
       adoptHandoff();
     </script>
   </body>

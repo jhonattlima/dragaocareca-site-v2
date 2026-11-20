@@ -20,5 +20,6 @@ test('em produção, o site aponta para guilda.dragaocareca.com e o app aponta d
 
 test('em desenvolvimento, guilda.localhost abre o app sem configurar nada', () => withEnv({}, () => {
   assert.equal(guildLinks(new URL('http://localhost:4321/')).guildBase, 'http://guilda.localhost:4321');
-  assert.equal(guildLinks(new URL('http://guilda.localhost:4321/')).siteBase, 'http://localhost:4321');
+  // The public site is its own app, on the next port (npm run site:dev).
+  assert.equal(guildLinks(new URL('http://guilda.localhost:4321/')).siteBase, 'http://localhost:4322');
 }));

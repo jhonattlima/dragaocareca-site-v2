@@ -1,0 +1,391 @@
+---
+import SiteLayout from '../site/SiteLayout.astro';
+import Glyph from '@compartilhado/Glyph.astro';
+import PlayButton from '@compartilhado/PlayButton.astro';
+import EpisodeCard from '../site/EpisodeCard.astro';
+import { listEpisodes, getEpisode, formatDate, type Episode } from '@compartilhado/episodes';
+import { campaignsFrom } from '../lib/rpg';
+import { LANDSCAPE, LANDSCAPE_SMALL, partyArt } from '@compartilhado/art';
+import { PARTY, UPCOMING, PLATFORMS, PODCAST_EMAIL, PODCAST_SPOTIFY } from '@compartilhado/podcast';
+import { hostLinks } from '../lib/host';
+
+
+const { guildLogin } = hostLinks(Astro);
+const episodes: Episode[] = await listEpisodes().catch(() => []);
+const latest = episodes[0] ?? null;
+const detail = latest ? await getEpisode(latest.id).catch(() => null) : null;
+const recent = episodes.slice(1, 5);
+const total = episodes.reduce((max, episode) => Math.max(max, episode.number ?? 0), 0) || episodes.length;
+const firstYear = episodes.length ? new Date(episodes[episodes.length - 1].date).getFullYear() : 2019;
+const years = new Date().getFullYear() - firstYear;
+const readingsAll = episodes.filter(episode => episode.series?.slug === 'pergaminhos');
+const scrolls = readingsAll.length;
+const readings = readingsAll.slice(0, 3);
+const [saga, ...tomes] = campaignsFrom(episodes);
+const roman = ['I', 'II', 'III', 'IV', 'V'];
+const letterKinds = ['Causo', 'Pergunta', 'Confissão', 'Teoria', 'Desabafo', 'Outro'];
+const LETTER_MAX = 1500;
+const embers = Array.from({ length: 14 }, (_, i) => ({ left: (i * 53) % 100, delay: (i * 0.7) % 9, drift: ((i % 5) - 2) * 30 }));
+const featuredHeroes = new Map(['tiamat', 'troah', 'bron', 'galdrim', 'aurin'].map((key, index) => [key, index]));
+const showcase = [...UPCOMING, ...PARTY].sort((a, b) =>
+  (featuredHeroes.get(a.key) ?? featuredHeroes.size) - (featuredHeroes.get(b.key) ?? featuredHeroes.size));
+---
+<SiteLayout>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-sky" style={`--sky:url(${LANDSCAPE});--sky-small:url(${LANDSCAPE_SMALL})`}></div>
+    <div class="hero-shade"></div>
+    <div class="hero-embers" aria-hidden="true">{embers.map(ember => <i style={`left:${ember.left}%;animation-delay:${ember.delay}s;--drift:${ember.drift}px`}></i>)}</div>
+    <div class="hero-copy">
+      <h1 id="hero-title">Puxe uma cadeira.<br/> <em>A quest</em> já vai começar.</h1>
+      <p>O Dragão Careca é um podcast de humor em que uma party de aventureiros conversa sobre a vida, cultura pop, jogos e os pergaminhos enviados pelos teleouvintes.</p>
+      <div class="actions">
+        {latest ? <PlayButton episode={latest} label="Ouvir o último episódio"/> : <a class="btn btn-gold" href={PODCAST_SPOTIFY} target="_blank" rel="noopener noreferrer"><Glyph name="play" size={18}/>Ouvir no Spotify</a>}
+        <a class="btn btn-ghost" href="/podcast">Todos os episódios</a>
+      </div>
+    </div>
+    <div class="hero-party">
+      {PARTY.map(hero => <a class="hero-hero" href="#party" aria-label={`${hero.name}, ${hero.title}`}><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 560px) 33vw, 21vw" alt="" width="480" height="628" decoding="async"/><span>{hero.name}<small>{hero.title}</small></span></a>)}
+    </div>
+  </section>
+
+  {latest && (
+    <section class="paper band torn-top" aria-labelledby="latest-title">
+      <div class="wrap feature">
+        <div class="feature-art">
+          <img src={`${latest.cover}?w=960`} alt={`Capa do episódio ${latest.title}`} width="960" height="960"/>
+        </div>
+        <div>
+          <p class="eyebrow">Fresquinho na taverna</p>
+          <div class="ep-kicker">{latest.number && <span class="ep-number">DC {latest.number}</span>}{latest.series && <a class="tag" href={`/podcast?quadro=${latest.series.slug}`}>{latest.series.name}</a>}</div>
+          <h2 id="latest-title">{latest.title}</h2>
+          <p class="meta">
+            <span><Glyph name="calendar" size={17}/>{formatDate(latest.date)}</span>
+            {detail?.duration && <span><Glyph name="clock" size={17}/>{detail.duration}</span>}
+            {latest.guests.length > 0 && <span>com {latest.guests.join(', ')}</span>}
+          </p>
+          <p class="lead">{latest.excerpt}</p>
+          <div class="actions">
+            <PlayButton episode={latest} label="Ouvir aqui"/>
+            {detail?.spotifyUrl && <a class="btn btn-spotify" href={detail.spotifyUrl} target="_blank" rel="noopener noreferrer"><Glyph name="spotify" size={18}/>Spotify</a>}
+            {detail?.youtubeUrl && <a class="btn btn-ghost" href={detail.youtubeUrl} target="_blank" rel="noopener noreferrer"><Glyph name="youtube" size={18}/>YouTube</a>}
+            <a class="btn btn-ghost" href={`/podcast/${latest.id}`}>Detalhes</a>
+          </div>
+        </div>
+      </div>
+
+      {recent.length > 0 && (
+        <div class="wrap" style="margin-top:90px">
+          <div class="section-head-row">
+            <div><p class="eyebrow">Ainda quentinhos</p><h2 class="section-title">Episódios recentes</h2></div>
+            <a class="btn btn-ink btn-sm" href="/podcast">Ver todos os {total} episódios <Glyph name="arrow" size={16}/></a>
+          </div>
+          <div class="episodes episodes-4">{recent.map(episode => <EpisodeCard episode={episode}/>)}</div>
+        </div>
+      )}
+    </section>
+  )}
+
+  <section class="dark band torn-top" id="party" aria-labelledby="party-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Conheça a party</p>
+        <h2 class="section-title" id="party-title">Os aventureiros da mesa</h2>
+        <p class="section-lead">Cada integrante do podcast tem seu personagem, suas histórias e seus defeitos de caráter. Toque em um deles para conhecer sua apresentação.</p>
+      </div>
+      <div class="party-carousel-controls" aria-label="Controles dos aventureiros">
+        <button type="button" data-party-previous aria-label="Aventureiro anterior">‹</button>
+        <span>Arraste para conhecer a mesa</span>
+        <button type="button" data-party-next aria-label="Próximo aventureiro">›</button>
+      </div>
+      <div class="party" data-party-carousel role="region" aria-roledescription="carrossel" aria-label="Aventureiros da mesa" tabindex="0">
+        {[0, 1, 2].map(copy => (
+          <div class="party-carousel-group" data-party-group={copy} aria-hidden={copy !== 1 ? 'true' : undefined}>
+            {showcase.map(hero => {
+              const coming = UPCOMING.some(item => item.key === hero.key);
+              return <a class:list={['hero-card', coming && 'hero-card-upcoming']} data-hero={hero.key} href={`/personagens/${hero.key}`} tabindex={copy === 1 ? undefined : -1}>
+                <span class="hero-frame"><img src={coming ? `/site/party/${hero.key}-coming-soon.png` : partyArt(hero.key).src} srcset={coming ? undefined : partyArt(hero.key).srcset} sizes="(max-width: 860px) 48vw, 220px" alt="" width={coming ? 1096 : 480} height={coming ? 1435 : 628} loading="lazy" decoding="async"/></span>
+                <h3>{hero.name}</h3>
+                <span class="hero-class">{hero.title}</span>
+                <span class="hero-sheet">Ver ficha ↗</span>
+              </a>;
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {saga && (
+    <section class="rpg band torn-top" id="rpg" aria-labelledby="rpg-title">
+      <div class="rpg-bg" aria-hidden="true">
+        <svg class="rpg-die" viewBox="0 0 200 200">
+          <path d="M100 8 180 54v92l-80 46-80-46V54z"/>
+          <path d="M100 50 150 136H50zM100 8v42M20 54l80-4 80 4M180 54l-30 82M20 54l30 82M150 136l30 10M50 136l-30 10M50 136l50 56 50-56"/>
+          <text x="100" y="114">20</text>
+        </svg>
+      </div>
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Especiais de RPG</p>
+          <h2 class="section-title" id="rpg-title">Role a <em>iniciativa</em></h2>
+          <p class="section-lead">De tempos em tempos a party troca o papo pelos dados e narra uma campanha inteira, capítulo a capítulo. Se você acabou de chegar na taverna, é uma ótima porta de entrada.</p>
+        </div>
+
+        <article class="saga" aria-labelledby="saga-title">
+          <div class="saga-cards" aria-hidden="true">
+            {saga.episodes.map((episode, i) => (
+              <span class="saga-card" data-n={roman[i]}><img src={`${episode.cover}?w=640`} alt="" width="640" height="640" loading="lazy" decoding="async"/></span>
+            ))}
+          </div>
+          <div class="saga-copy">
+            <p class="saga-kicker"><span>{saga.kicker}</span><span>{saga.years}</span></p>
+            <h3 id="saga-title">{saga.name}</h3>
+            <p>{saga.blurb}</p>
+            <ol class="chapters">
+              {saga.episodes.map((episode, i) => (
+                <li>
+                  <PlayButton episode={episode} variant="mini"/>
+                  <a href={`/podcast/${episode.id}`}><small>Capítulo {roman[i]}{episode.number && ` · DC ${episode.number}`}</small><strong>{episode.label}</strong></a>
+                  <time datetime={episode.date}>{formatDate(episode.date, 'short')}</time>
+                </li>
+              ))}
+            </ol>
+            <div class="actions">
+              <PlayButton episode={saga.episodes[0]} label="Começar pelo Capítulo I"/>
+              <span class="headphones"><Glyph name="headphones" size={22}/>Melhor com fones de ouvido</span>
+            </div>
+          </div>
+        </article>
+
+        {tomes.length > 0 && (
+          <div class="tomes">
+            {tomes.map(campaign => (
+              <article class="tome">
+                <span class="tome-medal"><img src={`${campaign.episodes[0].cover}?w=320`} alt="" width="320" height="320" loading="lazy" decoding="async"/></span>
+                <p class="tome-kicker">{campaign.kicker} · {campaign.years}</p>
+                <h3>{campaign.name}</h3>
+                <p>{campaign.blurb}</p>
+                <ol class="chapters chapters-sm">
+                  {campaign.episodes.map((episode, i) => (
+                    <li>
+                      <PlayButton episode={episode} variant="mini"/>
+                      <a href={`/podcast/${episode.id}`}><small>{campaign.episodes.length > 1 ? `Capítulo ${roman[i]}` : 'Episódio único'}</small><strong>{episode.label}</strong></a>
+                    </li>
+                  ))}
+                </ol>
+              </article>
+            ))}
+          </div>
+        )}
+        <p class="rpg-more"><a class="btn btn-ghost" href="/podcast?quadro=rpg">Todos os episódios de RPG <Glyph name="arrow" size={16}/></a></p>
+      </div>
+    </section>
+  )}
+
+  <section class="paper band torn-top" aria-labelledby="portals-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Portais para outros mundos</p>
+        <h2 class="section-title" id="portals-title">Ouça onde quiser</h2>
+        <p class="section-lead">Aqui no site, no Spotify ou no seu agregador favorito. A taverna fica aberta em todos os reinos.</p>
+      </div>
+      <div class="portals">
+        {PLATFORMS.filter(platform => platform.listen).map(platform => <a class="portal" href={platform.url} target="_blank" rel="noopener noreferrer"><Glyph name={platform.key} size={24}/>{platform.name}</a>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="dark band torn-top" aria-label="O Dragão Careca em números">
+    <div class="wrap stats">
+      <div class="stat"><strong>{total}</strong><span>Episódios</span></div>
+      <div class="stat"><strong>{years}+</strong><span>Anos de estrada</span></div>
+      <div class="stat"><strong>{scrolls}</strong><span>Leituras de pergaminhos</span></div>
+      <div class="stat"><strong>52</strong><span>Episódios por ano</span></div>
+    </div>
+    <div class="wrap" style="margin-top:80px">
+      <div class="call">
+        <div class="call-art" style="background-image:url(/site/taverna.webp)" role="img" aria-label="Um pequeno dragão dourado na mesa da taverna, com medalhas e um rolo de filme"></div>
+        <div class="call-copy">
+          <p class="eyebrow">Hey, você!</p>
+          <h2>Quer se tornar um aventureiro da Guilda?</h2>
+          <p>Quem apoia o podcast entra para a Guilda do Dragão Careca e ganha um lugar só seu aqui no site.</p>
+          <ul class="perks">
+            <li><Glyph name="shield"/>Sua ficha de personagem na Guilda</li>
+            <li><Glyph name="medal"/>Insígnia de tempo de apoio</li>
+            <li><Glyph name="film"/>Notas e debates no Filmão Careca</li>
+            <li><Glyph name="dice"/>Seu Top 5 de jogos no mural da taverna</li>
+          </ul>
+          <div class="actions">
+            <a class="btn btn-gold" href="/guilda">Conhecer a Guilda</a>
+            <a class="btn btn-ghost" href={guildLogin}>Entrar</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="desk band torn-top" id="pergaminho" aria-labelledby="letter-title">
+    <div class="wrap desk-grid">
+      <div class="desk-copy">
+        <p class="eyebrow">Correio da taverna</p>
+        <h2 class="section-title" id="letter-title">Envie um pergaminho</h2>
+        <p class="section-lead">Já é teleouvinte? Então escreve pra gente. Causos, dúvidas, confissões e teorias da conspiração: os melhores pergaminhos são lidos no ar, com muito drama, na Leitura de Pergaminhos.</p>
+        <ol class="how">
+          <li><Glyph name="quill" size={26}/><div><strong>Escreva</strong><span>Conte do seu jeito e assine com seu nome ou com um codinome.</span></div></li>
+          <li><Glyph name="mail" size={26}/><div><strong>Sele</strong><span>O selo abre seu e-mail com o pergaminho pronto. É só conferir e enviar.</span></div></li>
+          <li><Glyph name="headphones" size={26}/><div><strong>Ouça</strong><span>Se ele for escolhido, vira episódio. Fique de ouvido no feed.</span></div></li>
+        </ol>
+        {readings.length > 0 && (
+          <div class="readings">
+            <h3>Últimas leituras</h3>
+            <ul>
+              {readings.map(episode => (
+                <li>
+                  <PlayButton episode={episode} variant="mini"/>
+                  <a href={`/podcast/${episode.id}`}><strong>{episode.title}</strong><small>{episode.number && `DC ${episode.number} · `}{formatDate(episode.date, 'short')}</small></a>
+                </li>
+              ))}
+            </ul>
+            <a class="readings-all" href="/podcast?quadro=pergaminhos">Todas as {scrolls} leituras <Glyph name="arrow" size={16}/></a>
+          </div>
+        )}
+      </div>
+
+      <form class="scroll" data-letter data-to={PODCAST_EMAIL}>
+        <div class="scroll-sheet">
+          <p class="scroll-to">À Guilda do Dragão Careca,</p>
+          <fieldset class="scroll-kinds">
+            <legend>Que tipo de pergaminho é esse?</legend>
+            <div>
+              {letterKinds.map((kind, i) => <label class="kind"><input type="radio" name="kind" value={kind} checked={i === 0}/><span>{kind}</span></label>)}
+            </div>
+          </fieldset>
+          <label class="scroll-field">
+            <span>Assunto</span>
+            <input name="subject" maxlength="80" required placeholder="O dia em que meu gato virou meu chefe"/>
+          </label>
+          <label class="scroll-field scroll-text">
+            <span class="sr-only">Seu pergaminho</span>
+            <textarea name="body" rows="8" maxlength={LETTER_MAX} required placeholder="Conta tudo. A taverna é um lugar seguro (mais ou menos)."></textarea>
+          </label>
+          <div class="scroll-foot">
+            <label class="scroll-field scroll-sign">
+              <span>Assinado por</span>
+              <input name="name" maxlength="60" required autocomplete="nickname" placeholder="Seu nome ou codinome"/>
+            </label>
+            <small class="scroll-count" data-letter-count aria-live="polite">0 / {LETTER_MAX}</small>
+          </div>
+          <button type="submit" class="seal-btn">
+            <span class="wax" aria-hidden="true">DC</span>
+            <span><strong>Selar e enviar</strong><small>Abre seu app de e-mail com tudo preenchido. O site não guarda nada.</small></span>
+          </button>
+          <p class="scroll-status" data-letter-status role="status" hidden>
+            Pergaminho selado! Seu e-mail não abriu? <button type="button" data-letter-copy>Copie o texto</button> e mande para <a href={`mailto:${PODCAST_EMAIL}`}>{PODCAST_EMAIL}</a>.
+          </p>
+        </div>
+      </form>
+    </div>
+  </section>
+</SiteLayout>
+
+<script>
+  // Delegated on document so it keeps working across ClientRouter navigations.
+  const letterText = (form: HTMLFormElement) => {
+    const data = new FormData(form);
+    const field = (name: string) => String(data.get(name) ?? '').trim();
+    return {
+      subject: `[Pergaminho] ${field('kind')}: ${field('subject')} (${field('name')})`,
+      body: `${field('body')}\n\n${field('name')}`,
+    };
+  };
+  document.addEventListener('input', event => {
+    const target = event.target;
+    if (!(target instanceof HTMLTextAreaElement) || !target.form?.matches('[data-letter]')) return;
+    const count = target.form.querySelector('[data-letter-count]');
+    if (count) count.textContent = `${target.value.length} / ${target.maxLength}`;
+  });
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches('[data-letter]')) return;
+    event.preventDefault();
+    const { subject, body } = letterText(form);
+    form.classList.remove('is-sealed');
+    void form.offsetWidth;
+    form.classList.add('is-sealed');
+    form.querySelector<HTMLElement>('[data-letter-status]')!.hidden = false;
+    window.location.href = `mailto:${form.dataset.to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  });
+  document.addEventListener('click', async event => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('[data-letter-copy]');
+    const form = button?.closest<HTMLFormElement>('[data-letter]');
+    if (!button || !form) return;
+    const { subject, body } = letterText(form);
+    try {
+      await navigator.clipboard.writeText(`${subject}\n\n${body}`);
+      button.textContent = 'Texto copiado!';
+    } catch {
+      button.textContent = 'Não deu para copiar';
+    }
+  });
+</script>
+
+<script>
+  function initPartyCarousel() {
+    const viewport = document.querySelector<HTMLElement>('[data-party-carousel]');
+    if (!viewport || viewport.dataset.ready) return;
+    viewport.dataset.ready = 'true';
+    const groups = [...viewport.querySelectorAll<HTMLElement>('[data-party-group]')];
+    const groupWidth = () => groups[1]?.getBoundingClientRect().width ?? 0;
+    const center = () => { viewport.scrollLeft = groupWidth(); };
+    requestAnimationFrame(center);
+    let wrapping = false;
+    viewport.addEventListener('scroll', () => {
+      if (wrapping) return;
+      const width = groupWidth();
+      if (!width) return;
+      const shift = viewport.scrollLeft < width * .5 ? width : viewport.scrollLeft > width * 1.5 ? -width : 0;
+      if (!shift) return;
+      wrapping = true;
+      viewport.style.scrollBehavior = 'auto';
+      viewport.scrollLeft += shift;
+      requestAnimationFrame(() => { viewport.style.scrollBehavior = ''; wrapping = false; });
+    }, { passive: true });
+    let start: { x: number; left: number; id: number; moved: boolean } | null = null;
+    let suppressClick = false;
+    viewport.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      start = { x: event.clientX, left: viewport.scrollLeft, id: event.pointerId, moved: false };
+    });
+    viewport.addEventListener('pointermove', event => {
+      if (!start || event.pointerId !== start.id) return;
+      const distance = event.clientX - start.x;
+      if (!start.moved && Math.abs(distance) > 6) {
+        start.moved = true;
+        viewport.setPointerCapture(event.pointerId);
+        viewport.classList.add('is-dragging');
+      }
+      if (start.moved) { viewport.scrollLeft = start.left - distance; suppressClick = true; }
+    });
+    const stop = () => {
+      start = null;
+      viewport.classList.remove('is-dragging');
+      window.setTimeout(() => { suppressClick = false; }, 0);
+    };
+    viewport.addEventListener('pointerup', stop);
+    viewport.addEventListener('pointercancel', stop);
+    viewport.addEventListener('click', event => { if (suppressClick) { event.preventDefault(); event.stopPropagation(); } }, true);
+    for (const [direction, selector] of [[-1, '[data-party-previous]'], [1, '[data-party-next]']] as const) {
+      document.querySelector<HTMLButtonElement>(selector)?.addEventListener('click', () => {
+        // Use the rendered pitch: mobile spacing, browser zoom and fractional pixels included.
+        const card = groups[1]?.querySelector<HTMLElement>('.hero-card');
+        const next = card?.nextElementSibling;
+        const pitch = card && next ? next.getBoundingClientRect().left - card.getBoundingClientRect().left : 190;
+        viewport.scrollBy({ left: direction * pitch, behavior: 'smooth' });
+      });
+    }
+    window.addEventListener('resize', center);
+  }
+  document.addEventListener('astro:page-load', initPartyCarousel);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPartyCarousel, { once: true });
+  else initPartyCarousel();
+</script>

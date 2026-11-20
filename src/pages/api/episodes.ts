@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { formatDate, listEpisodes, searchEpisodes } from '../../lib/episodes';
+import { formatDate, listEpisodes, searchEpisodes } from '@compartilhado/episodes';
 
 // Episode search for the Guild's player pill: public data, the same the /podcast page shows.
 export const GET: APIRoute = async context => {
