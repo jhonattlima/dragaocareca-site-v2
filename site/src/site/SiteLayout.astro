@@ -43,6 +43,16 @@ const imageUrl = new URL(image, Astro.url).href;
     <ClientRouter />
   </head>
   <body class="site">
+    <script>
+      import { legacyEpisodePath } from '../lib/legacy-links';
+      const redirectLegacyEpisode = () => {
+        const path = legacyEpisodePath(window.location.hash);
+        if (path) window.location.replace(path);
+      };
+      redirectLegacyEpisode();
+      window.addEventListener('hashchange', redirectLegacyEpisode);
+      document.addEventListener('astro:page-load', redirectLegacyEpisode);
+    </script>
     <a class="skip" href="#conteudo">Pular para o conteúdo</a>
     <SiteHeader />
     <main id="conteudo">

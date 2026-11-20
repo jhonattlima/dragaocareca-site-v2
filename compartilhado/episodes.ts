@@ -1,8 +1,13 @@
 // Episodes come from the official Dragão Careca public API, cached in memory so
 // the site never waits on it more than once every few minutes.
-const API = 'https://api.dragaocareca.com/v1/public';
-const LIST_TTL = 10 * 60 * 1000;
-const DETAIL_TTL = 60 * 60 * 1000;
+const API = (process.env.EPISODES_API_BASE_URL?.trim() || 'https://api.dragaocareca.com/v1/public').replace(/\/+$/, '');
+const apiUrl = new URL(API);
+if (!['http:', 'https:'].includes(apiUrl.protocol) || apiUrl.username || apiUrl.password || apiUrl.search || apiUrl.hash) {
+  throw new Error('EPISODES_API_BASE_URL must be an HTTP(S) public API base URL without credentials, query or fragment');
+}
+const MEDIA_ORIGIN = new URL(process.env.EPISODES_MEDIA_ORIGIN || apiUrl.origin).origin;
+const LIST_TTL = 60 * 1000;
+const DETAIL_TTL = 60 * 1000;
 
 type RawEpisode = {
   episodeId: number;
@@ -10,9 +15,9 @@ type RawEpisode = {
   summary: string;
   pubDate: string;
   guests?: { name?: string }[];
-  audioUrl: string;
-  coverUrl: string;
-  trailerUrl?: string;
+  audioUrl: string | null;
+  coverUrl: string | null;
+  trailerUrl?: string | null;
 };
 type RawDetail = RawEpisode & {
   duration?: string;
@@ -59,18 +64,24 @@ export const SERIES: Series[] = [
 ];
 
 const cache = new Map<string, { at: number; value: unknown }>();
+const pending = new Map<string, Promise<unknown>>();
 async function cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < ttl) return hit.value as T;
-  try {
+  const active = pending.get(key);
+  if (active) return active as Promise<T>;
+  const job = (async () => { try {
     const value = await load();
+    if (cache.size >= 512) cache.delete(cache.keys().next().value!);
     cache.set(key, { at: Date.now(), value });
     return value;
   } catch (error) {
     // A stale copy is better than an empty page when the API hiccups.
     if (hit) return hit.value as T;
     throw error;
-  }
+  } finally { pending.delete(key); } })();
+  pending.set(key, job);
+  return job;
 }
 async function get<T>(path: string): Promise<T> {
   const response = await fetch(`${API}${path}`, { signal: AbortSignal.timeout(6000) });
@@ -80,7 +91,7 @@ async function get<T>(path: string): Promise<T> {
 
 function cleanTitle(raw: string, series: Series | null) {
   const parts = raw.split(/\s+\|\s+|\s+-\s+/).map(part => part.trim()).filter(Boolean);
-  let rest = parts.filter(part => !/^DC\s*\d+$/i.test(part));
+  let rest = parts.filter(part => !/^DC\s*\d+(?:[.,]\d+)?$/i.test(part));
   if (series && rest.length > 1) rest = rest.filter(part => !series.match.test(part) || part.length > series.name.length + 2);
   let title = rest.join(' — ') || raw;
   if (series) title = title.replace(new RegExp(`^${series.name}\\s*:\\s*`, 'i'), '');
@@ -97,7 +108,7 @@ function excerpt(summary: string) {
 }
 function normalize(row: RawEpisode): Episode {
   const series = SERIES.find(item => item.match.test(row.title)) ?? null;
-  const number = Number(row.title.match(/DC\s*(\d+)/i)?.[1]);
+  const number = Number(row.title.match(/DC\s*(\d+(?:[.,]\d+)?)/i)?.[1]?.replace(',', '.'));
   return {
     id: row.episodeId,
     number: Number.isFinite(number) ? number : null,
@@ -108,7 +119,7 @@ function normalize(row: RawEpisode): Episode {
     excerpt: excerpt(row.summary ?? ''),
     date: row.pubDate,
     guests: (row.guests ?? []).map(guest => guest.name ?? '').filter(Boolean),
-    audio: row.audioUrl,
+    audio: row.audioUrl ?? '',
     cover: `/api/art/episode/${row.episodeId}`,
   };
 }
@@ -120,10 +131,8 @@ export async function listEpisodes(): Promise<Episode[]> {
 export async function getEpisode(id: number): Promise<EpisodeDetail | null> {
   if (!Number.isInteger(id) || id < 1) return null;
   return cached(`episode:${id}`, DETAIL_TTL, async () => {
-    const response = await fetch(`${API}/episodes/${id}`, { signal: AbortSignal.timeout(6000) });
-    if (response.status === 404 || response.status === 400) return null;
-    if (!response.ok) throw new Error(`Episode API ${response.status}`);
-    const row = (await response.json()) as RawDetail;
+    const row = await rawEpisode(id);
+    if (!row) return null;
     return {
       ...normalize(row),
       duration: row.duration && /^\d{2}:\d{2}:\d{2}$/.test(row.duration) ? row.duration.replace(/^00:/, '') : null,
@@ -137,9 +146,24 @@ export async function getEpisode(id: number): Promise<EpisodeDetail | null> {
   });
 }
 
-// Remote cover URL for the image route; only numeric ids ever reach the upstream.
-export function remoteCover(id: number) {
-  return `https://api.dragaocareca.com/media/episodes/${id}/cover_low.webp`;
+async function rawEpisode(id: number): Promise<RawDetail | null> {
+  return cached(`raw:${id}`, DETAIL_TTL, async () => {
+    const response = await fetch(`${API}/episodes/${id}`, { signal: AbortSignal.timeout(6000) });
+    if (response.status === 404 || response.status === 400) return null;
+    if (!response.ok) throw new Error(`Episode API ${response.status}`);
+    return response.json() as Promise<RawDetail>;
+  });
+}
+
+// Use the API's canonical cover rather than reconstructing filenames. The image proxy
+// accepts only the configured media origin, never an arbitrary upstream URL.
+export async function remoteCover(id: number): Promise<string | null> {
+  if (!Number.isInteger(id) || id < 1) return null;
+  const row = await rawEpisode(id);
+  if (!row?.coverUrl) return null;
+  const cover = new URL(row.coverUrl, MEDIA_ORIGIN);
+  if (!['http:', 'https:'].includes(cover.protocol) || cover.origin !== MEDIA_ORIGIN || cover.username || cover.password) return null;
+  return cover.href;
 }
 
 export function formatDate(iso: string, style: 'long' | 'short' = 'long') {

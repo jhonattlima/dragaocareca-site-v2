@@ -27,7 +27,7 @@ async function render(url: string, width: number): Promise<Uint8Array | null> {
 }
 
 export const GET: APIRoute = async ({ params, url }) => {
-  const remote = source(params.kind, params.key);
+  const remote = await Promise.resolve(source(params.kind, params.key)).catch(() => null);
   const requested = Number(url.searchParams.get('w') ?? 480);
   const width = ART_WIDTHS.find(value => value >= requested) ?? ART_WIDTHS[ART_WIDTHS.length - 1];
   if (!remote) return new Response(null, { status: 404 });

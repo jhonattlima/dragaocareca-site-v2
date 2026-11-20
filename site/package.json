@@ -14,8 +14,8 @@
     "check": "astro check"
   },
   "dependencies": {
-    "@astrojs/node": "11.1.6",
-    "astro": "7.3.3",
+    "@astrojs/node": "11.1.14",
+    "astro": "7.4.13",
     "sharp": "0.35.5"
   },
   "allowScripts": {
