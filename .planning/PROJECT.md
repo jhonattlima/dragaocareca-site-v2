@@ -5,3 +5,5 @@ Independent clone of `git@github.com:rodrigomolina14/site-novo-dc.git`, locally 
 Public website: `site/` (Astro SSR, Node adapter) and `compartilhado/`. Root app is a separate Guild/PocketBase/community product, not required to render podcast episodes. No membership database migration or Guild deployment is authorized by the public-site preview task.
 
 The admin API owns published episode visibility, IDs, media and feeds. This repository adapts the existing `/v1/public` contracts; it must not create a second feed/scheduling owner. Main-domain cutover waits for owner acceptance of the parallel preview.
+
+Owner constraint for the current integration: adapt V2 to the established API without any API code changes. Public DTOs and validation live in `compartilhado/public-api.ts`; all site metadata comes from existing public endpoints via `site/src/lib/public-site.ts`. Keep the exact detail DTO alongside any presentation model, including structured credits and nullable fields. See `docs/PUBLIC-API-CONTRACT.md`. Do not add API fields or redirect Guild authentication into admin login to accommodate this frontend.
