@@ -4,10 +4,14 @@ import Glyph from '@compartilhado/Glyph.astro';
 import { partyArt } from '@compartilhado/art';
 import { PARTY, UPCOMING } from '@compartilhado/podcast';
 import { CHARACTER_PRESENTATIONS } from '../../lib/character-profiles';
+import { publicSite } from '../../lib/public-site';
+import ReferenceLinks from '../../site/ReferenceLinks.astro';
 const heroes = [...UPCOMING, ...PARTY];
 const hero = heroes.find(item => item.key === Astro.params.slug);
 if (!hero) return Astro.redirect('/#party', 302);
 const presentation = CHARACTER_PRESENTATIONS[hero.key];
+const site = await publicSite();
+const contact = site.contacts.find(author => author.name === hero.player || author.character?.toLocaleLowerCase('pt-BR') === hero.name.toLocaleLowerCase('pt-BR'));
 const coming = UPCOMING.some(item => item.key === hero.key);
 const art = coming ? { src: `/site/party/${hero.key}-coming-soon.png`, srcset: undefined } : partyArt(hero.key);
 const index = heroes.indexOf(hero);
@@ -27,6 +31,8 @@ const next = heroes[(index + 1) % heroes.length];
           <h1 id="character-name">{hero.name}</h1>
           <p class="character-profile-class">{hero.title}</p>
           <p class="profile-player">Interpretado por <strong>{hero.player}</strong></p>
+          {contact && <p class="profile-player"><ReferenceLinks reference={{ name: contact.name, links: Object.entries(contact.contacts).map(([label, url]) => ({ label, url })) }}/></p>}
+          {site.characterSheetsBaseUrl && <a class="btn btn-ghost" href={`${site.characterSheetsBaseUrl}${encodeURIComponent(contact?.character ?? hero.name)}`} target="_blank" rel="noopener noreferrer">Ficha do personagem</a>}
           <article class="profile-paper" aria-labelledby="profile-about">
             <span class="profile-paper-mark" aria-hidden="true"><Glyph name="quill" size={24}/></span>
             <h2 id="profile-about">Sobre o personagem</h2>

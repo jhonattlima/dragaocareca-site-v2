@@ -5,6 +5,11 @@ import PlayButton from '@compartilhado/PlayButton.astro';
 import EpisodeCard from '../../site/EpisodeCard.astro';
 import { getEpisode, listEpisodes, formatDate } from '@compartilhado/episodes';
 import { CHARACTER_BY_PLAYER } from '@compartilhado/podcast';
+import { publicSite } from '../../lib/public-site';
+import { safeHttpUrl } from '@compartilhado/public-api';
+import ReferenceLinks from '../../site/ReferenceLinks.astro';
+import SummaryText from '../../site/SummaryText.astro';
+import Comments from '../../site/Comments.astro';
 
 const id = Number(Astro.params.id);
 const episode = Number.isInteger(id) && id > 0 ? await getEpisode(id).catch(() => null) : null;
@@ -14,7 +19,11 @@ const index = episodes.findIndex(item => item.id === episode.id);
 const newer = index > 0 ? episodes[index - 1] : null;
 const older = index >= 0 && index < episodes.length - 1 ? episodes[index + 1] : null;
 const related = episode.series ? episodes.filter(item => item.series?.slug === episode.series?.slug && item.id !== episode.id).slice(0, 4) : [];
-const paragraphs = episode.summary.replace(/https?:\/\/\S+/g, '').split(/\n{2,}/).map(text => text.trim()).filter(Boolean);
+const paragraphs = episode.summary.split(/\n{2,}/).map(text => text.trim()).filter(Boolean);
+const site = await publicSite();
+const contacts = new Map(site.contacts.map(author => [author.name, author]));
+const download = safeHttpUrl(episode.source.downloadUrl);
+const trailer = safeHttpUrl(episode.source.trailerUrl);
 ---
 <SiteLayout title={episode.number ? `DC ${episode.number} · ${episode.title}` : episode.title} description={episode.excerpt} image={`${episode.cover}?w=960`}>
   <section class="page-head dark" style={`--head-art:url(${episode.cover}?w=960);text-align:left;padding-bottom:70px`}>
@@ -33,6 +42,7 @@ const paragraphs = episode.summary.replace(/https?:\/\/\S+/g, '').split(/\n{2,}/
           <PlayButton episode={episode} label="Ouvir aqui"/>
           {episode.spotifyUrl && <a class="btn btn-spotify" href={episode.spotifyUrl} target="_blank" rel="noopener noreferrer"><Glyph name="spotify" size={18}/>Spotify</a>}
           {episode.youtubeUrl && <a class="btn btn-ghost" href={episode.youtubeUrl} target="_blank" rel="noopener noreferrer"><Glyph name="youtube" size={18}/>YouTube</a>}
+          {download && <a class="btn btn-ghost" href={download} target="_blank" rel="noopener noreferrer">Baixar episódio</a>}
         </div>
         {episode.spotifyEmbed && <iframe class="embed" src={episode.spotifyEmbed} title={`Player do Spotify: ${episode.title}`} loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>}
       </div>
@@ -43,17 +53,20 @@ const paragraphs = episode.summary.replace(/https?:\/\/\S+/g, '').split(/\n{2,}/
     <div class="wrap episode-body">
       <article class="prose">
         <p class="eyebrow">Sobre o episódio</p>
-        {paragraphs.map(text => <p>{text}</p>)}
+        {paragraphs.map(text => <p style="white-space:pre-line;overflow-wrap:anywhere"><SummaryText text={text}/></p>)}
+        {trailer && <section><h2>Trailer em áudio</h2><audio controls preload="none" src={trailer} aria-label={`Trailer de ${episode.title}`}></audio></section>}
+        {episode.source.citations.length > 0 && <section><h2>Referências</h2><ul>{episode.source.citations.map(text => <li><SummaryText text={text}/></li>)}</ul></section>}
       </article>
       <aside>
         {episode.authors.length > 0 && (
           <div class="side-card">
             <h2>Na mesa</h2>
-            <ul>{episode.authors.map(name => <li><span>{CHARACTER_BY_PLAYER[name] ?? name}</span>{CHARACTER_BY_PLAYER[name] && <small>{name}</small>}</li>)}</ul>
+            <ul>{episode.authors.map(name => <li><ReferenceLinks reference={{ name: contacts.get(name)?.character ?? CHARACTER_BY_PLAYER[name] ?? name, links: Object.entries(contacts.get(name)?.contacts ?? {}).map(([label, url]) => ({ label, url })) }}/>{(contacts.get(name)?.character || CHARACTER_BY_PLAYER[name]) && <small>{name}</small>}</li>)}</ul>
           </div>
         )}
-        {episode.guests.length > 0 && <div class="side-card"><h2>Convidados</h2><ul>{episode.guests.map(name => <li>{name}</li>)}</ul></div>}
-        {episode.music.length > 0 && <div class="side-card"><h2>Trilha</h2><ul>{episode.music.map(name => <li>{name}</li>)}</ul></div>}
+        {episode.source.guests.length > 0 && <div class="side-card"><h2>Convidados</h2><ul>{episode.source.guests.map(reference => <li><ReferenceLinks reference={reference}/></li>)}</ul></div>}
+        {episode.source.musicCredits.length > 0 && <div class="side-card"><h2>Trilha</h2><ul>{episode.source.musicCredits.map(reference => <li><ReferenceLinks reference={reference}/></li>)}</ul></div>}
+        {episode.source.coverCredits.length > 0 && <div class="side-card"><h2>Arte da capa</h2><ul>{episode.source.coverCredits.map(credit => <li>{credit.name}{credit.member && <small>Apoiador</small>}</li>)}</ul></div>}
       </aside>
     </div>
     {(newer || older) && (
@@ -72,4 +85,5 @@ const paragraphs = episode.summary.replace(/https?:\/\/\S+/g, '').split(/\n{2,}/
       </div>
     )}
   </section>
+  {site.config?.disqus.shortName && <Comments shortName={site.config.disqus.shortName} episodeId={episode.id} title={episode.rawTitle}/>}
 </SiteLayout>

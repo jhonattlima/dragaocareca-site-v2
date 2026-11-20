@@ -6,11 +6,16 @@ import EpisodeCard from '../site/EpisodeCard.astro';
 import { listEpisodes, getEpisode, formatDate, type Episode } from '@compartilhado/episodes';
 import { campaignsFrom } from '../lib/rpg';
 import { LANDSCAPE, LANDSCAPE_SMALL, partyArt } from '@compartilhado/art';
-import { PARTY, UPCOMING, PLATFORMS, PODCAST_EMAIL, PODCAST_SPOTIFY } from '@compartilhado/podcast';
+import { PARTY, UPCOMING } from '@compartilhado/podcast';
+import { publicSite } from '../lib/public-site';
 import { hostLinks } from '../lib/host';
 
 
 const { guildLogin } = hostLinks(Astro);
+const site = await publicSite();
+const PLATFORMS = site.platforms;
+const PODCAST_EMAIL = site.email;
+const PODCAST_SPOTIFY = site.spotifyUrl ?? '/podcast';
 const episodes: Episode[] = await listEpisodes().catch(() => []);
 const latest = episodes[0] ?? null;
 const detail = latest ? await getEpisode(latest.id).catch(() => null) : null;

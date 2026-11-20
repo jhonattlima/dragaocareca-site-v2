@@ -39,7 +39,7 @@ Publicação/pubDate, feed, GUIDs, banco e uploads continuam pertencendo à API.
 
 ## Limites para aceitação e futura troca do domínio
 
-O redesign tem conteúdo editorial, navegação e apresentação diferentes. Ainda não reproduz todas as informações do site anterior: links estruturados de créditos/convidados são reduzidos a nomes; resumo remove URLs; comentários Disqus e métricas Umami do site antigo não estão integrados. About/contact/social/supporters têm contratos públicos na API, mas o redesign usa em parte conteúdo estático. Esses itens devem ser decididos na revisão antes do cutover; não foram ocultados como se houvesse paridade total.
+O redesign tem conteúdo editorial, navegação e apresentação diferentes. A adaptação posterior de contrato preserva créditos/convidados com links, URLs dos resumos, referências, capa e download; consome about/contact/social/contacts/supporters/site-config e usa o tamanho de página da API. Comentários usam o shortName configurado e os identificadores históricos, carregados por botão. A configuração de Umami não pertence ao contrato público atual e ainda precisa ser tratada no frontend/deploy antes do cutover. A Guilda autenticada continua sendo produto separado, sem equivalente nesses contratos públicos.
 
 Não substituir dragaocareca.com até o proprietário testar o preview e aceitar essas diferenças ou pedir sua correção. Na troca, preservar `/media/*`, rotas de analytics e host do feed, manter compatibilidade de links e um caminho de rollback para o frontend antigo. Descomissionamento é posterior à aceitação, nunca parte do primeiro preview.
 

@@ -4,6 +4,7 @@ import '@compartilhado/site.css';
 import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
 import Player from './Player.astro';
+import { publicSite } from '../lib/public-site';
 
 interface Props {
   title?: string;
@@ -11,13 +12,15 @@ interface Props {
   image?: string;
   noindex?: boolean;
 }
+const site = await publicSite();
 const {
   title,
-  description = 'Dragão Careca: o podcast de uma guilda de aventureiros que conversa sobre a vida, cultura pop, jogos e os pergaminhos dos teleouvintes. Episódio novo toda semana.',
+  description = site.about?.description ?? '',
   image = '/site/logo.webp',
   noindex = false,
 } = Astro.props;
-const fullTitle = title ? `${title} · Dragão Careca` : 'Dragão Careca · Podcast';
+const brand = site.about?.title ?? 'Dragão Careca';
+const fullTitle = title ? `${title} · ${brand}` : `${brand} · Podcast`;
 const imageUrl = new URL(image, Astro.url).href;
 ---
 <!doctype html>

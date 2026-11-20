@@ -1,0 +1,42 @@
+---
+interface Props { shortName: string; episodeId: number; title: string }
+const { shortName, episodeId, title } = Astro.props;
+const valid = /^[a-z0-9-]+$/i.test(shortName);
+---
+{valid && <section class="wrap" style="padding:40px 0" aria-label="Comentários">
+  <h2>Comentários</h2>
+  <div id="disqus_thread"></div>
+  <button class="btn btn-ink" type="button" data-comments data-shortname={shortName} data-episode-id={episodeId} data-title={title}>Carregar comentários</button>
+</section>}
+<script>
+  type Config = { page: { identifier: string; url: string; title: string } };
+  const win = window as typeof window & { DISQUS?: { reset: (options: { reload: boolean; config: (this: Config) => void }) => void }; disqus_config?: (this: Config) => void };
+  function bindComments() {
+    const button = document.querySelector<HTMLButtonElement>('[data-comments]');
+    if (!button || button.dataset.bound) return;
+    button.dataset.bound = 'true';
+    button.addEventListener('click', () => {
+      const id = button.dataset.episodeId;
+      const shortName = button.dataset.shortname;
+      if (!id || !/^\d+$/.test(id) || !shortName || !/^[a-z0-9-]+$/i.test(shortName)) return;
+      const configure = function (this: Config) {
+        // Preserve the thread identities used by the existing public frontend.
+        this.page.identifier = `episode_${id}_prod`;
+        this.page.url = `https://dragaocareca.com/episode_${id}`;
+        this.page.title = button.dataset.title ?? '';
+      };
+      if (win.DISQUS) win.DISQUS.reset({ reload: true, config: configure });
+      else {
+        win.disqus_config = configure;
+        const script = document.createElement('script');
+        script.src = `https://${shortName}.disqus.com/embed.js`;
+        script.async = true;
+        script.onerror = () => { button.hidden = false; };
+        document.body.append(script);
+      }
+      button.hidden = true;
+    });
+  }
+  bindComments();
+  document.addEventListener('astro:page-load', bindComments);
+</script>

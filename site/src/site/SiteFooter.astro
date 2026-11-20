@@ -1,8 +1,9 @@
 ---
 import Glyph from '@compartilhado/Glyph.astro';
-import { PLATFORMS, PODCAST_EMAIL, GUILD_JOIN_URL } from '@compartilhado/podcast';
+import { publicSite } from '../lib/public-site';
 import { hostLinks } from '../lib/host';
 const { guildLogin, siteBase } = hostLinks(Astro);
+const site = await publicSite();
 ---
 <footer class="sf">
   <div class="sf-inner">
@@ -10,7 +11,7 @@ const { guildLogin, siteBase } = hostLinks(Astro);
       <img src="/site/logo.webp" alt="Dragão Careca Podcast" width="150" height="128" loading="lazy"/>
       <p>Uma guilda de aventureiros, um microfone e nenhuma noção de tempo. Episódio novo toda semana.</p>
       <ul class="sf-social" aria-label="Dragão Careca nas redes">
-        {PLATFORMS.map(platform => <li><a href={platform.url} target="_blank" rel="noopener noreferrer" aria-label={platform.name} title={platform.name}><Glyph name={platform.key} size={19}/></a></li>)}
+        {site.platforms.map(platform => <li><a href={platform.url} target="_blank" rel="noopener noreferrer" aria-label={platform.name} title={platform.name}><Glyph name={platform.key} size={19}/></a></li>)}
       </ul>
     </div>
     <nav class="sf-col" aria-label="Site">
@@ -30,8 +31,8 @@ const { guildLogin, siteBase } = hostLinks(Astro);
     <div class="sf-col">
       <h2>Contato</h2>
       <p>Causos, perguntas e confissões podem acabar lidos no ar.</p>
-      <a class="sf-mail" href={`mailto:${PODCAST_EMAIL}`}><Glyph name="mail" size={18}/>{PODCAST_EMAIL}</a>
-      <a class="sf-join" href={GUILD_JOIN_URL} target="_blank" rel="noopener noreferrer">Apoiar o podcast <Glyph name="external" size={15}/></a>
+      {site.email && <a class="sf-mail" href={`mailto:${site.email}`}><Glyph name="mail" size={18}/>{site.email}</a>}
+      {site.supportersUrl && <a class="sf-join" href={site.supportersUrl} target="_blank" rel="noopener noreferrer">Apoiar o podcast <Glyph name="external" size={15}/></a>}
     </div>
   </div>
   <p class="sf-legal">Dragão Careca · Uma guilda, muitas histórias. Ilustrações dos personagens e capas: <a href="https://dragaocareca.com" target="_blank" rel="noopener noreferrer">dragaocareca.com</a>.</p>

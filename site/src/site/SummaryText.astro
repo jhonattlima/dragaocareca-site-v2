@@ -1,0 +1,7 @@
+---
+// API summaries are text. Escape them normally; linkify URLs without executing HTML.
+interface Props { text: string }
+const { text } = Astro.props;
+const tokens = text.split(/(https?:\/\/[^\s<>"']+)/g);
+---
+{tokens.map(token => /^https?:\/\//.test(token) ? <a href={token} target="_blank" rel="noopener noreferrer">{token}</a> : token)}

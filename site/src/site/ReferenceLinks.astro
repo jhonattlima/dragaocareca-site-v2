@@ -1,0 +1,12 @@
+---
+import { safeHttpUrl, type PublicReference } from '@compartilhado/public-api';
+interface Props { reference: PublicReference }
+const { reference } = Astro.props;
+const links = reference.links.flatMap(link => {
+  const raw = link.url.trim();
+  const url = safeHttpUrl(raw) ?? (/^[a-z\d.-]+\.[a-z]{2,}(?:\/|$)/i.test(raw) ? safeHttpUrl(`https://${raw}`) : null);
+  return url ? [{ label: link.label || url, url }] : [];
+});
+---
+<span>{reference.name}</span>
+{links.length > 0 && <small>{links.map((link, index) => <><span>{index ? ' · ' : ''}</span><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a></>)}</small>}

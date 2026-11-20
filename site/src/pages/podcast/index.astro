@@ -5,9 +5,11 @@ import PlayButton from '@compartilhado/PlayButton.astro';
 import EpisodeCard from '../../site/EpisodeCard.astro';
 import { listEpisodes, getEpisode, searchEpisodes, formatDate, SERIES, type Episode } from '@compartilhado/episodes';
 import { LANDSCAPE } from '@compartilhado/art';
-import { PLATFORMS, PODCAST_SPOTIFY } from '@compartilhado/podcast';
+import { publicSite } from '../../lib/public-site';
 
-const PER_PAGE = 24;
+const site = await publicSite();
+const PER_PAGE = site.config?.maxEpisodesPerPage ?? 10;
+const PODCAST_SPOTIFY = site.spotifyUrl;
 let failed = false;
 const episodes: Episode[] = await listEpisodes().catch(() => { failed = true; return []; });
 const query = (Astro.url.searchParams.get('q') ?? '').slice(0, 80);
@@ -40,7 +42,7 @@ const activeSeries = SERIES.find(series => series.slug === quadro);
       <h1>Todas as aventuras da guilda</h1>
       <p>Desde 2019, toda semana, uma party de aventureiros senta à mesa para conversar sobre tudo e nada. Ouça aqui mesmo, com o player da taverna, ou no seu reino favorito.</p>
       <div class="platform-row">
-        {PLATFORMS.filter(platform => platform.listen).map(platform => <a href={platform.url} target="_blank" rel="noopener noreferrer"><Glyph name={platform.key} size={17}/>{platform.name}</a>)}
+        {site.platforms.filter(platform => platform.listen).map(platform => <a href={platform.url} target="_blank" rel="noopener noreferrer"><Glyph name={platform.key} size={17}/>{platform.name}</a>)}
       </div>
     </div>
   </section>

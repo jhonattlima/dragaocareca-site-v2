@@ -1,33 +1,9 @@
 // Episodes come from the official Dragão Careca public API, cached in memory so
 // the site never waits on it more than once every few minutes.
-const API = (process.env.EPISODES_API_BASE_URL?.trim() || 'https://api.dragaocareca.com/v1/public').replace(/\/+$/, '');
-const apiUrl = new URL(API);
-if (!['http:', 'https:'].includes(apiUrl.protocol) || apiUrl.username || apiUrl.password || apiUrl.search || apiUrl.hash) {
-  throw new Error('EPISODES_API_BASE_URL must be an HTTP(S) public API base URL without credentials, query or fragment');
-}
-const MEDIA_ORIGIN = new URL(process.env.EPISODES_MEDIA_ORIGIN || apiUrl.origin).origin;
+import { publicJson, decodeCatalog, decodeEpisode, PublicApiError, PUBLIC_MEDIA_ORIGIN, safeHttpUrl,
+  type PublicEpisodeCatalogItem as RawEpisode, type PublicEpisodeDetail as RawDetail } from './public-api.ts';
 const LIST_TTL = 60 * 1000;
 const DETAIL_TTL = 60 * 1000;
-
-type RawEpisode = {
-  episodeId: number;
-  title: string;
-  summary: string;
-  pubDate: string;
-  guests?: { name?: string }[];
-  audioUrl: string | null;
-  coverUrl: string | null;
-  trailerUrl?: string | null;
-};
-type RawDetail = RawEpisode & {
-  duration?: string;
-  spotifyId?: string;
-  spotifyEmbedUrl?: string;
-  youtubeUrl?: string;
-  youtubeEmbedUrl?: string;
-  authors?: { name?: string }[];
-  musicCredits?: { name?: string }[];
-};
 
 export type Series = { slug: string; name: string; blurb: string; match: RegExp };
 export type Episode = {
@@ -44,6 +20,7 @@ export type Episode = {
   cover: string;
 };
 export type EpisodeDetail = Episode & {
+  source: RawDetail;
   duration: string | null;
   spotifyUrl: string | null;
   spotifyEmbed: string | null;
@@ -83,12 +60,6 @@ async function cached<T>(key: string, ttl: number, load: () => Promise<T>): Prom
   pending.set(key, job);
   return job;
 }
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(`${API}${path}`, { signal: AbortSignal.timeout(6000) });
-  if (!response.ok) throw new Error(`Episode API ${response.status}`);
-  return response.json() as Promise<T>;
-}
-
 function cleanTitle(raw: string, series: Series | null) {
   const parts = raw.split(/\s+\|\s+|\s+-\s+/).map(part => part.trim()).filter(Boolean);
   let rest = parts.filter(part => !/^DC\s*\d+(?:[.,]\d+)?$/i.test(part));
@@ -119,13 +90,13 @@ function normalize(row: RawEpisode): Episode {
     excerpt: excerpt(row.summary ?? ''),
     date: row.pubDate,
     guests: (row.guests ?? []).map(guest => guest.name ?? '').filter(Boolean),
-    audio: row.audioUrl ?? '',
+    audio: safeHttpUrl(row.audioUrl) ?? '',
     cover: `/api/art/episode/${row.episodeId}`,
   };
 }
 
 export async function listEpisodes(): Promise<Episode[]> {
-  return cached('list', LIST_TTL, async () => (await get<RawEpisode[]>('/episodes')).map(normalize).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)));
+  return cached('list', LIST_TTL, async () => (await publicJson('/episodes', decodeCatalog)).map(normalize).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)));
 }
 
 export async function getEpisode(id: number): Promise<EpisodeDetail | null> {
@@ -135,9 +106,10 @@ export async function getEpisode(id: number): Promise<EpisodeDetail | null> {
     if (!row) return null;
     return {
       ...normalize(row),
+      source: row,
       duration: row.duration && /^\d{2}:\d{2}:\d{2}$/.test(row.duration) ? row.duration.replace(/^00:/, '') : null,
       spotifyUrl: row.spotifyId ? `https://open.spotify.com/episode/${encodeURIComponent(row.spotifyId)}` : null,
-      spotifyEmbed: row.spotifyId ? `https://open.spotify.com/embed/episode/${encodeURIComponent(row.spotifyId)}` : null,
+      spotifyEmbed: row.spotifyEmbedUrl?.startsWith('https://open.spotify.com/embed/episode/') ? safeHttpUrl(row.spotifyEmbedUrl) : null,
       youtubeUrl: row.youtubeUrl?.startsWith('https://www.youtube.com/') ? row.youtubeUrl : null,
       youtubeEmbed: row.youtubeEmbedUrl?.startsWith('https://www.youtube.com/embed/') ? row.youtubeEmbedUrl : null,
       authors: (row.authors ?? []).map(author => author.name ?? '').filter(Boolean),
@@ -148,10 +120,11 @@ export async function getEpisode(id: number): Promise<EpisodeDetail | null> {
 
 async function rawEpisode(id: number): Promise<RawDetail | null> {
   return cached(`raw:${id}`, DETAIL_TTL, async () => {
-    const response = await fetch(`${API}/episodes/${id}`, { signal: AbortSignal.timeout(6000) });
-    if (response.status === 404 || response.status === 400) return null;
-    if (!response.ok) throw new Error(`Episode API ${response.status}`);
-    return response.json() as Promise<RawDetail>;
+    try { return await publicJson(`/episodes/${id}`, value => decodeEpisode(value, true)); }
+    catch (error) {
+      if (error instanceof PublicApiError && (error.status === 404 || error.status === 400)) return null;
+      throw error;
+    }
   });
 }
 
@@ -161,8 +134,8 @@ export async function remoteCover(id: number): Promise<string | null> {
   if (!Number.isInteger(id) || id < 1) return null;
   const row = await rawEpisode(id);
   if (!row?.coverUrl) return null;
-  const cover = new URL(row.coverUrl, MEDIA_ORIGIN);
-  if (!['http:', 'https:'].includes(cover.protocol) || cover.origin !== MEDIA_ORIGIN || cover.username || cover.password) return null;
+  const cover = new URL(row.coverUrl, PUBLIC_MEDIA_ORIGIN);
+  if (!['http:', 'https:'].includes(cover.protocol) || cover.origin !== PUBLIC_MEDIA_ORIGIN || cover.username || cover.password) return null;
   return cover.href;
 }
 

@@ -6,7 +6,7 @@ process.env.EPISODES_API_BASE_URL = 'https://public-api.example/v1/public';
 process.env.EPISODES_MEDIA_ORIGIN = 'https://media.example';
 const originalFetch = globalThis.fetch;
 const calls = [];
-const row = { episodeId: 353, title: 'DC 353 - Quando fui tapeado!', summary: 'Resumo do episódio', pubDate: '2026-11-19T12:00:00Z', guests: [{ name: 'Ória' }], audioUrl: null, coverUrl: 'https://media.example/canonical/custom-cover.jpeg', authors: [{ name: 'Bron' }], spotifyId: 'abc123' };
+const row = { episodeId: 353, title: 'DC 353 - Quando fui tapeado!', summary: 'Resumo do episódio', pubDate: '2026-11-19T12:00:00Z', guests: [{ name: 'Ória', links: [{ label: 'Instagram', url: 'https://www.instagram.com/guest' }] }], audioUrl: null, coverUrl: 'https://media.example/canonical/custom-cover.jpeg', authors: [{ name: 'Bron' }], spotifyId: 'abc123', spotifyEmbedUrl: 'https://open.spotify.com/embed/episode/abc123', youtubeUrl: null, youtubeEmbedUrl: null, trailerUrl: null, downloadUrl: null, duration: null, explicit: 'no', citations: ['Uma referência'], musicCredits: [{ name: 'Música', links: [{ label: 'YouTube', url: 'https://www.youtube.com/watch?v=abc' }] }], coverCredits: [{ name: 'Artista', member: true }], pageUrl: 'https://dragaocareca.com/#/episode/353' };
 globalThis.fetch = async (url) => {
   calls.push(String(url));
   if (String(url).endsWith('/episodes/354')) return new Response(JSON.stringify({ ...row, episodeId: 354, coverUrl: 'https://untrusted.example/image' }));
@@ -28,6 +28,10 @@ test('public catalog, detail and media keep backend IDs and canonical URLs', asy
   assert.deepEqual(first, second);
   assert.equal(cover, row.coverUrl);
   assert.equal(first.spotifyUrl, 'https://open.spotify.com/episode/abc123');
+  assert.deepEqual(first.source.guests, row.guests);
+  assert.deepEqual(first.source.musicCredits, row.musicCredits);
+  assert.deepEqual(first.source.coverCredits, row.coverCredits);
+  assert.deepEqual(first.source.citations, row.citations);
   assert.equal(calls.filter(url => url.endsWith('/episodes/353')).length, 1, 'coalesces concurrent detail and cover requests');
   assert.ok(calls.every(url => url.startsWith(process.env.EPISODES_API_BASE_URL)));
 });

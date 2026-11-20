@@ -2,14 +2,13 @@
 import SiteLayout from '../../site/SiteLayout.astro';
 import Glyph from '@compartilhado/Glyph.astro';
 import MedalMark from '@compartilhado/MedalMark.astro';
-import HostBadge from '@compartilhado/HostBadge.astro';
-import { currentMedalStep, durationLabel, medalName, medalSteps } from '@compartilhado/medals';
-import { guildRoster } from '../../lib/guild-api';
-import { GUILD_JOIN_URL } from '@compartilhado/podcast';
+import { durationLabel, medalName, medalSteps } from '@compartilhado/medals';
+import { publicSite } from '../../lib/public-site';
 import { hostLinks } from '../../lib/host';
 
-// The Guild's own route sends the roster (see lib/guild-api.ts). Without it, the section is left out.
-const roster = await guildRoster(Astro.url);
+// The existing API publishes supporter names, not profile/tenure data. Do not fabricate those fields.
+const site = await publicSite();
+const GUILD_JOIN_URL = site.supportersUrl;
 const trail = medalSteps(0).map(months => ({ months, name: medalName(months) }));
 // What members find inside the Salão da Guilda. Shown here only as a description: the app itself needs a login.
 const halls = [
@@ -145,19 +144,18 @@ const { guildLogin } = hostLinks(Astro);
     </div>
   </section>
 
-  {roster.length > 0 && (
+  {site.supporters.length > 0 && (
     <section class="dark band torn-top" aria-labelledby="roster-title">
       <div class="wrap">
         <div class="section-head">
           <p class="eyebrow">Quem já está na mesa</p>
-          <h2 class="section-title" id="roster-title">Aventureiros da Guilda</h2>
+          <h2 class="section-title" id="roster-title">Apoiadores do podcast</h2>
         </div>
         <div class="members">
-          {roster.map(person => (
+          {site.supporters.map(name => (
             <div class="member">
-              <span class="member-avatar-wrap"><span class="sh-avatar">{person.avatar_url ? <img src={person.avatar_url} alt="" width="72" height="72" loading="lazy"/> : person.display_name.charAt(0).toUpperCase()}</span>{person.is_host ? <HostBadge class="member-insignia"/> : currentMedalStep(person.support_months) && <MedalMark months={currentMedalStep(person.support_months)!} size={30}/>}</span>
-              <strong>{person.display_name}</strong>
-              <small>{person.character_name || person.role_name}</small>
+              <span class="member-avatar-wrap"><span class="sh-avatar">{name.charAt(0).toUpperCase()}</span></span>
+              <strong>{name}</strong>
             </div>
           ))}
         </div>
