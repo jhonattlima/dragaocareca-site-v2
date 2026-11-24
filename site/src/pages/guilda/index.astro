@@ -5,9 +5,9 @@ import MedalMark from '@compartilhado/MedalMark.astro';
 import { durationLabel, medalName, medalSteps } from '@compartilhado/medals';
 import { publicSite } from '../../lib/public-site';
 import { hostLinks } from '../../lib/host';
+import { guildRoster } from '../../lib/guild-api';
 
-// The existing API publishes supporter names, not profile/tenure data. Do not fabricate those fields.
-const site = await publicSite();
+const [site, roster] = await Promise.all([publicSite(), guildRoster()]);
 const GUILD_JOIN_URL = site.supportersUrl;
 const trail = medalSteps(0).map(months => ({ months, name: medalName(months) }));
 // What members find inside the Salão da Guilda. Shown here only as a description: the app itself needs a login.
@@ -15,7 +15,7 @@ const halls = [
   { icon: 'shield', title: 'Sua ficha', who: 'Todos os membros', text: 'Espécie, classe, atributo, habilidades e história. Seu personagem na mesa da Guilda.' },
   { icon: 'medal', title: 'Insígnias', who: 'Apoiadores', text: 'Seu tempo acumulado de apoio define sua insígnia atual. O histórico permanece registrado.' },
   { icon: 'trophy', title: 'Feitos', who: 'Concedidos pela equipe', text: 'Conquistas por momentos memoráveis: aquela participação, aquele pergaminho lendário.' },
-  { icon: 'film', title: 'Filmão Careca', who: 'Guilders', text: 'O cineclube da Guilda. Um filme por sessão, notas de 0 a 5 e muita discussão.' },
+  { icon: 'film', title: 'Filmão Careca', who: 'Guilders', text: 'O cineclube da Guilda. Um filme por sessão, notas de 0 a 10 e muita discussão.' },
   { icon: 'dice', title: 'Top 5 de jogos', who: 'Teleouvintes e Guilders', text: 'A lista dos cinco jogos da sua vida, lado a lado com as do resto da party.' },
 ];
 // Public page: it never reflects a login. Entrar always leads to the Guild's own door.
@@ -144,7 +144,32 @@ const { guildLogin } = hostLinks(Astro);
     </div>
   </section>
 
-  {site.supporters.length > 0 && (
+  <section class="paper band" aria-label="Explorar a Guilda">
+    <div class="wrap actions" style="justify-content:center">
+      <a class="btn btn-ghost" href="/guilda/feitos">Conquistas da Guilda</a>
+      <a class="btn btn-ghost" href="/guilda/filmes">Filmão Careca</a>
+      <a class="btn btn-ghost" href="/guilda/jogos">Jogos internos</a>
+    </div>
+  </section>
+
+  {roster.items.length > 0 && (
+    <section class="dark band torn-top" aria-labelledby="guild-members-title">
+      <div class="wrap">
+        <div class="section-head"><p class="eyebrow">Quem está na mesa</p><h2 class="section-title" id="guild-members-title">Aventureiros da Guilda</h2></div>
+        {roster.stale && <p>Mostrando os últimos dados disponíveis.</p>}
+        <div class="members">
+          {roster.items.map(member => <div class="member">
+            <span class="member-avatar-wrap">{member.avatar_url ? <img src={member.avatar_url} alt="" width="64" height="64" loading="lazy"/> : <span class="sh-avatar">{member.display_name.charAt(0).toUpperCase()}</span>}</span>
+            <strong>{member.character_name || member.display_name}</strong>
+            <small>{member.role_name}</small>
+            {member.support_months > 0 && <MedalMark months={member.support_months} size={38}/>}
+          </div>)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {!roster.items.length && site.supporters.length > 0 && (
     <section class="dark band torn-top" aria-labelledby="roster-title">
       <div class="wrap">
         <div class="section-head">

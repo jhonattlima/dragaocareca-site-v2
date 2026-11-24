@@ -7,3 +7,7 @@ Public website: `site/` (Astro SSR, Node adapter) and `compartilhado/`. Root app
 The admin API owns published episode visibility, IDs, media and feeds. This repository adapts the existing `/v1/public` contracts; it must not create a second feed/scheduling owner. Main-domain cutover waits for owner acceptance of the parallel preview.
 
 Owner constraint for the current integration: adapt V2 to the established API without any API code changes. Public DTOs and validation live in `compartilhado/public-api.ts`; all site metadata comes from existing public endpoints via `site/src/lib/public-site.ts`. Keep the exact detail DTO alongside any presentation model, including structured credits and nullable fields. See `docs/PUBLIC-API-CONTRACT.md`. Do not add API fields or redirect Guild authentication into admin login to accommodate this frontend.
+
+## Guild follow-up — 2026-11-24
+
+The owner authorized the Guild schema/API and migration follow-up, superseding the initial no-API-change restriction for this separate Guild scope. Public-site adapters now target `/v1/guild/public/*`; see `docs/GUILD-ADMIN-API.md`. Existing podcast contracts remain unchanged. Root member-app auth and commands still need migration; do not infer they are operational from the public adapter.

@@ -1,0 +1,24 @@
+---
+import SiteLayout from '../../site/SiteLayout.astro';
+import '../../site/guild-catalog.css';
+import { publicGuild } from '../../lib/guild-api';
+const result=await publicGuild.list('achievements');
+const groups=[{scope:'guild',title:'Conquistas da Guilda'},{scope:'game',title:'Conquistas dos jogos'}];
+---
+<SiteLayout title="Conquistas da Guilda">
+  <section class="paper band"><div class="wrap">
+    <a href="/guilda">← Voltar à Guilda</a>
+    <h1 class="section-title">Feitos e conquistas</h1>
+    <p>As conquistas reconhecem os feitos dos membros. As partidas e seus resultados ficam na área de jogos.</p>
+    {!result.available && <p role="status">Não foi possível carregar as conquistas. Tente novamente em alguns instantes.</p>}
+    {result.stale && <p role="status">Mostrando os últimos dados disponíveis.</p>}
+    {result.available && !result.items.length && <p>Ainda não há conquistas publicadas.</p>}
+    {groups.map(group=>{
+      const items=result.items.filter(item=>item.scope===group.scope);
+      return items.length>0&&<section aria-label={group.title}><h2>{group.title}</h2><div class="guild-catalog">{items.map(item=><article>
+        {(item.image_url||item.badge_image_url)&&<img src={item.image_url||item.badge_image_url||''} alt="" loading="lazy"/>}
+        <small>{item.rarity}{item.game_key?` · ${item.game_key}`:''}</small><h3>{item.name}</h3><p>{item.description}</p>
+      </article>)}</div></section>;
+    })}
+  </div></section>
+</SiteLayout>
