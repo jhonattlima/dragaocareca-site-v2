@@ -28,6 +28,7 @@ const resources: Record<string, string> = {
   dc_support_periods: "/support-periods",
   dc_admin_audit_log: "/admin/audit",
   dc_quest_log: "/me/xp-ledger",
+  dc_birthday_wishes: "/birthdays/wishes",
 };
 export class PortalRepository {
   readonly client: GuildApiClient;
@@ -48,7 +49,7 @@ export class PortalRepository {
       const query = new URLSearchParams();
       for (const [key, value] of Object.entries(options.where ?? {}))
         query.set(key === "profile_id" ? "member_id" : key, value);
-      if (options.sort)
+      if (options.sort && this.resource(collection) !== "/public/achievements")
         query.set(
           "sort",
           options.sort

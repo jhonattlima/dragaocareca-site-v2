@@ -181,7 +181,8 @@ test("private session uses Bearer to Guild me and never calls PocketBase or shar
   client.token = "old-pocketbase-token";
   assert.throws(
     () => saveAuthCookie(client, ctx.request, ctx.cookies),
-    /invalid_session/,
+    (error) =>
+      error.status === 401 && error.response.code === "invalid_session",
   );
 });
 test.after(() => {

@@ -91,3 +91,24 @@ test("failed image upload never submits profile mutation and unsupported collect
     globalThis.fetch = previous;
   }
 });
+
+test("public achievement adapter respects strict existing pagination contract", async () => {
+  const previous = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url) => {
+      const query = new URL(url).searchParams;
+      assert.equal(query.has("sort"), false);
+      assert.equal(query.get("limit"), "100");
+      return Response.json({ items: [] });
+    };
+    const repo = new PortalRepository(
+      new GuildApiClient("https://api.invalid/v1/guild"),
+    );
+    assert.equal(
+      (await repo.list("dc_achievements_public", { sort: "name" })).error,
+      null,
+    );
+  } finally {
+    globalThis.fetch = previous;
+  }
+});

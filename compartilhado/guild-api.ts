@@ -72,7 +72,7 @@ export function guildBaseUrl(value: string) {
 }
 export function guildImageUrl(value: unknown, base: string): string | null {
   if (typeof value !== "string" || !value) return null;
-  if (/^\/guild\/achievements\/[a-z0-9-]+\.webp$/.test(value)) return value;
+  if (/^\/guild\/(?:achievements|portraits)\/[a-zA-Z0-9_.-]+\.(?:webp|png|jpe?g)$/.test(value)) return value;
   try {
     const url = new URL(value, base);
     if (

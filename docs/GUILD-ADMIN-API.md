@@ -37,3 +37,15 @@ Validation: root `npm run check` has zero errors; `node --experimental-strip-typ
 Own-profile images now upload through purpose-bound `/files/upload` before the profile patch; explicit removal clears avatar_file_id. Administration uses `/admin/members` even when editing the administrator's own account, while member sheet edits use `/me/profile`. Pre-registration no longer generates PocketBase passwords or placeholder email identities. Contact email and admin email-presence flags use the new explicit paths. Imported public media links resolve canonical API file IDs through an allowlisted lookup. Review public projection and own history use separate endpoints; XP ledger aliases are adapted only in the consumer DTO.
 
 The root check/build and21focused public/auth/community tests pass. Full Filmão rooms, achievements/catalog administration, birthdays, games/quests, push and Taverna are still under migration; this is not evidence of a complete member deployment. Production rollout remains after full parity and migration rehearsal.
+
+## Community parity evidence (2026-11-25)
+
+Catalog/award administration, full Filmão conversation/watch commands and birthday visibility/walls now consume explicit admin-api routes. Nested film/person image URLs are adapted to the public API origin; editorial portrait assets are shared with the public build. Root wiki requests now use only released API snapshots. The public achievement adapter omits unsupported sort keys instead of widening the established API pagination contract.
+
+Isolated end-to-end verification is reproducible after building both repositories:
+
+```sh
+node scripts/verify-guild-admin-preview.cjs --api-dir /absolute/api --database /absolute/frozen-imported-copy.sqlite --files /absolute/imported-files
+```
+
+Never point it at a live database. It copies the provided snapshot to a restricted OS temp directory, migrates only that copy, issues a synthetic session, renders16member/admin pages and tests two actual form-to-API mutation journeys. Finally it stops both test servers and removes the copied database. It does not authenticate a real Telegram user or modify production.24focused consumer cases cover public/auth/community/media DTOs; games/quests, ranking, push and Taverna remain separate migration slices.

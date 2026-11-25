@@ -1,15 +1,61 @@
 // Server-side member transport. It never knows podcast-admin tokens or PocketBase authentication.
 export type GuildRecord = { id: string; [key: string]: any };
+export function guildErrorMessage(
+  status: number,
+  response: Record<string, any> = {},
+) {
+  const messages: Record<string, string> = {
+    member_authentication_required: "Sua sessão terminou. Entre de novo.",
+    member_session_expired: "Sua sessão terminou. Entre de novo.",
+    membership_pending: "Sua conta ainda aguarda aprovação da equipe.",
+    guilder_required: "Esta ação está disponível para Guilders.",
+    guild_admin_required: "Acesso exclusivo da administração da Guilda.",
+    sheet_sealed:
+      "Sua ficha foi selada. Peça à equipe para alterar atributo ou habilidades.",
+    unowned_upload:
+      "A imagem não pertence a este formulário. Escolha o arquivo novamente.",
+    invalid_image: "Use uma imagem JPEG, PNG ou WebP válida.",
+    invalid_image_size: "A imagem deve ter no máximo 2 MB.",
+    invalid_upload: "Confira o arquivo de imagem e tente novamente.",
+    image_type_mismatch:
+      "O conteúdo da imagem não corresponde ao formato informado.",
+    message_rate_limited:
+      "Espere alguns segundos antes de enviar outra mensagem.",
+    message_not_owned:
+      "Só quem escreveu ou a administração pode remover esta mensagem.",
+    birthday_wall_closed:
+      "O mural abre no aniversário do membro, quando a data estiver visível.",
+    contact_already_defined:
+      "Seu e-mail já foi definido. Fale com a equipe para alterá-lo.",
+    contact_unavailable: "Este contato não está disponível. Fale com a equipe.",
+    slug_unavailable: "Este endereço de perfil já está em uso.",
+    another_admin_required:
+      "Outro administrador precisa alterar seu próprio acesso.",
+    review_already_exists:
+      "Você já avaliou este filme. Edite sua avaliação existente.",
+    achievement_already_awarded: "Este feito já foi concedido ao membro.",
+    ambiguous_contact:
+      "A equipe precisa conferir seu cadastro antes de vincular o login.",
+    member_not_registered:
+      "Seu cadastro ainda não foi encontrado. Fale com a equipe.",
+    validation_error: "Confira os dados preenchidos e tente novamente.",
+  };
+  if (typeof response.code === "string" && messages[response.code])
+    return messages[response.code]!;
+  if (status === 401) return "Sua sessão terminou. Entre de novo.";
+  if (status === 413) return "O arquivo excedeu o tamanho permitido.";
+  if (status === 429)
+    return "Aguarde alguns instantes antes de tentar novamente.";
+  return status >= 500
+    ? "A taverna não respondeu agora. Tente de novo em instantes."
+    : "Não foi possível concluir esta ação. Confira os dados e tente novamente.";
+}
 export class GuildApiError extends Error {
   readonly status: number;
   readonly response: Record<string, any>;
   readonly url: string;
   constructor(status: number, response: Record<string, any> = {}, url = "") {
-    super(
-      typeof response.code === "string"
-        ? response.code
-        : "guild_request_failed",
-    );
+    super(guildErrorMessage(status, response));
     this.status = status;
     this.response = response;
     this.url = url;
