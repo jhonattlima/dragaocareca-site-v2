@@ -12,7 +12,7 @@ export const POST: APIRoute = async context => {
   const quest = findQuest(context.params.game ?? '');
   if (!quest || quest.kind !== 'game') return json({ error: 'Jogo não encontrado.' }, 404);
   const client = portalClient(context.request);
-  if (!client?.authStore.isValid) return json({ error: 'Sua sessão terminou. Entre de novo para jogar.' }, 401);
+  if (!client?.token) return json({ error: 'Sua sessão terminou. Entre de novo para jogar.' }, 401);
   let body: { move?: unknown };
   try { body = await context.request.json(); } catch { return json({ error: 'Jogada inválida.' }, 400); }
   try {

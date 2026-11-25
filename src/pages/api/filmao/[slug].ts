@@ -10,7 +10,7 @@ const path = (slug: string | undefined) => `/api/dc/filmao/${encodeURIComponent(
 // (the page polls it while open); POST says, reacts, removes or moves the member's bookmark.
 export const GET: APIRoute = async context => {
   const client = portalClient(context.request);
-  if (!client?.authStore.isValid) return json({ error: 'Sua sessão terminou. Entre de novo.' }, 401);
+  if (!client?.token) return json({ error: 'Sua sessão terminou. Entre de novo.' }, 401);
   const version = context.url.searchParams.get('v') ?? '';
   try {
     return json(await client.send(`${path(context.params.slug)}?v=${encodeURIComponent(version)}`, { method: 'GET' }));
@@ -22,7 +22,7 @@ export const GET: APIRoute = async context => {
 export const POST: APIRoute = async context => {
   if (!sameOrigin(context.request)) return json({ error: 'Origem inválida.' }, 403);
   const client = portalClient(context.request);
-  if (!client?.authStore.isValid) return json({ error: 'Sua sessão terminou. Entre de novo.' }, 401);
+  if (!client?.token) return json({ error: 'Sua sessão terminou. Entre de novo.' }, 401);
   let body: Record<string, unknown>;
   try { body = await context.request.json(); } catch { return json({ error: 'Pedido inválido.' }, 400); }
   if (!body || typeof body !== 'object') return json({ error: 'Pedido inválido.' }, 400);

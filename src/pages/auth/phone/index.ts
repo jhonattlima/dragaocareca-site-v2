@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { ClientResponseError } from 'pocketbase';
+import { GuildApiError } from '../../../lib/guild-api.ts';
 import { privateHeaders } from '../../../portal/server';
 import { normalizePhone, sameOrigin, safeReturnTo } from '../../../portal/domain';
 import { CHANNEL_NAMES, RESEND_SECONDS, allow, loginUrl, phoneClient, readPending, savePending, type PhoneChannel } from '../../../portal/phone';
@@ -23,10 +23,10 @@ export const POST: APIRoute = async context => {
     savePending(context, { phone, channel, next, sentAt: Date.now() });
     return back({ etapa: 'codigo' });
   } catch (error) {
-    const status = error instanceof ClientResponseError ? error.status : 0;
+    const status = error instanceof GuildApiError ? error.status : 0;
     if (status === 429) {
       // A code was sent moments ago and is still valid.
-      const retryAfter = Math.min(RESEND_SECONDS, Number((error as ClientResponseError).response?.retryAfter) || RESEND_SECONDS);
+      const retryAfter = Math.min(RESEND_SECONDS, Number((error as GuildApiError).response?.retryAfter) || RESEND_SECONDS);
       if (!pending) savePending(context, { phone, channel, next, sentAt: Date.now() - 1000 * (RESEND_SECONDS - retryAfter) });
       return back({ etapa: 'codigo', erro: 'espera' });
     }

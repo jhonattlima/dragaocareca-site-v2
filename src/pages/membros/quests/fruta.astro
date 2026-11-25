@@ -5,7 +5,7 @@ import { gameDay } from '../../../guild/quests';
 const {session,profile,redirect,base}=await guildSession(Astro);if(redirect)return redirect;
 const db=session.db, day=gameDay();
 const own=db ? await db.one<{id:string;shared:boolean}>('dc_fruit_photos',{profile_id:profile.id,day}) : null;
-const gallery=db ? await db.client.collection('dc_fruit_photos').getList<{id:string;day:string}>(1,12,{filter:'shared = true',sort:'-created'}).then(r=>({data:r.items,error:null})).catch(()=>({data:[],error:true})) : null;
+const gallery=db ? await db.client.send<{items:{id:string;day:string}[]}>('/quests/health?kind=fruit&shared=true&limit=12&offset=0').then(r=>({data:r.items,error:null})).catch(()=>({data:[],error:true})) : null;
 const name=profile.character_name||profile.display_name;
 ---
 <GuildLayout title="Uma fruta por dia" profile={profile} section="quests">

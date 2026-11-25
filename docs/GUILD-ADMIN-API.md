@@ -1,6 +1,6 @@
 # Guild public integration with admin-api
 
-2026-11-24. Public V2 now consumes admin-api Guild contracts; independent member app in root still requires its own migration of authentication/commands. This document does not claim those workflows are functional.
+2026-11-24. Public V2 now consumes admin-api Guild contracts; independent member app in root is being migrated separately, including authentication and commands. This document does not claim those workflows are functional.
 
 ## Public-site changes
 
@@ -16,10 +16,18 @@ The client aggregates pages of100 with a10,000-record bound, checks page offsets
 
 ## Unfinished member workflows
 
-Root `src/portal/repository.ts` and root auth still depend on PocketBase. No generic PocketBase SDK emulator, admin-token delegation, default login or fake successful writes was added. Member login/session, profile editing, Top5 changes, film ratings/discussions, actual games/XP, proof submission, event participation, push and Taverna tickets require their backend-owned auth/command contracts and a member-app rollout. Public support medals and achievement catalog are not evidence that those writes work.
+Root authentication now delegates Telegram/optional Google OIDC and revocable opaque sessions to admin-api. `src/lib/guild-api.ts` is the explicit HTTP transport; `src/portal/repository.ts` maps only allowlisted domain resources. Legacy import filenames remain for UI compatibility, without loading the PocketBase SDK. No generic PocketBase SDK emulator, admin-token delegation, default login or fake successful writes was added. Member login/session, profile editing, Top5 changes, film ratings/discussions, actual games/XP, proof submission, event participation, push and Taverna tickets require their backend-owned auth/command contracts and a member-app rollout. Public support medals and achievement catalog are not evidence that those writes work.
 
 Legacy member-app redirects remain untouched, and the root Guild product is not silently included in the public preview. Main-domain cutover and legacy decommissioning still require the existing manual acceptance.
 
 ## Validation
 
 `npm run site:check`, `npm run site:build` and `node --experimental-strip-types --test tests/portal/ecosystem-*.test.mjs` cover13 public contract/regression cases, including pagination, outages, privacy-oriented projection, no credentials, unsafe links, game availability and achievement scope. Actual backup import/XP/file permissions belong to API verification, not frontend recalculation.
+
+## Member identity implementation (phase24, not deployed)
+
+The root server consumes `/auth/providers`, `/auth/oidc/start`, `/auth/oidc/finish`, `/me` and `/auth/logout`. HTTPS uses `__Host-dc_guild_session` (HttpOnly, Secure, SameSite=Lax); HTTP local development uses a separate cookie name. PKCE/state cookies are host-only and callback return URLs reject controls, backslashes and external destinations. No member token is put into browser storage or exposed to client components. Private files stream through authenticated `/api/guild-file/:id`, never the old public PB media ingress.
+
+Configure root-server `GUILD_API_BASE_URL` for backend requests and `GUILD_PUBLIC_API_BASE_URL` for public file URLs when an internal Docker API hostname is used. `PORTAL_ENABLED` retains its existing gate. Provider secrets live only in admin-api. Actual Telegram preview login waits for owner BotFather URL registration; community/game/notification/Taverna commands are still being ported. No full-member rollout or real-provider success is claimed by this slice.
+
+Validation: root `npm run check` has zero errors; `node --experimental-strip-types --test tests/portal/ecosystem-*.test.mjs tests/portal/guild-admin-api-auth.test.mjs` passes18cases (13public +5auth). Tests use synthetic provider responses and cover callback state, secure cookies, safe redirects and per-request session isolation.

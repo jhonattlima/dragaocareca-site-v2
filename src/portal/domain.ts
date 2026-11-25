@@ -21,7 +21,8 @@ export function safeImage(value: string | null | undefined) {
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? url.href : ''; } catch { return ''; }
 }
 export function safeReturnTo(value: string | null) {
-  return value && value.startsWith('/') && !value.startsWith('//') && !/[\\\r\n]/.test(value) ? value : '/membros';
+  if (!value || value.length > 2048 || !value.startsWith('/') || value.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(value)) return '/membros';
+  try { return new URL(value, 'https://guild.invalid').origin === 'https://guild.invalid' ? value : '/membros'; } catch { return '/membros'; }
 }
 export function sameOrigin(request: Request) {
   const origin = request.headers.get('origin');

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import type { RecordModel } from 'pocketbase';
+import type { GuildRecord } from '../../../lib/guild-api.ts';
 import { privateHeaders, saveAuthCookie } from '../../../portal/server';
 import { sameOrigin } from '../../../portal/domain';
 import { allow, clearPending, loginUrl, phoneClient, readPending } from '../../../portal/phone';
@@ -17,8 +17,8 @@ export const POST: APIRoute = async context => {
   const client = phoneClient();
   if (!client || code.length !== 6) return go(loginUrl({ etapa: 'codigo', erro: 'codigo' }, next));
   try {
-    const auth = await client.send<{ token: string; record: RecordModel }>('/api/dc/phone/verify', { method: 'POST', body: { phone: pending.phone, code } });
-    client.authStore.save(auth.token, auth.record);
+    const auth = await client.send<{ token: string; record: GuildRecord }>('/auth/phone/verify', { method: 'POST', body: { phone: pending.phone, code } });
+    client.token=auth.token;client.profile=auth.record;
     saveAuthCookie(client, context.request, context.cookies);
     clearPending(context.cookies);
     return go(next);

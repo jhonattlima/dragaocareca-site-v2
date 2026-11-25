@@ -18,7 +18,7 @@ export async function phoneChannels(): Promise<PhoneChannel[]> {
   const client = phoneClient();
   if (!client) return [];
   try {
-    const { channels } = await client.send<{ channels: string[] }>('/api/dc/phone/channels', { method: 'GET' });
+    const { channels } = await client.send<{ channels: string[] }>('/auth/phone/channels', { method: 'GET' });
     const valid = channels.filter((channel): channel is PhoneChannel => channel in CHANNEL_NAMES);
     cached = { at: Date.now(), channels: valid };
     return valid;

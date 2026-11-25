@@ -1,4 +1,4 @@
-import { ClientResponseError } from 'pocketbase';
+import { GuildApiError } from '../lib/guild-api.ts';
 import { portalClient } from '../portal/server';
 
 // What PocketBase answers for a daily game (pocketbase/pb_hooks/lib/games.js): the public view of today's
@@ -14,8 +14,8 @@ export const GAME_ART: Record<string, { src: string; frame: 'is-round' | 'is-bus
   'quem-disse': { src: '/site/party/troah-480.webp', frame: 'is-bust', focus: '52% 8%' },
 };
 
-export const gameError = (error: unknown) => (error instanceof ClientResponseError && typeof error.response?.message === 'string' && error.status < 500 ? error.response.message : 'A taverna não respondeu agora. Tente de novo em instantes.');
-export const gameStatus = (error: unknown) => (error instanceof ClientResponseError && error.status >= 400 && error.status < 500 ? error.status : 502);
+export const gameError = (error: unknown) => (error instanceof GuildApiError && typeof error.response?.message === 'string' && error.status < 500 ? error.response.message : 'A taverna não respondeu agora. Tente de novo em instantes.');
+export const gameStatus = (error: unknown) => (error instanceof GuildApiError && error.status >= 400 && error.status < 500 ? error.status : 502);
 
 export async function loadGame(request: Request, key: string): Promise<{ play: GamePlay | null; error: string }> {
   const client = portalClient(request);
