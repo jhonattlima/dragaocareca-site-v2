@@ -15,3 +15,5 @@ Verified: site/root Astro checks (zero errors), site build, three offline adapte
 Initial preview, superseded by the contract release above: https://site-v2.76.13.229.58.nip.io, source e625b7412e3a8d7e0f3eaa0b0926f876a52a1100. Initial image, edge, HTTPS and playback checks passed. Current release is c87d532. Next: owner manual review; do not cut over dragaocareca.com or decommission legacy frontend yet.
 
 Guild follow-up 2026-11-24: public admin-api adapter, roster and achievement/film/game catalog pages implemented and checked locally. Released wiki snapshots now use admin-api rather than PocketBase. Legacy member-app/auth redirects unchanged; full member command migration is separate. See docs/GUILD-ADMIN-API.md. Deployment state will be recorded after rollout.
+
+The full Guild v0.9 migration continues in the coordinated worktree; canonical planning is in the ecosystem. See [GUILD-V09.md](GUILD-V09.md) for current consumer ownership and local verification.

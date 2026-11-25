@@ -29,6 +29,8 @@ const resources: Record<string, string> = {
   dc_admin_audit_log: "/admin/audit",
   dc_quest_log: "/me/xp-ledger",
   dc_birthday_wishes: "/birthdays/wishes",
+  dc_fruit_photos: "/quests/health",
+  dc_blood_photos: "/quests/health",
 };
 export class PortalRepository {
   readonly client: GuildApiClient;
@@ -47,6 +49,8 @@ export class PortalRepository {
     try {
       const items: GuildRecord[] = [];
       const query = new URLSearchParams();
+      if (collection === "dc_fruit_photos" || collection === "dc_blood_photos")
+        query.set("kind", collection === "dc_fruit_photos" ? "fruit" : "blood");
       for (const [key, value] of Object.entries(options.where ?? {}))
         query.set(key === "profile_id" ? "member_id" : key, value);
       if (options.sort && this.resource(collection) !== "/public/achievements")

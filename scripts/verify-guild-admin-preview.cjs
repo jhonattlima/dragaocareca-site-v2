@@ -60,6 +60,9 @@ const fs = require("node:fs"),
     require(
       apiRepo + "/dist/database/migrations/guild-uploads",
     ).migrateGuildUploads(db);
+    require(
+      apiRepo + "/dist/database/migrations/guild-quest-art",
+    ).migrateGuildQuestArt(db);
     const settings = {
       allowedOrigins: ["http://127.0.0.1"],
       sessionSeconds: 3600,
@@ -87,6 +90,10 @@ const fs = require("node:fs"),
       ["guild-catalog.routes", "createGuildCatalogRouter", []],
       ["guild-film-room.routes", "createGuildFilmRoomRouter", []],
       ["guild-birthdays.routes", "createGuildBirthdayRouter", []],
+      ["guild-games.routes", "createGuildGamesRouter", [() => []]],
+      ["guild-health.routes", "createGuildHealthRouter", []],
+      ["guild-manual-quests.routes", "createGuildManualQuestRouter", []],
+      ["guild-events.routes", "createGuildEventRouter", []],
     ])
       app.use(
         "/v1/guild",
@@ -157,6 +164,8 @@ const fs = require("node:fs"),
         .prepare("SELECT slug FROM guild_members WHERE id=?")
         .get(admin.id).slug;
     const pages = [
+      "/membros/jogos/palavra",
+      "/membros/jogos/desafio",
       "/membros/top5",
       "/membros/aventureiros/" + memberSlug,
       "/membros/admin/membros",
@@ -175,6 +184,7 @@ const fs = require("node:fs"),
       "/membros/feitos",
       "/membros/filmao",
       "/membros/aniversarios",
+      "/membros/admin/gerenciadores",
       "/membros/admin",
       "/membros/admin/membros/" + admin.id,
     ];
@@ -240,6 +250,105 @@ const fs = require("node:fs"),
       }),
     });
     if (entry.status !== 201) throw new Error("Root Top5 form did not save");
+    db.prepare(
+      "INSERT INTO guild_members(id,display_name,slug,role,status,attribute,abilities) VALUES('gamefixture00001','Game verification','game-verification','guilder','active',3,'[]')",
+    ).run();
+    const gameToken = require(apiRepo + "/dist/guild/auth").issueGuildSession(
+      db,
+      "gamefixture00001",
+      settings,
+    ).token;
+    const started = await (
+      await fetch(api + "/games/desafio", {
+        headers: { Authorization: "Bearer " + gameToken },
+      })
+    ).json();
+    const command = {
+      day: started.day,
+      expectedVersion: started.version,
+      requestId: require("node:crypto").randomUUID(),
+      move: { approach: "mental", ability: null },
+    };
+    const send = () =>
+      fetch(base + "/api/games/desafio", {
+        method: "POST",
+        headers: {
+          Cookie: "__Host-dc_guild_session=" + gameToken,
+          "X-Forwarded-Proto": "https",
+          Origin: "https://127.0.0.1:" + port,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(command),
+      });
+    const rolled = await send();
+    if (rolled.status !== 200)
+      throw new Error("Root game move did not reach API");
+    const result = await rolled.json();
+    const retried = await send();
+    if (
+      retried.status !== 200 ||
+      JSON.stringify(await retried.json()) !== JSON.stringify(result)
+    )
+      throw new Error("Root game retry changed the result");
+    if (
+      db
+        .prepare(
+          "SELECT count(*) n FROM guild_xp_ledger WHERE member_id='gamefixture00001'",
+        )
+        .get().n !== 1
+    )
+      throw new Error("Game retry paid twice");
+    const management = async (action, payload, session = token) => {
+      const response = await fetch(base + "/api/management/" + action, {
+        method: payload ? "POST" : "GET",
+        headers: {
+          Cookie: "__Host-dc_guild_session=" + session,
+          "X-Forwarded-Proto": "https",
+          Origin: "https://127.0.0.1:" + port,
+          ...(payload ? { "Content-Type": "application/json" } : {}),
+        },
+        ...(payload ? { body: JSON.stringify(payload) } : {}),
+      });
+      if (!response.ok)
+        throw new Error(
+          "Root management " +
+            action +
+            " failed " +
+            response.status +
+            " " +
+            (await response.text()),
+        );
+      return response.json();
+    };
+    const quest = await management("save-quest", {
+      title: "Synthetic integration quest",
+      description: "Only in disposable snapshot",
+      proof: "text",
+      audience: "all",
+      repeat: "once",
+      interval_hours: 24,
+      xp: 7,
+      published: true,
+      starts_at: "",
+      ends_at: "",
+    });
+    const submission = await management(
+      "submit",
+      { quest: quest.id, text: "Synthetic proof" },
+      gameToken,
+    );
+    if (submission.xp !== 7) throw new Error("Manual quest XP mismatch");
+    const board = await management("quests", null, gameToken);
+    if (!board.submissions.some((row) => row.id === submission.id))
+      throw new Error("Quest board omitted own submission");
+    await management("revoke", {
+      id: submission.id,
+      reason: "Synthetic verification cleanup",
+    });
+    const overview = await management("admin");
+    if (!overview.submissions.find((row) => row.id === submission.id)?.revoked)
+      throw new Error("Management overview lost revocation");
+    await management("stats");
     if (failures.length)
       throw new Error(
         "Unported API requests: " + [...new Set(failures)].join(","),
@@ -249,7 +358,7 @@ const fs = require("node:fs"),
         syntheticSession: true,
         snapshotCopy: true,
         memberPages: pages.length,
-        mutationJourneys: 2,
+        mutationJourneys: 7,
         unportedRequests: 0,
         productionUntouched: true,
       }),

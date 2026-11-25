@@ -4,7 +4,20 @@ export function guildErrorMessage(
   status: number,
   response: Record<string, any> = {},
 ) {
+  if (
+    response.code === "invalid_game_move" &&
+    typeof response.message === "string" &&
+    response.message.length <= 600
+  )
+    return response.message;
   const messages: Record<string, string> = {
+    stale_game_version:
+      "Outra aba atualizou este jogo. Recarregue a página para continuar.",
+    new_game_day: "Um novo desafio começou. Recarregue a página para jogar.",
+    game_already_finished: "Você já concluiu o jogo de hoje. Volte amanhã!",
+    game_request_conflict:
+      "Esta jogada não corresponde à tentativa anterior. Recarregue a página.",
+    game_unavailable: "Este desafio ainda está em preparação.",
     member_authentication_required: "Sua sessão terminou. Entre de novo.",
     member_session_expired: "Sua sessão terminou. Entre de novo.",
     membership_pending: "Sua conta ainda aguarda aprovação da equipe.",
@@ -116,6 +129,7 @@ export function normalizeGuildRecord(row: GuildRecord) {
     created_at: row.created_at ?? row.created ?? "",
     updated_at: row.updated_at ?? row.updated ?? "",
   };
+  if (row.kind === "blood") value.next_day = row.next_eligible_day ?? "";
   if ("event_key" in row) {
     value.quest = row.event_key;
     value.xp = row.delta_xp;
