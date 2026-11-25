@@ -35,6 +35,7 @@ const wallWishes=profile&&wallDb?await wallDb.list<Wish>('dc_birthday_wishes',{w
         <h1>{fresh ? 'Hora de criar seu personagem' : `Bem-vindo de volta, ${profile.character_name || profile.display_name}`}</h1>
         {fresh && <p>Escolha espécie, classe, atributo e habilidades. Leva uns cinco minutos e dá para mudar depois.</p>}
         <div class="actions">
+          {profile.role !== 'pending' && <a class="btn btn-ghost" href={`${base}/conta`}>Opções de login</a>}
           <a class="btn btn-gold" href={`${base}/ficha/editar`}><Glyph name="quill" size={18}/>{fresh ? 'Criar minha ficha' : 'Editar minha ficha'}</a>
           {profile.role !== 'pending' && <a class="btn btn-ghost" href={`${base}/aventureiros/${profile.slug}`}>Ver como os outros veem</a>}
         </div>

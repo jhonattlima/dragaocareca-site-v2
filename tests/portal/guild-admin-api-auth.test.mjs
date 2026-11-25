@@ -188,3 +188,63 @@ test("private session uses Bearer to Guild me and never calls PocketBase or shar
 test.after(() => {
   globalThis.fetch = original;
 });
+
+test("linking starts an authenticated provider flow and returns to account settings", async () => {
+  try {
+    let requestBody;
+    globalThis.fetch = async (url, init) => {
+      assert.equal(
+        String(url),
+        "https://api.example/v1/guild/me/auth/oidc/start",
+      );
+      assert.equal(
+        init.headers.Authorization,
+        "Bearer guild_" + "e".repeat(43),
+      );
+      requestBody = JSON.parse(init.body);
+      return Response.json({
+        flowId: "a".repeat(15),
+        state: "s".repeat(43),
+        authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+      });
+    };
+    const form = new FormData();
+    form.set("mode", "link");
+    const ctx = context("/auth/google", "POST", form);
+    ctx.request = new Request(ctx.url, {
+      method: "POST",
+      headers: {
+        Origin: ctx.url.origin,
+        Cookie: "__Host-dc_guild_session=guild_" + "e".repeat(43),
+      },
+      body: form,
+    });
+    const response = await startOidc(ctx, "google");
+    assert.equal(response.status, 303);
+    assert.equal(requestBody.provider, "google");
+    const saved = JSON.parse(
+      ctx.values.get(guildOidcCookie("google", ctx.url)),
+    );
+    assert.equal(saved.linking, true);
+    assert.equal(saved.next, "/membros/conta");
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('linked callback retains the initiating session when exchanging provider proof',async()=>{
+ try{
+  const token='guild_'+ 'f'.repeat(43),state='s'.repeat(43),url=new URL('https://guild.example/auth/callback');
+  const ctx=context('/auth/callback?code=proof&state='+state,'GET',undefined,{[guildOidcCookie('google',url)]:JSON.stringify({flowId:'a'.repeat(15),state,verifier:'v'.repeat(43),next:'/membros/conta',linking:true})});
+  ctx.request=new Request(ctx.url,{headers:{Cookie:'__Host-dc_guild_session='+token}});
+  globalThis.fetch=async(_url,init)=>{assert.equal(init.headers.Authorization,'Bearer '+token);return Response.json({token,record:{id:'same-member',role:'guilder',status:'active'}});};
+  const response=await finishOidc(ctx,'google');assert.equal(response.headers.get('location'),'/membros/conta');
+ }finally{globalThis.fetch=original;}
+});
+test('failed linking returns to account settings without deleting the existing login',async()=>{
+ try{
+  const state='s'.repeat(43),url=new URL('https://guild.example/auth/callback');const ctx=context('/auth/callback?code=proof&state='+state,'GET',undefined,{[guildOidcCookie('google',url)]:JSON.stringify({flowId:'a'.repeat(15),state,verifier:'v'.repeat(43),next:'/membros/conta',linking:true})});
+  globalThis.fetch=async()=>Response.json({code:'identity_already_linked'},{status:409});
+  const response=await finishOidc(ctx,'google');assert.equal(response.headers.get('location'),'/membros/conta?erro=vinculo');assert.equal(ctx.operations.some(op=>op.kind==='delete'&&op.key===guildCookieName(url)),false);
+ }finally{globalThis.fetch=original;}
+});

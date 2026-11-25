@@ -1,3 +1,4 @@
+import {redeemGuildTraveler,guildTavernRequest,type GuildTraveler} from './guild-api.ts';
 import {loadRadioCatalog} from './radio.ts';
 import {tickRadio,isRadioStation,type RadioState} from '../shared/radio.ts';
 import { latestNotes, noteDay, pinNote } from '../shared/notes.ts';
@@ -19,23 +20,12 @@ import { load, save, flush } from './store.ts';
 import { FIRST_MAP, MAPS, V2_MAPS } from '../shared/map.ts';
 import { compileMaps, isDir, stepDuration, step, STEP_BURST, type Place } from '../shared/movement.ts';
 import { ROOM, RECONNECT_SECONDS, REPLACED, type StepMessage } from '../shared/protocol.ts';
-import { readTicket, tavernSecret, type Ticket } from '../shared/ticket.ts';
+
 import { TavernState, Traveler } from './state.ts';
 
 
 
-// Nonces of tickets already used, until they expire. Process-wide, so a ticket cannot be reused in a
-// fresh room either.
-const usedNonces = new Map<string, number>();
-function claimNonce(ticket: Ticket) {
-  const now = Date.now();
-  for (const [nonce, exp] of usedNonces) if (exp <= now) usedNonces.delete(nonce);
-  if (usedNonces.has(ticket.nonce)) return false;
-  usedNonces.set(ticket.nonce, ticket.exp);
-  return true;
-}
-
-type TavernClient = Client<{ auth: Ticket }>;
+type TavernClient = Client<{ auth: GuildTraveler }>;
 type Located = Place & { map: string; seatId?:string };
 // Steps refill at the current map's fastest permitted pace, with a small burst for network jitter.
 type Pace = { tokens: number; at: number };
@@ -70,19 +60,15 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
   // the page's connection this way and comes back in a new one, which gives up on the old at once.
   private waiting = new Map<string, { reconnection: Deferred<Client>; timeout: Delayed }>();
 
-  onAuth(_client: TavernClient, options: { ticket?: unknown }) {
-    const secret = tavernSecret();
-    const ticket = secret ? readTicket(options?.ticket, secret) : null;
-    if (!ticket || !claimNonce(ticket)) throw new ServerError(ErrorCode.AUTH_FAILED, 'Ingresso inválido ou vencido. Recarregue a página.');
-    return ticket;
+  async onAuth(_client: TavernClient, options: { ticket?: unknown }) {
+    try{return await redeemGuildTraveler(options?.ticket);}catch{throw new ServerError(ErrorCode.AUTH_FAILED,'Ingresso inválido ou vencido. Recarregue a página.');}
   }
 
   onCreate() {
     this.onMessage('scroll-investigate',async(client:TavernClient,message:{object?:unknown}|null)=>{
       if(!this.allow(client.sessionId,'screen'))return;const p=this.state.travelers.get(client.sessionId);if(!p||typeof message?.object!=='string')return;
       const t=this.maps[p.map]?.things?.find(t=>t.id===message.object&&t.kind==='ambiente');if(!t||p.x<t.area.x-1||p.x>t.area.x+t.area.w+1||p.y<t.area.y-1||p.y>t.area.y+t.area.h+1)return;
-      const url=process.env.POCKETBASE_URL;if(!url){client.send('scroll-result',{error:'Gincana indisponível: conexão com o arquivo não configurada.'});return;}
-      try{const r=await fetch(url+'/api/dc/scroll-discover',{method:'POST',headers:{'Content-Type':'application/json','X-Tavern-Key':tavernSecret()!},body:JSON.stringify({profile:p.memberId,object:t.id}),signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('Arquivo indisponível ('+r.status+')');client.send('scroll-result',await r.json());}catch{client.send('scroll-result',{error:'Não foi possível consultar os pergaminhos. Tente novamente.'});}
+      try{const auth=client.auth;if(!auth?.connection)throw Error('No connection');client.send('scroll-result',await guildTavernRequest('/discover',{connection:auth.connection,object:t.id}));}catch{client.send('scroll-result',{error:'Não foi possível consultar os pergaminhos. Tente novamente.'});}
     });
     this.maps=compileMaps(this.roomName==='tavernav2'?V2_MAPS:MAPS);
     this.locations=positions(this.roomName);

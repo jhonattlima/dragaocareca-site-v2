@@ -1,3 +1,4 @@
+import {fixtureTicket,fixtureConnectionMember} from './helpers/guild-fixture.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
@@ -38,7 +39,7 @@ test('contas distintas retomam posição após saída e reinício real do proces
  t.after(async()=>{for(const r of rooms)if(r.connection.isOpen)await r.leave();await stop();await rm(dir,{recursive:true,force:true});});
  async function start(){child=spawn(process.execPath,['src/main.ts'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(port),HOST:'127.0.0.1',TAVERNA_SECRET:secret,TAVERNA_DATA:dir},stdio:['ignore','pipe','pipe'],windowsHide:true});child.stdout?.on('data',d=>logs+=d);child.stderr?.on('data',d=>logs+=d);
    for(let n=0;n<100;n++){try{if((await fetch(`http://127.0.0.1:${port}/saude`)).ok)return;}catch{}if(child.exitCode!==null)assert.fail(logs);await delay(50);}assert.fail(logs);}
- const join=async(id:string,name:string,characterId:string,canPreview=false,world='tavernav2')=>{const r=await new Client(`http://127.0.0.1:${port}`).joinOrCreate(world,{ticket:signTicket({id,name,characterId,canPreview,species:'Humano',className:'Bardo',emblem:'',level:1},secret),canPreview:true,characterId:'bron'});r.onMessage('*',()=>{});rooms.push(r);await until(()=>!!r.state.travelers?.get(r.sessionId));return r;};
+ const join=async(id:string,name:string,characterId:string,canPreview=false,world='tavernav2')=>{const r=await new Client(`http://127.0.0.1:${port}`).joinOrCreate(world,{ticket:fixtureTicket({id,name,characterId,canPreview,species:'Humano',className:'Bardo',emblem:'',level:1},secret),canPreview:true,characterId:'bron'});r.onMessage('*',()=>{});rooms.push(r);await until(()=>!!r.state.travelers?.get(r.sessionId));return r;};
  const me=(r:Room)=>r.state.travelers.get(r.sessionId),at=(r:Room)=>{const {map,x,y,dir}=me(r);return {map,x,y,dir};};
  await start();const a=await join('owner','Nome alterado','galdrim',true),b=await join('guilder','Galdrim','oria');
  assert.equal(me(a).characterSheet,'galdrim-r18');assert.equal(me(b).characterSheet,'oria-r18');

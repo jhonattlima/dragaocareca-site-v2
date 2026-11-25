@@ -63,6 +63,7 @@ const fs = require("node:fs"),
     require(
       apiRepo + "/dist/database/migrations/guild-quest-art",
     ).migrateGuildQuestArt(db);
+    require(apiRepo + "/dist/database/migrations/guild-account-links").migrateGuildAccountLinks(db);
     const settings = {
       allowedOrigins: ["http://127.0.0.1"],
       sessionSeconds: 3600,
@@ -177,6 +178,7 @@ const fs = require("node:fs"),
             "/membros/admin/filmao/" + firstFilm.id,
           ]
         : []),
+      "/membros/conta",
       "/membros/ficha",
       "/membros/ficha/editar",
       "/membros/aventureiros",

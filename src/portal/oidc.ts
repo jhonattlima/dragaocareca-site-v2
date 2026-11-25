@@ -20,7 +20,10 @@ export async function startOidc(context: Context, provider: Provider) {
   const client = portalClient(context.request);
   if (!client) return go(context, "/login?erro=" + failure(provider));
   const form = await context.request.formData().catch(() => null);
-  const next = safeReturnTo(String(form?.get("next") ?? "/membros"));
+  const linking = form?.get("mode") === "link";
+  const next = linking
+    ? "/membros/conta"
+    : safeReturnTo(String(form?.get("next") ?? "/membros"));
   const verifier = randomBytes(32).toString("base64url");
   const codeChallenge = createHash("sha256")
     .update(verifier)
@@ -30,7 +33,7 @@ export async function startOidc(context: Context, provider: Provider) {
       flowId: string;
       state: string;
       authorizationUrl: string;
-    }>("/auth/oidc/start", {
+    }>(linking ? "/me/auth/oidc/start" : "/auth/oidc/start", {
       method: "POST",
       body: {
         provider,
@@ -58,6 +61,7 @@ export async function startOidc(context: Context, provider: Provider) {
         state: result.state,
         verifier,
         next,
+        linking,
       }),
       {
         path: "/",
@@ -69,7 +73,12 @@ export async function startOidc(context: Context, provider: Provider) {
     );
     return go(context, target.href);
   } catch {
-    return go(context, "/login?erro=" + failure(provider));
+    return go(
+      context,
+      linking
+        ? "/membros/conta?erro=vinculo"
+        : "/login?erro=" + failure(provider),
+    );
   }
 }
 export async function finishOidc(context: Context, provider: Provider) {
@@ -79,6 +88,7 @@ export async function finishOidc(context: Context, provider: Provider) {
     state: string;
     verifier: string;
     next: string;
+    linking?: boolean;
   } | null = null;
   try {
     const value = JSON.parse(context.cookies.get(cookie)?.value ?? "null");
@@ -130,6 +140,9 @@ export async function finishOidc(context: Context, provider: Provider) {
       error.response.code === "member_not_registered"
         ? "telegram-numero"
         : failure(provider);
-    return go(context, "/login?erro=" + reason);
+    return go(
+      context,
+      saved.linking ? "/membros/conta?erro=vinculo" : "/login?erro=" + reason,
+    );
   }
 }
