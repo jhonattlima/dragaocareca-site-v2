@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto';
 import { isTavernMaster } from '../../../portal/tavern-master';
 import { isCharacterId } from '../../../../taverna/shared/characters.ts';
 import type { APIRoute } from 'astro';
@@ -52,7 +51,7 @@ export const POST: APIRoute = async context => {
       const { error } = await db.save('dc_profiles', values, profile.id);
       if (error) return finish(error);
       if (newEmail) {
-        try { await db.client.send('/api/dc/profile/contact-email', { method: 'POST', body: { email: newEmail } }); }
+        try { await db.client.send('/me/contact-email', { method: 'POST', body: { email: newEmail } }); }
         catch { return response({ error: 'A ficha foi salva, mas não foi possível acrescentar o e-mail. Confira se ele já está em uso e tente novamente.' }, 400); }
       }
       return finish(null,'/membros/ficha');
@@ -79,13 +78,10 @@ export const POST: APIRoute = async context => {
       if(character && !isCharacterId(character))throw new Error('Personagem inválido.');
       if(character){const existing=await db.one('dc_profiles',{tavern_character:character});if(existing.error)throw new Error('Não foi possível conferir o vínculo.');if(existing.data && existing.data.id!==id)throw new Error('Este personagem já está vinculado a outra conta.');}
       const values={...(form.has('tavern_character')?{tavern_character:character}:{}),phone,display_name:text('display_name',80,true),slug:slug(),role,status,level,support_months_prior:prior,sheet_sealed:form.get('sheet_sealed')==='on',is_host:form.get('is_host')==='on'};
-      // The login email is set once, at pre-registration. PocketBase hides it from admins and only lets its
-      // superuser change it, so updates leave it alone.
+      // Contact is registered without generating passwords or provider identities.
       if (id) return saved(await db.save('dc_profiles', values, id));
       const email=text('email',254).toLowerCase(); if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('E-mail inválido.');
-      const password = randomBytes(32).toString('hex');
-      const storedEmail = email || `${randomBytes(12).toString('hex')}@noemail.invalid`;
-      return saved(await db.save('dc_profiles', { ...values, email: storedEmail, password, passwordConfirm: password }));
+      return saved(await db.save('dc_profiles', { ...values, ...(email ? {email} : {}) }));
     }
     if (action === 'support') {
       const id=uuid('id',true),profileId=uuid('profile_id'),start=date('start_date'),end=date('end_date',true);

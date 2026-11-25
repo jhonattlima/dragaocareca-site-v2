@@ -31,3 +31,9 @@ The root server consumes `/auth/providers`, `/auth/oidc/start`, `/auth/oidc/fini
 Configure root-server `GUILD_API_BASE_URL` for backend requests and `GUILD_PUBLIC_API_BASE_URL` for public file URLs when an internal Docker API hostname is used. `PORTAL_ENABLED` retains its existing gate. Provider secrets live only in admin-api. Actual Telegram preview login waits for owner BotFather URL registration; community/game/notification/Taverna commands are still being ported. No full-member rollout or real-provider success is claimed by this slice.
 
 Validation: root `npm run check` has zero errors; `node --experimental-strip-types --test tests/portal/ecosystem-*.test.mjs tests/portal/guild-admin-api-auth.test.mjs` passes18cases (13public +5auth). Tests use synthetic provider responses and cover callback state, secure cookies, safe redirects and per-request session isolation.
+
+## Community adapter checkpoint (phase25, not deployed)
+
+Own-profile images now upload through purpose-bound `/files/upload` before the profile patch; explicit removal clears avatar_file_id. Administration uses `/admin/members` even when editing the administrator's own account, while member sheet edits use `/me/profile`. Pre-registration no longer generates PocketBase passwords or placeholder email identities. Contact email and admin email-presence flags use the new explicit paths. Imported public media links resolve canonical API file IDs through an allowlisted lookup. Review public projection and own history use separate endpoints; XP ledger aliases are adapted only in the consumer DTO.
+
+The root check/build and21focused public/auth/community tests pass. Full Filmão rooms, achievements/catalog administration, birthdays, games/quests, push and Taverna are still under migration; this is not evidence of a complete member deployment. Production rollout remains after full parity and migration rehearsal.
