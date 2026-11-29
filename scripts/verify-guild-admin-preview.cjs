@@ -65,6 +65,7 @@ const fs = require("node:fs"),
     ).migrateGuildQuestArt(db);
     require(apiRepo + "/dist/database/migrations/guild-account-links").migrateGuildAccountLinks(db);
     require(apiRepo + "/dist/database/migrations/guild-tavern").migrateGuildTavern(db);
+    require(apiRepo + "/dist/database/migrations/guild-consolidation").migrateGuildConsolidation(db);
     const settings = {
       allowedOrigins: ["http://127.0.0.1"],
       sessionSeconds: 3600,
