@@ -10,12 +10,12 @@ export const POST:APIRoute=async({request})=>{
  if(!publicKey||!privateKey||!subject)return Response.json({error:'Configure Web Push.'},{status:503});
  if(sending)return Response.json({busy:true});sending=true;
  try{
-  const api=async(body:object)=>{const r=await fetch(`${backendConfig().url}/api/dc/reminders/dispatch`,{method:'POST',headers:{'Content-Type':'application/json','X-Guild-Dispatch':secret},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('dispatcher');return r.json();};
+  const api=async(body:object)=>{const r=await fetch(`${backendConfig().url.replace(/\/$/,'')}/internal/notifications/dispatch`,{method:'POST',headers:{'Content-Type':'application/json','X-Guild-Dispatch':secret},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('dispatcher');return r.json();};
   const {jobs}=await api({});let sent=0;
   await Promise.all(jobs.map(async(job:any)=>{
    let ok=false,expired=false;
    try{const endpoint=new URL(job.subscription.endpoint);if(endpoint.protocol!=='https:'||!/(^|\.)(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/.test(endpoint.hostname))throw Error('endpoint');await webpush.sendNotification(job.subscription,JSON.stringify(job.payload),{vapidDetails:{subject,publicKey,privateKey},TTL:4*3600,timeout:10000});ok=true;sent++;}catch(err:any){expired=err?.statusCode===404||err?.statusCode===410;}
-   await api({ack:job.id,sent:ok,expired});
+   await api({ack:{id:job.id,lease:job.lease,sent:ok,expired,error:ok?undefined:'delivery_failed'}});
   }));return Response.json({sent});
  }catch{return Response.json({error:'Envio temporariamente indisponível.'},{status:503});}finally{sending=false;}
 };
