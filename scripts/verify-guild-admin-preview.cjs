@@ -64,6 +64,7 @@ const fs = require("node:fs"),
       apiRepo + "/dist/database/migrations/guild-quest-art",
     ).migrateGuildQuestArt(db);
     require(apiRepo + "/dist/database/migrations/guild-account-links").migrateGuildAccountLinks(db);
+    require(apiRepo + "/dist/database/migrations/guild-tavern").migrateGuildTavern(db);
     const settings = {
       allowedOrigins: ["http://127.0.0.1"],
       sessionSeconds: 3600,
@@ -95,6 +96,7 @@ const fs = require("node:fs"),
       ["guild-health.routes", "createGuildHealthRouter", []],
       ["guild-manual-quests.routes", "createGuildManualQuestRouter", []],
       ["guild-events.routes", "createGuildEventRouter", []],
+      ["guild-tavern.routes", "createGuildTavernRouter", ["synthetic-tavern-secret-for-tests-only"]],
     ])
       app.use(
         "/v1/guild",
@@ -351,6 +353,10 @@ const fs = require("node:fs"),
     if (!overview.submissions.find((row) => row.id === submission.id)?.revoked)
       throw new Error("Management overview lost revocation");
     await management("stats");
+    for(const expected of [1,0]){
+      const response=await fetch(base+'/api/taverna/bebeholder',{method:'POST',headers:{Cookie:'__Host-dc_guild_session='+gameToken,'X-Forwarded-Proto':'https',Origin:'https://127.0.0.1:'+port}});
+      if(!response.ok||(await response.json()).xp!==expected)throw new Error('Taverna daily reward did not remain once-only');
+    }
     if (failures.length)
       throw new Error(
         "Unported API requests: " + [...new Set(failures)].join(","),
@@ -360,7 +366,7 @@ const fs = require("node:fs"),
         syntheticSession: true,
         snapshotCopy: true,
         memberPages: pages.length,
-        mutationJourneys: 7,
+        mutationJourneys: 9,
         unportedRequests: 0,
         productionUntouched: true,
       }),
