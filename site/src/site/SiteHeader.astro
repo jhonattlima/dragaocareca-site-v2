@@ -5,7 +5,7 @@ import { hostLinks } from '../lib/host';
 
 // The public site is the same for everyone: it never shows who is signed in, only the door to the Guild.
 const path = Astro.url.pathname;
-const section = path === '/' ? 'inicio' : path.startsWith('/podcast') ? 'podcast' : path.startsWith('/guilda') ? 'guilda' : '';
+const section = path === '/' ? 'inicio' : path.startsWith('/podcast') ? 'podcast' : path.startsWith('/apoio') ? 'apoio' : path.startsWith('/guilda') ? 'guilda' : '';
 const { guildLogin, siteBase } = hostLinks(Astro);
 const site = (to: string) => `${siteBase}${to}`;
 ---
@@ -60,7 +60,7 @@ const site = (to: string) => `${siteBase}${to}`;
   </nav>
   <div class="sh-drawer-foot">
     <a class="sh-drawer-cta" href={guildLogin}>Entrar na Guilda</a>
-    <a class="sh-drawer-link" href={site('/guilda#fazer-parte')}>Ainda não sou membro</a>
+    <a class="sh-drawer-link" href={site('/apoio#fazer-parte')} aria-current={section === 'apoio' ? 'page' : undefined}>Ainda não sou membro</a>
   </div>
 </dialog>
 
