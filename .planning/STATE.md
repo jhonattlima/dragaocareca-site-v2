@@ -1,14 +1,14 @@
 # Site v2 State
 
 Date: 2026-11-20
-Status: Public-site preview deployed and verified; awaiting owner manual acceptance
+Status: Production public site; replaced dragaocareca-site-v1
 Upstream baseline: b140bef3a18091523e86dc4882b2778eed393ec4
 Branch: ecosystem/preview
 
 Contract adaptation 2026-11-20: public-site DTO/client/rendering adapted to the existing API only, implementation 4e5f41e plus nullable-media fix c87d532. Current preview image/source c87d532960d7384fe64177a7d8e3a713b6b0f4c4. API code/commit/pre-existing working diff and API/frontend/Caddy container IDs unchanged. Site check/build and 7 offline tests passed; six metadata endpoints and 370 catalog items validated. Canonical credits/download/contact/social/supporter/config data render; comments retain historical thread IDs (external loader stubbed in tests). New preview healthy; no main-domain cutover. Contract reference: docs/PUBLIC-API-CONTRACT.md.
-Central plan: ../dragaocareca-ecosystem/.planning/quick/261120-kfu-integrar-dragaocareca-site-v2-com-api-e-/261120-kfu-PLAN.md
+Central plan: ../../../.planning/quick/261120-kfu-integrar-dragaocareca-site-v2-com-api-e-/261120-kfu-PLAN.md
 
-Do not deploy the root Guild stack or replace the live frontend. Verify public API adapter, canonical covers, old episode links, build and independent preview health. Manual preview acceptance precedes domain cutover and legacy decommissioning.
+The root Guild stack remains a separate product boundary. Verify the public API adapter, canonical covers, old episode links, build, and production-site health before releases. `dragaocareca-site-v1` is decommissioned and must not receive new feature work.
 
 Verified: site/root Astro checks (zero errors), site build, three offline adapter tests, production-site npm audit (zero advisories), HTTP 200 home/catalog/new+old detail/images/health, desktop browser hash-link navigation and rendered cover with no page errors. Docker is not installed locally; Compose/image validation must run at the VPS rollout gate. See docs/ECOSYSTEM-INTEGRATION.md for remaining parity differences.
 

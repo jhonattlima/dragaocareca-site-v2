@@ -4,12 +4,12 @@ Consulta em 29/10/2026, DESKTOP-5GFS7V6. Apresentações preparadas inicialmente
 
 ## O que foi localizado
 
-O repositório indicado pelo usuário, jhonattlima/dragaocareca_frontend, foi lido pela API autenticada, sem modificá-lo. Referência consultada: master, commit0e3ac0530a1a1cc19011185a7e3c321409610f46. O componente src/components/PageHome/CharactersCanvasV2/CharacterList.js contém sete artes e links de ficha para Bron, Troah, Kavartu, Tiamat, Aldabonero, Baldur e Lusa. Os textos alternativos identificam seus títulos. A configuração pública atual retorna characterSheetsBaseUrl=https://ficha.dragaocareca.com/# .
+O repositório hoje chamado `jhonattlima/dragaocareca-site-v1` foi lido pela API autenticada, sem modificá-lo. Na época da consulta ele ainda se chamava `dragaocareca_frontend`. Referência consultada: `master`, commit `0e3ac0530a1a1cc19011185a7e3c321409610f46`. O componente `src/components/PageHome/CharactersCanvasV2/CharacterList.js` contém sete artes e links de ficha para Bron, Troah, Kavartu, Tiamat, Aldabonero, Baldur e Lusa. Os textos alternativos identificam seus títulos. A configuração pública consultada retorna `characterSheetsBaseUrl=https://ficha.dragaocareca.com/#`.
 
 - Configuração: https://api.dragaocareca.com/v1/public/site-config
 - Créditos oficiais de autores/personagens: https://api.dragaocareca.com/v1/public/contacts
 - Catálogo oficial consultado: https://api.dragaocareca.com/v1/public/episodes (366 entradas)
-- Repositório de origem: https://github.com/jhonattlima/dragaocareca_frontend
+- Repositório de origem: https://github.com/jhonattlima/dragaocareca-site-v1
 
 A aplicação antiga das fichas não está nesse frontend. ficha.dragaocareca.com não resolveu pelo acesso local nesta consulta. O índice de busca possui somente o invólucro JavaScript, sem conteúdo das fichas. Tentativa de recuperação pública no Internet Archive encontrou429/timeout, portanto não comprova ausência de cópias. A pesquisa textual não recuperou as biografias completas ou atributos originais.
 
