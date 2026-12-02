@@ -1,6 +1,27 @@
-# A Guilda dos Cinco
+# Dragão Careca — Site v2
 
-Site em Astro e React para registrar o **Top 5 jogos de todos os tempos** e organizar a comunidade do Dragão Careca. Além das listas, tem perfis, medalhas por tempo de apoio, feitos e o Filmão Careca, com catálogo, sessões e avaliações.
+Plataforma web da comunidade Dragão Careca, desenvolvida como uma aplicação independente para reunir conteúdo público, participação dos membros e experiências interativas.
+
+O projeto combina o **Top 5 jogos de todos os tempos**, perfis da Guilda, medalhas por tempo de apoio, feitos, rankings, missões, notificações, o Filmão Careca e uma Taverna multiplayer. O repositório possui ciclo de desenvolvimento, infraestrutura e histórico próprios.
+
+## Principais recursos
+
+- Listas Top 5 públicas, compartilháveis e vinculadas aos perfis dos membros.
+- Portal autenticado com aprovação de contas e controle de acesso por função.
+- Gestão de membros, períodos de apoio, medalhas, feitos e rankings.
+- Filmão da Guilda com catálogo, sessões, elenco, streaming e avaliações.
+- Taverna multiplayer com mapa compartilhado, chat, chamadas e atividades.
+- Busca de jogos com catálogo local e integrações externas opcionais.
+- Migrações, testes de permissões e importação segura de dados legados.
+- Deploy reproduzível com Docker Compose e suporte a Dokploy.
+
+## Stack
+
+- Astro, React e TypeScript.
+- PocketBase para persistência, autenticação, arquivos e regras de acesso.
+- Phaser e Colyseus para as experiências multiplayer.
+- Docker Compose para execução e deploy.
+- Node.js 22.12 ou superior.
 
 O backend é **PocketBase**: banco SQLite, contas e armazenamento das imagens. Todas as listas e os dados do portal usam a mesma instância. O login do site usa Google através do PocketBase; os painéis `/admin` e `/admin/portal` exigem um membro administrador ativo.
 
@@ -72,3 +93,17 @@ No Dokploy, use **Docker Compose**, aponte o domínio HTTPS para `web:4321` e ma
 Para acessar o painel na VPS, use um túnel SSH: `ssh -L 8090:127.0.0.1:8090 USUARIO@VPS`. Depois abra o painel local. Configure no Google a URL HTTPS de retorno do domínio, conforme o guia.
 
 Backups e atualizações: [manutenção](docs/portal/MANUTENCAO.md). Artes: [guia de artes provisórias](docs/portal/ARTES.md).
+
+## Estrutura do repositório
+
+- `src/pages/`: páginas e endpoints Astro.
+- `src/components/`: componentes React do site público e da administração.
+- `src/guild/` e `src/portal/`: domínio da Guilda e serviços do portal.
+- `src/taverna/` e `taverna/`: cliente e servidor da experiência multiplayer.
+- `pocketbase/`: hooks, migrações e regras do backend.
+- `tests/`: testes do portal, permissões e arcade.
+- `docs/portal/`: ativação, operação, manutenção e materiais do portal.
+
+## Segurança
+
+Nunca versione `.env`, chaves de APIs, cookies, tokens de autenticação, credenciais do PocketBase ou chaves de Web Push. Use somente placeholders no `.env.example` e configure valores reais diretamente no ambiente de desenvolvimento ou na plataforma de deploy.
