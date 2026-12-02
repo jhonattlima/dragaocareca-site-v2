@@ -1,22 +1,10 @@
 # Integração com o ecosystem
 
-## Repositório e atualizações
+## Repositório independente
 
-Pasta local: `/home/jhonatt/repos/dragaocareca-site-v2`. O nome da pasta não modifica o repositório remoto. `origin` continua `git@github.com:rodrigomolina14/site-novo-dc.git`; o histórico original está preservado, sem renomear pacotes ou aplicações. A branch `ecosystem/preview` contém as adaptações locais.
+Pasta local: `/home/jhonatt/repos/dragaocareca-ecosystem/apps/dragaocareca-site-v2`. O projeto possui repositório, remoto `origin`, histórico, releases e ciclo de desenvolvimento próprios. Ele integra o ecossistema como consumidor dos contratos públicos e de membros da admin API; não depende de outro repositório-fonte para atualização.
 
-Para receber atualizações do autor, com o working tree limpo:
-
-```sh
-git switch ecosystem/preview
-git fetch origin
-git merge origin/main
-npm ci
-npm run site:check
-npm run site:build
-node --experimental-strip-types --test tests/portal/ecosystem-episodes.test.mjs
-```
-
-Resolver conflitos preservando a configuração/compatibilidade do ecosystem e executar novamente os testes. Não usar reset ou force-push; não presumir permissão de escrita no repositório do colaborador. Atualizar `origin/main` não publica automaticamente nada na VPS.
+Antes de integrar mudanças, valide a partir da raiz do ecossistema com `node scripts/workspace.mjs doctor` e execute os testes deste repositório. Atualizações da aplicação são commitadas e publicadas aqui; deploy e rollback continuam pertencendo ao repositório `dragaocareca-deploy`.
 
 ## Dois produtos, dois backends
 
@@ -47,6 +35,6 @@ Não substituir dragaocareca.com até o proprietário testar o preview e aceitar
 
 Node local 24.19.0. O build do container usa o Dockerfile já fornecido pelo autor (`site/Dockerfile`) e apenas o contexto `site/` + `compartilhado/`. A atualização de Astro 7.4.13 e @astrojs/node 11.1.14 corrige advisories conhecidos e mantém root/site com versões compatíveis; auditar o lock do site separadamente do produto Guilda.
 
-Deploy do ecosystem: `../dragaocareca-deploy/docker-compose.site-v2.yml` e `scripts/deploy-site-v2-preview.sh`. Host de teste proposto: `site-v2.76.13.229.58.nip.io`; container sem porta pública, atrás do Caddy existente, header noindex. O domínio principal segue no frontend antigo. Verificação local e autorização do comando remoto precedem a ativação.
+Deploy do ecosystem: `../../deploy/dragaocareca-deploy/docker-compose.site-v2.yml` e `../../deploy/dragaocareca-deploy/scripts/deploy-site-v2-preview.sh`. Verificação local e autorização do comando remoto precedem qualquer ativação.
 
 Preview publicado em 2026-11-20: https://site-v2.76.13.229.58.nip.io, imagem/ref `e625b7412e3a8d7e0f3eaa0b0926f876a52a1100`. Build da imagem, Compose, Caddy e saúde passaram na VPS. Navegador desktop confirmou link histórico, capa e reprodução do áudio real; HTTPS/noindex e episódios antigos/novos responderam 200. Site antigo e API mantiveram seus containers. O próximo passo é a avaliação manual do proprietário, antes de qualquer cutover.
