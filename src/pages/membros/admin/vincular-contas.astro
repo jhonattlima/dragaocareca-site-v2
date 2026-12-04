@@ -1,0 +1,121 @@
+---
+import AdminLayout from '../../../guild/admin/AdminLayout.astro';
+import type {Profile} from '../../../portal/domain';
+import {GuildApiError,guildApiRequest} from '../../../portal/guild-api-client';
+import {guildLinks} from '../../../guild/host';
+
+type Member={id:string;display_name:string;character_name?:string;created_at:string;role:string;status:string;xp:number};
+const links=guildLinks(Astro.url);
+const admin=links.guildBase+'/admin';
+let me:Profile|undefined;
+const members:Member[]=[];
+let error='';
+try{
+  me=(await guildApiRequest<{profile:Profile}>(Astro.request,'me')).profile;
+  if(me.role!=='admin'||me.status!=='active')return Astro.redirect(links.guildBase||'/membros');
+  for(let offset=0;offset<10000;offset+=100){
+    const page=await guildApiRequest<{items:Member[]}>(Astro.request,'admin/members?limit=100&offset='+offset);
+    members.push(...page.items);
+    if(page.items.length<100)break;
+  }
+}catch(e){
+  if(e instanceof GuildApiError&&e.status===401)return Astro.redirect(links.guildLogin);
+  error='Não foi possível carregar os membros. Tente novamente.';
+}
+const available=members.filter(member=>member.status==='active');
+const preferred=Astro.url.searchParams.get('target')||'';
+---
+{me&&<AdminLayout profile={me} admin={admin} active="membros" title="Vincular contas" crumbs={[{label:'Membros',href:admin+'/membros'}]}>
+  <section class="ad-card merge-card">
+    <p>Escolha o cadastro antigo e o login duplicado da mesma pessoa. O nome, a ficha, o personagem e o histórico do cadastro antigo continuam sendo a referência.</p>
+    {error?<p role="alert">{error}</p>:<form data-member-merge>
+      <label>Conta antiga que continua
+        <select name="target_id" required>
+          <option value="">Escolher membro</option>
+          {available.filter(member=>member.role!=='pending').map(member=><option value={member.id} selected={member.id===preferred}>
+            {member.character_name||member.display_name} · {member.display_name}
+          </option>)}
+        </select>
+      </label>
+      <label>Conta duplicada
+        <select name="source_id" required>
+          <option value="">Escolher login duplicado</option>
+          {available.filter(member=>member.id!==me!.id).map(member=><option value={member.id}>
+            {member.display_name}{member.character_name?' · '+member.character_name:''}
+          </option>)}
+        </select>
+      </label>
+      <button class="btn btn-gold" type="submit">Conferir vinculação</button>
+      <section data-merge-preview hidden aria-label="Prévia da vinculação">
+        <div class="merge-comparison"><div><span>Conta principal</span><strong data-merge-target></strong></div><div><span>Login que será vinculado</span><strong data-merge-source></strong></div></div>
+        <p>Os logins passam a abrir a conta principal. Em registros repetidos, os dados da conta antiga têm prioridade e a versão duplicada fica guardada na conta arquivada.</p>
+        <button class="btn btn-gold" type="button" data-merge-confirm>Vincular e manter a conta antiga</button>
+      </section>
+      <p role="status" aria-live="polite" data-merge-status></p>
+    </form>}
+  </section>
+</AdminLayout>}
+<style>
+ .merge-card{max-width:760px}
+ form{display:grid;gap:20px}
+ label{display:grid;gap:8px;font-weight:700}
+ select{width:100%;min-height:48px;border:1px solid #aa8b50;border-radius:8px;padding:12px;background:#30251a;color:#fff1d0;font:inherit}
+ button{min-height:48px;justify-self:start}
+ button:disabled{opacity:.6;cursor:wait}
+ select:focus-visible,button:focus-visible{outline:3px solid #edc65a;outline-offset:3px}
+ .merge-comparison{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+ .merge-comparison div{border:1px solid #8a7043;padding:16px;border-radius:8px}
+ .merge-comparison span,.merge-comparison strong{display:block}
+ .merge-comparison span{font-size:.9em;margin-bottom:8px}
+ [data-merge-status]{overflow-wrap:anywhere}
+ @media(max-width:560px){.merge-comparison{grid-template-columns:1fr}button{width:100%}}
+</style>
+<script>
+ function initializeMemberMerge(){
+ const form=document.querySelector<HTMLFormElement>('[data-member-merge]');
+ if(form&&!form.dataset.initialized){
+   form.dataset.initialized='true';
+   const preview=form.querySelector<HTMLElement>('[data-merge-preview]')!;
+   const status=form.querySelector<HTMLElement>('[data-merge-status]')!;
+   const confirm=form.querySelector<HTMLButtonElement>('[data-merge-confirm]')!;
+   let selection:{source_id:string;target_id:string;revision:string}|null=null;
+   const send=async(input:object)=>{
+     const response=await fetch('/api/guild-member-merge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+     const data=await response.json();
+     if(!response.ok)throw Error(data.error||'Não foi possível vincular.');
+     return data;
+   };
+   const busy=(value:boolean)=>form.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach(el=>el.disabled=value);
+   form.addEventListener('change',()=>{selection=null;preview.hidden=true;status.textContent='';});
+   form.addEventListener('submit',async event=>{
+     event.preventDefault();
+     const fields=new FormData(form);
+     busy(true);status.textContent='Conferindo as contas…';preview.hidden=true;
+     try{
+       const input={source_id:String(fields.get('source_id')||''),target_id:String(fields.get('target_id')||'')};
+       const data=await send({action:'preview',...input});
+       selection={...input,revision:data.revision};
+       form.querySelector<HTMLElement>('[data-merge-target]')!.textContent=data.target.character_name||data.target.display_name;
+       form.querySelector<HTMLElement>('[data-merge-source]')!.textContent=data.source.display_name;
+       preview.hidden=false;status.textContent='';
+     }catch(error){selection=null;status.textContent=error instanceof Error?error.message:'Erro ao conferir.';}
+     finally{busy(false);}
+   });
+   confirm.addEventListener('click',async()=>{
+     if(!selection)return;
+     busy(true);status.textContent='Vinculando…';
+     try{
+       const data=await send({action:'merge',...selection});
+       status.textContent='Contas vinculadas. A pessoa já pode entrar pelos logins associados.';
+       preview.hidden=true;selection=null;
+       const source=form.elements.namedItem('source_id') as HTMLSelectElement;
+       const option=source.selectedOptions[0];option?.remove();source.value='';
+       if(data.target_id)status.append(Object.assign(document.createElement('a'),{href:'./membros/'+data.target_id,textContent:' Abrir a conta principal'}));
+     }catch(error){status.textContent=error instanceof Error?error.message:'Erro ao vincular.';selection=null;preview.hidden=true;}
+     finally{busy(false);}
+   });
+ }
+ }
+ initializeMemberMerge();
+ document.addEventListener('astro:page-load',initializeMemberMerge);
+</script>

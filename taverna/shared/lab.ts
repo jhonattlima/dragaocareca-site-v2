@@ -151,6 +151,8 @@ export const LAB_CHARACTERS=[
 {id:"benan-danti-r18",name:"Benan Danti",detail:"Humano feiticeiro/bardo · porte médio."},
 {id:"cooper-r18",name:"Cooper",detail:"Humano guerreiro · porte médio."},
 {id:"dairiki-r18",name:"Dairiki",detail:"Porte médio; animações completas."},
+{id:"papaco-r18",name:"Papaco",detail:"Personagem de Eliel; porte médio."},
+{id:"odac-r18",name:"Odac",detail:"Porte médio; monóculo no olho esquerdo."},
 {id:"sora-r18",name:"Sora",detail:"Humano bardo/pirata · porte médio."},
 {id:"kavartu-r18",name:"Kavartu",detail:"Porte baixo; animações completas."},
 {id:"opicutim-invisivel",name:"Opicutim",detail:"Teleouvinte invisível; reações por emojis, sem arte corporal."}

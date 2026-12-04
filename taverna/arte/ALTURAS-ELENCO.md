@@ -27,6 +27,8 @@ Dentro do mesmo porte, todos ficam com a mesma altura. As diferenças de corpo (
 | Benan Danti | Lucas Nunes Ogliari | humano | médio | feiticeiro/bardo, mesma altura de Galdrim |
 | Cooper | Vinícius Matos | humano | médio | guerreiro, mesma altura de Galdrim |
 | Dairiki | Henrique Dairiki | personagem aquático | médio | mesma altura de Galdrim |
+| Papaco | Eliel | humano | médio | mesma altura de Galdrim |
+| Odac | Odac | meio-elfo | médio | mesma altura de Galdrim |
 | Sora | Gabriel Sorato | humano | médio | bardo/pirata, mesma altura de Galdrim |
 | Aleph | Léo / Leonardo | meio-gigante | **alto** | meio-gigante, mago (arte refeita em 30/10/2026; porte mantido) |
 | Rodrigo (urso) | Rodrigo Molina | troca-peles, forma de urso polar | **alto** | forma de urso |
