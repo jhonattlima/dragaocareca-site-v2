@@ -1,3 +1,4 @@
+import {fixtureTicket,fixtureConnectionMember} from './helpers/guild-fixture.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
@@ -31,7 +32,7 @@ test('rádio real: estação compartilhada, acesso por proximidade e pausa com t
  const probe=createServer();await new Promise<void>(r=>probe.listen(0,'127.0.0.1',r));const port=(probe.address() as {port:number}).port;await new Promise<void>(r=>probe.close(()=>r()));
  const server=createTavernServer();await server.listen(port,'127.0.0.1');const rooms:Room[]=[];
  t.after(async()=>{for(const r of rooms)if(r.connection.isOpen)await r.leave();await server.gracefullyShutdown(false);await rm(dir,{recursive:true,force:true});});
- const join=async(id:string)=>{const room=await new Client(`http://127.0.0.1:${port}`).joinOrCreate('tavernav2',{ticket:signTicket({id,name:id==='a'?'Opicutim':'Outro',species:'',className:'',emblem:'',level:0,characterId:id==='a'?'opicutim':'galdrim'},process.env.TAVERNA_SECRET!)});room.onMessage('*',()=>{});rooms.push(room);return room;};
+ const join=async(id:string)=>{const room=await new Client(`http://127.0.0.1:${port}`).joinOrCreate('tavernav2',{ticket:fixtureTicket({id,name:id==='a'?'Opicutim':'Outro',species:'',className:'',emblem:'',level:0,characterId:id==='a'?'opicutim':'galdrim'},process.env.TAVERNA_SECRET!)});room.onMessage('*',()=>{});rooms.push(room);return room;};
  const a=await join('a'),b=await join('b');let first:RadioState|undefined,second:RadioState|undefined,error='';
  a.onMessage('radio-state',(s:RadioState)=>first=s);b.onMessage('radio-state',(s:RadioState)=>second=s);b.onMessage('radio-error',(e:{message:string})=>error=e.message);
  a.send('sync');b.send('sync');await until(()=>!!first?.playing&&!!second?.playing);

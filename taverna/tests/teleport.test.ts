@@ -1,3 +1,4 @@
+import {fixtureTicket,fixtureConnectionMember} from './helpers/guild-fixture.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
@@ -37,7 +38,7 @@ test('teleporte real: duas contas veem a viagem após luz; pedido remoto não mo
   const n=createServer();await new Promise<void>(r=>n.listen(0,'127.0.0.1',r));const port=(n.address() as {port:number}).port;await new Promise<void>(r=>n.close(()=>r()));
   const server=createTavernServer();await server.listen(port,'127.0.0.1');const rooms:any[]=[];
   t.after(async()=>{await Promise.all(rooms.map(r=>r.connection.isOpen?r.leave():Promise.resolve()));await server.gracefullyShutdown(false);});
-  const join=async(id:string)=>{const r=await new Client(`http://127.0.0.1:${port}`).joinOrCreate('taverna',{ticket:signTicket({id,name:id,species:'Humano',className:'Bardo',emblem:'trovador',level:1},secret)});r.onMessage('*',()=>{});rooms.push(r);return r;};
+  const join=async(id:string)=>{const r=await new Client(`http://127.0.0.1:${port}`).joinOrCreate('taverna',{ticket:fixtureTicket({id,name:id,species:'Humano',className:'Bardo',emblem:'trovador',level:1},secret)});r.onMessage('*',()=>{});rooms.push(r);return r;};
   const a=await join('piloto'),b=await join('observador');
   const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
   const until=async(fn:()=>boolean)=>{for(let i=0;i<100;i++){if(fn())return;await sleep(25);}assert.fail('tempo limite');};

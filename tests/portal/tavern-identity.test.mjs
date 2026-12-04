@@ -64,20 +64,3 @@ test('R4 final: Anya e os seis personagens novos entram no catálogo; vínculo s
  assert.deepEqual([...field.values].sort(),CHARACTER_IDS.filter(id=>!['opicutim','kavartu','sora','benan-danti','cooper','dairiki','papaco','odac'].includes(id)).sort());
  assert.deepEqual(rows.map(p=>p.data.tavern_character),['anya','sr-composto','','','','','galdrim','mana-francis']);
 });
-
-test('Papaco e Odac: vínculos confirmados, retratos personalizados preservados e nomes ambíguos ignorados',async()=>{
- const {createRequire}=await import('node:module');
- const portraits=createRequire(import.meta.url)('../../pocketbase/pb_hooks/lib/character-portraits.js');
- let up;const field={values:[]};
- const make=(id,name,extra={})=>({id,data:{display_name:name,status:'active',role:'guilder',...extra},getString(k){return this.data[k]||'';},set(k,v){this.data[k]=v;}});
- const rows=[make('a8r5k9kep27eru9','Eliel',{avatar_url:'https://example.test/custom.png'}),make('5563a32f1fd5c97','Odac')];
- const app={findCollectionByNameOrId(){return {fields:{getByName(){return field;}}};},findAllRecords(){return rows;},save(){}};
- vm.runInNewContext(await readFile(new URL('../../pocketbase/pb_migrations/1791331244_papaco_odac_characters.js',import.meta.url),'utf8'),{migrate(fn){up=fn;},__hooks:'hooks',require(){return portraits;}});
- up(app);up(app);
- assert.deepEqual(rows.map(row=>row.data.tavern_character),['papaco','odac']);
- assert.equal(rows[0].data.avatar_url,'https://example.test/custom.png');
- assert.equal(rows[1].data.avatar_url,'/guild/portraits/odac.png');
- assert.deepEqual([...field.values].sort(),['odac','papaco']);
- rows.splice(0,rows.length,make('a','Eliel'),make('b','Eliel'),make('c','Odac',{status:'blocked'}));
- up(app);assert.ok(rows.every(row=>!row.data.tavern_character));
-});

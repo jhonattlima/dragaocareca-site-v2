@@ -1,31 +1,26 @@
 ---
 import AdminLayout from '../../../guild/admin/AdminLayout.astro';
-import type {Profile} from '../../../portal/domain';
-import {GuildApiError,guildApiRequest} from '../../../portal/guild-api-client';
-import {guildLinks} from '../../../guild/host';
+import {adminGate} from '../../../guild/admin';
 
 type Member={id:string;display_name:string;character_name?:string;created_at:string;role:string;status:string;xp:number};
-const links=guildLinks(Astro.url);
-const admin=links.guildBase+'/admin';
-let me:Profile|undefined;
+const gate=await adminGate(Astro);
+if(gate.redirect)return gate.redirect;
+const {admin,profile:me}=gate;
 const members:Member[]=[];
 let error='';
-try{
-  me=(await guildApiRequest<{profile:Profile}>(Astro.request,'me')).profile;
-  if(me.role!=='admin'||me.status!=='active')return Astro.redirect(links.guildBase||'/membros');
+if(!gate.denied)try{
   for(let offset=0;offset<10000;offset+=100){
-    const page=await guildApiRequest<{items:Member[]}>(Astro.request,'admin/members?limit=100&offset='+offset);
+    const page=await gate.db.client.send<{items:Member[]}>('/admin/members?limit=100&offset='+offset);
     members.push(...page.items);
     if(page.items.length<100)break;
   }
-}catch(e){
-  if(e instanceof GuildApiError&&e.status===401)return Astro.redirect(links.guildLogin);
+}catch{
   error='Não foi possível carregar os membros. Tente novamente.';
 }
 const available=members.filter(member=>member.status==='active');
 const preferred=Astro.url.searchParams.get('target')||'';
 ---
-{me&&<AdminLayout profile={me} admin={admin} active="membros" title="Vincular contas" crumbs={[{label:'Membros',href:admin+'/membros'}]}>
+<AdminLayout profile={me} admin={admin} active="membros" denied={gate.denied} title="Vincular contas" crumbs={[{label:'Membros',href:admin+'/membros'}]}>
   <section class="ad-card merge-card">
     <p>Escolha o cadastro antigo e o login duplicado da mesma pessoa. O nome, a ficha, o personagem e o histórico do cadastro antigo continuam sendo a referência.</p>
     {error?<p role="alert">{error}</p>:<form data-member-merge>
@@ -54,7 +49,7 @@ const preferred=Astro.url.searchParams.get('target')||'';
       <p role="status" aria-live="polite" data-merge-status></p>
     </form>}
   </section>
-</AdminLayout>}
+</AdminLayout>
 <style>
  .merge-card{max-width:760px}
  form{display:grid;gap:20px}

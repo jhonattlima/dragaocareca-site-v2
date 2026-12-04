@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { sameOrigin } from "../../portal/domain";
-import { GuildApiError, guildApiRequest } from "../../portal/guild-api-client";
+import { GuildApiError } from "../../lib/guild-api";
+import { contextSession, portalClient } from "../../portal/server";
 
 const messages: Record<string, string> = {
   member_authentication_required: "Entre novamente na Guilda para continuar.",
@@ -18,7 +19,8 @@ const messages: Record<string, string> = {
   member_tools_not_provisioned:
     "A atualização de vinculação de contas ainda precisa ser ativada no servidor.",
 };
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async (context) => {
+  const { request } = context;
   const json = (data: unknown, status = 200) =>
     new Response(JSON.stringify(data), {
       status,
@@ -29,6 +31,12 @@ export const POST: APIRoute = async ({ request }) => {
     });
   if (!sameOrigin(request)) return json({ error: "Origem inválida." }, 403);
   try {
+    const { profile } = await contextSession(context);
+    if (!profile) return json({ error: messages.member_authentication_required }, 401);
+    if (profile.role !== "admin" || profile.status !== "active")
+      return json({ error: messages.guild_admin_required }, 403);
+    const client = portalClient(request);
+    if (!client) return json({ error: "A Guilda está indisponível." }, 503);
     const data = await request.json();
     if (
       !data ||
@@ -38,23 +46,24 @@ export const POST: APIRoute = async ({ request }) => {
       return json({ error: "Ação inválida." }, 400);
     const { action, ...input } = data;
     return json(
-      await guildApiRequest(
-        request,
-        "admin/member-merges" + (action === "preview" ? "/preview" : ""),
-        input,
+      await client.send(
+        "/admin/member-merges" + (action === "preview" ? "/preview" : ""),
+        { method: "POST", body: input },
       ),
     );
   } catch (error) {
-    if (error instanceof GuildApiError)
+    if (error instanceof GuildApiError) {
+      const code = String(error.response.code || "guild_api_error");
       return json(
         {
           error:
-            messages[error.code] ??
+            messages[code] ??
             "Não foi possível vincular essas contas. Confira os cadastros.",
-          code: error.code,
+          code,
         },
         error.status,
       );
+    }
     return json(
       { error: "Não foi possível acessar a Guilda. Tente novamente." },
       503,

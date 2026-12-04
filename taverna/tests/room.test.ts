@@ -1,3 +1,4 @@
+import {fixtureTicket,fixtureConnectionMember} from './helpers/guild-fixture.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
@@ -60,7 +61,7 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
   t.after(async () => { await Promise.all(rooms.map(close)); await server.gracefullyShutdown(false); });
   const url = `http://127.0.0.1:${port}`;
   const join = async (id: string, name: string) => {
-    const room = await new Client(url).joinOrCreate('taverna', { ticket: signTicket(traveler(id, name), secret) });
+    const room = await new Client(url).joinOrCreate('taverna', { ticket: fixtureTicket(traveler(id, name), secret) });
     room.onMessage('*', () => {});
     rooms.push(room);
     return room;
@@ -262,8 +263,8 @@ test('Taverna: dois membros entram, se veem e andam sincronizados', { timeout: 4
   await t.test('ingresso inválido, vencido ou repetido não entra', async () => {
     await assert.rejects(new Client(url).joinOrCreate('taverna', { ticket: 'qualquer.coisa' }));
     await assert.rejects(new Client(url).joinOrCreate('taverna', {}));
-    await assert.rejects(new Client(url).joinOrCreate('taverna', { ticket: signTicket(traveler('m3', 'Velho'), secret, Date.now() - 61_000) }));
-    const once = signTicket(traveler('m4', 'Uma vez'), secret);
+    await assert.rejects(new Client(url).joinOrCreate('taverna', { ticket: fixtureTicket(traveler('m3', 'Velho'), secret, Date.now() - 61_000) }));
+    const once = fixtureTicket(traveler('m4', 'Uma vez'), secret);
     rooms.push(await new Client(url).joinOrCreate('taverna', { ticket: once }));
     await assert.rejects(new Client(url).joinOrCreate('taverna', { ticket: once }));
   });

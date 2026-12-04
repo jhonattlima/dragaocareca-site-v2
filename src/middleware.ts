@@ -6,7 +6,7 @@ import { GUILD_PREFIX, guildLinks, siteOrigin } from './guild/host';
 // Shared by both hosts: the door, auth, APIs, share pages and Astro's own endpoints.
 const SHARED = /^\/(login|auth|api|t|_)(\/|$)/;
 // The public site's pages. They live in the site's own app (site/) and are sent there from here.
-const SITE_PAGES = /^\/(guilda|podcast|personagens|wiki)(\/|$)/;
+const SITE_PAGES = /^\/(apoio|podcast|personagens|wiki)(\/|$)/;
 // Drafts stay in the project and open with `astro dev`; a published build answers them with the 404 page.
 // (The wiki imports some of them as components, which is unaffected: only the addresses are closed.)
 const DRAFTS = /^\/rascunhos(\/|$)/;

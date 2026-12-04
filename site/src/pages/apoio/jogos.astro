@@ -1,0 +1,17 @@
+---
+import SiteLayout from '../../site/SiteLayout.astro';
+import '../../site/guild-catalog.css';
+import { publicGuild } from '../../lib/guild-api';
+import {hostLinks} from '../../lib/host';
+const result=await publicGuild.games();
+const {guildBase}=hostLinks(Astro);
+---
+<SiteLayout title="Jogos da Guilda">
+  <section class="paper band"><div class="wrap">
+    <a href="/apoio">← Voltar ao apoio</a><h1 class="section-title">Jogos internos</h1>
+    <p>Conheça os desafios da Guilda e entre com sua conta para jogar.</p>
+    <a href="/apoio/feitos">Ver as conquistas da Guilda →</a>
+    {!result.available&&<p role="status">Não foi possível carregar os jogos. Tente novamente em alguns instantes.</p>}
+    <div class="guild-catalog">{result.items.map(game=><article><h2>{game.title}</h2><p>{game.cadence==='daily'?'Desafio diário':game.cadence}</p>{game.playable?<a class="btn btn-ghost" href={`${guildBase}/jogos/${encodeURIComponent(game.key)}`}>Jogar na Guilda</a>:<button class="btn btn-ghost" disabled>Em preparação</button>}</article>)}</div>
+  </div></section>
+</SiteLayout>

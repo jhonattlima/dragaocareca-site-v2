@@ -1,3 +1,32 @@
-import type{APIRoute}from'astro';import{backendConfig}from'../../lib/pocketbase';
-import catalog from '../../../pocketbase/pb_hooks/lib/event-catalog.js';
-export const GET:APIRoute=async context=>{try{const path=context.url.searchParams.get('path')||'';if(path&&!catalog.places.some(p=>p.href===path))return Response.json([]);const r=await fetch(backendConfig().url+'/api/dc/released-scrolls'+(path?'?path='+encodeURIComponent(path):''),{signal:AbortSignal.timeout(4000)});if(!r.ok)throw Error();const rows=await r.json();return Response.json(rows.map((r:any)=>({...r,place:catalog.places.find((p:any)=>p.id===r.wiki_place)})),{headers:{'Cache-Control':'public, max-age=15'}});}catch{return Response.json([],{status:503,headers:{'Cache-Control':'no-store'}});}};
+import type { APIRoute } from "astro";
+import { createGuildPublicClient } from "../../../compartilhado/guild-api.ts";
+import { guildPlaces } from "../../../compartilhado/guild-places.ts";
+import { guildBackendConfig } from "../../lib/guild-api";
+const client = createGuildPublicClient(guildBackendConfig().url);
+export const GET: APIRoute = async ({ url }) => {
+  const path = url.searchParams.get("path") ?? "";
+  if (path && !guildPlaces.some((place) => place.href === path))
+    return Response.json([]);
+  const result = await client.list("wiki-scrolls");
+  if (!result.available)
+    return Response.json([], {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
+  const rows = result.items.flatMap((row) => {
+    const place = guildPlaces.find((place) => place.id === row.wiki_place);
+    if (!place) return [];
+    const region =
+      "region" in place
+        ? guildPlaces.find((candidate) => candidate.id === place.region)
+        : undefined;
+    return !path || place.href === path || region?.href === path
+      ? [{ ...row, place }]
+      : [];
+  });
+  return Response.json(rows, {
+    headers: {
+      "Cache-Control": result.stale ? "no-store" : "public, max-age=15",
+    },
+  });
+};
