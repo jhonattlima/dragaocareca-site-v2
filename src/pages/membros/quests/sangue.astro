@@ -7,7 +7,7 @@ const db=session.db, day=gameDay();
 const own=db?await db.list<{id:string;shared:boolean;day:string;next_day:string}>('dc_blood_photos',{where:{profile_id:profile.id},sort:'-day',limit:1}):null;
 const latest=own?.data?.[0],locked=!!latest&&latest.next_day>day;
 const nextLabel=latest?.next_day?.split('-').reverse().join('/');
-const gallery=db ? await db.client.collection('dc_blood_photos').getList<{id:string;day:string}>(1,12,{filter:'shared = true',sort:'-created'}).then(r=>({data:r.items,error:null})).catch(()=>({data:[],error:true})) : null;
+const gallery=db ? await db.client.send<{items:{id:string;day:string}[]}>('/quests/health?kind=blood&shared=true&limit=12&offset=0').then(r=>({data:r.items,error:null})).catch(()=>({data:[],error:true})) : null;
 const name=profile.character_name||profile.display_name;
 ---
 <GuildLayout title="Doar sangue" profile={profile} section="quests">

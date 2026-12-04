@@ -11,7 +11,7 @@ const { db, admin } = gate;
 const result = db ? await db.list<Profile>('dc_profiles', { sort: 'display_name' }) : null;
 const people = (result?.data ?? []) as Profile[];
 let emailStatus: Record<string, boolean> = {};
-try { if (db) emailStatus = (await db.client.send<{ values: Record<string, boolean> }>('/api/dc/admin/email-status', { method: 'GET' })).values; } catch { /* show an explicit warning below */ }
+try { if (db) emailStatus = (await db.client.send<{ values: Record<string, boolean> }>('/admin/email-status', { method: 'GET' })).values; } catch { /* show an explicit warning below */ }
 const hasEmail = (person: Profile) => emailStatus[person.id] === true;
 const tagsOf = (person: Profile) => [person.role, person.status === 'blocked' ? 'blocked' : 'active', showedUp(person) ? '' : 'convite', emailStatus[person.id] === undefined ? '' : hasEmail(person) ? 'com-email' : 'sem-email'].filter(Boolean).join(' ');
 const count = (tag: string) => people.filter(person => tagsOf(person).split(' ').includes(tag)).length;

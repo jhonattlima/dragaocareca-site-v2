@@ -6,7 +6,7 @@ export const TELEGRAM_COOKIE = 'dc_telegram';
 export const TELEGRAM_CALLBACK = '/auth/telegram/callback';
 // Flash for the login page: which (masked) number Telegram sent when it matched no member.
 export const TELEGRAM_HINT_COOKIE = 'dc_telegram_hint';
-type Config = { clientId: string; authUrl: string };
+type Config = { provider: 'telegram' };
 
 let cached: { at: number; config: Config | null } | null = null;
 export async function telegramConfig(): Promise<Config | null> {
@@ -14,10 +14,9 @@ export async function telegramConfig(): Promise<Config | null> {
   const client = phoneClient();
   if (!client) return null;
   try {
-    const value = await client.send<Partial<Config>>('/api/dc/telegram/config', { method: 'GET' });
-    const config = value.clientId && value.authUrl ? { clientId: value.clientId, authUrl: value.authUrl } : null;
-    cached = { at: Date.now(), config };
-    return config;
+    const value = await client.send<{ providers: string[] }>('/auth/providers', {method:'GET'});
+    const config = value.providers.includes('telegram') ? {provider:'telegram' as const} : null;
+    cached = {at:Date.now(),config}; return config;
   } catch { return null; }
 }
 

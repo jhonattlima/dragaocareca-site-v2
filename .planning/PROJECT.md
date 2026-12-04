@@ -2,9 +2,9 @@
 
 Independent clone of `git@github.com:rodrigomolina14/site-novo-dc.git`, locally named dragaocareca-site-v2. Keep origin and history; ecosystem-specific work is on `ecosystem/preview`. Fetch/merge `origin/main` to receive contributor updates; do not reset the integration branch or rewrite upstream history.
 
-Public website: `site/` (Astro SSR, Node adapter) and `compartilhado/`. Root app is a separate Guild/PocketBase/community product, not required to render podcast episodes. No membership database migration or Guild deployment is authorized by the public-site preview task.
+Public website: `site/` (Astro SSR, Node adapter) and `compartilhado/`. Root app is the separate migrated Guild/community application. Both are deployed independently and composed on the production origin by the edge proxy.
 
-The admin API owns published episode visibility, IDs, media and feeds. This repository adapts the existing `/v1/public` contracts; it must not create a second feed/scheduling owner. Main-domain cutover waits for owner acceptance of the parallel preview.
+The admin API owns published episode visibility, IDs, media and feeds. This repository adapts the existing `/v1/public` contracts; it must not create a second feed/scheduling owner. Owner acceptance and the main-domain cutover were completed on 2026-12-01; `feed.dragaocareca.com` remains API-owned and independently routed.
 
 Owner constraint for the current integration: adapt V2 to the established API without any API code changes. Public DTOs and validation live in `compartilhado/public-api.ts`; all site metadata comes from existing public endpoints via `site/src/lib/public-site.ts`. Keep the exact detail DTO alongside any presentation model, including structured credits and nullable fields. See `docs/PUBLIC-API-CONTRACT.md`. Do not add API fields or redirect Guild authentication into admin login to accommodate this frontend.
 

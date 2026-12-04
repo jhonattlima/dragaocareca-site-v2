@@ -20,7 +20,7 @@ const [members, periods, achievements, awards, films, sessions, audit, top5] = d
   db.list<Film>('dc_films', { sort: '-created' }),
   db.list<Session>('dc_film_sessions', { sort: '-created' }),
   db.list<Log>('dc_admin_audit_log', { sort: '-created', limit: 6 }),
-  db.client.collection('dc_entries').getList(1, 1, { fields: 'id' }).then(page => page.totalItems).catch(() => null),
+  db.client.send<{totalItems:number}>('/top5?limit=1&offset=0').then(page => page.totalItems).catch(() => null),
 ]) : [];
 const failed = [members, periods, achievements, awards, films, sessions, audit].some(result => result?.error);
 const people = (members?.data ?? []) as Profile[];

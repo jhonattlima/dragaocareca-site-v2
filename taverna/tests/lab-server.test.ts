@@ -1,3 +1,4 @@
+import {fixtureTicket,fixtureConnectionMember} from './helpers/guild-fixture.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:net';
@@ -10,7 +11,7 @@ test('laboratório: troca visual sincroniza sem alterar identidade, posição ou
  const tcp=createServer();await new Promise<void>(r=>tcp.listen(0,'127.0.0.1',r));const port=(tcp.address() as {port:number}).port;await new Promise<void>(r=>tcp.close(()=>r()));
  const server=createTavernServer();await server.listen(port,'127.0.0.1');const rooms:any[]=[];
  t.after(async()=>{for(const r of rooms)if(r.connection.isOpen)await r.leave();await server.gracefullyShutdown(false);});
- const join=async(id:string,name:string)=>{const r=await new Client(`http://127.0.0.1:${port}`).joinOrCreate('taverna',{ticket:signTicket({id,name,characterId:'galdrim',canPreview:id==='piloto',species:'Elfo',className:'Mago',emblem:'trovador',level:3},secret)});r.onMessage('*',()=>{});rooms.push(r);return r;};
+ const join=async(id:string,name:string)=>{const r=await new Client(`http://127.0.0.1:${port}`).joinOrCreate('taverna',{ticket:fixtureTicket({id,name,characterId:'galdrim',canPreview:id==='piloto',species:'Elfo',className:'Mago',emblem:'trovador',level:3},secret)});r.onMessage('*',()=>{});rooms.push(r);return r;};
  const a=await join('piloto','Galdrim'),b=await join('outro','Molina');
  const until=async(fn:()=>boolean)=>{for(let i=0;i<100;i++){if(fn())return;await new Promise(r=>setTimeout(r,20));}assert.fail('tempo limite');};
  await until(()=>a.state.travelers?.size===2);const me=()=>a.state.travelers.get(a.sessionId);

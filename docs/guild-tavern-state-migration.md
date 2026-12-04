@@ -1,0 +1,9 @@
+# Import historical Taverna state
+
+The canonical Guild/XP/contact import belongs to admin-api. Realtime positions and message boards belong to a private dedicated TAVERNA_DATA volume; do not insert per-frame state into shared SQLite or expose this folder as public assets.
+
+`scripts/import-guild-tavern-state.mjs --source /absolute/export --database /absolute/imported-copy.sqlite --destination /absolute/new-state` performs a read-only dry run. Add `--apply` only with a dedicated new destination and the Taverna service stopped. It validates canonical guild_members ownership without writing the database, JSON shapes and file sizes; preserves the four source filenames/bytes; stages private0700/0600files and renames the directory. A repeated identical import is a no-op. Different/incomplete destination state, unsupported files, symlinks or unknown owners refuse import. Do not use it to merge a live volume or overwrite new activity.
+
+Known source export2026-11-29 contains murais.json (legacy world), v2-murais.json, v2-murais-dias.json and v2-positions.json. Both worlds remain separate. All23position owners and8note authors match the42member backup;4daily-limit records are retained. Actual-copy apply/repeat rehearsal succeeded, all23positions restore exactly against current V2 maps, no relocation/fallback. Restricted temporary state was removed; source hashes unchanged. No production import was performed. No radio-catalog.json or positions.json for the legacy world was supplied; this export does not prove that missing state was migrated.
+
+Final rollout order: complete API services/import rehearsal → obtain final source write freeze or delta decision → import canonical Guild first → restore this volume while preview Taverna is stopped → start preview and verify restart/owners/boards → retain protected backup/rollback volume. Public main-domain cutover remains a separate owner acceptance.

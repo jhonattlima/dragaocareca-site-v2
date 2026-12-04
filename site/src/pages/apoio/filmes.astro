@@ -6,7 +6,7 @@ const result=await publicGuild.list('films');
 ---
 <SiteLayout title="Filmão Careca">
   <section class="paper band"><div class="wrap">
-    <a href="/guilda">← Voltar à Guilda</a><h1 class="section-title">Filmão Careca</h1><p>Os filmes do cineclube da Guilda.</p>
+    <a href="/apoio">← Voltar ao apoio</a><h1 class="section-title">Filmão Careca</h1><p>Os filmes do cineclube da Guilda.</p>
     {!result.available&&<p role="status">Não foi possível carregar os filmes. Tente novamente em alguns instantes.</p>}
     {result.stale&&<p role="status">Mostrando os últimos dados disponíveis.</p>}
     {result.available&&!result.items.length&&<p>Ainda não há filmes cadastrados.</p>}

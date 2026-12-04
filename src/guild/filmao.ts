@@ -1,7 +1,8 @@
+import { normalizeFilmDto } from '../portal/film-dto';
 import { portalClient } from '../portal/server';
 import { gameError } from './games';
 
-// What PocketBase answers for the Filmão (pocketbase/pb_hooks/lib/filmao.js): the shelf of films and each
+// Canonical admin-api contract for the Filmão: the shelf of films and each
 // film's room. Messages are pinned to a point of the film ("antes", a minute "durante", or "depois").
 export type Phase = 'antes' | 'durante' | 'depois';
 export type Person = { name: string; character: string; avatar: string; emblem: string; role: string };
@@ -32,11 +33,11 @@ export type Room = {
 async function ask<T>(request: Request, path: string): Promise<{ data: T | null; error: string }> {
   const client = portalClient(request);
   if (!client) return { data: null, error: 'O acesso de membros ainda não está disponível.' };
-  try { return { data: await client.send<T>(path, { method: 'GET' }), error: '' }; }
+  try { return { data: normalizeFilmDto(await client.send<T>(path, { method: 'GET' })), error: '' }; }
   catch (error) { return { data: null, error: gameError(error) }; }
 }
-export const loadShelf = (request: Request) => ask<Shelf>(request, '/api/dc/filmao');
-export const loadRoom = (request: Request, slug: string) => ask<Room>(request, `/api/dc/filmao/${encodeURIComponent(slug)}?visit=1`);
+export const loadShelf = (request: Request) => ask<Shelf>(request, '/film-club');
+export const loadRoom = (request: Request, slug: string) => ask<Room>(request, `/film-club/${encodeURIComponent(slug)}?visit=1`);
 
 // Session numbers follow the order the sessions were created in: the first film the table watched is nº 1.
 export function sessionNumbers(films: Pick<FilmCard, 'id' | 'since'>[]) {
