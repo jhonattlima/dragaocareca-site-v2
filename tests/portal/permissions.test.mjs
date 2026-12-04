@@ -265,7 +265,7 @@ test('PocketBase: permissões, persistência, imagens e integração Astro', { t
   const form = data => { const f = new FormData(); for (const [key, value] of Object.entries(data)) f.set(key, value); return f; };
   await t.test('Astro consulta o backend e mantém sessões de dois usuários separadas', async () => {
     // The public pages are the site's own app; the Guild sends them there. Shared Top 5 lists stay in the Guild.
-    for (const route of ['/', '/podcast', '/guilda']) {
+    for (const route of ['/', '/podcast', '/apoio']) {
       assert.equal((await visit(route)).status, 200, route);
       const moved = await request(route);
       assert.equal(moved.status, 302, route); assert.equal(moved.headers.get('location'), `${publicSite}${route}`, route);
