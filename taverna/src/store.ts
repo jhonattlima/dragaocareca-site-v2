@@ -28,3 +28,9 @@ export function flush(name:string) {
     writeFileSync(`${file}.tmp`,JSON.stringify(value()));renameSync(`${file}.tmp`,file);pending.delete(name);
   } catch(error) {console.error(`[taverna] não deu para guardar ${name}: ${(error as Error).message}`);}
 }
+
+// Called after rooms finish onLeave/onDispose; persistence failures must fail shutdown.
+export function flushAll() {
+  for (const name of pending.keys()) flush(name);
+  if (pending.size) throw new Error('[taverna] encerramento com dados ainda não gravados');
+}
