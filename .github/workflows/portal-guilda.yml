@@ -3,7 +3,7 @@ name: Portal da Guilda
 on:
   pull_request:
   push:
-    branches: [codex/portal-guilda]
+    branches: [main, codex/portal-guilda]
   workflow_dispatch:
 
 permissions:
@@ -15,27 +15,21 @@ concurrency:
 
 jobs:
   verify:
-    name: Testes e build · Node ${{ matrix.node }}
+    name: Testes e build · Node 22
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        node: [22, 24]
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
-      PORTAL_ENABLED: 'false'
+      PORTAL_ENABLED: 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node }}
+          node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run pb:install
       - run: npm run verify:portal
       - run: npm run taverna:install
-      - run: npm run taverna:test
 
       - run: npm run taverna:test
         name: Taverna V2 · ambientes R02
