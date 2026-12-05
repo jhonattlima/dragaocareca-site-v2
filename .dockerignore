@@ -3,6 +3,8 @@
 .cursor
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
 node_modules
 # The public site is a separate deploy (site/Dockerfile); the Guild's build leaves it out.
@@ -12,6 +14,12 @@ taverna/arte
 dist
 data/entries.json
 data/entries.json.tmp
+data
+secrets
+**/secrets
+**/*.sqlite
+**/*.sqlite-wal
+**/*.sqlite-shm
 pocketbase/.bin
 pocketbase/pb_data
 pocketbase/.runtime.json

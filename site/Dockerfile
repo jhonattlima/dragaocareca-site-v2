@@ -15,6 +15,8 @@ COPY site ./site
 RUN npm run build --prefix site
 
 FROM base AS runtime
+ARG RELEASE_SHA=unknown
+ENV RELEASE_SHA=$RELEASE_SHA
 COPY site/package.json site/package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/site/dist ./site/dist

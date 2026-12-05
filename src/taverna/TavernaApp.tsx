@@ -88,6 +88,7 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
     let room: Room | null = null;
     let game: Tavern | null = null;
     let phone: Calls | null = null;
+    let restarting = false;
     setStatus({ kind: 'loading' });
     (async () => {
       try {
@@ -110,6 +111,10 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
         room.onMessage('teleport-result',(event:{ok:boolean;message?:string})=>{if(!event.ok)setNotice(event.message??'Não foi possível viajar.');});
         room.onMessage('board-result',(e:{message:string})=>setNotice(e.message));
         room.onMessage('seat-error',(e:{message:string})=>setNotice(e.message));
+        room.onMessage('server-restarting',()=>{
+          restarting=true;
+          setNotice('A Taverna está reiniciando. Você poderá entrar novamente em instantes.');
+        });
         // The day's first cuddle for the bebeholder is worth 1 XP; the Guild keeps count of the days.
         room.onMessage('cuddle',(e:{sessionId?:string})=>{
           if(e?.sessionId!==room?.sessionId)return;
@@ -140,7 +145,7 @@ export default function TavernaApp({ tints, loginHref, guildBase = '', v2=false 
           game?.destroy();
           game = tavern.current = null;
           setDropped(false);
-          setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : 'A conexão com a Taverna caiu.' });
+          setStatus({ kind: 'left', message: code === REPLACED ? 'A Taverna foi aberta em outra janela.' : restarting ? 'A Taverna está reiniciando. Tente entrar novamente em instantes.' : 'A conexão com a Taverna caiu.' });
         });
         game = tavern.current = startTavern(stage.current, room, { v2, tints, onArea: setArea, onCount: setCount, onRoster:setPeople, onMap: id => {setHere(id);setPanel(null);},
           onThing: setNear,
