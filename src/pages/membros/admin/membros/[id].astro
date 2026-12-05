@@ -75,7 +75,7 @@ const kicker = member ? [member.species, member.class_name].filter(Boolean).join
   ) : (
     <>
 
-      {tab === 'acesso' && <MemberForm canLink={isTavernMaster(gate.profile)} member={member} me={gate.profile.id} />}
+      {tab === 'acesso' && <><MemberForm canLink={isTavernMaster(gate.profile)} member={member} me={gate.profile.id} /><p><a href={admin+'/vincular-contas?target='+member.id}>Vincular outro login a este cadastro</a></p></>}
 
       {tab === 'apoios' && (
         <div class="ad-stack">
