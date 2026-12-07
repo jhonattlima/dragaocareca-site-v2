@@ -4,7 +4,8 @@ import { hostLinks } from '../lib/host';
 
 // When the Guild has its own domain, links to it carry the episode along (see player-handoff.ts).
 const { guildBase } = hostLinks(Astro);
-const handoff = /^https?:\/\//.test(guildBase) ? new URL(guildBase).origin : '';
+const handoffOrigin = /^https?:\/\//.test(guildBase) ? new URL(guildBase).origin : '';
+const handoff = handoffOrigin !== Astro.url.origin ? handoffOrigin : '';
 ---
 <div class="pl" data-player data-handoff={handoff} hidden transition:persist="site-player">
   <audio preload="none"></audio>

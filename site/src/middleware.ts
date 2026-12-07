@@ -26,8 +26,12 @@ export const onRequest = defineMiddleware((context, next) => {
   const path = url.pathname;
   if (!import.meta.env.DEV && DRAFTS.test(path)) return next('/404');
   const guild = guildOrigin(url);
+  const sharedOrigin = guild === url.origin;
   const moved = legacy(path);
-  if (moved) return context.redirect(`${guild}${moved}${url.search}`, 301);
+  if (moved) return context.redirect(`${guild}${sharedOrigin ? '/membros' : ''}${moved}${url.search}`, 301);
+  // Caddy/the local shared-origin proxy owns these routes. Redirecting them to
+  // the same URL would loop, and stripping /membros would lose the app prefix.
+  if (sharedOrigin) return next();
   // The app used to live under /membros on this domain.
   if (/^\/membros(\/|$)/.test(path)) return context.redirect(`${guild}${path.slice('/membros'.length) || '/'}${url.search}`, 301);
   if (GUILD_PAGES.test(path)) return context.redirect(`${guild}${path}${url.search}`, path === '/login' || path.startsWith('/auth/') ? 302 : 301);

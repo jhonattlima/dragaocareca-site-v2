@@ -17,7 +17,7 @@ const messages: Record<string, string> = {
   merge_admin_conflict:
     "Uma conta administradora precisa ser vinculada a outra conta administradora.",
   member_tools_not_provisioned:
-    "A atualização de vinculação de contas ainda precisa ser ativada no servidor.",
+    "A vinculação está pronta no site, mas a migração 009 ainda precisa ser aplicada na API pela equipe. Nenhum cadastro foi alterado. Avise a administração para concluir essa atualização e tente novamente.",
 };
 export const POST: APIRoute = async (context) => {
   const { request } = context;

@@ -4,7 +4,7 @@ import { formatDate, type Episode } from '@compartilhado/episodes';
 interface Props { episode: Episode; eager?: boolean }
 const { episode, eager = false } = Astro.props;
 ---
-<article class="ep">
+<article class="ep" data-episode-id={episode.id}>
   <div class="ep-art">
     <img src={`${episode.cover}?w=480`} alt="" width="480" height="480" loading={eager ? 'eager' : 'lazy'} decoding="async"/>
     <PlayButton episode={episode} variant="round"/>

@@ -916,8 +916,8 @@ body.site.has-player { padding-bottom: 96px; }
   width: 86px;
   height: 86px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff2c4, #f2c14e 40%, #a87420 75%, #6e4814);
-  box-shadow: 0 0 0 5px var(--parchment), 0 0 0 7px rgba(184, 134, 43, 0.55), 0 12px 24px rgba(43, 27, 14, 0.3);
+  background: transparent;
+  box-shadow: 0 10px 24px rgba(43, 27, 14, 0.3);
   font-size: 34px;
   transition: transform 0.3s;
 }
