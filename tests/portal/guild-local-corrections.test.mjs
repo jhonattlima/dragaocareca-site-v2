@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { activatePush, decodePushKey, withPushDeadline, pushUnavailableReason, PushActivationError } from '../../src/guild/push-client.ts';
+import { activatePush, decodePushKey, reminderRequest, withPushDeadline, pushUnavailableReason, PushActivationError } from '../../src/guild/push-client.ts';
 import { createEpisodePager, episodePageUrl } from '../../site/src/site/episode-browser.ts';
 import { guildLinks } from '../../site/src/lib/host.ts';
 
@@ -98,6 +98,47 @@ test('a backend refusal is not reported as activation success and retry reuses t
   } finally { restore(); }
 });
 
+test('HTTP 200 without an explicit valid acknowledgement cannot activate notifications', async () => {
+  const subscription = { options: {}, toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/fixture', keys: {} }) };
+  const registration = { pushManager: { getSubscription: async () => subscription } };
+  let reply;
+  const restore = globals({ isSecureContext: true, PushManager: class {},
+    Notification: { permission: 'granted', requestPermission: async () => 'granted' },
+    navigator: { serviceWorker: { register: async () => registration, ready: Promise.resolve(registration) } },
+    fetch: async () => reply() });
+  try {
+    for (const response of [() => new Response('<html>wrong upstream</html>', { headers: { 'Content-Type': 'text/html' } }),
+      () => Response.json(null), () => Response.json({ error: 'not saved' }), () => Response.json({ ok: false }),
+      () => Response.json({ ok: true, error: 'contradictory reply' })]) {
+      reply = response;
+      await assert.rejects(activatePush(key), error => error.code === 'notification_response_invalid');
+    }
+    reply = () => Response.json({ ok: true });
+    await activatePush(key);
+  } finally { restore(); }
+});
+
+test('notification reads validate the DTO and normalize actual nullable/ISO legacy notice fields', async () => {
+  let payload = { enabled: true, pushReady: false, publicKey: '', notifications: [
+    { id: 'old', title: null, body: null, path: null, read: 0, at: null, slot: 'old' },
+    { id: 'new', title: 'Olá', body: 'Bem-vindo', path: '/quests', read: true, at: '2026-12-07T12:00:00.000Z' },
+  ] };
+  const restore = globals({ fetch: async () => Response.json(payload) });
+  try {
+    const data = await reminderRequest();
+    assert.deepEqual(data.notifications[0], { id: 'old', title: 'Lembrete da Guilda', body: '', path: '/quests', read: false, at: 0 });
+    assert.equal(data.notifications[1].at, Date.parse('2026-12-07T12:00:00.000Z'));
+    const good = payload;
+    for (const invalid of [null, {}, { error: 'failed' }, { ...good, enabled: 'true' },
+      { ...good, pushReady: undefined }, { ...good, publicKey: null }, { ...good, notifications: {} },
+      { ...good, notifications: [{ id: 'bad', read: false, at: 'yesterday' }] },
+      { ...good, notifications: [{ id: 'bad', read: false, at: 1, title: {} }] }]) {
+      payload = invalid;
+      await assert.rejects(reminderRequest(), error => error.code === 'notification_response_invalid');
+    }
+  } finally { restore(); }
+});
+
 test('catalog pager serializes concurrent calls, deduplicates and retains the same next page after failure', async () => {
   let finish, fail = true, requests = 0;
   const appended = [];
@@ -124,7 +165,7 @@ test('catalog fetch never crosses origin, changes filter, or silently skips page
     assert.throws(() => episodePageUrl(invalid, current, 2, filters));
 });
 
-test('remounting the notification invitation removes old listeners and a dismissal creates only one Tiamat toast', async () => {
+test('notification remount and BFCache restore recover one active lifecycle and one dismissal toast', async () => {
   class Element extends EventTarget {
     dataset = {}; children = []; open = false; parent = null; textContent = '';
     append(...nodes) { for (const node of nodes) { node.parent = this; this.children.push(node); } }
@@ -144,8 +185,9 @@ test('remounting the notification invitation removes old listeners and a dismiss
   document.createElement = () => new Element();
   const window = new EventTarget(); window.self = window; window.top = window;
   const storage = new Map();
+  let reads = 0;
   const restore = globals({ document, window, localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
-    fetch: async () => Response.json({ enabled: true, pushReady: false, publicKey: '', notifications: [] }) });
+    fetch: async () => { reads++; return Response.json({ enabled: true, pushReady: false, publicKey: '', notifications: [] }); } });
   try {
     const path = new URL('../../src/guild/notifications.ts', import.meta.url);
     const source = stripTypeScriptTypes(fs.readFileSync(path, 'utf8')).replace("'./push-client'", JSON.stringify(new URL('../../src/guild/push-client.ts', import.meta.url).href));
@@ -158,6 +200,15 @@ test('remounting the notification invitation removes old listeners and a dismiss
     document.dispatchEvent(new Event('astro:before-swap'));
     dialog.open = true; later.dispatchEvent(new Event('click'));
     assert.equal(host.children.length, 1, 'cleanup removed the remaining click handler');
+    const before = reads;
+    const restored = new Event('pageshow'); Object.defineProperty(restored, 'persisted', { value: true });
+    window.dispatchEvent(restored); await new Promise(resolve => setImmediate(resolve));
+    assert.equal(reads, before + 1, 'BFCache return refreshes the stopped lifecycle');
+    dialog.open = true; later.dispatchEvent(new Event('click')); assert.equal(host.children.length, 1);
+    window.dispatchEvent(new Event('pagehide'));
+    window.dispatchEvent(restored); await new Promise(resolve => setImmediate(resolve));
+    assert.equal(reads, before + 2, 'the global pageshow handler is bound only once');
+    dialog.open = true; later.dispatchEvent(new Event('click')); assert.equal(host.children.length, 1);
   } finally { document.dispatchEvent(new Event('astro:before-swap')); restore(); }
 });
 
@@ -189,5 +240,46 @@ test('returning from Android/browser permissions re-enables activation without r
     document.dispatchEvent(new Event('astro:before-swap'));
     const before = reads; window.dispatchEvent(new Event('focus'));
     await new Promise(resolve => setImmediate(resolve)); assert.equal(reads, before);
+  } finally { document.dispatchEvent(new Event('astro:before-swap')); restore(); }
+});
+
+test('late notification reads cannot overwrite a saved preference or a newer focus refresh', async () => {
+  class Element extends EventTarget {
+    dataset = {}; children = []; checked = false; disabled = false; textContent = '';
+    replaceChildren() { this.children = []; }
+    append(...nodes) { this.children.push(...nodes); }
+    classList = { toggle() {} };
+  }
+  const list = new Element(), enabled = new Element(), push = new Element(), status = new Element();
+  const document = new EventTarget(), window = new EventTarget(); document.visibilityState = 'visible';
+  document.querySelector = selector => ({ '[data-reminders-list]': list, '[data-reminders-enabled]': enabled, '[data-reminders-push]': push, '[data-reminders-status]': status })[selector];
+  document.createElement = () => new Element();
+  const data = value => ({ enabled: value, pushReady: true, publicKey: key, notifications: [] });
+  let reads = 0, resolveInitial, resolveOldFocus, saved;
+  const restore = globals({ document, window, isSecureContext: true, PushManager: class {},
+    Notification: { permission: 'default' }, navigator: { serviceWorker: {} },
+    fetch: async (_url, init) => {
+      if (init?.method === 'POST') { saved = JSON.parse(init.body).enabled; return Response.json({ ok: true }); }
+      reads++;
+      // Intentionally ignore AbortSignal to prove the generation guard too.
+      if (reads === 1) return new Promise(resolve => { resolveInitial = () => resolve(Response.json(data(true))); });
+      if (reads === 3) return new Promise(resolve => { resolveOldFocus = () => resolve(Response.json(data(true))); });
+      return Response.json(data(false));
+    } });
+  try {
+    const path = new URL('../../src/guild/notification-settings.ts', import.meta.url);
+    const source = stripTypeScriptTypes(fs.readFileSync(path, 'utf8')).replace("'./push-client'", JSON.stringify(new URL('../../src/guild/push-client.ts', import.meta.url).href)) + '\n// deferred-read regression';
+    const { mountNotificationSettings } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+    mountNotificationSettings();
+    enabled.checked = false; enabled.dispatchEvent(new Event('change'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(saved, false); assert.equal(enabled.checked, false);
+    resolveInitial(); await new Promise(resolve => setImmediate(resolve));
+    assert.equal(enabled.checked, false, 'a pre-mutation read cannot revert the new preference');
+    window.dispatchEvent(new Event('focus'));
+    window.dispatchEvent(new Event('focus'));
+    await new Promise(resolve => setImmediate(resolve));
+    resolveOldFocus(); await new Promise(resolve => setImmediate(resolve));
+    assert.equal(enabled.checked, false, 'the newest focus response wins');
   } finally { document.dispatchEvent(new Event('astro:before-swap')); restore(); }
 });

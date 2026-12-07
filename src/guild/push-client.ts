@@ -26,14 +26,40 @@ export function decodePushKey(value: string): Uint8Array<ArrayBuffer> {
     throw new PushActivationError('push_configuration', 'A configuração de notificações do servidor precisa ser revisada.');
   return key;
 }
-export async function reminderRequest(body?: unknown, signal?: AbortSignal): Promise<ReminderData> {
+const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+const invalidResponse = () => new PushActivationError('notification_response_invalid', 'Não recebemos uma confirmação válida das notificações. Atualize a página e tente novamente.');
+function readReminderData(value: unknown): ReminderData {
+  if (!isRecord(value) || 'error' in value || typeof value.enabled !== 'boolean' || typeof value.pushReady !== 'boolean'
+    || typeof value.publicKey !== 'string' || !Array.isArray(value.notifications) || value.notifications.length > 1000) throw invalidResponse();
+  const notices: ReminderNotice[] = value.notifications.map(row => {
+    if (!isRecord(row) || typeof row.id !== 'string' || !row.id || row.id.length > 256 || !('at' in row)
+      || !('read' in row) || !(typeof row.read === 'boolean' || row.read === 0 || row.read === 1 || row.read === null)) throw invalidResponse();
+    const optionalText = (field: string, fallback: string, max: number) => {
+      const input = row[field];
+      if (input === undefined || input === null) return fallback;
+      if (typeof input !== 'string' || input.length > max) throw invalidResponse();
+      return input;
+    };
+    let at = row.at === null ? 0 : row.at;
+    if (typeof at === 'string' && /^\d{4}-\d{2}-\d{2}[T ]/.test(at)) at = Date.parse(at.replace(' ', 'T'));
+    if (typeof at !== 'number' || !Number.isFinite(at) || at < 0) throw invalidResponse();
+    return { id: row.id, title: optionalText('title', 'Lembrete da Guilda', 500), body: optionalText('body', '', 5000),
+      path: optionalText('path', '/quests', 2048), read: row.read === true || row.read === 1, at };
+  });
+  return { enabled: value.enabled, pushReady: value.pushReady, publicKey: value.publicKey, notifications: notices };
+}
+export function reminderRequest(body?: undefined, signal?: AbortSignal): Promise<ReminderData>;
+export function reminderRequest(body: unknown, signal?: AbortSignal): Promise<{ ok: true }>;
+export async function reminderRequest(body?: unknown, signal?: AbortSignal): Promise<ReminderData | { ok: true }> {
   const boundedSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000);
   const response = await fetch('/api/reminders', body === undefined ? { cache: 'no-store', signal: boundedSignal }
     : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: boundedSignal });
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new PushActivationError(String(data?.code || 'notification_save_failed'),
     typeof data?.error === 'string' ? data.error : 'Não foi possível salvar as notificações. Tente novamente.');
-  return data;
+  if (body === undefined) return readReminderData(data);
+  if (!isRecord(data) || data.ok !== true || 'error' in data) throw invalidResponse();
+  return { ok: true };
 }
 export async function withPushDeadline<T>(operation: Promise<T>, milliseconds = 12000): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;

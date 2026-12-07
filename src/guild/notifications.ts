@@ -1,9 +1,14 @@
 import { activatePush, pushErrorMessage, pushUnavailableReason, reminderRequest, type ReminderData, type ReminderNotice } from './push-client';
 let cleanup: () => void = () => {};
+let pageShowBound = false;
 const stored = (key: string, fallback: unknown) => { try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch { return fallback; } };
 const persist = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* privacy mode */ } };
 
 export function mountNotifications() {
+  if (!pageShowBound) {
+    window.addEventListener('pageshow', event => { if (event.persisted) mountNotifications(); });
+    pageShowBound = true;
+  }
   cleanup();
   const root = document.querySelector<HTMLElement>('[data-guild-notifications]');
   if (!root || window.self !== window.top) return;
