@@ -13,7 +13,7 @@ const presentation = CHARACTER_PRESENTATIONS[hero.key];
 const site = await publicSite();
 const contact = site.contacts.find(author => author.name === hero.player || author.character?.toLocaleLowerCase('pt-BR') === hero.name.toLocaleLowerCase('pt-BR'));
 const coming = UPCOMING.some(item => item.key === hero.key);
-const art = coming ? { src: `/site/party/${hero.key}-coming-soon.png`, srcset: undefined } : partyArt(hero.key);
+const art = coming ? { src: `/site/party/${hero.key}-coming-soon.png`, srcset: undefined, width: 1096, height: 1435 } : partyArt(hero.key);
 const index = heroes.indexOf(hero);
 const previous = heroes[(index + heroes.length - 1) % heroes.length];
 const next = heroes[(index + 1) % heroes.length];
@@ -24,7 +24,7 @@ const next = heroes[(index + 1) % heroes.length];
       <nav class="profile-crumbs" aria-label="Caminho da página"><a href="/">Início</a><span aria-hidden="true">/</span><a href="/personagens">Personagens</a><span aria-hidden="true">/</span><span aria-current="page">{hero.name}</span></nav>
       <div class="character-profile-grid">
         <div class:list={['character-profile-art', coming && 'is-silhouette']}>
-          <img src={art.src} srcset={art.srcset} sizes="(max-width: 800px) 80vw, 450px" width={coming ? 1096 : 480} height={coming ? 1435 : 628} alt={coming ? `Silhueta de ${hero.name}` : `Arte de ${hero.name}`} />
+          <img src={art.src} srcset={art.srcset} sizes="(max-width: 800px) 80vw, 450px" width={art.width} height={art.height} alt={coming ? `Silhueta de ${hero.name}` : `Arte de ${hero.name}`} />
         </div>
         <div class="character-profile-copy">
           <p class="eyebrow">Ficha de apresentação</p>

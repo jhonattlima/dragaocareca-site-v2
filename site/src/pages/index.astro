@@ -32,6 +32,8 @@ const letterKinds = ['Causo', 'Pergunta', 'Confissão', 'Teoria', 'Desabafo', 'O
 const LETTER_MAX = 1500;
 const embers = Array.from({ length: 14 }, (_, i) => ({ left: (i * 53) % 100, delay: (i * 0.7) % 9, drift: ((i % 5) - 2) * 30 }));
 const featuredHeroes = new Map(['tiamat', 'troah', 'bron', 'galdrim', 'aurin'].map((key, index) => [key, index]));
+// Preserve the seven-person composition of the opening scene.
+const openingParty = PARTY.filter(hero => !['galdrim', 'aurin'].includes(hero.key));
 const showcase = [...UPCOMING, ...PARTY].sort((a, b) =>
   (featuredHeroes.get(a.key) ?? featuredHeroes.size) - (featuredHeroes.get(b.key) ?? featuredHeroes.size));
 ---
@@ -49,7 +51,7 @@ const showcase = [...UPCOMING, ...PARTY].sort((a, b) =>
       </div>
     </div>
     <div class="hero-party">
-      {PARTY.map(hero => <a class="hero-hero" href="#party" aria-label={`${hero.name}, ${hero.title}`}><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 560px) 33vw, 21vw" alt="" width="480" height="628" decoding="async"/><span>{hero.name}<small>{hero.title}</small></span></a>)}
+      {openingParty.map(hero => <a class="hero-hero" href="#party" aria-label={`${hero.name}, ${hero.title}`}><img src={partyArt(hero.key).src} srcset={partyArt(hero.key).srcset} sizes="(max-width: 560px) 33vw, 21vw" alt="" width="480" height="628" decoding="async"/><span>{hero.name}<small>{hero.title}</small></span></a>)}
     </div>
   </section>
 
@@ -107,8 +109,9 @@ const showcase = [...UPCOMING, ...PARTY].sort((a, b) =>
           <div class="party-carousel-group" data-party-group={copy} aria-hidden={copy !== 1 ? 'true' : undefined}>
             {showcase.map(hero => {
               const coming = UPCOMING.some(item => item.key === hero.key);
+              const art = coming ? { src: `/site/party/${hero.key}-coming-soon.png`, srcset: undefined, width: 1096, height: 1435 } : partyArt(hero.key);
               return <a class:list={['hero-card', coming && 'hero-card-upcoming']} data-hero={hero.key} href={`/personagens/${hero.key}`} tabindex={copy === 1 ? undefined : -1}>
-                <span class="hero-frame"><img src={coming ? `/site/party/${hero.key}-coming-soon.png` : partyArt(hero.key).src} srcset={coming ? undefined : partyArt(hero.key).srcset} sizes="(max-width: 860px) 48vw, 220px" alt="" width={coming ? 1096 : 480} height={coming ? 1435 : 628} loading="lazy" decoding="async"/></span>
+                <span class="hero-frame"><img src={art.src} srcset={art.srcset} sizes="(max-width: 860px) 48vw, 220px" alt="" width={art.width} height={art.height} loading="lazy" decoding="async"/></span>
                 <h3>{hero.name}</h3>
                 <span class="hero-class">{hero.title}</span>
                 <span class="hero-sheet">Ver ficha ↗</span>
