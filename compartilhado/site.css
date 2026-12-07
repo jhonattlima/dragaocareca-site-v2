@@ -1320,3 +1320,15 @@ body.site.has-player { padding-bottom: 96px; }
   width: 100%;
   height: auto;
 }
+
+/* Match the softer painted portraits; keep the high-resolution source art intact. */
+.party .hero-card:is([data-hero="galdrim"], [data-hero="aurin"]) .hero-frame img {
+  filter: saturate(.85) blur(.65px);
+}
+.party .hero-card:is([data-hero="galdrim"], [data-hero="aurin"]):is(:hover, :focus-visible) .hero-frame img {
+  filter: saturate(1.1) blur(.65px);
+}
+.character-entry:is([data-character="galdrim"], [data-character="aurin"]) .character-entry-art img,
+.character-profile-art:is([data-character="galdrim"], [data-character="aurin"]) img {
+  filter: blur(.65px);
+}

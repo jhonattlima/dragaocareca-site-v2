@@ -33,6 +33,12 @@ Cards e ícones ficam em `public/guild/art-20261207/`. `srcset` limita o peso no
 celular e mantém definição em telas densas. O manifesto original do pacote
 registra dimensões, alpha, tamanhos e SHA-256 de cada arquivo gerado.
 
+A pedido do usuário, a exibição de Aurin e Galdrim na home, lista e apresentação
+individual usa suavização leve de 0,65 px para combinar com os retratos antigos.
+O filtro afeta somente a ilustração; nomes, molduras, outras artes e sprites da
+Taverna permanecem nítidos. Os arquivos WebP/PNG de alta definição não foram
+regravados, permitindo ajustar ou retirar a suavização pela folha de estilos.
+
 As quinze medalhas de apoio também possuem derivados WebP de 320 e 640 px em
 `compartilhado/public/guild/medals/`, preservando os PNGs originais e os critérios
 do catálogo. O conjunto de 320 px soma 584.104 bytes, ante 43.184.166 bytes dos
