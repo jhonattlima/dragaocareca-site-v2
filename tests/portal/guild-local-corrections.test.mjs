@@ -160,3 +160,34 @@ test('remounting the notification invitation removes old listeners and a dismiss
     assert.equal(host.children.length, 1, 'cleanup removed the remaining click handler');
   } finally { document.dispatchEvent(new Event('astro:before-swap')); restore(); }
 });
+
+test('returning from Android/browser permissions re-enables activation without reloading the page', async () => {
+  class Element extends EventTarget {
+    dataset = {}; children = []; checked = false; disabled = true; textContent = '';
+    replaceChildren() { this.children = []; }
+    append(...nodes) { this.children.push(...nodes); }
+    classList = { toggle() {} };
+  }
+  const list = new Element(), enabled = new Element(), push = new Element(), status = new Element();
+  const document = new EventTarget(), window = new EventTarget();
+  document.visibilityState = 'visible';
+  document.querySelector = selector => ({ '[data-reminders-list]': list, '[data-reminders-enabled]': enabled, '[data-reminders-push]': push, '[data-reminders-status]': status })[selector];
+  document.createElement = () => new Element();
+  const permission = { permission: 'denied' };
+  let reads = 0;
+  const restore = globals({ document, window, isSecureContext: true, PushManager: class {}, Notification: permission,
+    navigator: { serviceWorker: {} }, fetch: async () => { reads++; return Response.json({ enabled: true, pushReady: true, publicKey: key, notifications: [] }); } });
+  try {
+    const path = new URL('../../src/guild/notification-settings.ts', import.meta.url);
+    const source = stripTypeScriptTypes(fs.readFileSync(path, 'utf8')).replace("'./push-client'", JSON.stringify(new URL('../../src/guild/push-client.ts', import.meta.url).href));
+    const { mountNotificationSettings } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+    mountNotificationSettings(); await new Promise(resolve => setImmediate(resolve));
+    assert.equal(push.disabled, true); assert.match(status.textContent, /bloqueadas/);
+    permission.permission = 'default'; window.dispatchEvent(new Event('focus'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(push.disabled, false);
+    document.dispatchEvent(new Event('astro:before-swap'));
+    const before = reads; window.dispatchEvent(new Event('focus'));
+    await new Promise(resolve => setImmediate(resolve)); assert.equal(reads, before);
+  } finally { document.dispatchEvent(new Event('astro:before-swap')); restore(); }
+});

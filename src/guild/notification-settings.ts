@@ -52,6 +52,12 @@ export function mountNotificationSettings() {
   document.querySelector('[data-reminders-read]')?.addEventListener('click', async () => {
     try { await reminderRequest({ read: true }, lifecycle.signal); await refresh(); } catch (error) { say(pushErrorMessage(error)); }
   }, { signal: lifecycle.signal });
+  const refreshOnReturn = () => {
+    if (!stopped && !busy && document.visibilityState === 'visible') void refresh().catch(error => say(pushErrorMessage(error)));
+  };
+  // Android/browser settings can change permission while this page stays mounted.
+  window.addEventListener('focus', refreshOnReturn, { signal: lifecycle.signal });
+  document.addEventListener('visibilitychange', refreshOnReturn, { signal: lifecycle.signal });
   cleanup = () => { stopped = true; lifecycle.abort(); };
   document.addEventListener('astro:before-swap', cleanup, { once: true, signal: lifecycle.signal });
   void refresh().catch(error => say(pushErrorMessage(error)));
