@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-08",
+  "status": "local-only",
+  "nativeCanvas": {
+    "w": 512,
+    "h": 384,
+    "density": 2,
+    "baseline": 340,
+    "bodyHeight": 84
+  },
+  "characters": [
+    {
+      "id": "seyffert",
+      "name": "Seyffert",
+      "member": "André Seyffert",
+      "size": "medium",
+      "scale": 1.2,
+      "atlasFrames": 172,
+      "source": "OneDrive/Trabalhos-Codex/2026-10-27/que/outputs/seyffert-animacoes-20261207",
+      "files": {
+        "png": {
+          "path": "public/taverna/sprites/seyffert-r18.png",
+          "sha256": "d710bd8413a8da436c0fabf0001a53fea240e62514a58a7cdb24a52a4a847cba"
+        },
+        "webp": {
+          "path": "public/taverna/sprites/seyffert-r18.webp",
+          "sha256": "444c0446f60fabdd232dbd7d865525e1f2972f8cfa19f8b6d4cc30fb84c477cc"
+        },
+        "json": {
+          "path": "public/taverna/sprites/seyffert-r18.json",
+          "sha256": "a1277efff7dd8fb82b6f282beccfc5c8bc04f2b8ab0768d3bcc40acc7f9ecfb2"
+        }
+      },
+      "portrait": {
+        "path": "public/guild/portraits/seyffert.png",
+        "sourceFrame": "frente-parado-1",
+        "method": "Extract existing atlas pose, nearest-neighbor resize, transparent canvas; no new artwork"
+      }
+    },
+    {
+      "id": "kandrik",
+      "name": "Kandrik",
+      "member": "Marcos Ribas",
+      "size": "small",
+      "scale": 0.9,
+      "atlasFrames": 172,
+      "source": "OneDrive/Trabalhos-Codex/2026-10-27/que/outputs/kandrik-animacoes-20261207",
+      "files": {
+        "png": {
+          "path": "public/taverna/sprites/kandrik-r18.png",
+          "sha256": "e40d7c90bb9eecd1ac418704ed1de1e0968a60c3a300ec805e01e3012ac410b4"
+        },
+        "webp": {
+          "path": "public/taverna/sprites/kandrik-r18.webp",
+          "sha256": "882b39797c42bce98b0d7f05440133281f95b8fbe1a8887e40292ea30b0faaf1"
+        },
+        "json": {
+          "path": "public/taverna/sprites/kandrik-r18.json",
+          "sha256": "37c4e4185427b4e73fba7abc1bf6a22b31030010f27fdde79ca4c63ad6e9bca3"
+        }
+      },
+      "portrait": {
+        "path": "public/guild/portraits/kandrik.png",
+        "sourceFrame": "frente-parado-1",
+        "method": "Extract existing atlas pose, nearest-neighbor resize, transparent canvas; no new artwork"
+      }
+    }
+  ]
+}

@@ -24,6 +24,8 @@ Dentro do mesmo porte, todos ficam com a mesma altura. As diferenças de corpo (
 
 | Personagem | Membro | Raça | Porte | Motivo |
 |---|---|---|---|---|
+| Seyffert | André Seyffert | humano | médio | paladino; mesma altura visual de Galdrim, seguindo os três portes |
+| Kandrik | Marcos Ribas (Marcos Eduardo na referência) | kobold | **baixo** | porte pequeno; 75% da altura média, sem medir pela cauda |
 | Benan Danti | Lucas Nunes Ogliari | humano | médio | feiticeiro/bardo, mesma altura de Galdrim |
 | Cooper | Vinícius Matos | humano | médio | guerreiro, mesma altura de Galdrim |
 | Dairiki | Henrique Dairiki | personagem aquático | médio | mesma altura de Galdrim |

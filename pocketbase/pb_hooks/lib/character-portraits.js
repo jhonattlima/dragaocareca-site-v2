@@ -243,6 +243,8 @@ CATALOG.papaco={url:'/guild/portraits/papaco.png',aliases:['Eliel','Papaco','Pap
 CATALOG.odac={url:'/guild/portraits/odac.png',aliases:['Odac']};
 CATALOG.sora={url:'/guild/portraits/sora.png',aliases:['Sora','Gabriel Sorato']};
 CATALOG.kavartu={url:'/guild/portraits/kavartu.png',aliases:['Kavartu']};
+CATALOG.seyffert={url:'/guild/portraits/seyffert.png',aliases:['Seyffert','André Seyffert']};
+CATALOG.kandrik={url:'/guild/portraits/kandrik.png',aliases:['Kandrik']};
 CATALOG.tiamat.aliases.push('Tomate','Jhonnat Lima','Jhonnat Tiamat','Tiamat');
 function key(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');}
 function resolve(record){const id=record.getString('tavern_character');if(id)return CATALOG[id]?CATALOG[id].url:'';const names=[record.getString('display_name'),record.getString('character_name')].map(key).filter(Boolean);const matches=Object.keys(CATALOG).filter(id=>CATALOG[id].aliases.some(a=>names.indexOf(key(a))>=0));return matches.length===1?CATALOG[matches[0]].url:'';}

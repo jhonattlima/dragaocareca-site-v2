@@ -5,7 +5,7 @@ import {COMPANIONS,LAB_CHARACTERS,labCharacterScale,spriteDensity,spriteFeet} fr
 import {CHARACTER_IDS,characterSheet} from '../shared/characters.ts';
 import {extraActionsFor} from '../shared/actions-r18.ts';
 test('R18: porte visível respeita ALTURAS-ELENCO mesmo com margens diferentes nas ações',()=>{
- const small=new Set(['junna','misty','oria','zores','gus','rodoy','kavartu']);
+ const small=new Set(['junna','misty','oria','zores','gus','rodoy','kavartu','kandrik']);
  for(const entry of LAB_CHARACTERS){
   if(entry.id==='opicutim-invisivel')continue;
   const id=entry.id.replace('-r18',''),atlas=JSON.parse(readFileSync(new URL(`../../public/taverna/sprites/${entry.id}.json`,import.meta.url),'utf8'));
@@ -18,7 +18,7 @@ test('R18: porte visível respeita ALTURAS-ELENCO mesmo com margens diferentes n
    assert.ok(frame.spriteSourceSize.x+frame.spriteSourceSize.w<=512);assert.ok(frame.spriteSourceSize.y+frame.spriteSourceSize.h<=384);
   }
  }
- assert.equal(characterSheet('molina'),'rodrigo-humano-r18');assert.equal(characterSheet('vico'),'provisorio');assert.equal(CHARACTER_IDS.length,37);
+ assert.equal(characterSheet('molina'),'rodrigo-humano-r18');assert.equal(characterSheet('vico'),'provisorio');assert.equal(CHARACTER_IDS.length,39);
 });
 test('R18: ações especiais só aparecem com suas folhas; olhos do ARE e poses sem substituição de identidade',()=>{
  for(const entry of LAB_CHARACTERS){

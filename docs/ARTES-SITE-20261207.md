@@ -7,7 +7,7 @@ repositório: as fotos do usuário serviram apenas como referências do rosto.
 | Arte | Uso | Variantes WebP |
 |---|---|---|
 | Galdrim v3 | Home e apresentação do personagem | 480×720, 800×1200; alpha |
-| Aurin v4 | Home e apresentação do personagem | 480×720, 800×1200; alpha |
+| Aurin v6 | Home e apresentação do personagem | 480×720, 800×1200; alpha |
 | Quadro de quests | Card do salão | 320×480, 640×960, 1024×1536 |
 | Filmão Careca | Card do salão | 320×480, 640×960, 1024×1536 |
 | Mesas da Guilda | Card do salão | 320×480, 640×960, 1024×1536 |
@@ -17,8 +17,10 @@ repositório: as fotos do usuário serviram apenas como referências do rosto.
 Galdrim mantém o traje azul rúnico, orelhas de elfo e esfera de gelo; sem cajado,
 livro ou óculos. A versão 3 aproxima rosto, olhos e barba das referências do
 próprio usuário com acabamento ilustrado, como os colegas do site. Aurin foi
-refeito do zero na versão 4 a partir da nova referência: pele clara, feições de
-halfling adulto, óculos redondos e cabelo marrom escuro ondulado. Na home ele continua na metade inferior
+refeito do zero na versão 4 a partir da nova referência. A versão 6 acrescenta
+barba curta completa no queixo e nos dois lados do maxilar, unida ao bigode,
+conforme a marcação enviada em 08/12. Mantém pele clara, feições de halfling adulto,
+óculos redondos e cabelo marrom escuro ondulado. Na home ele continua na metade inferior
 do arco, com recorte do torso, sem reduzir a anatomia para caber no quadro.
 
 Os PNGs originais, versões descartadas, prompts, referências e hashes permanecem
