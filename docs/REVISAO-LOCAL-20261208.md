@@ -1,6 +1,7 @@
 # Conteúdo preparado para o próximo PR — 08/12/2026
 
-Somente commits locais. Não foi aberto PR, feito push, aplicado banco real ou deploy.
+Revisão preparada para PR e deploy coordenado pelo mantenedor. Nenhum banco real
+ou serviço de produção foi alterado durante o desenvolvimento.
 
 - Galdrim v3 ilustrado e Aurin v6 com barba curta completa, com a suavização
   solicitada na exibição do site; masters de alta definição preservados.
@@ -32,10 +33,11 @@ do aparelho. Inscrição aceita em uma API sintética não comprova entrega real
 - Portal: 114/115. Única falha conhecida de plataforma: teste de modo POSIX0700
   observa0666 no Windows. Não se alterou essa asserção. Testes de snapshots antigos
   do PocketBase foram mantidos no elenco histórico, sem retroagir as migrações.
-- A instalação do lock existente da Taverna reportou `ws` vulnerável à exaustão
-  de memória por respostas pong, [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
-  O lock não foi alterado; avaliar atualização para versão corrigida antes do
-  rollout do servidor. Essa pendência é distinta da importação das artes.
+- Na preparação para publicação, `ws` foi atualizado de 8.22.0 para 8.23.1 nos
+  locks da raiz e da Taverna, dentro da faixa compatível, corrigindo
+  [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
+  A auditoria das dependências de produção ficou sem alertas na raiz, site e
+  Taverna; nenhuma atualização forçada ou mudança de versão principal foi feita.
 - A revisão anterior do site teve PC/mobile e nove grupos de navegação/contratos
   verificados; nesta etapa, novas artes foram inspecionadas e os atlas passaram
   pelos testes de pixels/registro/porte. Não se afirma novo teste manual dentro
