@@ -4,6 +4,12 @@ Importados os dois pacotes finais de animação de 07/12, preservando os PNGs,
 WebPs e JSONs dos atlas sem refazer ou alterar os desenhos. O manifesto JSON
 ao lado registra as fontes, hashes e retratos derivados da pose frontal pronta.
 
+Os hashes de PNG/WebP conferem os bytes originais. Para os JSONs, o manifesto
+declara `checksumEncoding: utf8-lf`: a conferência normaliza somente CRLF para
+LF, pois o Git faz essa conversão entre Windows e Linux. O hash bruto do JSON
+original continua registrado em `sourceSha256`; conteúdo, coordenadas e demais
+metadados não são alterados ou excluídos da conferência.
+
 Cada personagem tem 172 entradas no atlas, quatro vistas nativas, caminhada,
 aceno, sentar, beber, comemorar, falar, combate, dano, nocaute e onze expressões
 nas vistas frontal e laterais. Os sprites usam o contrato existente de 512×384,

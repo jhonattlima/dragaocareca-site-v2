@@ -28,7 +28,9 @@
         },
         "json": {
           "path": "public/taverna/sprites/seyffert-r18.json",
-          "sha256": "a1277efff7dd8fb82b6f282beccfc5c8bc04f2b8ab0768d3bcc40acc7f9ecfb2"
+          "sha256": "f0350e230c1023c3a534a76233df8d62f40e7b1fa4fdc16c75e1e4151b6fb713",
+          "sourceSha256": "a1277efff7dd8fb82b6f282beccfc5c8bc04f2b8ab0768d3bcc40acc7f9ecfb2",
+          "checksumEncoding": "utf8-lf"
         }
       },
       "portrait": {
@@ -56,7 +58,9 @@
         },
         "json": {
           "path": "public/taverna/sprites/kandrik-r18.json",
-          "sha256": "37c4e4185427b4e73fba7abc1bf6a22b31030010f27fdde79ca4c63ad6e9bca3"
+          "sha256": "90d7a313265b2f7a5250de58d7d037d61c95a385680d6fb6ff574f60d2f3f0ec",
+          "sourceSha256": "37c4e4185427b4e73fba7abc1bf6a22b31030010f27fdde79ca4c63ad6e9bca3",
+          "checksumEncoding": "utf8-lf"
         }
       },
       "portrait": {

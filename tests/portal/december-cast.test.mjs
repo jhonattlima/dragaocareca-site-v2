@@ -14,7 +14,16 @@ for(const [id,ratio] of [['seyffert',1],['kandrik',.75]])test(`${id}: native pos
  assert(CHARACTER_IDS.includes(id));assert.equal(characterSheet(id),sheet);
  assert.equal(labCharacterScale(sheet)/labCharacterScale('galdrim-r18'),ratio);
  assert.equal(spriteFeet(sheet),340/384);assert.deepEqual(extraActionsFor(sheet),['combate','dano','nocaute']);
- for(const file of Object.values(entry.files))assert.equal(createHash('sha256').update(await readFile(new URL(file.path,root))).digest('hex'),file.sha256);
+ for(const file of Object.values(entry.files)){
+  const bytes=await readFile(new URL(file.path,root));
+  // Git stores text with LF; the delivered Windows JSON uses CRLF. Only EOLs normalize.
+  const content=file.checksumEncoding==='utf8-lf'?bytes.toString('utf8').replace(/\r\n/g,'\n'):bytes;
+  assert.equal(createHash('sha256').update(content).digest('hex'),file.sha256,file.path);
+  if(file.checksumEncoding==='utf8-lf'){
+   const crlf=content.replace(/\n/g,'\r\n');
+   assert.equal(createHash('sha256').update(crlf.replace(/\r\n/g,'\n')).digest('hex'),file.sha256,'the original EOL convention yields the same strict metadata checksum');
+  }
+ }
  const atlas=JSON.parse(await readFile(new URL(entry.files.json.path,root),'utf8'));
  assert.equal(Object.keys(atlas.frames).length,172);assert.equal(atlas.meta.density,2);assert.equal(atlas.meta.bodyHeight,84);assert.equal(atlas.meta.baseline,340);
  for(const side of ['frente','direita','costas','esquerda']){

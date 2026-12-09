@@ -33,6 +33,10 @@ do aparelho. Inscrição aceita em uma API sintética não comprova entrega real
 - Portal: 114/115. Única falha conhecida de plataforma: teste de modo POSIX0700
   observa0666 no Windows. Não se alterou essa asserção. Testes de snapshots antigos
   do PocketBase foram mantidos no elenco histórico, sem retroagir as migrações.
+- A primeira execução do CI detectou a conversão CRLF/LF do Git nos JSONs dos
+  dois atlas novos. Os checksums agora declaram UTF-8/LF explicitamente e mantêm
+  também o hash bruto da fonte; as duas convenções foram testadas, sem mudar
+  coordenadas, imagens ou enfraquecer a comparação dos demais bytes.
 - Na preparação para publicação, `ws` foi atualizado de 8.22.0 para 8.23.1 nos
   locks da raiz e da Taverna, dentro da faixa compatível, corrigindo
   [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr).
