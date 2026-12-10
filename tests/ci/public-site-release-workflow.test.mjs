@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const workflowUrl = new URL('../../.github/workflows/public-site-release.yml', import.meta.url);
+
+test('public site release validates main before publishing one immutable site image', async () => {
+  const workflow = await readFile(workflowUrl, 'utf8');
+
+  assert.match(workflow, /push:\s*\n\s*branches:\s*\[main\]/);
+  assert.match(workflow, /validate-public-site:/);
+  assert.match(workflow, /publish-public-site:\s*\n\s*needs:\s*validate-public-site/);
+  assert.match(workflow, /npm run verify:site-release/);
+  assert.match(workflow, /context:\s*\./);
+  assert.match(workflow, /file:\s*\.\/site\/Dockerfile/);
+  assert.match(workflow, /tags:\s*\|[\s\S]*\$\{\{\s*github\.sha\s*\}\}/);
+  assert.match(workflow, /subject-digest:\s*\$\{\{\s*steps\.push\.outputs\.digest\s*\}\}/);
+
+  assert.doesNotMatch(workflow, /(?:^|:)\s*(?:latest|main)\s*$/m);
+  assert.doesNotMatch(workflow, /(?:ssh|vps|production[_-]?(?:host|key|user)|environment:\s*production)/i);
+
+  const actionRefs = [...workflow.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)(?:\s+#.*)?$/gm)].map(([, ref]) => ref);
+  assert.ok(actionRefs.length >= 5, 'workflow should declare checkout and Docker publication actions');
+  for (const ref of actionRefs) {
+    assert.match(ref, /^[^@]+@[a-f0-9]{40}$/, `action must use a full immutable SHA: ${ref}`);
+  }
+
+  const validateJob = workflow.slice(workflow.indexOf('validate-public-site:'), workflow.indexOf('publish-public-site:'));
+  assert.match(validateJob, /permissions:\s*\n\s*contents:\s*read/);
+  assert.doesNotMatch(validateJob, /packages:\s*write|attestations:\s*write|id-token:\s*write/);
+
+  const publishJob = workflow.slice(workflow.indexOf('publish-public-site:'));
+  assert.match(publishJob, /packages:\s*write/);
+  assert.match(publishJob, /attestations:\s*write/);
+  assert.match(publishJob, /id-token:\s*write/);
+});
