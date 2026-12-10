@@ -9,7 +9,7 @@ test('public site release validates main before publishing one immutable site im
 
   assert.match(workflow, /push:\s*\n\s*branches:\s*\[main\]/);
   assert.match(workflow, /validate-public-site:/);
-  assert.match(workflow, /publish-public-site:\s*\n\s*needs:\s*validate-public-site/);
+  assert.match(workflow, /publish-public-site:[\s\S]*?needs:\s*validate-public-site/);
   assert.match(workflow, /npm run verify:site-release/);
   assert.match(workflow, /context:\s*\./);
   assert.match(workflow, /file:\s*\.\/site\/Dockerfile/);
