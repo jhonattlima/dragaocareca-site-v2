@@ -40,7 +40,12 @@ jobs:
           IMAGE_SHA: ${{ github.event.inputs.image_sha || github.event.workflow_run.head_sha }}
         run: |
           set -Eeuo pipefail
-          install -m 600 <(printf '%s' "$VPS_SSH_KEY") "$RUNNER_TEMP/vps.key"
+          if [[ "$VPS_SSH_KEY" == *"BEGIN "* ]]; then
+            printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps.key"
+          else
+            printf '%s' "$VPS_SSH_KEY" | base64 --decode > "$RUNNER_TEMP/vps.key"
+          fi
+          chmod 600 "$RUNNER_TEMP/vps.key"
           install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
           ssh_args=(-o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -i "$RUNNER_TEMP/vps.key")
           ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" "mkdir -p /srv/dragaocareca/deploy-ci"
