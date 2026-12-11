@@ -7,6 +7,7 @@ import { trackPresence } from './presence.ts';
 import { isLabCharacter } from '../shared/lab.ts';
 import { characterSheet } from '../shared/characters.ts';
 import { positions, restorePlace } from './positions.ts';
+import { drainMilliseconds } from './release.ts';
 import { boundary } from '../shared/interaction.ts';
 import { teleportLanding, TELEPORT_MS } from '../shared/teleport.ts';
 import { randomInt, randomUUID } from 'node:crypto';
@@ -401,6 +402,15 @@ export class TavernRoom extends Room<{ state: TavernState; client: TavernClient 
     wait?.timeout.clear();
     this.waiting.delete(sessionId);
     return wait?.reconnection;
+  }
+
+  onBeforeShutdown() {
+    for (const id of this.state.travelers.keys()) this.remember(id);
+    this.locations.flush();
+    flush(this.boardKey); flush(`${this.boardKey}-dias`);
+    const retryAfterMs = drainMilliseconds();
+    this.broadcast('server-restarting', { retryAfterMs });
+    this.clock.setTimeout(() => { void this.disconnect(); }, retryAfterMs);
   }
 
   onDispose(){this.stopPresence?.();flush(this.boardKey);flush(`${this.boardKey}-dias`);for(const id of this.state.travelers.keys())this.remember(id);this.locations.flush();}

@@ -1,5 +1,7 @@
 # Servidor da Taverna: salas em tempo real (Colyseus). Node roda o TypeScript direto (type stripping, Node 22.18+).
 FROM node:22-alpine
+ARG RELEASE_SHA=unknown
+ENV RELEASE_SHA=$RELEASE_SHA
 WORKDIR /app
 
 COPY package.json package-lock.json ./

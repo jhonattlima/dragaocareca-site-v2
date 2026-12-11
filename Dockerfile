@@ -11,6 +11,8 @@ COPY . .
 RUN npm run build
 
 FROM base AS runtime
+ARG RELEASE_SHA=unknown
+ENV RELEASE_SHA=$RELEASE_SHA
 COPY package.json package-lock.json ./
 COPY pocketbase/pb_hooks/lib ./pocketbase/pb_hooks/lib
 RUN npm ci --omit=dev
