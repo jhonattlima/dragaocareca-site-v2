@@ -36,3 +36,10 @@ parallel VPS instance was started at `/srv/dragaocareca/taverna-standalone`
 using its own network, volume and port `18082`; `/saude` returned `ok: true`.
 The production Taverna route remains unchanged until its immutable image and
 blue-green pipeline are wired to the repository.
+
+Taverna deployment completed: workflow `48719826421` validated the typecheck
+and all 85 tests, published and attested the immutable image, started the green
+candidate, passed `/saude`, and promoted the runtime on the VPS. The active
+standalone release uses its own network/volume and is running on isolated port
+`18083`. Public gateway remapping remains intentionally grouped with the later
+gateway migration so API, Admin and feed routes are preserved.

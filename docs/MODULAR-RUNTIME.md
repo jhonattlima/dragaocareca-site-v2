@@ -18,3 +18,9 @@ Admin, feed, Site, Guild and Taverna. It remains until every app has an explicit
 runtime boundary. The Site V2 standalone runtime under `ops/` is validated on
 isolated ports first; public cutover is a later operation that must preserve
 the API and feed routes.
+
+The Taverna pipeline now publishes an immutable GHCR image and performs its own
+candidate, smoke and promotion stages using `ops/deploy-taverna-bluegreen.sh`.
+Its active standalone runtime was validated on the VPS with `/saude` returning
+`ok: true`. The public gateway still owns the final domain mapping until the
+remaining app runtimes are migrated.
