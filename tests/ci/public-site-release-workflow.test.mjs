@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const workflowUrl = new URL('../../.github/workflows/public-site-release.yml', import.meta.url);
 const portalWorkflowUrl = new URL('../../.github/workflows/portal-guilda.yml', import.meta.url);
+const deployWorkflowUrl = new URL('../../.github/workflows/public-site-deploy.yml', import.meta.url);
 
 test('public site release validates main before publishing one immutable site image', async () => {
   const workflow = await readFile(workflowUrl, 'utf8');
@@ -45,4 +46,18 @@ test('legacy portal workflow keeps PR/manual coverage without duplicating post-m
   assert.match(workflow, /workflow_dispatch:/);
   assert.doesNotMatch(workflow, /push:\s*\n\s*branches:\s*\[main\]/);
   assert.match(workflow, /docker\/build-push-action/);
+});
+
+test('blue-green deploy is isolated, serialized and artifact-driven', async () => {
+  const workflow = await readFile(deployWorkflowUrl, 'utf8');
+
+  assert.match(workflow, /workflow_run:[\s\S]*Public Site Release Artifact/);
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /environment:\s*production/);
+  assert.match(workflow, /group:\s*public-site-production/);
+  assert.match(workflow, /GHCR_READ_TOKEN/);
+  assert.match(workflow, /VPS_HOST/);
+  assert.match(workflow, /deploy-site-v2-bluegreen\.sh --candidate/);
+  assert.match(workflow, /deploy-site-v2-bluegreen\.sh --promote/);
+  assert.doesNotMatch(workflow, /docker compose[^\n]*(?:api|bot|admin-web|guild|tavern)/i);
 });

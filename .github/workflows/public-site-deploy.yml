@@ -1,0 +1,62 @@
+name: Public Site Blue-Green Deploy
+
+on:
+  workflow_run:
+    workflows: [Public Site Release Artifact]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      image_sha:
+        description: Full Site V2 artifact SHA to redeploy
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-site-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.name == 'Public Site Release Artifact')
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout deployment adapter
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: jhonattlima/dragaocareca-deploy
+          path: deploy
+          token: ${{ secrets.DEPLOY_REPO_TOKEN }}
+
+      - name: Deploy candidate and promote after smoke
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          IMAGE_SHA: ${{ github.event.inputs.image_sha || github.event.workflow_run.head_sha }}
+        run: |
+          set -Eeuo pipefail
+          install -m 600 <(printf '%s' "$VPS_SSH_KEY") "$RUNNER_TEMP/vps.key"
+          ssh_args=(-o StrictHostKeyChecking=yes -o UserKnownHostsFile=/dev/null -i "$RUNNER_TEMP/vps.key")
+          ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" "mkdir -p /srv/dragaocareca/deploy-ci"
+          scp "${ssh_args[@]}" deploy/scripts/deploy-site-v2-bluegreen.sh "$VPS_USER@$VPS_HOST:/srv/dragaocareca/deploy-ci/"
+          ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'set -Eeuo pipefail
+            IMAGE="ghcr.io/jhonattlima/dragaocareca-site-v2-public:'"$IMAGE_SHA"'"
+            echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username github-actions --password-stdin >/dev/null
+            docker pull "$IMAGE" >/dev/null
+            DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE")"
+            SITE_V2_IMAGE="$DIGEST" bash /srv/dragaocareca/deploy-ci/deploy-site-v2-bluegreen.sh --candidate
+            curl --fail --silent --show-error https://dragaocareca.com/api/health >/dev/null
+            SITE_V2_IMAGE="$DIGEST" bash /srv/dragaocareca/deploy-ci/deploy-site-v2-bluegreen.sh --promote
+            curl --fail --silent --show-error https://dragaocareca.com/ >/dev/null
+            docker logout ghcr.io >/dev/null || true'
