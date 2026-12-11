@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const workflowUrl = new URL('../../.github/workflows/public-site-release.yml', import.meta.url);
+const portalWorkflowUrl = new URL('../../.github/workflows/portal-guilda.yml', import.meta.url);
 
 test('public site release validates main before publishing one immutable site image', async () => {
   const workflow = await readFile(workflowUrl, 'utf8');
@@ -33,4 +34,13 @@ test('public site release validates main before publishing one immutable site im
   assert.match(publishJob, /packages:\s*write/);
   assert.match(publishJob, /attestations:\s*write/);
   assert.match(publishJob, /id-token:\s*write/);
+});
+
+test('legacy portal workflow keeps PR/manual coverage without duplicating post-merge release', async () => {
+  const workflow = await readFile(portalWorkflowUrl, 'utf8');
+
+  assert.match(workflow, /pull_request:\s*\n\s*branches:\s*\[main\]/);
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.doesNotMatch(workflow, /push:\s*\n\s*branches:\s*\[main\]/);
+  assert.match(workflow, /docker\/build-push-action/);
 });
