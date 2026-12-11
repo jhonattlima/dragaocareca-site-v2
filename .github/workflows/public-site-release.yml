@@ -30,6 +30,8 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - name: Install locked public-site dependencies
+        run: npm ci
+      - name: Install locked site runtime dependencies
         run: npm ci --prefix site
       - name: Test and build the public site
         run: npm run verify:site-release
