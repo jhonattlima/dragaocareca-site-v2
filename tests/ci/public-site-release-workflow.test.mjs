@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises';
 
 const workflowUrl = new URL('../../.github/workflows/public-site-release.yml', import.meta.url);
 const portalWorkflowUrl = new URL('../../.github/workflows/portal-guilda.yml', import.meta.url);
-const deployWorkflowUrl = new URL('../../.github/workflows/public-site-deploy.yml', import.meta.url);
 
 test('public site release validates main before publishing one immutable site image', async () => {
   const workflow = await readFile(workflowUrl, 'utf8');
@@ -21,7 +20,8 @@ test('public site release validates main before publishing one immutable site im
   assert.match(workflow, /subject-digest:\s*\$\{\{\s*steps\.push\.outputs\.digest\s*\}\}/);
 
   assert.doesNotMatch(workflow, /(?:^|:)\s*(?:latest|main)\s*$/m);
-  assert.doesNotMatch(workflow, /(?:ssh|vps|production[_-]?(?:host|key|user)|environment:\s*production)/i);
+  const artifactPipeline = workflow.slice(0, workflow.indexOf('  deploy-site:'));
+  assert.doesNotMatch(artifactPipeline, /(?:ssh|vps|production[_-]?(?:host|key|user)|environment:\s*production)/i);
 
   const actionRefs = [...workflow.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)(?:\s+#.*)?$/gm)].map(([, ref]) => ref);
   assert.ok(actionRefs.length >= 5, 'workflow should declare checkout and Docker publication actions');
@@ -48,16 +48,19 @@ test('legacy portal workflow keeps PR/manual coverage without duplicating post-m
   assert.match(workflow, /docker\/build-push-action/);
 });
 
-test('blue-green deploy is isolated, serialized and artifact-driven', async () => {
-  const workflow = await readFile(deployWorkflowUrl, 'utf8');
+test('site pipeline is ordered and isolated from Guilda and Taverna', async () => {
+  const workflow = await readFile(workflowUrl, 'utf8');
 
-  assert.match(workflow, /workflow_run:[\s\S]*Public Site Release Artifact/);
-  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /deploy-site:[\s\S]*needs:\s*publish-public-site/);
+  assert.match(workflow, /smoke-test:[\s\S]*needs:\s*deploy-site/);
+  assert.match(workflow, /blue-green-route-switch:[\s\S]*needs:\s*smoke-test/);
   assert.match(workflow, /environment:\s*production/);
-  assert.match(workflow, /group:\s*public-site-production/);
   assert.match(workflow, /GHCR_READ_TOKEN/);
   assert.match(workflow, /VPS_HOST/);
   assert.match(workflow, /ops\/deploy-site-v2-bluegreen\.sh/);
   assert.doesNotMatch(workflow, /DEPLOY_REPO_TOKEN|dragaocareca-deploy/);
   assert.doesNotMatch(workflow, /docker compose[^\n]*(?:api|bot|admin-web|guild|tavern)/i);
+  assert.match(workflow, /name:\s*Deploy Site V2 candidate/);
+  assert.match(workflow, /name:\s*Smoke test Site V2 candidate/);
+  assert.match(workflow, /name:\s*Blue-green route switch/);
 });

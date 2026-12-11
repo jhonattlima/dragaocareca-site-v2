@@ -5,7 +5,7 @@ COMPOSE=(docker compose -f "$DEPLOY_DIR/docker-compose.yml" -f "$DEPLOY_DIR/dock
 STATE_DIR="${SITE_V2_STATE_DIR:-$DEPLOY_DIR/../backups/release-state}"
 STATE_FILE="$STATE_DIR/site-v2-bluegreen.env"
 CONFIG="$DEPLOY_DIR/caddy/Caddyfile.production"
-[[ $# -eq 1 ]] || { echo "Usage: SITE_V2_IMAGE=ghcr.io/...@sha256:<digest> $0 --candidate|--promote|--rollback" >&2; exit 64; }
+[[ $# -eq 1 ]] || { echo "Usage: SITE_V2_IMAGE=ghcr.io/...@sha256:<digest> $0 --candidate|--smoke|--promote|--rollback" >&2; exit 64; }
 ACTION="$1"; mkdir -p "$STATE_DIR"
 candidate_health() { local id="$1"; for _ in $(seq 1 40); do [[ "$(docker inspect --format '{{.State.Health.Status}}' "$id" 2>/dev/null || true)" == healthy ]] && return 0; sleep 2; done; docker logs "$id" >&2 || true; return 1; }
 case "$ACTION" in
@@ -28,6 +28,13 @@ case "$ACTION" in
     docker exec "$edge" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
     docker exec "$edge" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
     mv -f "$STATE_FILE.candidate" "$STATE_FILE"
+    ;;
+  --smoke)
+    [[ -r "$STATE_FILE.candidate" ]] || { echo 'No healthy candidate recorded'; exit 1; }
+    id="$(awk -F= '$1 == "container" {print $2}' "$STATE_FILE.candidate")"
+    [[ -n "$id" ]] || { echo 'Candidate container identity is missing'; exit 1; }
+    candidate_health "$id"
+    docker exec "$id" node -e 'fetch("http://127.0.0.1:4321/api/health").then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))'
     ;;
   --rollback)
     [[ -r "$STATE_FILE.previous" ]] || { echo 'No previous Site V2 route recorded'; exit 1; }
