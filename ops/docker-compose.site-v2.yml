@@ -1,0 +1,52 @@
+name: dragaocareca-site-v2
+
+# Runtime independente do Site V2. Nenhum serviço irmão é declarado aqui.
+# O backend é consumido exclusivamente pelos URLs públicos configurados abaixo.
+services:
+  site-v2:
+    image: ${SITE_V2_IMAGE:?Set an immutable Site V2 image digest}
+    restart: unless-stopped
+    init: true
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "4321"
+      NODE_ENV: production
+      DEPLOYMENT_SLOT: ${SITE_V2_SLOT:-blue}
+      EPISODES_API_BASE_URL: ${EPISODES_API_BASE_URL:?Set the public Admin API URL}
+      EPISODES_MEDIA_ORIGIN: ${EPISODES_MEDIA_ORIGIN:?Set the public media origin}
+      GUILD_URL: ${GUILD_URL:-https://guilda.dragaocareca.com}
+    networks: [site-v2]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 512m
+    cpus: 0.75
+    pids_limit: 128
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
+  site-v2-edge:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      site-v2:
+        condition: service_healthy
+    ports:
+      - "${SITE_V2_HTTP_PORT:-8080}:80"
+      - "${SITE_V2_HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./Caddyfile.site-v2:/etc/caddy/Caddyfile:ro
+      - site_v2_caddy_data:/data
+      - site_v2_caddy_config:/config
+    networks: [site-v2]
+
+networks:
+  site-v2:
+    name: dragaocareca_site_v2
+
+volumes:
+  site_v2_caddy_data:
+  site_v2_caddy_config:
