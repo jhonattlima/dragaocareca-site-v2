@@ -57,7 +57,7 @@ test('blue-green deploy is isolated, serialized and artifact-driven', async () =
   assert.match(workflow, /group:\s*public-site-production/);
   assert.match(workflow, /GHCR_READ_TOKEN/);
   assert.match(workflow, /VPS_HOST/);
-  assert.match(workflow, /deploy-site-v2-bluegreen\.sh --candidate/);
-  assert.match(workflow, /deploy-site-v2-bluegreen\.sh --promote/);
+  assert.match(workflow, /ops\/deploy-site-v2-bluegreen\.sh/);
+  assert.doesNotMatch(workflow, /DEPLOY_REPO_TOKEN|dragaocareca-deploy/);
   assert.doesNotMatch(workflow, /docker compose[^\n]*(?:api|bot|admin-web|guild|tavern)/i);
 });

@@ -30,13 +30,6 @@ jobs:
       contents: read
       packages: read
     steps:
-      - name: Checkout deployment adapter
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          repository: jhonattlima/dragaocareca-deploy
-          path: deploy
-          token: ${{ secrets.DEPLOY_REPO_TOKEN }}
-
       - name: Deploy candidate and promote after smoke
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -51,8 +44,8 @@ jobs:
           install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
           ssh_args=(-o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -i "$RUNNER_TEMP/vps.key")
           ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" "mkdir -p /srv/dragaocareca/deploy-ci"
-          scp "${ssh_args[@]}" deploy/scripts/deploy-site-v2-bluegreen.sh "$VPS_USER@$VPS_HOST:/srv/dragaocareca/deploy-ci/"
-          scp "${ssh_args[@]}" deploy/docker-compose.site-v2-bluegreen.yml "$VPS_USER@$VPS_HOST:/srv/dragaocareca/deploy/"
+          scp "${ssh_args[@]}" ops/deploy-site-v2-bluegreen.sh "$VPS_USER@$VPS_HOST:/srv/dragaocareca/deploy-ci/"
+          scp "${ssh_args[@]}" ops/docker-compose.site-v2-bluegreen.yml "$VPS_USER@$VPS_HOST:/srv/dragaocareca/deploy/"
           ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'set -Eeuo pipefail
             IMAGE="ghcr.io/jhonattlima/dragaocareca-site-v2-public:'"$IMAGE_SHA"'"
             echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username github-actions --password-stdin >/dev/null
