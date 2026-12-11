@@ -29,3 +29,10 @@ Admin UI, bot, Guild and Taverna deployment boundaries are all explicit.
 Next focus: extract the Taverna runtime into its own independently testable and
 deployable pipeline. Do not add sibling services to the Site V2 Compose file;
 cross-service communication must use documented URLs/secrets only.
+
+Taverna standalone runtime proof: `ops/docker-compose.taverna.yml` was checked
+with Docker, the Taverna typecheck and all 85 Taverna tests passed locally. A
+parallel VPS instance was started at `/srv/dragaocareca/taverna-standalone`
+using its own network, volume and port `18082`; `/saude` returned `ok: true`.
+The production Taverna route remains unchanged until its immutable image and
+blue-green pipeline are wired to the repository.
