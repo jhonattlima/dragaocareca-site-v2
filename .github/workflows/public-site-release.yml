@@ -3,6 +3,13 @@ name: Public Site CI/CD
 on:
   push:
     branches: [main]
+    paths:
+      - 'site/**'
+      - 'compartilhado/**'
+      - 'ops/docker-compose.site-v2.yml'
+      - 'ops/Caddyfile.site-v2'
+      - 'ops/deploy-site-v2-bluegreen.sh'
+      - '.github/workflows/public-site-release.yml'
   workflow_dispatch:
 
 permissions: {}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const workflowUrl = new URL('../../.github/workflows/public-site-release.yml', import.meta.url);
+const tavernaWorkflowUrl = new URL('../../.github/workflows/taverna-release.yml', import.meta.url);
 const portalWorkflowUrl = new URL('../../.github/workflows/portal-guilda.yml', import.meta.url);
 
 test('public site release validates main before publishing one immutable site image', async () => {
@@ -63,4 +64,15 @@ test('site pipeline is ordered and isolated from Guilda and Taverna', async () =
   assert.match(workflow, /name:\s*Deploy Site V2 candidate/);
   assert.match(workflow, /name:\s*Smoke test Site V2 candidate/);
   assert.match(workflow, /name:\s*Blue-green route switch/);
+});
+
+test('site and Taverna pipelines activate only for their own paths', async () => {
+  const site = await readFile(workflowUrl, 'utf8');
+  const taverna = await readFile(tavernaWorkflowUrl, 'utf8');
+  assert.match(site, /paths:\s*[\s\S]*- 'site\/\*\*'/);
+  assert.doesNotMatch(site, /- 'taverna\/\*\*'/);
+  assert.match(taverna, /paths:\s*[\s\S]*- 'taverna\/\*\*'/);
+  assert.doesNotMatch(taverna, /- 'site\/\*\*'/);
+  assert.match(taverna, /validate-taverna:[\s\S]*publish-taverna:[\s\S]*needs:\s*validate-taverna/);
+  assert.match(taverna, /file:\s*\.\/taverna\/Dockerfile/);
 });
