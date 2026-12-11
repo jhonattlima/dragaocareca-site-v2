@@ -6,7 +6,6 @@ on:
     paths:
       - 'taverna/**'
       - 'ops/docker-compose.taverna.yml'
-      - '.github/workflows/taverna-release.yml'
   workflow_dispatch:
 
 permissions: {}
