@@ -17,6 +17,8 @@ services:
       GUILD_API_BASE_URL: ${GUILD_API_BASE_URL:?Set the public Guild API URL}
       TAVERNA_DRAIN_MS: ${TAVERNA_DRAIN_MS:-1500}
       TAVERNA_RADIO_CATALOG: ${TAVERNA_RADIO_CATALOG:-}
+    ports:
+      - "${TAVERNA_HTTP_PORT:-18082}:2567"
     volumes:
       - taverna_sede:/data
     networks: [taverna]
