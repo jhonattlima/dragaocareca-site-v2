@@ -30,6 +30,8 @@ jobs:
       contents: read
       packages: read
     steps:
+      - name: Checkout Site V2 deployment adapter
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Deploy candidate and promote after smoke
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
