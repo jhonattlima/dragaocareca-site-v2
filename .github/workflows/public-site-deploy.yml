@@ -53,13 +53,19 @@ jobs:
           ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" "mkdir -p /srv/dragaocareca/deploy-ci"
           scp "${ssh_args[@]}" ops/deploy-site-v2-bluegreen.sh "$VPS_USER@$VPS_HOST:/srv/dragaocareca/deploy-ci/"
           scp "${ssh_args[@]}" ops/docker-compose.site-v2-bluegreen.yml "$VPS_USER@$VPS_HOST:/srv/dragaocareca/deploy/"
-          ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'set -Eeuo pipefail
-            IMAGE="ghcr.io/jhonattlima/dragaocareca-site-v2-public:'"$IMAGE_SHA"'"
-            echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username github-actions --password-stdin >/dev/null
-            docker pull "$IMAGE" >/dev/null
-            DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE")"
-            SITE_V2_IMAGE="$DIGEST" bash /srv/dragaocareca/deploy-ci/deploy-site-v2-bluegreen.sh --candidate
-            curl --fail --silent --show-error https://dragaocareca.com/api/health >/dev/null
-            SITE_V2_IMAGE="$DIGEST" bash /srv/dragaocareca/deploy-ci/deploy-site-v2-bluegreen.sh --promote
-            curl --fail --silent --show-error https://dragaocareca.com/ >/dev/null
-            docker logout ghcr.io >/dev/null || true'
+          {
+            printf '%s\n' "$GHCR_READ_TOKEN"
+            printf '%s\n' "$IMAGE_SHA"
+            cat <<'REMOTE_SCRIPT'
+          set -Eeuo pipefail
+          IMAGE="ghcr.io/jhonattlima/dragaocareca-site-v2-public:${IMAGE_SHA}"
+          echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username github-actions --password-stdin >/dev/null
+          docker pull "$IMAGE" >/dev/null
+          DIGEST="$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE")"
+          SITE_V2_IMAGE="$DIGEST" bash /srv/dragaocareca/deploy-ci/deploy-site-v2-bluegreen.sh --candidate
+          curl --fail --silent --show-error https://dragaocareca.com/api/health >/dev/null
+          SITE_V2_IMAGE="$DIGEST" bash /srv/dragaocareca/deploy-ci/deploy-site-v2-bluegreen.sh --promote
+          curl --fail --silent --show-error https://dragaocareca.com/ >/dev/null
+          docker logout ghcr.io >/dev/null || true
+          REMOTE_SCRIPT
+          } | ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'read -r GHCR_READ_TOKEN; read -r IMAGE_SHA; export GHCR_READ_TOKEN IMAGE_SHA; bash -s'
