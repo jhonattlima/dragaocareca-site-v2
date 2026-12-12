@@ -22,6 +22,7 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(workflow, /deploy-candidate:[\s\S]*?needs: publish/);
   assert.match(workflow, /smoke-candidate:[\s\S]*?needs: deploy-candidate/);
   assert.match(workflow, /promote:[\s\S]*?needs: \[smoke-candidate\]/);
+  assert.match(workflow, /name: Free VPS space by retiring the old Site slot when disk is low[\s\S]*?if: success\(\)[\s\S]*?--cleanup-obsolete/);
   assert.match(workflow, /group: dragaocareca-production-route-promotion/);
   assert.match(workflow, /cancel-in-progress: false/);
   assert.match(workflow, /ops\/deploy-site-v2-bluegreen\.sh/);
@@ -39,6 +40,10 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(script, /--switch-routes/);
   assert.match(script, /smoke-unified-site\.mjs/);
   assert.match(script, /guild_got/);
+  assert.match(script, /route_slot site\)" == "\$slot" && "\$\(route_slot guild\)" == "\$slot/);
+  assert.match(script, /dragaocareca-guild-v2-\$color/);
+  assert.match(script, /SITE_V2_CLEANUP_BELOW_BYTES:-5368709120/);
+  assert.doesNotMatch(script, /docker volume prune|docker rm -v/);
   assert.doesNotMatch(script, /curl[^\n]*\| node -e/);
 
   const refs = [...workflow.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)(?:\s+#.*)?$/gm)].map(([, ref]) => ref);

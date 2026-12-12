@@ -33,6 +33,52 @@ route_slot(){
   esac
 }
 wait_healthy(){ local c="$1"; for _ in $(seq 1 60); do [[ "$(docker inspect --format '{{.State.Health.Status}}' "$c" 2>/dev/null || true)" == healthy ]] && return; sleep 2; done; docker logs --tail 80 "$c" >&2 || true; fail "candidate $c did not become healthy"; }
+mark_rollback_retired(){
+  local tmp="$STATE.cleanup.tmp"
+  awk '!/^rollback_retired=/' "$STATE" > "$tmp"
+  printf 'rollback_retired=1\n' >> "$tmp"
+  mv "$tmp" "$STATE"
+}
+retire_unrouted_container(){
+  local container="$1" active_image="$2" image_id
+  if ! docker inspect "$container" >/dev/null 2>&1; then echo "site-v2 cleanup: $container is already absent"; return 0; fi
+  image_id="$(docker inspect --format '{{.Image}}' "$container")"
+  docker stop "$container" >/dev/null 2>&1 || true
+  docker rm "$container" >/dev/null
+  echo "site-v2 cleanup: removed unrouted container $container without deleting volumes"
+  if [[ "$image_id" != "$active_image" && -z "$(docker ps -aq --filter "ancestor=$image_id")" ]]; then
+    docker image rm "$image_id" >/dev/null 2>&1 || echo "site-v2 cleanup: kept image $image_id because Docker still references it"
+  else
+    echo "site-v2 cleanup: kept image $image_id because it is shared with the active release or another container"
+  fi
+}
+cleanup_obsolete(){
+  local threshold available old container active_container active_image live_sha guild_sha color
+  [[ -r "$STATE" ]] || fail 'no promoted Site release state; refusing cleanup'
+  [[ ! -r "$STATE.candidate" ]] || fail 'a Site candidate is staged; refusing cleanup'
+  # State files are generated locally by this script; never accept operator-provided shell input.
+  source "$STATE"
+  [[ "${slot:-}" == blue || "${slot:-}" == green ]] || fail 'invalid active Site slot in release state'
+  [[ "$(route_slot site)" == "$slot" && "$(route_slot guild)" == "$slot" ]] || fail 'Site and Guild routes do not both target the promoted slot'
+  live_sha="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || fail 'public Site release identity check failed'
+  guild_sha="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/guilda/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || fail 'public Guild release identity check failed'
+  [[ "$live_sha" == "$sha" && "$guild_sha" == "$sha" ]] || fail 'public routes do not serve the promoted release SHA'
+  threshold="${SITE_V2_CLEANUP_BELOW_BYTES:-5368709120}"
+  [[ "$threshold" =~ ^[0-9]+$ ]] || fail 'SITE_V2_CLEANUP_BELOW_BYTES must be an integer byte count'
+  available="$(df -PB1 "$ROOT" | awk 'NR == 2 { print $4 }')"
+  [[ "$available" =~ ^[0-9]+$ ]] || fail "could not determine free disk space at $ROOT"
+  if (( available >= threshold )); then echo "site-v2 cleanup: skipped; ${available} bytes free (threshold ${threshold})"; return 0; fi
+  old=blue; [[ "$slot" == blue ]] && old=green
+  container="dragaocareca-site-v2-$old"
+  active_container="dragaocareca-site-v2-$slot"
+  active_image="$(docker inspect --format '{{.Image}}' "$active_container")"
+  retire_unrouted_container "$container" "$active_image"
+  # These are the retired standalone Guild slots from before Guild became part
+  # of this Site runtime. Both public routes were verified above to target Site.
+  for color in blue green; do retire_unrouted_container "dragaocareca-guild-v2-$color" "$active_image"; done
+  mark_rollback_retired
+  echo "site-v2 cleanup: obsolete Site/Guild runtimes retired; no bind mounts or volumes were deleted"
+}
 case "${1:-}" in
  --candidate)
   : "${SITE_V2_IMAGE:?required}"; : "${SITE_V2_SHA:?required}"
@@ -66,9 +112,13 @@ case "${1:-}" in
  --rollback)
   [[ -r "$STATE" ]] || fail 'no promoted release state'
   source "$STATE"
+  [[ "${rollback_retired:-0}" != 1 ]] || fail 'the previous slot was retired after a successful low-disk promotion; deploy its immutable release again to roll back'
   previous_site="${previous_site:-${previous:-legacy}}"
   previous_guild="${previous_guild:-legacy}"
   "$CADDY" --switch-routes "$previous_site" "$previous_guild"
   ;;
- *) fail 'usage: --candidate|--smoke|--promote|--rollback' ;;
+ --cleanup-obsolete)
+  cleanup_obsolete
+  ;;
+ *) fail 'usage: --candidate|--smoke|--promote|--rollback|--cleanup-obsolete' ;;
 esac
