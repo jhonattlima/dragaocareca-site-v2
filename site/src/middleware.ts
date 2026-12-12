@@ -16,8 +16,8 @@ const LEGACY: [RegExp, string][] = [
   [/^\/admin\/portal\/?$/, '/admin'],
 ];
 const legacy = (path: string) => { const hit = LEGACY.find(([pattern]) => pattern.test(path)); return hit ? path.replace(hit[0], hit[1]) : null; };
-// Addresses that belong to the Guild app: its door, sign-in callbacks, shared Top 5 lists and the Taverna.
-const GUILD_PAGES = /^\/(login|auth|t|admin|taverna|tavernav2)(\/|$)/;
+// Guild entry points that should share this host; the Taverna root alias is handled just below.
+const GUILD_PAGES = /^\/(login|auth|t|admin|tavernav2)(\/|$)/;
 // The site's own API routes. Any other /api address is the Guild's (old links and embeds of avatars or covers).
 const SITE_API = /^\/api\/(art|health|wiki-scrolls)(\/|$)/;
 
@@ -29,8 +29,13 @@ export const onRequest = defineMiddleware((context, next) => {
   const moved = legacy(path);
   if (moved) return context.redirect(`${guild}${moved}${url.search}`, 301);
   // The app used to live under /membros on this domain.
-  if (/^\/membros(\/|$)/.test(path)) return context.redirect(`${guild}${path.slice('/membros'.length) || '/'}${url.search}`, 301);
-  if (GUILD_PAGES.test(path)) return context.redirect(`${guild}${path}${url.search}`, path === '/login' || path.startsWith('/auth/') ? 302 : 301);
+  if (path === '/taverna') return context.redirect('/membros/taverna', 302);
+  // /membros is the canonical Guild namespace on this host; Caddy routes it
+  // directly to the Guild runtime rather than bouncing to a service hostname.
+  if (GUILD_PAGES.test(path)) {
+    if (new URL(guild).host === url.host) return next();
+    return context.redirect(`${guild}${path}${url.search}`, path === '/login' || path.startsWith('/auth/') ? 302 : 301);
+  }
   if (path.startsWith('/api/') && !SITE_API.test(path) && (request.method === 'GET' || request.method === 'HEAD')) return context.redirect(`${guild}${path}${url.search}`, 302);
   return next();
 });

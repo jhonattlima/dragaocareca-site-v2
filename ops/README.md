@@ -34,3 +34,29 @@ docker compose --env-file ops/.env -f ops/docker-compose.taverna.yml config --qu
 It requires only `TAVERNA_SECRET`, an immutable `TAVERNA_IMAGE` and the public
 `GUILD_API_BASE_URL`. It does not start the Site, PocketBase, Admin API or any
 other sibling service. Its `/saude` endpoint is the smoke-test contract.
+
+## Production Site and Guild releases
+
+The public Site (`site/`) and Guild app (repository root) are separate images
+and release workflows. Each workflow starts the inactive blue/green slot,
+checks its health and embedded `RELEASE_SHA`, then asks the Admin API-owned
+Caddy contract to switch only that app's route. The two workflows share a
+GitHub Actions concurrency group; Caddy's switch command also takes the shared
+server lock. A failed public SHA check restores the previous slot.
+
+The Site runtime owns `/` and `/apoio`. The Guild remains on the same public
+host at `/membros`, with `/guilda` as a redirect alias. The Taverna UI is
+`/membros/taverna`; its static files remain under `/taverna/*` on Guild, while
+its independent Colyseus server receives same-origin WebSocket traffic under
+`/taverna-ws/*`. No workflow reads or writes
+`dragaocareca-deploy` or edits a Caddyfile. Caddy configuration and slot
+switches are maintained only in the Admin API repository.
+
+After both releases are live, verify exact artifacts with:
+
+```bash
+./ops/verify-production-routes.sh \
+  --base-url https://dragaocareca.com \
+  --site-sha <40-character-site-commit> \
+  --guild-sha <40-character-guild-commit>
+```

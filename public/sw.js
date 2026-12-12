@@ -59,6 +59,7 @@ self.addEventListener('fetch', event => {
 
 // Restrict destinations to Guild pages; never navigate to a URL supplied by an arbitrary payload.
 const destination = value => ['/quests','/aniversarios','/taverna'].includes(value)?value:'/quests';
+const guildPath = path => `${new URL(self.registration.scope).pathname.replace(/\/$/,'')}${path}`;
 self.addEventListener('push',event=>{
  let data;try{data=event.data.json();}catch{return;}
  event.waitUntil(self.registration.showNotification(data.title||'Guilda do Dragão Careca',{
@@ -71,7 +72,7 @@ self.addEventListener('notificationclick',event=>{
  event.waitUntil((async()=>{
   const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   for(const w of windows){const current=new URL(w.url);if(current.origin===self.location.origin){
-   await w.navigate((current.pathname.startsWith('/membros')?'/membros':'')+path);await w.focus();return;
-  }}await self.clients.openWindow(path);
+   await w.navigate(guildPath(path));await w.focus();return;
+  }}await self.clients.openWindow(guildPath(path));
  })());
 });
