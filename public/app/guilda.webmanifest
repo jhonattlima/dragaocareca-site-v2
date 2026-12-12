@@ -1,12 +1,12 @@
 {
-  "id": "/",
+  "id": "/membros/",
   "name": "Guilda DC",
   "short_name": "Guilda DC",
   "description": "O Salão da Guilda do Dragão Careca: sua ficha, as quests, as mesas e o Filmão Careca.",
   "lang": "pt-BR",
   "dir": "ltr",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "/membros/",
+  "scope": "/membros/",
   "display": "standalone",
   "background_color": "#170e08",
   "theme_color": "#170e08",
@@ -19,9 +19,9 @@
     { "src": "/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Quests", "short_name": "Quests", "description": "O quadro de quests da taverna", "url": "/quests", "icons": [{ "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Minha ficha", "short_name": "Ficha", "url": "/ficha", "icons": [{ "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Mesas da Guilda", "short_name": "Mesas", "url": "/mesas", "icons": [{ "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Filmão Careca", "short_name": "Filmão", "url": "/filmao", "icons": [{ "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+    { "name": "Quests", "short_name": "Quests", "description": "O quadro de quests da taverna", "url": "/membros/quests", "icons": [{ "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Minha ficha", "short_name": "Ficha", "url": "/membros/ficha", "icons": [{ "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Mesas da Guilda", "short_name": "Mesas", "url": "/membros/mesas", "icons": [{ "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Filmão Careca", "short_name": "Filmão", "url": "/membros/filmao", "icons": [{ "src": "/app/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

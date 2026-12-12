@@ -1,47 +1,42 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-DEPLOY_DIR="${SITE_V2_DEPLOY_DIR:-/srv/dragaocareca/deploy}"
-COMPOSE=(docker compose -f "$DEPLOY_DIR/docker-compose.yml" -f "$DEPLOY_DIR/docker-compose.site-v2-bluegreen.yml")
-STATE_DIR="${SITE_V2_STATE_DIR:-$DEPLOY_DIR/../backups/release-state}"
-STATE_FILE="$STATE_DIR/site-v2-bluegreen.env"
-CONFIG="$DEPLOY_DIR/caddy/Caddyfile.production"
-[[ $# -eq 1 ]] || { echo "Usage: SITE_V2_IMAGE=ghcr.io/...@sha256:<digest> $0 --candidate|--smoke|--promote|--rollback" >&2; exit 64; }
-ACTION="$1"; mkdir -p "$STATE_DIR"
-candidate_health() { local id="$1"; for _ in $(seq 1 40); do [[ "$(docker inspect --format '{{.State.Health.Status}}' "$id" 2>/dev/null || true)" == healthy ]] && return 0; sleep 2; done; docker logs "$id" >&2 || true; return 1; }
-case "$ACTION" in
-  --candidate)
-    : "${SITE_V2_IMAGE:?SITE_V2_IMAGE must be an immutable GHCR digest reference}"
-    [[ "$SITE_V2_IMAGE" =~ ^ghcr\.io/[^@]+@sha256:[0-9a-f]{64}$ ]] || { echo 'SITE_V2_IMAGE must use a digest'; exit 64; }
-    export SITE_V2_IMAGE SITE_V2_SLOT=blue
-    "${COMPOSE[@]}" config --quiet
-    docker pull "$SITE_V2_IMAGE"
-    "${COMPOSE[@]}" up -d --no-deps site-v2-candidate
-    id="$(${COMPOSE[@]} ps -q site-v2-candidate)"; candidate_health "$id"
-    docker exec "$id" node -e 'fetch("http://127.0.0.1:4321/api/health").then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))'
-    printf 'image=%s\ncontainer=%s\nslot=blue\n' "$SITE_V2_IMAGE" "$id" > "$STATE_FILE.candidate"
-    ;;
-  --promote)
-    [[ -r "$STATE_FILE.candidate" ]] || { echo 'No healthy candidate recorded'; exit 1; }
-    cp -f "$STATE_FILE.candidate" "$STATE_FILE.previous"
-    sed -i 's/reverse_proxy frontend:4321/reverse_proxy site-v2-candidate:4321/' "$CONFIG"
-    edge="$(docker compose -f "$DEPLOY_DIR/docker-compose.yml" ps -q caddy)"
-    docker exec "$edge" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-    docker exec "$edge" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-    mv -f "$STATE_FILE.candidate" "$STATE_FILE"
-    ;;
-  --smoke)
-    [[ -r "$STATE_FILE.candidate" ]] || { echo 'No healthy candidate recorded'; exit 1; }
-    id="$(awk -F= '$1 == "container" {print $2}' "$STATE_FILE.candidate")"
-    [[ -n "$id" ]] || { echo 'Candidate container identity is missing'; exit 1; }
-    candidate_health "$id"
-    docker exec "$id" node -e 'fetch("http://127.0.0.1:4321/api/health").then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))'
-    ;;
-  --rollback)
-    [[ -r "$STATE_FILE.previous" ]] || { echo 'No previous Site V2 route recorded'; exit 1; }
-    sed -i 's/reverse_proxy site-v2-candidate:4321/reverse_proxy frontend:4321/' "$CONFIG"
-    edge="$(docker compose -f "$DEPLOY_DIR/docker-compose.yml" ps -q caddy)"
-    docker exec "$edge" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-    docker exec "$edge" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-    ;;
-  *) echo 'Unknown action' >&2; exit 64;;
+ROOT="${SITE_V2_RUNTIME_DIR:-/srv/dragaocareca/site-v2-runtime}"
+CADDY="${ADMIN_API_CADDY_RUNTIME_DIR:-/srv/dragaocareca/admin-api-standalone/caddy}/deploy-caddy.sh"
+COMPOSE=(docker compose -f "$ROOT/docker-compose.site-v2-bluegreen.yml")
+STATE="$ROOT/state/site-v2.env"
+fail(){ echo "site-v2 release: $*" >&2; exit 1; }
+active_slot(){ grep -Eo 'site-v2-(blue|green):4321' "${ADMIN_API_CADDY_RUNTIME_DIR:-/srv/dragaocareca/admin-api-standalone/caddy}/state/site.caddy" | head -1 | sed 's/site-v2-//;s/:4321//' || true; }
+wait_healthy(){ local c="$1"; for _ in $(seq 1 60); do [[ "$(docker inspect --format '{{.State.Health.Status}}' "$c" 2>/dev/null || true)" == healthy ]] && return; sleep 2; done; docker logs --tail 80 "$c" >&2 || true; fail "candidate $c did not become healthy"; }
+case "${1:-}" in
+ --candidate)
+  : "${SITE_V2_IMAGE:?required}"; : "${SITE_V2_SHA:?required}"
+  [[ "$SITE_V2_IMAGE" =~ ^ghcr\.io/[^@]+@sha256:[0-9a-f]{64}$ ]] || fail 'image must be pinned by digest'
+  active="$(active_slot)"; [[ "$active" == blue ]] && slot=green || slot=blue
+  export SITE_V2_IMAGE SITE_V2_SHA
+  mkdir -p "$ROOT/state"
+  docker pull "$SITE_V2_IMAGE" >/dev/null
+  "${COMPOSE[@]}" --profile "$slot" up -d --no-deps "site-v2-$slot"
+  container="dragaocareca-site-v2-$slot"; wait_healthy "$container"
+  got="$(docker exec "$container" node -e 'fetch("http://127.0.0.1:4321/.well-known/release.json").then(r=>r.json()).then(x=>process.stdout.write(x.sha))')"
+  [[ "$got" == "$SITE_V2_SHA" ]] || fail "candidate SHA mismatch ($got)"
+  printf 'slot=%s\nsha=%s\nprevious=%s\n' "$slot" "$SITE_V2_SHA" "${active:-legacy}" > "$STATE.candidate"
+  ;;
+ --smoke)
+  [[ -r "$STATE.candidate" ]] || fail 'no candidate state'
+  source "$STATE.candidate"; container="dragaocareca-site-v2-$slot"; wait_healthy "$container"
+  docker exec "$container" node -e 'Promise.all(["/api/health","/.well-known/release.json"].map(p=>fetch("http://127.0.0.1:4321"+p).then(r=>{if(!r.ok)process.exitCode=1})))'
+  ;;
+ --promote)
+  [[ -r "$STATE.candidate" ]] || fail 'no candidate state'
+  source "$STATE.candidate"
+  "$CADDY" --switch-site "$slot"
+  got="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/.well-known/release.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).sha))')" || { "$CADDY" --switch-site "${previous:-legacy}"; fail 'public route smoke failed; previous slot restored'; }
+  [[ "$got" == "$sha" ]] || { "$CADDY" --switch-site "${previous:-legacy}"; fail "active route served $got instead of $sha; previous slot restored"; }
+  mv "$STATE.candidate" "$STATE"
+  ;;
+ --rollback)
+  [[ -r "$STATE" ]] || fail 'no promoted release state'
+  source "$STATE"; "$CADDY" --switch-site "${previous:-legacy}"
+  ;;
+ *) fail 'usage: --candidate|--smoke|--promote|--rollback' ;;
 esac

@@ -4,11 +4,11 @@ import { isTavernMaster } from "../../../portal/tavern-master";
 import { contextSession, privateHeaders } from "../../../portal/server";
 import { portalClient } from "../../../portal/server";
 
-// Where browsers find the Taverna's server: TAVERNA_URL in production, the same host on port 2567 in dev.
+// The browser connects through the canonical host's reserved websocket route.
 function tavernUrl(url: URL) {
   const configured = process.env.TAVERNA_URL?.trim().replace(/\/$/, "");
   if (configured) return configured;
-  return import.meta.env.DEV ? `${url.protocol}//${url.hostname}:2567` : "";
+  return import.meta.env.DEV ? `${url.protocol}//${url.hostname}:2567` : `${url.origin}/taverna-ws`;
 }
 
 // Where browsers look for a way to each other for voice and video: TAVERNA_ICE, a JSON list of ICE

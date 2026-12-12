@@ -1,6 +1,6 @@
 // The Guild app can live on its own subdomain (guilda.dragaocareca.com) while the project keeps
 // its pages under /membros. GUILD_URL turns that on in production; *.localhost turns it on in dev.
-// With neither (tests on 127.0.0.1, or before the DNS exists) the app simply stays at /membros.
+// With neither (production same-domain routing), the app stays under /membros.
 export const GUILD_PREFIX = '/membros';
 
 export type GuildLinks = {
