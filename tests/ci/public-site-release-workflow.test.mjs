@@ -5,6 +5,8 @@ import { readFile } from 'node:fs/promises';
 const workflowUrl = new URL('../../.github/workflows/public-site-release.yml', import.meta.url);
 const guildWorkflowUrl = new URL('../../.github/workflows/guild-release.yml', import.meta.url);
 const tavernaWorkflowUrl = new URL('../../.github/workflows/taverna-release.yml', import.meta.url);
+const siteReleaseScriptUrl = new URL('../../ops/deploy-site-v2-bluegreen.sh', import.meta.url);
+const guildReleaseScriptUrl = new URL('../../ops/deploy-guild-bluegreen.sh', import.meta.url);
 
 test('public Site validates and publishes one immutable SHA-identified image', async () => {
   const workflow = await readFile(workflowUrl, 'utf8');
@@ -24,6 +26,10 @@ test('public Site validates and publishes one immutable SHA-identified image', a
   assert.match(workflow, /group: dragaocareca-production-route-promotion/);
   assert.match(workflow, /cancel-in-progress: false/);
   assert.match(workflow, /ops\/deploy-site-v2-bluegreen\.sh/);
+  assert.match(workflow, /-o ConnectTimeout=20 -o ConnectionAttempts=3/);
+  const script = await readFile(siteReleaseScriptUrl, 'utf8');
+  assert.match(script, /python3 -c 'import json,sys/);
+  assert.doesNotMatch(script, /curl[^\n]*\| node -e/);
   assert.doesNotMatch(workflow, /\/srv\/dragaocareca\/deploy(?:\/|['"])/);
   assert.doesNotMatch(workflow, /DEPLOY_REPO_TOKEN|dragaocareca-deploy/);
   const refs = [...workflow.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)(?:\s+#.*)?$/gm)].map(([, ref]) => ref);
@@ -43,6 +49,10 @@ test('Guild has an independent release workflow and shares only route promotion 
   assert.match(workflow, /promote:[\s\S]*?needs: \[smoke-candidate\]/);
   assert.match(workflow, /group: dragaocareca-production-route-promotion/);
   assert.match(workflow, /ops\/deploy-guild-bluegreen\.sh/);
+  assert.match(workflow, /-o ConnectTimeout=20 -o ConnectionAttempts=3/);
+  const script = await readFile(guildReleaseScriptUrl, 'utf8');
+  assert.match(script, /python3 -c 'import json,sys/);
+  assert.doesNotMatch(script, /curl[^\n]*\| node -e/);
   assert.doesNotMatch(workflow, /dragaocareca-deploy|\/srv\/dragaocareca\/deploy(?:\/|['"])/);
 });
 
