@@ -1,6 +1,14 @@
 name: Public Site CI/CD
 
 on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'compartilhado/**'
+      - 'ops/docker-compose.site-v2-bluegreen.yml'
+      - 'ops/deploy-site-v2-bluegreen.sh'
+      - 'ops/verify-production-routes.sh'
+      - '.github/workflows/public-site-release.yml'
   push:
     branches: [main]
     paths:
@@ -43,6 +51,7 @@ jobs:
   publish:
     name: Publish immutable public Site image
     needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

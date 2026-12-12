@@ -8,8 +8,10 @@ const tavernaWorkflowUrl = new URL('../../.github/workflows/taverna-release.yml'
 
 test('public Site validates and publishes one immutable SHA-identified image', async () => {
   const workflow = await readFile(workflowUrl, 'utf8');
+  assert.match(workflow, /pull_request:[\s\S]*?paths:/);
   assert.match(workflow, /validate:[\s\S]*?run: npm run verify:site-release/);
   assert.match(workflow, /publish:[\s\S]*?needs: validate/);
+  assert.match(workflow, /if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /file:\s*\.\/site\/Dockerfile/);
   assert.match(workflow, /build-args: RELEASE_SHA=\$\{\{ github\.sha \}\}/);
   assert.match(workflow, /tags: \$\{\{ env\.REGISTRY \}\}\/\$\{\{ env\.IMAGE_NAME \}\}:\$\{\{ github\.sha \}\}/);
@@ -30,10 +32,12 @@ test('public Site validates and publishes one immutable SHA-identified image', a
 
 test('Guild has an independent release workflow and shares only route promotion serialization', async () => {
   const workflow = await readFile(guildWorkflowUrl, 'utf8');
+  assert.match(workflow, /pull_request:[\s\S]*?paths:/);
   assert.match(workflow, /- 'src\/\*\*'/);
   assert.match(workflow, /- 'Dockerfile'/);
   assert.match(workflow, /validate:[\s\S]*?run: npm run build/);
   assert.match(workflow, /publish:[\s\S]*?needs: validate/);
+  assert.match(workflow, /if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /deploy-candidate:[\s\S]*?needs: publish/);
   assert.match(workflow, /smoke-candidate:[\s\S]*?needs: deploy-candidate/);
   assert.match(workflow, /promote:[\s\S]*?needs: \[smoke-candidate\]/);
