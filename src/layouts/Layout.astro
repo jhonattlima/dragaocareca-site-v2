@@ -3,6 +3,7 @@ import { CoelhicornioFloater } from '../components/CoelhicornioFloater';
 import { PodcastDrawer } from '../components/PodcastDrawer';
 import '../styles/global.css';
 import { portalSession } from '../portal/server';
+import { UMAMI_WEBSITE_ID } from '@compartilhado/umami';
 
 interface Props {
   title?: string;
@@ -25,6 +26,7 @@ const session = Astro.props.session ?? await portalSession(Astro.request, Astro.
 const member = session.profile?.status === 'active' && session.profile.role !== 'pending';
 const pageUrl = canonical ?? Astro.url.href;
 const showPodcast = !Astro.url.pathname.startsWith('/admin');
+const trackPage = !/^\/(?:membros\/)?admin(?:\/|$)/.test(Astro.url.pathname);
 ---
 <!doctype html>
 <html lang="pt-BR">
@@ -50,6 +52,7 @@ const showPodcast = !Astro.url.pathname.startsWith('/admin');
       href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400;1,600&family=Great+Vibes&display=swap"
       rel="stylesheet"
     />
+    {trackPage && <script is:inline async defer src="/analytics/script.js" data-website-id={UMAMI_WEBSITE_ID} data-do-not-track="true"></script>}
     <title>{title}</title>
   </head>
   <body>
