@@ -17,3 +17,29 @@ Initial preview, superseded by the production release above: https://site-v2.76.
 Guild follow-up 2026-11-24: public admin-api adapter, roster and achievement/film/game catalog pages implemented and checked locally. Released wiki snapshots now use admin-api rather than PocketBase. Legacy member-app/auth redirects unchanged; full member command migration is separate. See docs/GUILD-ADMIN-API.md. Deployment state will be recorded after rollout.
 
 The full Guild v0.9 migration continues in the coordinated worktree; canonical planning is in the ecosystem. See [GUILD-V09.md](GUILD-V09.md) for current consumer ownership and local verification.
+
+## Modular runtime follow-up — 2026-12-11
+
+Decision: keep Site/Guild and Taverna in this repository for now, while treating
+them as independent runtime and deployment units. Site V2 standalone Compose
+and Caddy files are present under `ops/` and were validated on the VPS using
+isolated ports. The production gateway remains unchanged until the Admin API,
+Admin UI, bot, Guild and Taverna deployment boundaries are all explicit.
+
+Next focus: extract the Taverna runtime into its own independently testable and
+deployable pipeline. Do not add sibling services to the Site V2 Compose file;
+cross-service communication must use documented URLs/secrets only.
+
+Taverna standalone runtime proof: `ops/docker-compose.taverna.yml` was checked
+with Docker, the Taverna typecheck and all 85 Taverna tests passed locally. A
+parallel VPS instance was started at `/srv/dragaocareca/taverna-standalone`
+using its own network, volume and port `18082`; `/saude` returned `ok: true`.
+The production Taverna route remains unchanged until its immutable image and
+blue-green pipeline are wired to the repository.
+
+Taverna deployment completed: workflow `48719826421` validated the typecheck
+and all 85 tests, published and attested the immutable image, started the green
+candidate, passed `/saude`, and promoted the runtime on the VPS. The active
+standalone release uses its own network/volume and is running on isolated port
+`18083`. Public gateway remapping remains intentionally grouped with the later
+gateway migration so API, Admin and feed routes are preserved.

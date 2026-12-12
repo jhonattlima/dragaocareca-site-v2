@@ -1,0 +1,184 @@
+name: Guild CI/CD
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'pocketbase/pb_hooks/lib/**'
+      - 'compartilhado/**'
+      - 'Dockerfile'
+      - 'astro.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'ops/docker-compose.guild-bluegreen.yml'
+      - 'ops/deploy-guild-bluegreen.sh'
+      - '.github/workflows/guild-release.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'pocketbase/pb_hooks/lib/**'
+      - 'compartilhado/**'
+      - 'Dockerfile'
+      - 'astro.config.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'ops/docker-compose.guild-bluegreen.yml'
+      - 'ops/deploy-guild-bluegreen.sh'
+      - '.github/workflows/guild-release.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: dragaocareca-production-route-promotion
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository_owner }}/dragaocareca-guild
+
+jobs:
+  validate:
+    name: Validate Guild runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npm run test:portal
+
+  publish:
+    name: Publish immutable Guild image
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          build-args: RELEASE_SHA=${{ github.sha }}
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=guild
+          cache-to: type=gha,mode=max,scope=guild
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  deploy-candidate:
+    name: Deploy Guild blue/green candidate
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Transfer adapter and start inactive Guild slot
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          IMAGE_SHA: ${{ github.sha }}
+          IMAGE_DIGEST: ${{ needs.publish.outputs.digest }}
+          IMAGE_REPO: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$VPS_SSH_KEY" == *"BEGIN "* ]]; then printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps.key"; else printf '%s' "$VPS_SSH_KEY" | base64 --decode > "$RUNNER_TEMP/vps.key"; fi
+          chmod 600 "$RUNNER_TEMP/vps.key"; install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
+          ssh_args=(-o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i "$RUNNER_TEMP/vps.key")
+          ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'mkdir -p /srv/dragaocareca/guild-runtime'
+          scp "${ssh_args[@]}" ops/deploy-guild-bluegreen.sh ops/docker-compose.guild-bluegreen.yml "$VPS_USER@$VPS_HOST:/srv/dragaocareca/guild-runtime/"
+          {
+            printf '%s\n' "$GHCR_READ_TOKEN" "$IMAGE_SHA" "$IMAGE_DIGEST" "$IMAGE_REPO"
+            cat <<'REMOTE'
+          set -Eeuo pipefail
+          IMAGE="${IMAGE_REPO}@${IMAGE_DIGEST}"
+          echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username github-actions --password-stdin >/dev/null
+          docker pull "$IMAGE" >/dev/null
+          chmod +x /srv/dragaocareca/guild-runtime/deploy-guild-bluegreen.sh
+          GUILD_IMAGE="$IMAGE" GUILD_SHA="$IMAGE_SHA" /srv/dragaocareca/guild-runtime/deploy-guild-bluegreen.sh --candidate
+          docker logout ghcr.io >/dev/null || true
+          REMOTE
+          } | ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'read -r GHCR_READ_TOKEN; read -r IMAGE_SHA; read -r IMAGE_DIGEST; read -r IMAGE_REPO; export GHCR_READ_TOKEN IMAGE_SHA IMAGE_DIGEST IMAGE_REPO; bash -s'
+
+  smoke-candidate:
+    name: Smoke test Guild candidate
+    needs: deploy-candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions: {}
+    steps:
+      - name: Verify isolated Guild candidate
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$VPS_SSH_KEY" == *"BEGIN "* ]]; then printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps.key"; else printf '%s' "$VPS_SSH_KEY" | base64 --decode > "$RUNNER_TEMP/vps.key"; fi
+          chmod 600 "$RUNNER_TEMP/vps.key"; install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
+          ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i "$RUNNER_TEMP/vps.key" "$VPS_USER@$VPS_HOST" 'bash /srv/dragaocareca/guild-runtime/deploy-guild-bluegreen.sh --smoke'
+
+  promote:
+    name: Verify and promote Guild route
+    needs: [smoke-candidate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions: {}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Switch Guild path and verify immutable identity
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          IMAGE_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$VPS_SSH_KEY" == *"BEGIN "* ]]; then printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps.key"; else printf '%s' "$VPS_SSH_KEY" | base64 --decode > "$RUNNER_TEMP/vps.key"; fi
+          chmod 600 "$RUNNER_TEMP/vps.key"; install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
+          ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i "$RUNNER_TEMP/vps.key" "$VPS_USER@$VPS_HOST" "GUILD_SHA='$IMAGE_SHA' /srv/dragaocareca/guild-runtime/deploy-guild-bluegreen.sh --promote"

@@ -4,6 +4,21 @@ Independent clone of `git@github.com:rodrigomolina14/site-novo-dc.git`, locally 
 
 Public website: `site/` (Astro SSR, Node adapter) and `compartilhado/`. Root app is the separate migrated Guild/community application. Both are deployed independently and composed on the production origin by the edge proxy.
 
+## Runtime modularization decision — 2026-12-11
+
+The Site/Guild frontend and Taverna remain in this repository temporarily, but
+they are separate deployable services. Each service must have its own image,
+Compose/runtime definition, health check, release state, rollback path and CI
+jobs. The Site V2 pipeline must not start or rebuild the Taverna service, and
+the Taverna pipeline must not start or rebuild the Site/Guild service.
+
+The public gateway is deliberately deferred until the remaining ecosystem apps
+are modularized. The legacy `dragaocareca-deploy` gateway currently owns ports
+80/443 and routes API, Admin, feed, Site, Guild and Taverna; replacing it before
+those services have independent runtimes would create a shared operational
+gargalo. Standalone Site V2 runtime files live under `ops/` and may be validated
+on isolated ports without changing the production gateway.
+
 The admin API owns published episode visibility, IDs, media and feeds. This repository adapts the existing `/v1/public` contracts; it must not create a second feed/scheduling owner. Owner acceptance and the main-domain cutover were completed on 2026-12-01; `feed.dragaocareca.com` remains API-owned and independently routed.
 
 Owner constraint for the current integration: adapt V2 to the established API without any API code changes. Public DTOs and validation live in `compartilhado/public-api.ts`; all site metadata comes from existing public endpoints via `site/src/lib/public-site.ts`. Keep the exact detail DTO alongside any presentation model, including structured credits and nullable fields. See `docs/PUBLIC-API-CONTRACT.md`. Do not add API fields or redirect Guild authentication into admin login to accommodate this frontend.

@@ -29,6 +29,7 @@ for (const [key, value] of Object.entries(loaded)) {
 
 export default defineConfig({
   output: 'server',
+  build: { assets: '_guild' },
   integrations: [react(), sharedPublic, leaveOutDrafts],
   adapter: node({
     mode: 'standalone',

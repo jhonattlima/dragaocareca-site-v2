@@ -16,6 +16,8 @@
     "site:build": "npm run build --prefix site",
     "site:start": "npm run start --prefix site",
     "site:check": "npm run check --prefix site",
+    "test:site-release": "node --experimental-strip-types --test tests/portal/ecosystem-episodes.test.mjs tests/portal/ecosystem-site-contract.test.mjs tests/portal/ecosystem-guild-api.test.mjs",
+    "verify:site-release": "npm run test:site-release && npm run site:check && npm run site:build && node --test tests/ci/public-site-release-workflow.test.mjs",
     "test:portal": "node --experimental-strip-types --test tests/portal/*.test.mjs",
     "verify:portal": "npm run check && npm run site:check && npm run build && npm run site:build && npm run test:portal",
     "pb:install": "node scripts/pocketbase.mjs install",

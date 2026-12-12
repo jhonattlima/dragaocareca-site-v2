@@ -3,9 +3,10 @@ import { hostLinks } from './host';
 
 // The installable app (Guilda DC) only exists on the Guild's own host: there the app answers at the root,
 // which is what the manifest's start_url and scope point to. On /membros it stays a plain website.
-const { onGuild } = hostLinks(Astro);
+const { onGuild, guildBase } = hostLinks(Astro);
+const installable = onGuild || guildBase === '/membros';
 ---
-{onGuild && (
+{installable && (
   <>
     <link rel="manifest" href="/app/guilda.webmanifest" />
     <link rel="icon" type="image/png" sizes="32x32" href="/app/favicon-32.png" />
@@ -15,8 +16,9 @@ const { onGuild } = hostLinks(Astro);
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-    <script is:inline>
-      if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    <script is:inline data-worker-scope={onGuild ? '/' : '/membros/'}>
+      const workerScope = document.currentScript.dataset.workerScope || '/membros/';
+      if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { scope: workerScope }).catch(() => {}));
       // Chrome may offer installation before page scripts run: keep the offer for the login page's banner.
       addEventListener('beforeinstallprompt', event => { event.preventDefault(); window.guildaInstall = event; dispatchEvent(new Event('guilda-installable')); });
     </script>

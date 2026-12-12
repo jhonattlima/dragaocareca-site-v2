@@ -1,5 +1,5 @@
-// Production Guild/auth routes share the public site's origin. Do not synthesize a
-// historical guilda.* host, even when an old production GUILD_URL remains configured.
+// Links from the public app to the independent Guild runtime. Production paths share the
+// canonical origin; GUILD_URL may still override the destination for isolated previews.
 export type GuildLinks = { onGuild: false; guildBase: string; guildLogin: string; siteBase: '' };
 
 export function guildOrigin(url: URL) {
@@ -11,6 +11,8 @@ export function guildOrigin(url: URL) {
       if (['http:', 'https:'].includes(target.protocol) && !target.username && !target.password) return target.origin;
     } catch { /* same-origin local proxy is the default */ }
   }
+  // The canonical production origin always stays same-origin; stale legacy
+  // GUILD_URL values must not send Guild login traffic to an old subdomain.
   return url.origin;
 }
 

@@ -1,0 +1,42 @@
+name: dragaocareca-taverna
+
+# Runtime independente da Taverna. O servidor consulta a Guild API por URL;
+# PocketBase, Site, API e qualquer outro serviço são deliberadamente ausentes.
+services:
+  taverna:
+    image: ${TAVERNA_IMAGE:?Set an immutable Taverna image digest}
+    restart: unless-stopped
+    init: true
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "2567"
+      NODE_ENV: production
+      DEPLOYMENT_SLOT: ${TAVERNA_SLOT:-blue}
+      TAVERNA_SECRET: ${TAVERNA_SECRET:?Set TAVERNA_SECRET}
+      TAVERNA_DATA: /data
+      GUILD_API_BASE_URL: ${GUILD_API_BASE_URL:?Set the public Guild API URL}
+      TAVERNA_DRAIN_MS: ${TAVERNA_DRAIN_MS:-1500}
+      TAVERNA_RADIO_CATALOG: ${TAVERNA_RADIO_CATALOG:-}
+    ports:
+      - "${TAVERNA_HTTP_PORT:-18082}:2567"
+    volumes:
+      - taverna_sede:/data
+    networks: [taverna]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:2567/saude').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    mem_limit: 512m
+    cpus: 0.75
+    pids_limit: 128
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+
+networks:
+  taverna:
+    name: dragaocareca_taverna
+
+volumes:
+  taverna_sede:
