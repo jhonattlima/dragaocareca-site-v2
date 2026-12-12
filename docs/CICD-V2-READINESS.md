@@ -25,7 +25,7 @@ Base: main atual. Não habilita deploy, GHCR, dispatch ou operação de produç�
 Builds:
 
 ```sh
-docker build --build-arg RELEASE_SHA=<sha40> -f site/Dockerfile .
+docker build --build-arg RELEASE_SHA=<sha40> -f Dockerfile .
 docker build --build-arg RELEASE_SHA=<sha40> -f Dockerfile .
 docker build --build-arg RELEASE_SHA=<sha40> -f taverna/Dockerfile taverna
 ```

@@ -1,63 +1,47 @@
-# Site público do Dragão Careca
+# Site V2 — runtime público unificado
 
-O site público (início, episódios, personagens, a vitrine da Guilda e a wiki) é um app Astro separado da Guilda, com deploy próprio. A Guilda continua na raiz do repositório (login, Salão, Top 5, arcade, admin, APIs) e é publicada pelo Compose de sempre.
+Este repositório contém um único app Astro SSR para o site público e a Guilda. As páginas públicas vivem em `site/src/pages`; adaptadores em `src/pages` as montam na aplicação principal junto das páginas, APIs e autenticação da Guilda. Os dois conjuntos compartilham a mesma origem, imagem, processo Node, build, pipeline e promoção blue/green.
 
+```text
+src/                 aplicação Astro SSR unificada, Guilda e adaptadores públicos
+site/src/pages/      componentes das páginas públicas do Site
+compartilhado/       componentes e contratos compartilhados
+public/              assets públicos do Site e da Guilda
+taverna/             servidor Colyseus independente (runtime separado)
 ```
-taverna-top5/
-├─ site/            este app: páginas públicas, wiki e as artes da wiki
-├─ compartilhado/   o que os dois apps usam (ícones, player, episódios, medalhas, site.css, logo e artes)
-└─ src/ ...         a Guilda
-```
 
-O código compartilhado é importado como `@compartilhado/...`. Os arquivos de `compartilhado/public` são servidos pelos dois apps.
+A integração não altera contratos da admin-api. Feed, IDs, publicação, mídia e autenticação continuam sob os contratos existentes. O servidor Colyseus da Taverna continua separado; somente suas páginas e assets servem pelo app unificado.
 
-## O que o site lê da Guilda
+## Desenvolvimento e validação
 
-O site não acessa o PocketBase. Ele lê duas rotas públicas da Guilda, servidor a servidor:
-
-- `/api/public/members`: os aventureiros da vitrine `/guilda`, guardados por 1 minuto.
-- `/api/wiki-scrolls`: os pergaminhos encontrados em cada lugar da wiki, guardados por 15 segundos.
-
-Se a Guilda estiver fora do ar, a vitrine esconde a lista e a wiki não mostra os pergaminhos. O resto do site continua funcionando.
-
-Endereços da Guilda, como `/login`, `/t/ID` (Top 5 compartilhado), `/membros`, `/admin` e os endereços antigos (`/perfil`, `/top5`...), são redirecionados para a Guilda.
-
-## Desenvolvimento
-
-Na raiz do repositório:
+Na raiz deste repositório:
 
 ```bash
-npm run dev        # a Guilda, em guilda.localhost:4321
-npm run site:dev   # o site, em localhost:4322
+npm ci
+npm run dev
+npm run check
+npm run build
+npm run test:portal
+npm run test:arcade
+npm run taverna:test
 ```
 
-O site não tem `node_modules` próprio na máquina local. Ele usa o da raiz, então não rode `npm install` dentro de `site/`.
+`npm run verify:site-release` executa verificação Astro, build, testes do Site/Guilda e teste do workflow unificado. `site/` é código-fonte das páginas públicas, não um app Astro/deploy separado.
 
-Para mudar uma dependência do site, edite `site/package.json` com a mesma versão da raiz e atualize o lockfile:
+## Endereços
+
+O domínio canônico é `https://dragaocareca.com`. O Site usa `/`, `/podcast`, `/personagens`, `/wiki` e `/apoio`. A Guilda usa `/login`, `/membros/*`, `/auth/*` e `/t/*`; `/guilda` redireciona para `/membros/`. As sessões e callbacks Google/Telegram permanecem no mesmo host.
+
+`feed.dragaocareca.com` continua roteado diretamente para a admin-api. `/taverna-ws/*` continua chegando ao servidor Colyseus independente.
+
+## Deploy e rollback
+
+O workflow `.github/workflows/public-site-release.yml` valida e publica uma imagem imutável única, sobe o slot Site/Guilda inativo, roda smoke tests e pede ao Caddy mantido pela admin-api para trocar atomicamente as rotas do Site e da Guilda. O antigo runtime da Guilda fica disponível durante a janela de rollback; não remova seus containers/arquivos até confirmar a estabilidade operacional.
+
+Build local da mesma imagem de produção:
 
 ```bash
-npm install --package-lock-only --ignore-scripts --prefix site
+docker build --build-arg RELEASE_SHA=<sha40> -t dragaocareca-site-v2 .
 ```
 
-Outros comandos: `npm run site:build`, `npm run site:start` e `npm run site:check`.
-
-## Variáveis de ambiente
-
-| Variável | Para quê |
-| --- | --- |
-| `GUILD_URL` | Endereço público da Guilda, por exemplo `https://guilda.dragaocareca.com`. Sem ela, o site usa `guilda.` + o próprio domínio. |
-| `GUILD_INTERNAL_URL` | Opcional. Endereço interno para as chamadas servidor a servidor, se os dois containers estiverem na mesma rede Docker. |
-
-Na Guilda, `SITE_URL` precisa apontar para o site, por exemplo `https://dragaocareca.com`.
-
-## Deploy no Dokploy
-
-O build é feito a partir da raiz do repositório, porque o site também precisa de `compartilhado/`:
-
-```bash
-docker build -f site/Dockerfile .
-```
-
-O arquivo `site/Dockerfile.dockerignore` limita o contexto do build a `site/` e `compartilhado/`. Ele precisa de BuildKit, que é o padrão do Docker atual. O build da Guilda ignora a pasta `site/`.
-
-O container escuta na porta 4321. O healthcheck usa `/api/health`, que não depende da API de episódios nem da Guilda.
+A Taverna tem pipeline e runtime próprios (`taverna/`, `ops/docker-compose.taverna.yml`). Mudanças no Site/Guilda não iniciam nem publicam o servidor da Taverna.

@@ -1,40 +1,17 @@
-## Project boundary
+# AGENTS.md — Dragão Careca Site V2
 
-This is the production public site that replaced `dragaocareca-site-v1`. Its
-repository is independent even though its working directory is nested at
-`apps/dragaocareca-site-v2` inside `dragaocareca-ecosystem`.
+Este repositório é independente e contém um único app Astro SSR que serve o Site público e as páginas da Guilda. `site/src/pages/` guarda páginas/componentes públicos usados por adaptadores em `src/pages/`; `src/` também contém Guilda, login, APIs e middleware. Eles compartilham imagem, origem, build e pipeline.
 
-Run Git, dependency, build, and test commands from this repository. Use the
-ecosystem root for changes spanning the API, admin UI, bot, or deployment
-repositories.
+## Regras
 
-## Development
+- Preserve os contratos atuais da admin-api. Feed, publicação, mídia, dados e autenticação pertencem ao backend.
+- Google e Telegram usam callbacks no mesmo domínio; preserve os caminhos `/auth/*` e o escopo seguro dos cookies.
+- `/guilda` é alias de `/membros/`; links entre Site e Guilda são caminhos relativos ao mesmo host.
+- A Taverna tem páginas neste runtime, mas seu servidor Colyseus é independente e continua com sua pipeline/runtime próprios.
+- Não reintroduza deploy/imagem/workflow separado para a Guilda ou para `site/`.
+- Preserve mudanças locais não relacionadas. Nunca versione `.env`, tokens, banco real ou mídia operacional.
+- Use a raiz do repo para `npm ci`, `npm run check`, `npm run build`, `npm run test:portal`, `npm run test:arcade` e `npm run verify:site-release`.
 
-Use the scripts declared in the root `package.json`:
+## Deploy
 
-```bash
-npm run dev
-npm run check
-npm run build
-```
-
-The portal and its nested `site/` application can be checked together with
-`npm run verify:portal`. Astro does not provide the previously documented
-`--background`, `stop`, `status`, or `logs` commands; use normal shell process
-management if a background development server is required.
-
-Never commit `.env`, PocketBase runtime data, credentials, generated build
-output, or deployment secrets.
-
-## Documentation
-
-Full documentation: https://docs.astro.build
-
-Consult these guides before working on related tasks:
-
-- [Adding pages, dynamic routes, or middleware](https://docs.astro.build/en/guides/routing/)
-- [Working with Astro components](https://docs.astro.build/en/basics/astro-components/)
-- [Using React, Vue, Svelte, or other framework components](https://docs.astro.build/en/guides/framework-components/)
-- [Adding or managing content](https://docs.astro.build/en/guides/content-collections/)
-- [Adding styles or using Tailwind](https://docs.astro.build/en/guides/styling/)
-- [Supporting multiple languages](https://docs.astro.build/en/guides/internationalization/)
+`.github/workflows/public-site-release.yml` valida a aplicação inteira, publica uma imagem imutável, sobe o slot candidato, executa o smoke test e promove as rotas Site/Guilda juntas via Caddy da admin-api. Mantenha o runtime antigo disponível para rollback durante a estabilização. Não altere a rota do feed.

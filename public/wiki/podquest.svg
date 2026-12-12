@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Ilustração conceitual de Podquest">
+  <defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#172c39"/><stop offset=".6" stop-color="#8e775e"/><stop offset="1" stop-color="#d4b481"/></linearGradient><linearGradient id="b" x2="0" y2="1"><stop stop-color="#695641"/><stop offset="1" stop-color="#2b302f"/></linearGradient></defs>
+  <rect width="800" height="450" fill="url(#s)"/><circle cx="594" cy="117" r="48" fill="#f5dcaa" opacity=".83"/>
+  <path d="M0 260 105 203 173 250 284 180 368 263 471 181 580 250 676 182 800 252V450H0" fill="#3d4c4d"/>
+  <path d="M0 328q168-45 352-17t448-32v171H0" fill="#172d34" opacity=".75"/>
+  <g fill="url(#b)" stroke="#d4b983" stroke-width="3"><path d="M75 235h100v149H75zM60 235l65-58 66 58zM207 257h92v127h-92zM192 257l61-49 60 49zM324 199h108v185H324zM311 199l67-53 68 53zM458 245h94v139h-94zM447 245l58-48 59 48zM584 231h130v153H584zM568 231l81-64 81 64z"/><path d="M372 78h30v306h-30zM357 134l30-69 30 69z"/></g>
+  <path d="M0 370q202-36 409 0t391-20v100H0" fill="#263634"/>
+  <g fill="#f5d391" opacity=".8"><rect x="96" y="277" width="15" height="19"/><rect x="138" y="277" width="15" height="19"/><rect x="233" y="296" width="16" height="20"/><rect x="350" y="244" width="17" height="22"/><rect x="403" y="244" width="17" height="22"/><rect x="475" y="281" width="16" height="20"/><rect x="620" y="270" width="16" height="20"/><rect x="669" y="270" width="16" height="20"/></g>
+  <path d="M0 400q190-25 360 3t440-15v62H0" fill="#cad1bd" opacity=".23"/>
+</svg>

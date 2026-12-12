@@ -20,7 +20,7 @@ O superusuário gerencia a infraestrutura. Os administradores do site são regis
 ## Google
 
 1. No Google Cloud Console, configure a tela de consentimento e um cliente OAuth do tipo **Web application**, com os escopos básicos `openid`, `email` e `profile`. Se o aplicativo estiver em teste, inclua as contas que entrarão no site.
-2. Em **Authorized redirect URIs**, cadastre `http://guilda.localhost:4321/auth/callback` (e `http://localhost:4321/auth/callback`, usado pelos testes). Para produção, cadastre `https://guilda.dragaocareca.com/auth/callback`: o login acontece no endereço da Guilda.
+2. Em **Authorized redirect URIs**, cadastre `http://localhost:4321/auth/callback` (desenvolvimento/testes) e `https://dragaocareca.com/auth/callback` (produção). Site e Guilda usam o mesmo host canônico.
 3. No PocketBase, abra `dc_profiles` > **Options** > **OAuth2**, habilite Google e preencha Client ID e Client Secret. O secret fica no banco do PocketBase; a aplicação não precisa de uma chave administrativa.
 4. Mantenha a autenticação por senha de `dc_profiles` desabilitada. O site usa Google. A autenticação do superusuário do painel é independente.
 
@@ -35,20 +35,13 @@ PORTAL_ENABLED=true
 
 No Compose, `POCKETBASE_URL` já aponta para `http://pocketbase:8090`. O navegador recebe URLs de imagens em `/api/media/…`, no domínio do site.
 
-## Subdomínio da Guilda
+## Site e Guilda no mesmo domínio
 
-O Salão da Guilda (área dos membros) é o mesmo projeto do site, respondendo em outro endereço. No código as páginas ficam em `src/pages/membros`; o middleware faz `guilda.dragaocareca.com/ficha` mostrar `/membros/ficha` e manda para lá quem abrir `dragaocareca.com/membros/...` ou `/login`.
-
-1. **DNS:** crie um registro `guilda` (A ou CNAME) apontando para o mesmo servidor do site.
-2. **Dokploy:** no serviço `web`, adicione o domínio `guilda.dragaocareca.com` (porta 4321, HTTPS), ao lado do domínio do site.
-3. **Variável:** defina `GUILD_URL=https://guilda.dragaocareca.com` no ambiente do serviço e reimplante.
-4. **Google:** cadastre `https://guilda.dragaocareca.com/auth/callback` nas URIs de retorno (seção acima).
-
-Enquanto `GUILD_URL` não estiver definida, tudo continua funcionando em `dragaocareca.com/membros`. A sessão fica só no endereço da Guilda: o site principal não sabe quem está logado e o botão **Entrar** sempre leva ao Salão, que abre direto para quem já tem sessão.
+As páginas públicas e a Guilda são servidas pela mesma aplicação e origem. Use `https://dragaocareca.com/login` para iniciar sessão; `/guilda` é um alias para `/membros/`. Os callbacks de Google e Telegram também ficam em `https://dragaocareca.com/auth/callback` e `https://dragaocareca.com/auth/telegram/callback`. Não cadastre nem use um subdomínio exclusivo da Guilda. O feed permanece em `feed.dragaocareca.com`.
 
 ## Primeiro administrador
 
-Entre pelo Google em `/login` (no endereço da Guilda). Seu registro será criado como `pending`. No painel do PocketBase, abra esse registro em `dc_profiles`, altere `role` para `admin` e confirme `status=active`. Depois entre novamente no site para acessar `/admin` e `/admin/portal`.
+Entre pelo Google em `https://dragaocareca.com/login`. Seu registro será criado como `pending`. No painel do PocketBase, abra esse registro em `dc_profiles`, altere `role` para `admin` e confirme `status=active`. Depois entre novamente no site para acessar `/admin` e `/admin/portal`.
 
 Também é possível pré-cadastrar o responsável no painel: use o e-mail Google real, um `display_name`, um `slug` único com letras minúsculas/números/hífens, `role=admin` e `status=active`. O formulário de criação da coleção exige uma senha; use um valor aleatório, pois o login por senha fica desabilitado. O primeiro login Google com esse e-mail confirmado associa a conta ao pré-cadastro.
 

@@ -1,40 +1,28 @@
-# Integração com o ecosystem
+# Integração com o ecossistema
 
-## Repositório independente
+## Aplicação e fronteiras
 
-Pasta local: `/home/jhonatt/repos/dragaocareca-ecosystem/apps/dragaocareca-site-v2`. O projeto possui repositório, remoto `origin`, histórico, releases e ciclo de desenvolvimento próprios. Ele integra o ecossistema como consumidor dos contratos públicos e de membros da admin API; não depende de outro repositório-fonte para atualização.
+Site público e Guilda são seções de uma única aplicação Astro deste repositório. O Site V2 mantém as páginas públicas; a Guilda mantém login, perfil, comunidade, jogos e páginas de membros. As duas áreas usam a mesma origem, processo SSR, imagem, build e pipeline. `site/src/pages/` é fonte de componentes públicos importados pelos adaptadores em `src/pages/`.
 
-Antes de integrar mudanças, valide a partir da raiz do ecossistema com `node scripts/workspace.mjs doctor` e execute os testes deste repositório. Atualizações da aplicação são commitadas e publicadas aqui; deploy e rollback continuam pertencendo ao repositório `dragaocareca-deploy`.
+A integração preserva os contratos existentes da admin-api. Feed, IDs, publicação, mídia, dados da Guilda e autenticação continuam sob responsabilidade do backend. Este frontend consome os contratos publicados, sem duplicar regras ou credenciais administrativas.
 
-## Dois produtos, dois backends
+A Taverna tem páginas servidas pelo mesmo Astro, mas seu servidor Colyseus permanece um serviço separado, com imagem, volume de estado, health check e pipeline próprios. A conexão de jogo passa pelo contrato de URL/segredo já configurado; o processo Colyseus não é importado pelo Astro.
 
-- `site/`: site público Astro SSR (Node standalone), usa `compartilhado/` e a API pública já existente. Inclui catálogo, busca/paginação por quadro, detalhes, player próprio, personagens, campanhas e wiki.
-- Raiz (`src/`, PocketBase e `taverna/`): aplicação independente da Guilda, com contas, apoio, Top 5, filmes e comunidade. Não é o admin de episódios e não substitui a admin-api. Não faz parte deste primeiro preview.
+`feed.dragaocareca.com` continua pertencendo à admin-api. A configuração Caddy também é mantida pela admin-api; o workflow deste repo solicita uma troca atômica das rotas Site e Guilda para o mesmo slot.
 
-O site público lê da Guilda somente roster e pergaminhos. Essas consultas já têm fallback quando a Guilda não responde. Login e outras páginas de comunidade redirecionam para GUILD_URL; não ficam operacionais só por subir o site público. Ativar a Guilda exige um trabalho separado sobre domínio, autenticação, dados e persistência. Wiki/personagens são conteúdo editorial do repositório, não dados cadastrados na admin-api.
+## Rotas e autenticação
 
-## Contrato preservado
+- Site: `/`, `/podcast`, `/personagens`, `/wiki` e `/apoio`.
+- Guilda: `/login`, `/membros/*`, `/auth/*` e `/t/*`.
+- Alias de compatibilidade: `/guilda` redireciona para `/membros/`; `/taverna` abre a página da Taverna.
+- Google e Telegram continuam usando callbacks no host canônico `https://dragaocareca.com`.
+- Links entre as áreas usam caminhos no mesmo host. Não configure um subdomínio exclusivo da Guilda nem links absolutos para esse host.
+- O app da Guilda mantém escopo PWA em `/membros/` e não deve controlar as páginas públicas.
 
-`compartilhado/episodes.ts` já usava `/v1/public/episodes` e `/v1/public/episodes/:episodeId`. As adaptações mantêm a API inalterada e acrescentam:
+## Deploy e compatibilidade
 
-- `EPISODES_API_BASE_URL` em runtime, somente servidor; default `https://api.dragaocareca.com/v1/public`.
-- IDs da API preservados, sem confundir com número editorial. Números fracionários dos bônus são mantidos.
-- Áudio opcional sem falha de normalização e URL da capa proveniente do `coverUrl` canônico, sem reconstruir nomes/pastas de mídia.
-- Origem das capas validada contra `EPISODES_MEDIA_ORIGIN`; imagens não podem redirecionar para outro destino. Cache de dados limitado a 512 entradas, deduplicação de chamadas concorrentes e atualização em 60 segundos, com fallback da última resposta se houver indisponibilidade.
-- Compatibilidade no navegador com links históricos `/#/episode/ID`, usados pela API, feed e Telegram, encaminhando para `/podcast/ID`. Fragmentos não chegam ao servidor; não podem ser resolvidos só pelo proxy.
+`.github/workflows/public-site-release.yml` valida o app todo, publica uma imagem imutável, inicia o slot candidato, executa smoke tests para Site, login, páginas de membros, callbacks e assets, e então chama a admin-api para trocar juntas as rotas do Site e da Guilda. Uma falha deve deixar as rotas anteriores ativas ou restaurá-las. O workflow não consulta nem altera `dragaocareca-deploy`.
 
-Publicação/pubDate, feed, GUIDs, banco e uploads continuam pertencendo à API. Nenhum token de admin é necessário ou permitido no bundle do site. Catálogo e detalhes são somente leitura. O contrato atual foi conferido em 2026-11-20 com 370 episódios públicos.
+O antigo runtime da Guilda permanece disponível durante a janela de rollback. Só deve ser removido após confirmar a versão unificada em produção e preservar o estado necessário. O servidor Colyseus da Taverna não muda nessa promoção.
 
-## Limites para aceitação e futura troca do domínio
-
-O redesign tem conteúdo editorial, navegação e apresentação diferentes. A adaptação posterior de contrato preserva créditos/convidados com links, URLs dos resumos, referências, capa e download; consome about/contact/social/contacts/supporters/site-config e usa o tamanho de página da API. Comentários usam o shortName configurado e os identificadores históricos, carregados por botão. O coletor Umami é compartilhado pelo site público, Guilda e login através de `/analytics/script.js`, usando o website ID público `dragaocareca.com`; a configuração do coletor fica nos layouts de cada runtime, sem credenciais no frontend. Páginas administrativas da Guilda são excluídas do tracking.
-
-Não substituir dragaocareca.com até o proprietário testar o preview e aceitar essas diferenças ou pedir sua correção. Na troca, preservar `/media/*`, rotas de analytics e host do feed, manter compatibilidade de links e um caminho de rollback para o frontend antigo. Descomissionamento é posterior à aceitação, nunca parte do primeiro preview.
-
-## Build e preview
-
-Node local 24.19.0. O build do container usa o Dockerfile já fornecido pelo autor (`site/Dockerfile`) e apenas o contexto `site/` + `compartilhado/`. A atualização de Astro 7.4.13 e @astrojs/node 11.1.14 corrige advisories conhecidos e mantém root/site com versões compatíveis; auditar o lock do site separadamente do produto Guilda.
-
-Deploy do ecosystem: `../../deploy/dragaocareca-deploy/docker-compose.site-v2.yml` e `../../deploy/dragaocareca-deploy/scripts/deploy-site-v2-preview.sh`. Verificação local e autorização do comando remoto precedem qualquer ativação.
-
-Preview publicado em 2026-11-20: https://site-v2.76.13.229.58.nip.io, imagem/ref `e625b7412e3a8d7e0f3eaa0b0926f876a52a1100`. Build da imagem, Compose, Caddy e saúde passaram na VPS. Navegador desktop confirmou link histórico, capa e reprodução do áudio real; HTTPS/noindex e episódios antigos/novos responderam 200. Site antigo e API mantiveram seus containers. O próximo passo é a avaliação manual do proprietário, antes de qualquer cutover.
+Os contratos de episódios permanecem em `compartilhado/episodes.ts` e `docs/PUBLIC-API-CONTRACT.md`. Os contratos da Guilda ficam em `compartilhado/guild-api.ts` e `docs/GUILD-ADMIN-API.md`. As regras de visibilidade e publicação pertencem sempre à admin-api.

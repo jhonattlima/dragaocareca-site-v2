@@ -1,5 +1,14 @@
 # Site v2 State
 
+## Active cross-repository change — 2026-12-12
+
+Unifying Site and Guild into one Astro app is in progress on branch
+`codex/integrate-guild-into-site-v2`. Local checks, build and combined route
+smoke have passed. API-owned Caddy support is in progress on branch
+`codex/atomic-site-guild-route`. Production routes have not been changed by
+this work; retain the existing Guild runtime as rollback until the unified
+candidate passes production smoke and the route promotion is verified.
+
 Date: 2026-12-01
 Status: Public site V2 deployed on the production main domain after owner acceptance
 Upstream baseline: b140bef3a18091523e86dc4882b2778eed393ec4

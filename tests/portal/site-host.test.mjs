@@ -4,11 +4,11 @@ import { guildLinks } from '../../site/src/lib/host.ts';
 import { readFile } from 'node:fs/promises';
 
 const saved = process.env.GUILD_URL;
-test('public site points Guild links at canonical member routes in production', () => {
+test('public Site pages link into Guild routes on the same app and origin', () => {
   delete process.env.GUILD_URL;
   try {
-    assert.equal(guildLinks(new URL('https://dragaocareca.com/')).guildBase, 'https://dragaocareca.com/membros');
-    assert.equal(guildLinks(new URL('https://dragaocareca.com/')).guildLogin, 'https://dragaocareca.com/login?next=%2Fmembros');
+    assert.equal(guildLinks(new URL('https://dragaocareca.com/')).guildBase, '/membros');
+    assert.equal(guildLinks(new URL('https://dragaocareca.com/')).guildLogin, '/login?next=%2Fmembros');
   } finally {
     if (saved === undefined) delete process.env.GUILD_URL;
     else process.env.GUILD_URL = saved;
