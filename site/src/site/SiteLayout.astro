@@ -5,6 +5,7 @@ import SiteHeader from './SiteHeader.astro';
 import SiteFooter from './SiteFooter.astro';
 import Player from './Player.astro';
 import { publicSite } from '../lib/public-site';
+import { UMAMI_WEBSITE_ID } from '@compartilhado/umami';
 
 interface Props {
   title?: string;
@@ -43,6 +44,7 @@ const imageUrl = new URL(image, Astro.url).href;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;900&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&display=swap" />
+    <script is:inline async defer src="/analytics/script.js" data-website-id={UMAMI_WEBSITE_ID} data-do-not-track="true"></script>
     <ClientRouter />
   </head>
   <body class="site">
