@@ -30,7 +30,7 @@ case "${1:-}" in
   [[ -r "$STATE.candidate" ]] || fail 'no candidate state'
   source "$STATE.candidate"
   "$CADDY" --switch-site "$slot"
-  got="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/.well-known/release.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).sha))')" || { "$CADDY" --switch-site "${previous:-legacy}"; fail 'public route smoke failed; previous slot restored'; }
+  got="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || { "$CADDY" --switch-site "${previous:-legacy}"; fail 'public route smoke failed; previous slot restored'; }
   [[ "$got" == "$sha" ]] || { "$CADDY" --switch-site "${previous:-legacy}"; fail "active route served $got instead of $sha; previous slot restored"; }
   mv "$STATE.candidate" "$STATE"
   ;;

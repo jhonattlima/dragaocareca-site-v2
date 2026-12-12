@@ -29,7 +29,7 @@ case "${1:-}" in
  --promote)
   [[ -r "$STATE.candidate" ]] || fail 'no candidate state'; source "$STATE.candidate"
   "$CADDY" --switch-guild "$slot"
-  got="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/guilda/.well-known/release.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).sha))')" || { "$CADDY" --switch-guild "$previous"; fail 'public Guild route smoke failed; previous slot restored'; }
+  got="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/guilda/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || { "$CADDY" --switch-guild "$previous"; fail 'public Guild route smoke failed; previous slot restored'; }
   [[ "$got" == "$sha" ]] || { "$CADDY" --switch-guild "$previous"; fail "active route served $got instead of $sha; previous slot restored"; }
   mv "$STATE.candidate" "$STATE"
   ;;
