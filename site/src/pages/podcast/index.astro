@@ -71,7 +71,11 @@ const activeSeries = SERIES.find(series => series.slug === quadro);
     </section>
   )}
 
-  <section class="paper band torn-top" id="episodios" aria-labelledby="list-title">
+  <section class="paper band torn-top" id="episodios" aria-labelledby="list-title"
+    data-episode-browser={!failed ? true : undefined} data-episode-page={page}
+    data-episode-filters={JSON.stringify([query, quadro])}
+    data-episode-next={page < pages ? link({ pagina: page + 1 }) : undefined}
+    data-episode-featured={latest?.id}>
     <div class="wrap">
       <div class="section-head-row">
         <div>
@@ -97,13 +101,18 @@ const activeSeries = SERIES.find(series => series.slug === quadro);
       {failed ? (
         <div class="empty"><h3>A taverna está fechada por um instante</h3><p>Não conseguimos carregar os episódios agora. Enquanto isso, ouça no <a href={PODCAST_SPOTIFY} target="_blank" rel="noopener noreferrer">Spotify</a>.</p></div>
       ) : grid.length ? (
-        <div class="episodes">{grid.map((episode, index) => <EpisodeCard episode={episode} eager={index < 4}/>)}</div>
+        <div class="episodes" data-episode-grid>{grid.map((episode, index) => <EpisodeCard episode={episode} eager={index < 4}/>)}</div>
       ) : (
         <div class="empty"><h3>Nenhum pergaminho encontrado</h3><p>Tente outro termo ou <a href="/podcast#episodios">veja todos os episódios</a>.</p></div>
       )}
 
+      {grid.length > 0 && <div class="episode-load" data-episode-controls hidden>
+        <div data-episode-sentinel aria-hidden="true"></div>
+        <button type="button" class="btn btn-ink" data-episode-more>Carregar mais episódios</button>
+        <p role="status" aria-live="polite" data-episode-status></p>
+      </div>}
       {pages > 1 && (
-        <nav class="pager" aria-label="Páginas de episódios">
+        <nav class="pager" aria-label="Páginas de episódios" data-episode-pager>
           {page > 1 && <a href={link({ pagina: page - 1 })} rel="prev">← Anteriores</a>}
           {pageNumbers.map((n, i) => <>{i > 0 && n - pageNumbers[i - 1] > 1 && <span class="gap">…</span>}{n === page ? <span aria-current="page">{n}</span> : <a href={link({ pagina: n })}>{n}</a>}</>)}
           {page < pages && <a href={link({ pagina: page + 1 })} rel="next">Próximos →</a>}
@@ -112,3 +121,16 @@ const activeSeries = SERIES.find(series => series.slug === quadro);
     </div>
   </section>
 </SiteLayout>
+<style>
+  .episode-load { text-align: center; padding-block: 32px; }
+  .episode-load[hidden] { display: none; }
+  .episode-load [hidden], .pager[hidden] { display: none; }
+  .episode-load p { min-height: 1.5em; margin: 12px 0 0; }
+  .episode-load button { min-height: 44px; }
+  .episode-load button:disabled { cursor: wait; opacity: .7; }
+</style>
+<script>
+  import { mountEpisodeBrowser } from '../../site/episode-browser';
+  mountEpisodeBrowser();
+  document.addEventListener('astro:page-load', mountEpisodeBrowser);
+</script>

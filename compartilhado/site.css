@@ -916,8 +916,8 @@ body.site.has-player { padding-bottom: 96px; }
   width: 86px;
   height: 86px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff2c4, #f2c14e 40%, #a87420 75%, #6e4814);
-  box-shadow: 0 0 0 5px var(--parchment), 0 0 0 7px rgba(184, 134, 43, 0.55), 0 12px 24px rgba(43, 27, 14, 0.3);
+  background: transparent;
+  box-shadow: 0 10px 24px rgba(43, 27, 14, 0.3);
   font-size: 34px;
   transition: transform 0.3s;
 }
@@ -1303,7 +1303,7 @@ body.site.has-player { padding-bottom: 96px; }
 @media (max-width: 800px) { .character-profile-grid { grid-template-columns: 1fr; } .character-profile-art { min-height: 0; max-height: 480px; } .character-profile-art img { max-height: 470px; } }
 
 /* Home only: preserve the carousel and every other portrait. Original PNGs stay intact. */
-.party .hero-card-upcoming[data-hero="aurin"] .hero-frame img {
+.party .hero-card[data-hero="aurin"] .hero-frame img {
   /* Keep the portrait at its natural width and crop the lower body at the frame edge.
      Fitting the whole figure into 50% height incorrectly shows its legs and feet. */
   top: 50%;
@@ -1314,9 +1314,21 @@ body.site.has-player { padding-bottom: 96px; }
   object-position: center;
 }
 
-.party .hero-card-upcoming[data-hero="galdrim"] .hero-frame img {
+.party .hero-card[data-hero="galdrim"] .hero-frame img {
   top: 16%;
   bottom: auto;
-  width: 140%;
+  width: 100%;
   height: auto;
+}
+
+/* Match the softer painted portraits; keep the high-resolution source art intact. */
+.party .hero-card:is([data-hero="galdrim"], [data-hero="aurin"]) .hero-frame img {
+  filter: saturate(.85) blur(.65px);
+}
+.party .hero-card:is([data-hero="galdrim"], [data-hero="aurin"]):is(:hover, :focus-visible) .hero-frame img {
+  filter: saturate(1.1) blur(.65px);
+}
+.character-entry:is([data-character="galdrim"], [data-character="aurin"]) .character-entry-art img,
+.character-profile-art:is([data-character="galdrim"], [data-character="aurin"]) img {
+  filter: blur(.65px);
 }

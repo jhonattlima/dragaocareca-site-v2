@@ -13,9 +13,21 @@ test('sem subdomínio configurado, a Guilda fica em /membros', () => withEnv({},
   assert.deepEqual(guildLinks(new URL('http://127.0.0.1:4321/membros')), { onGuild: false, guildBase: '/membros', guildLogin: '/login', siteBase: '' });
 }));
 
-test('em produção, o site aponta para guilda.dragaocareca.com e o app aponta de volta para o site', () => withEnv({ GUILD_URL: 'https://guilda.dragaocareca.com' }, () => {
-  assert.deepEqual(guildLinks(new URL('https://dragaocareca.com/guilda')), { onGuild: false, guildBase: 'https://guilda.dragaocareca.com', guildLogin: 'https://guilda.dragaocareca.com/login', siteBase: '' });
+test('a origem canônica ignora o GUILD_URL histórico e mantém o prefixo /membros', () => withEnv({ GUILD_URL: 'https://guilda.dragaocareca.com' }, () => {
+  for (const host of ['dragaocareca.com', 'www.dragaocareca.com']) {
+    assert.deepEqual(guildLinks(new URL(`https://${host}/login?next=%2Fmembros`)), { onGuild: false, guildBase: '/membros', guildLogin: '/login', siteBase: '' });
+    assert.deepEqual(guildLinks(new URL(`https://${host}/membros`)), { onGuild: false, guildBase: '/membros', guildLogin: '/login', siteBase: '' });
+  }
   assert.deepEqual(guildLinks(new URL('https://guilda.dragaocareca.com/ficha')), { onGuild: true, guildBase: '', guildLogin: '/login', siteBase: 'https://dragaocareca.com' });
+}));
+
+test('GUILD_URL igual à origem canônica também não remove o prefixo /membros', () => withEnv({ GUILD_URL: 'https://dragaocareca.com' }, () => {
+  assert.deepEqual(guildLinks(new URL('https://dragaocareca.com/membros/ficha')), { onGuild: false, guildBase: '/membros', guildLogin: '/login', siteBase: '' });
+}));
+
+test('um host local explicitamente separado permanece disponível para prévias', () => withEnv({ GUILD_URL: 'http://guilda.localhost:4452' }, () => {
+  assert.equal(guildLinks(new URL('http://localhost:4451/login')).guildLogin, 'http://guilda.localhost:4452/login');
+  assert.equal(guildLinks(new URL('http://guilda.localhost:4452/membros')).onGuild, true);
 }));
 
 test('em desenvolvimento, guilda.localhost abre o app sem configurar nada', () => withEnv({}, () => {

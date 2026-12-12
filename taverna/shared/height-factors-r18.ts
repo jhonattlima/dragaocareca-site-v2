@@ -1,5 +1,7 @@
 // Pixel registration correction; the height category remains authoritative.
 export const HEIGHT_FACTORS:Record<string,number>={
+  "seyffert-r18":1.0,
+  "kandrik-r18":1.0,
   "benan-danti-r18":1.0,
   "cooper-r18":1.0,
   "sora-r18":1.0,

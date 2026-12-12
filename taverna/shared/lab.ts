@@ -153,6 +153,8 @@ export const LAB_CHARACTERS=[
 {id:"dairiki-r18",name:"Dairiki",detail:"Porte médio; animações completas."},
 {id:"papaco-r18",name:"Papaco",detail:"Personagem de Eliel; porte médio."},
 {id:"odac-r18",name:"Odac",detail:"Porte médio; monóculo no olho esquerdo."},
+{id:"seyffert-r18",name:"Seyffert",detail:"Paladino humano de André Seyffert; porte médio; quatro vistas nativas."},
+{id:"kandrik-r18",name:"Kandrik",detail:"Kobold ladino de Marcos Ribas; porte baixo; quatro vistas nativas."},
 {id:"sora-r18",name:"Sora",detail:"Humano bardo/pirata · porte médio."},
 {id:"kavartu-r18",name:"Kavartu",detail:"Porte baixo; animações completas."},
 {id:"opicutim-invisivel",name:"Opicutim",detail:"Teleouvinte invisível; reações por emojis, sem arte corporal."}
@@ -167,7 +169,7 @@ export const spriteDensity=(sheet:string)=>/-r(?:12|18)$/.test(sheet)?2:1;
 export const spriteFeet=(sheet:string)=>sheet.endsWith('-r18')?340/384:sheet.endsWith('-r12')?244/256:92/96;
 const heightCategoryScale=(sheet:string,species='')=>{
  const id=sheet.replace(/-r\d+$/,''),race=species.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
- if(['junna','misty','oria','zores','gus','rodoy','kavartu'].includes(id))return .9;
+ if(['junna','misty','oria','zores','gus','rodoy','kavartu','kandrik'].includes(id))return .9;
  if(['aleph','rodrigo-urso','olziro'].includes(id))return 1.5;
  if(['mollie','mollie-yorkshire','anya-yorkshire'].includes(id))return .72; // Canvas normalizado pela menor pose em 02/11; ver docs/MOLLIE-ESCALA.json.
  if(['pramex-dog','pramex-cao'].includes(id))return .6;

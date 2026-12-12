@@ -40,7 +40,7 @@ const site = (to: string) => `${siteBase}${to}`;
     </a>
 
     <nav class="sh-nav sh-nav-right" aria-label="Guilda e conta">
-      <a class="sh-guild" href={site('/guilda')} aria-current={section === 'guilda' ? 'page' : undefined}>Guilda</a>
+      <a class="sh-guild" href={site('/apoio#fazer-parte')} aria-current={section === 'apoio' ? 'page' : undefined}>Guilda</a>
       <a class="sh-login" href={guildLogin}><Glyph name="user" size={17}/><span>Entrar</span></a>
     </nav>
   </div>
@@ -56,7 +56,7 @@ const site = (to: string) => `${siteBase}${to}`;
     <a class="sh-drawer-main" href={site('/')} aria-current={section === 'inicio' ? 'page' : undefined}>Início</a>
     <a class="sh-drawer-main" href={site('/podcast')} aria-current={section === 'podcast' ? 'page' : undefined}>Podcast</a>
     <a class="sh-drawer-main" href={site('/wiki')}>Wiki · Mapa</a>
-    <a class="sh-drawer-main" href={site('/guilda')} aria-current={section === 'guilda' ? 'page' : undefined}>Guilda</a>
+    <a class="sh-drawer-main" href={site('/apoio#fazer-parte')} aria-current={section === 'apoio' ? 'page' : undefined}>Guilda</a>
   </nav>
   <div class="sh-drawer-foot">
     <a class="sh-drawer-cta" href={guildLogin}>Entrar na Guilda</a>

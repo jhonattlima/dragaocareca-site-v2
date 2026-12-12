@@ -21,10 +21,8 @@ export const PLATFORMS: Platform[] = [
 
 export type Hero = { key: string; name: string; title: string; player: string; line: string };
 
-export const UPCOMING: Hero[] = [
-  { key: 'galdrim', name: 'Galdrim', title: 'O Elfo Mago de Gelo', player: 'Gabriel Moraes', line: 'Ficha em preparação.' },
-  { key: 'aurin', name: 'Aurin', title: 'O Halfling Feiticeiro do Tempo', player: 'Diogo Truylio', line: 'Ficha em preparação.' },
-];
+// Keep the collection for future portraits; Galdrim and Aurin now have final art.
+export const UPCOMING: Hero[] = [];
 
 // The party as presented on the official site, left to right.
 export const PARTY: Hero[] = [
@@ -35,6 +33,8 @@ export const PARTY: Hero[] = [
   { key: 'aldabonero', name: 'Aldabonero', title: 'O Colecionador', player: 'Eduardo Montenegro', line: 'Guarda tudo. Absolutamente tudo.' },
   { key: 'baldur', name: 'Baldur', title: 'O Paladino', player: 'Jader Brasil', line: 'Escudo erguido e opinião formada.' },
   { key: 'lusa', name: 'Lusa', title: 'A Druida', player: 'Luísa Zelmanowicz', line: 'Fala com a natureza e com o chat.' },
+  { key: 'galdrim', name: 'Galdrim', title: 'O Elfo Mago de Gelo', player: 'Gabriel Moraes', line: 'Ficha em preparação.' },
+  { key: 'aurin', name: 'Aurin', title: 'O Halfling Feiticeiro do Tempo', player: 'Diogo Truylio', line: 'Ficha em preparação.' },
 ];
 
 // Episode credits use real names; this maps them back to the character.

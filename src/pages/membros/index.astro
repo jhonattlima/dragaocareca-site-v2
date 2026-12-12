@@ -65,7 +65,7 @@ const feats = awards.data?.length ?? 0;
         </span>
       </a>
       <a class="salao-stat" href={`${base}/quests`}>
-        <img src="/guild/xp-dado.webp" alt="" width="116" height="114" loading="lazy"/>
+        <img src="/guild/art-20261207/xp-dado-256.webp" srcset="/guild/art-20261207/xp-dado-128.webp 128w, /guild/art-20261207/xp-dado-256.webp 256w, /guild/art-20261207/xp-dado-512.webp 512w" sizes="(max-width: 680px) 76px, 96px" alt="" width="116" height="116" loading="lazy" decoding="async"/>
         <span>
           <strong>{xp}</strong>
           <b>XP</b>
@@ -73,7 +73,7 @@ const feats = awards.data?.length ?? 0;
         </span>
       </a>
       <a class="salao-stat" href={`${base}/feitos`}>
-        <img src="/guild/feitos-pergaminho.webp" alt="" width="108" height="104" loading="lazy"/>
+        <img src="/guild/art-20261207/feitos-pergaminho-256.webp" srcset="/guild/art-20261207/feitos-pergaminho-128.webp 128w, /guild/art-20261207/feitos-pergaminho-256.webp 256w, /guild/art-20261207/feitos-pergaminho-512.webp 512w" sizes="(max-width: 680px) 76px, 96px" alt="" width="108" height="108" loading="lazy" decoding="async"/>
         <span>
           <strong>{feats}</strong>
           <b>{feats === 1 ? 'Feito' : 'Feitos'}</b>
@@ -93,7 +93,7 @@ const feats = awards.data?.length ?? 0;
       <div class="mesa-grid">
         <a class="mesa-card" href={`${base}/quests`}>
           <div class="mesa-paper">
-            <img class="mesa-art" src="/guild/mesa-top5.webp" alt="" width="137" height="220" loading="lazy"/>
+            <img class="mesa-art" src="/guild/art-20261207/mesa-quests-320.webp" srcset="/guild/art-20261207/mesa-quests-320.webp 320w, /guild/art-20261207/mesa-quests-640.webp 640w, /guild/art-20261207/mesa-quests-1024.webp 1024w" sizes="(max-width: 800px) 190px, 150px" alt="" width="640" height="960" loading="lazy" decoding="async"/>
             <div class="mesa-copy">
               <div class="mesa-title"><Glyph name="quest" size={22}/><h3>Quadro de quests</h3></div>
               <p>{waiting ? `${waiting} ${waiting === 1 ? 'pedido pregado' : 'pedidos pregados'} no quadro, valendo XP.` : 'Você cumpriu tudo. Logo aparecem pedidos novos.'}</p>
@@ -103,7 +103,7 @@ const feats = awards.data?.length ?? 0;
         </a>
         <a class="mesa-card" href={film ? `${base}/filmao/${film.slug}` : `${base}/filmao`}>
           <div class="mesa-paper">
-            <img class="mesa-art" src="/guild/mesa-filmao.webp" alt="" width="131" height="222" loading="lazy"/>
+            <img class="mesa-art" src="/guild/art-20261207/mesa-filmao-320.webp" srcset="/guild/art-20261207/mesa-filmao-320.webp 320w, /guild/art-20261207/mesa-filmao-640.webp 640w, /guild/art-20261207/mesa-filmao-1024.webp 1024w" sizes="(max-width: 800px) 190px, 150px" alt="" width="640" height="960" loading="lazy" decoding="async"/>
             <div class="mesa-copy">
               <div class="mesa-title"><Glyph name="film" size={22}/><h3>Filmão Careca</h3></div>
               {film
@@ -115,7 +115,7 @@ const feats = awards.data?.length ?? 0;
         </a>
         <a class="mesa-card" href={`${base}/mesas`}>
           <div class="mesa-paper">
-            <img class="mesa-art" src="/guild/mesa-party.webp" alt="" width="111" height="222" loading="lazy"/>
+            <img class="mesa-art" src="/guild/art-20261207/mesa-party-320.webp" srcset="/guild/art-20261207/mesa-party-320.webp 320w, /guild/art-20261207/mesa-party-640.webp 640w, /guild/art-20261207/mesa-party-1024.webp 1024w" sizes="(max-width: 800px) 190px, 150px" alt="" width="640" height="960" loading="lazy" decoding="async"/>
             <div class="mesa-copy">
               <div class="mesa-title"><Glyph name="table" size={22}/><h3>Mesas da Guilda</h3></div>
               <p>{MESAS.map(mesa => mesa.name).join(', ').replace(/, ([^,]*)$/, ' e $1')}. Ache a sua turma.</p>

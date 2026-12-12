@@ -5,6 +5,8 @@ const ACTIONS:Record<string,Gesture[]>={
 "dairiki-r18":["combate","dano","nocaute"],
 "papaco-r18":["combate","dano","nocaute"],
 "odac-r18":["combate","dano","nocaute"],
+"seyffert-r18":["combate","dano","nocaute"],
+"kandrik-r18":["combate","dano","nocaute"],
 "sora-r18":["especial","combate","dano","nocaute"],
 "kavartu-r18": ["combate","dano","nocaute"],
 "mana-francis-r18": ["combate","dano","nocaute"],

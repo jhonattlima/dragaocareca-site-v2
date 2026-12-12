@@ -1,6 +1,5 @@
-// The Guild app can live on its own subdomain (guilda.dragaocareca.com) while the project keeps
-// its pages under /membros. GUILD_URL turns that on in production; *.localhost turns it on in dev.
-// With neither (production same-domain routing), the app stays under /membros.
+// The canonical production origin keeps the app under /membros. Explicit
+// separate Guild hosts remain supported for development and other installations.
 export const GUILD_PREFIX = '/membros';
 
 export type GuildLinks = {
@@ -15,6 +14,9 @@ export const DEV_SITE_PORT = 4322;
 const isLocal = (url: URL) => url.hostname === 'localhost' || url.hostname.endsWith('.localhost');
 
 function guildOrigin(url: URL) {
+  // Historical GUILD_URL values must not send canonical login/member traffic
+  // away, or turn the canonical host into prefixless subdomain mode.
+  if (['dragaocareca.com', 'www.dragaocareca.com'].includes(url.hostname.toLowerCase())) return null;
   const configured = process.env.GUILD_URL?.trim();
   if (configured) { try { return new URL(configured); } catch { return null; } }
   if (isLocal(url)) return new URL(`${url.protocol}//guilda.localhost${url.port ? `:${url.port}` : ''}`);
