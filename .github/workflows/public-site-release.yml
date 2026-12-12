@@ -4,8 +4,20 @@ on:
   pull_request:
     paths:
       - 'site/**'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/**'
       - 'compartilhado/**'
+      - 'tests/portal/**'
+      - 'tests/arcade/**'
+      - 'tests/ci/public-site-release-workflow.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'astro.config.mjs'
+      - 'Dockerfile'
+      - '.dockerignore'
       - 'ops/docker-compose.site-v2-bluegreen.yml'
+      - 'ops/docker-compose.site-v2.yml'
       - 'ops/deploy-site-v2-bluegreen.sh'
       - 'ops/verify-production-routes.sh'
       - '.github/workflows/public-site-release.yml'
@@ -13,8 +25,20 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/**'
       - 'compartilhado/**'
+      - 'tests/portal/**'
+      - 'tests/arcade/**'
+      - 'tests/ci/public-site-release-workflow.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'astro.config.mjs'
+      - 'Dockerfile'
+      - '.dockerignore'
       - 'ops/docker-compose.site-v2-bluegreen.yml'
+      - 'ops/docker-compose.site-v2.yml'
       - 'ops/deploy-site-v2-bluegreen.sh'
       - 'ops/verify-production-routes.sh'
       - '.github/workflows/public-site-release.yml'
@@ -28,7 +52,7 @@ permissions: {}
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository_owner }}/dragaocareca-site-v2-public
+  IMAGE_NAME: ${{ github.repository_owner }}/dragaocareca-site-v2
 
 jobs:
   validate:
@@ -43,9 +67,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npm ci --prefix site
       - run: npm run verify:site-release
 
   publish:
@@ -73,15 +96,15 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          file: ./site/Dockerfile
+          file: ./Dockerfile
           push: true
           build-args: RELEASE_SHA=${{ github.sha }}
           tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=gha,scope=public-site
-          cache-to: type=gha,mode=max,scope=public-site
+          cache-from: type=gha,scope=site-guild
+          cache-to: type=gha,mode=max,scope=site-guild
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
@@ -123,7 +146,6 @@ jobs:
           set -Eeuo pipefail
           IMAGE="${IMAGE_REPO}@${IMAGE_DIGEST}"
           echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username github-actions --password-stdin >/dev/null
-          docker pull "$IMAGE" >/dev/null
           chmod +x /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh
           SITE_V2_IMAGE="$IMAGE" SITE_V2_SHA="$IMAGE_SHA" /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh --candidate
           docker logout ghcr.io >/dev/null || true

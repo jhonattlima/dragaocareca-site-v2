@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Ilustração conceitual da Guilda do Dragão Careca">
+  <defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#202a32"/><stop offset="1" stop-color="#82644b"/></linearGradient><linearGradient id="w" x2="0" y2="1"><stop stop-color="#a48962"/><stop offset="1" stop-color="#4a372b"/></linearGradient></defs>
+  <rect width="800" height="450" fill="url(#s)"/><circle cx="592" cy="110" r="39" fill="#f2dba7" opacity=".7"/>
+  <path d="M0 320 129 261 270 302 392 219 558 302 699 252 800 290V450H0" fill="#273e3b"/>
+  <path d="M143 196h514v254H143z" fill="url(#w)" stroke="#d5b681" stroke-width="8"/><path d="M101 201 400 77l300 124z" fill="#402f2a" stroke="#d7ad72" stroke-width="9"/>
+  <path d="M236 175v275M563 175v275" stroke="#3b2e28" stroke-width="25"/><path d="M279 250h242v200H279z" fill="#2c241f" stroke="#d6b77e" stroke-width="8"/>
+  <path d="M339 450V331a61 61 0 0 1 122 0v119" fill="#5c3725" stroke="#d6b77e" stroke-width="7"/><circle cx="440" cy="387" r="7" fill="#e9c77f"/>
+  <g fill="#f1d39a"><rect x="177" y="261" width="47" height="72"/><rect x="576" y="261" width="47" height="72"/></g>
+  <path d="M366 125v116l34 30 34-30V125z" fill="#294c3b" stroke="#dcb46e" stroke-width="5"/><path d="M384 196q20-39 39 0-9 25-20 29-16-7-19-29z" fill="#d8b579"/>
+  <path d="M0 411q154-25 302 5t498-11v45H0" fill="#bbbaa5" opacity=".27"/>
+</svg>

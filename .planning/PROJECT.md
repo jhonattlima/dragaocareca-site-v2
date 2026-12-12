@@ -1,5 +1,15 @@
 # Dragão Careca Site v2
 
+## Current runtime decision — 2026-12-12
+
+The public Site and Guild are pages/areas of one Astro application, not separate
+web products. Root `src/` owns the unified SSR app; public page source under
+`site/src/pages/` is imported by route adapters in `src/pages/`. One image,
+container, health/release identity and CI/CD workflow serves both. Keep the
+admin-api contracts and authentication callbacks unchanged. The Taverna UI is
+part of this app; its Colyseus server remains a separate service. See
+`docs/ECOSYSTEM-INTEGRATION.md` and the central runtime integration proposal.
+
 Independent clone of `git@github.com:rodrigomolina14/site-novo-dc.git`, locally named dragaocareca-site-v2. Keep origin and history; ecosystem-specific work is on `ecosystem/preview`. Fetch/merge `origin/main` to receive contributor updates; do not reset the integration branch or rewrite upstream history.
 
 Public website: `site/` (Astro SSR, Node adapter) and `compartilhado/`. Root app is the separate migrated Guild/community application. Both are deployed independently and composed on the production origin by the edge proxy.

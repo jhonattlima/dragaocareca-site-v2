@@ -4,39 +4,71 @@ ROOT="${SITE_V2_RUNTIME_DIR:-/srv/dragaocareca/site-v2-runtime}"
 CADDY="${ADMIN_API_CADDY_RUNTIME_DIR:-/srv/dragaocareca/admin-api-standalone/caddy}/deploy-caddy.sh"
 COMPOSE=(docker compose -f "$ROOT/docker-compose.site-v2-bluegreen.yml")
 STATE="$ROOT/state/site-v2.env"
+CADDY_ROOT="${ADMIN_API_CADDY_RUNTIME_DIR:-/srv/dragaocareca/admin-api-standalone/caddy}/state"
 fail(){ echo "site-v2 release: $*" >&2; exit 1; }
-active_slot(){ grep -Eo 'site-v2-(blue|green):4321' "${ADMIN_API_CADDY_RUNTIME_DIR:-/srv/dragaocareca/admin-api-standalone/caddy}/state/site.caddy" | head -1 | sed 's/site-v2-//;s/:4321//' || true; }
+preflight_disk(){
+  local available minimum
+  minimum="${SITE_V2_MIN_FREE_BYTES:-2684354560}"
+  [[ "$minimum" =~ ^[0-9]+$ ]] || fail 'SITE_V2_MIN_FREE_BYTES must be an integer byte count'
+  available="$(df -PB1 "$ROOT" | awk 'NR == 2 { print $4 }')"
+  [[ "$available" =~ ^[0-9]+$ ]] || fail "could not determine free disk space for $ROOT"
+  if (( available < minimum )); then
+    fail "candidate pull blocked: ${available} bytes free at $ROOT; at least ${minimum} required (override SITE_V2_MIN_FREE_BYTES only after reviewing image/layer capacity)"
+  fi
+  echo "site-v2 release: disk preflight passed (${available} bytes free; ${minimum} required)"
+}
+route_slot(){
+  local app="$1" target
+  target="$(awk '$1 == "reverse_proxy" { print $2; exit }' "$CADDY_ROOT/$app.caddy" 2>/dev/null || true)"
+  case "$app:$target" in
+    site:site-v2-blue:4321) echo blue ;;
+    site:site-v2-green:4321) echo green ;;
+    site:site-v2:4321|guild:guild-v2:4321) echo legacy ;;
+    guild:site-v2-blue:4321) echo site-blue ;;
+    guild:site-v2-green:4321) echo site-green ;;
+    guild:guild-v2-blue:4321) echo blue ;;
+    guild:guild-v2-green:4321) echo green ;;
+    site:site-v2-bluegreen:4321) echo blue ;;
+    *) echo legacy ;;
+  esac
+}
 wait_healthy(){ local c="$1"; for _ in $(seq 1 60); do [[ "$(docker inspect --format '{{.State.Health.Status}}' "$c" 2>/dev/null || true)" == healthy ]] && return; sleep 2; done; docker logs --tail 80 "$c" >&2 || true; fail "candidate $c did not become healthy"; }
 case "${1:-}" in
  --candidate)
   : "${SITE_V2_IMAGE:?required}"; : "${SITE_V2_SHA:?required}"
   [[ "$SITE_V2_IMAGE" =~ ^ghcr\.io/[^@]+@sha256:[0-9a-f]{64}$ ]] || fail 'image must be pinned by digest'
-  active="$(active_slot)"; [[ "$active" == blue ]] && slot=green || slot=blue
+  previous_site="$(route_slot site)"; previous_guild="$(route_slot guild)"
+  active="$previous_site"; [[ "$active" == blue ]] && slot=green || slot=blue
   export SITE_V2_IMAGE SITE_V2_SHA
   mkdir -p "$ROOT/state"
+  preflight_disk
   docker pull "$SITE_V2_IMAGE" >/dev/null
   "${COMPOSE[@]}" --profile "$slot" up -d --no-deps "site-v2-$slot"
   container="dragaocareca-site-v2-$slot"; wait_healthy "$container"
   got="$(docker exec "$container" node -e 'fetch("http://127.0.0.1:4321/.well-known/release.json").then(r=>r.json()).then(x=>process.stdout.write(x.sha))')"
   [[ "$got" == "$SITE_V2_SHA" ]] || fail "candidate SHA mismatch ($got)"
-  printf 'slot=%s\nsha=%s\nprevious=%s\n' "$slot" "$SITE_V2_SHA" "${active:-legacy}" > "$STATE.candidate"
+  printf 'slot=%s\nsha=%s\nprevious_site=%s\nprevious_guild=%s\n' "$slot" "$SITE_V2_SHA" "$previous_site" "$previous_guild" > "$STATE.candidate"
   ;;
  --smoke)
   [[ -r "$STATE.candidate" ]] || fail 'no candidate state'
   source "$STATE.candidate"; container="dragaocareca-site-v2-$slot"; wait_healthy "$container"
-  docker exec "$container" node -e 'Promise.all(["/api/health","/.well-known/release.json"].map(p=>fetch("http://127.0.0.1:4321"+p).then(r=>{if(!r.ok)process.exitCode=1})))'
+  docker exec -e SITE_SMOKE_SHA="$sha" "$container" node scripts/smoke-unified-site.mjs
   ;;
  --promote)
   [[ -r "$STATE.candidate" ]] || fail 'no candidate state'
   source "$STATE.candidate"
-  "$CADDY" --switch-site "$slot"
-  got="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || { "$CADDY" --switch-site "${previous:-legacy}"; fail 'public route smoke failed; previous slot restored'; }
-  [[ "$got" == "$sha" ]] || { "$CADDY" --switch-site "${previous:-legacy}"; fail "active route served $got instead of $sha; previous slot restored"; }
+  "$CADDY" --switch-site-guild "$slot"
+  got="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || { "$CADDY" --switch-routes "$previous_site" "$previous_guild"; fail 'public route smoke failed; previous Site and Guild routes restored'; }
+  guild_got="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/guilda/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || { "$CADDY" --switch-routes "$previous_site" "$previous_guild"; fail 'Guild route smoke failed; previous Site and Guild routes restored'; }
+  [[ "$got" == "$sha" && "$guild_got" == "$sha" ]] || { "$CADDY" --switch-routes "$previous_site" "$previous_guild"; fail "active routes served site=$got guild=$guild_got instead of $sha; previous routes restored"; }
   mv "$STATE.candidate" "$STATE"
   ;;
  --rollback)
   [[ -r "$STATE" ]] || fail 'no promoted release state'
-  source "$STATE"; "$CADDY" --switch-site "${previous:-legacy}"
+  source "$STATE"
+  previous_site="${previous_site:-${previous:-legacy}}"
+  previous_guild="${previous_guild:-legacy}"
+  "$CADDY" --switch-routes "$previous_site" "$previous_guild"
   ;;
  *) fail 'usage: --candidate|--smoke|--promote|--rollback' ;;
 esac

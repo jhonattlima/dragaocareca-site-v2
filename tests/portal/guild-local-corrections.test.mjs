@@ -14,17 +14,17 @@ function globals(values) {
   return () => { for (const [name, descriptor] of descriptors) descriptor ? Object.defineProperty(globalThis, name, descriptor) : delete globalThis[name]; };
 }
 
-test('public Guild login stays on current production origin even with historical GUILD_URL', () => {
+test('public Site and Guild links stay in the unified app even with historical GUILD_URL', () => {
   const previous = process.env.GUILD_URL;
   try {
     process.env.GUILD_URL = 'https://guilda.dragaocareca.com';
-    assert.equal(guildLinks(new URL('https://dragaocareca.com/')).guildLogin, 'https://dragaocareca.com/login?next=%2Fmembros');
-    assert.equal(guildLinks(new URL('https://dragaocareca.com/')).guildBase, 'https://dragaocareca.com/membros');
-    assert.equal(guildLinks(new URL('https://www.dragaocareca.com/')).guildLogin, 'https://www.dragaocareca.com/login?next=%2Fmembros');
+    assert.equal(guildLinks(new URL('https://dragaocareca.com/')).guildLogin, '/login?next=%2Fmembros');
+    assert.equal(guildLinks(new URL('https://dragaocareca.com/')).guildBase, '/membros');
+    assert.equal(guildLinks(new URL('https://www.dragaocareca.com/')).guildLogin, '/login?next=%2Fmembros');
     process.env.GUILD_URL = 'http://127.0.0.1:4452';
-    assert.equal(guildLinks(new URL('http://localhost:4451/')).guildLogin, 'http://127.0.0.1:4452/login?next=%2Fmembros');
+    assert.equal(guildLinks(new URL('http://localhost:4451/')).guildLogin, '/login?next=%2Fmembros');
     delete process.env.GUILD_URL;
-    assert.equal(guildLinks(new URL('http://localhost:4451/')).guildLogin, 'http://localhost:4451/login?next=%2Fmembros');
+    assert.equal(guildLinks(new URL('http://localhost:4451/')).guildLogin, '/login?next=%2Fmembros');
   } finally { previous === undefined ? delete process.env.GUILD_URL : process.env.GUILD_URL = previous; }
 });
 

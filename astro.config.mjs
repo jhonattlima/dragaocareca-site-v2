@@ -7,8 +7,8 @@ import { rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { sharedPublic } from './compartilhado/public-files.mjs';
 
-// The Guild app. The public site is its own Astro app in site/ with its own deploy; what both use lives
-// in compartilhado/ and is imported as @compartilhado/...
+// The unified Site V2 and Guild application. Public-site route adapters import
+// their page components from site/src; both areas share this SSR runtime.
 
 // The old static mockups in public/rascunhos stay in the project for reference but are left out of every
 // build, so a deploy never publishes them. Their page counterparts are closed in src/middleware.ts.
@@ -29,7 +29,6 @@ for (const [key, value] of Object.entries(loaded)) {
 
 export default defineConfig({
   output: 'server',
-  build: { assets: '_guild' },
   integrations: [react(), sharedPublic, leaveOutDrafts],
   adapter: node({
     mode: 'standalone',

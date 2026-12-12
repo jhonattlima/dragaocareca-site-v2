@@ -1,6 +1,6 @@
 name: dragaocareca-site-v2
 
-# Runtime independente do Site V2. Nenhum serviço irmão é declarado aqui.
+# Runtime isolado legado para validação/rollback do app unificado. Nenhum serviço irmão é declarado aqui.
 # O backend é consumido exclusivamente pelos URLs públicos configurados abaixo.
 services:
   site-v2:
@@ -14,7 +14,7 @@ services:
       DEPLOYMENT_SLOT: ${SITE_V2_SLOT:-blue}
       EPISODES_API_BASE_URL: ${EPISODES_API_BASE_URL:?Set the public Admin API URL}
       EPISODES_MEDIA_ORIGIN: ${EPISODES_MEDIA_ORIGIN:?Set the public media origin}
-      GUILD_URL: ${GUILD_URL:-https://guilda.dragaocareca.com}
+      GUILD_URL: ${GUILD_URL:-https://dragaocareca.com}
     networks: [site-v2]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4321/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
@@ -22,8 +22,8 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
-    mem_limit: 512m
-    cpus: 0.75
+    mem_limit: 1g
+    cpus: 1.0
     pids_limit: 128
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]

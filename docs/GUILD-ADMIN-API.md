@@ -1,10 +1,10 @@
 # Guild public integration with admin-api
 
-2026-11-24. Public V2 now consumes admin-api Guild contracts; independent member app in root is being migrated separately, including authentication and commands. This document does not claim those workflows are functional.
+2026-12-12 architecture update: Guild pages, public Site pages, login and member APIs are served by one Astro runtime and one release. This changes the web runtime boundary only; admin-api contracts, authorization and data ownership remain unchanged. The Taverna Colyseus backend remains separate.
 
 ## Public-site changes
 
-`compartilhado/guild-api.ts` contains strict consumer DTOs for members, achievements, films, game definitions and released wiki scrolls. No PocketBase SDK/admin token/cookie is used. `site/src/lib/guild-api.ts` creates the server-only client with `GUILD_API_BASE_URL`, defaulting to the Guild sibling of `EPISODES_API_BASE_URL` (production `https://api.dragaocareca.com/v1/guild`). `GUILD_URL` remains the member-app navigation address; it is not the backend URL. `GUILD_INTERNAL_URL` no longer selects the obsolete PocketBase public bridge.
+`compartilhado/guild-api.ts` contains strict consumer DTOs for members, achievements, films, game definitions and released wiki scrolls. No PocketBase SDK/admin token/cookie is used. The server-only client uses `GUILD_API_BASE_URL`, defaulting to the Guild sibling of `EPISODES_API_BASE_URL` (production `https://api.dragaocareca.com/v1/guild`). `GUILD_URL` is not an API backend URL and must not send the user to a separate Guild host. `GUILD_INTERNAL_URL` no longer selects the obsolete PocketBase public bridge.
 
 - `/guilda`: public members, character names, role labels, imported public avatars and server-computed support medals. Old canonical podcast supporter names remain the fallback if no Guild roster is available; no tenure/profile values are fabricated.
 - `/guilda/feitos`: active achievements separated into Guild-wide and game-specific scope.
@@ -18,11 +18,11 @@ The client aggregates pages of100 with a10,000-record bound, checks page offsets
 
 Root authentication now delegates Telegram/optional Google OIDC and revocable opaque sessions to admin-api. `src/lib/guild-api.ts` is the explicit HTTP transport; `src/portal/repository.ts` maps only allowlisted domain resources. Legacy import filenames remain for UI compatibility, without loading the PocketBase SDK. No generic PocketBase SDK emulator, admin-token delegation, default login or fake successful writes was added. Member login/session, profile editing, Top5 changes, film ratings/discussions, actual games/XP, proof submission, event participation, push and Taverna tickets require their backend-owned auth/command contracts and a member-app rollout. Public support medals and achievement catalog are not evidence that those writes work.
 
-Legacy member-app redirects remain untouched, and the root Guild product is not silently included in the public preview. Main-domain cutover and legacy decommissioning still require the existing manual acceptance.
+The GitHub release workflow now builds one Site/Guild image and updates both Caddy route snippets together only after candidate smoke succeeds. The previous Guild container is retained for rollback; it is not a second current product runtime.
 
 ## Validation
 
-`npm run site:check`, `npm run site:build` and `node --experimental-strip-types --test tests/portal/ecosystem-*.test.mjs` cover13 public contract/regression cases, including pagination, outages, privacy-oriented projection, no credentials, unsafe links, game availability and achievement scope. Actual backup import/XP/file permissions belong to API verification, not frontend recalculation.
+`npm run check`, `npm run build`, `npm run test:portal`, `npm run test:arcade`, `node --test tests/ci/public-site-release-workflow.test.mjs`, and `scripts/smoke-unified-site.mjs` cover the combined release and existing public contract/regression behavior. Actual backup import/XP/file permissions belong to API verification, not frontend recalculation.
 
 ## Member identity implementation (phase24, not deployed)
 
