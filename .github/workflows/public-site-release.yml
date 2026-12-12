@@ -146,7 +146,6 @@ jobs:
           set -Eeuo pipefail
           IMAGE="${IMAGE_REPO}@${IMAGE_DIGEST}"
           echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username github-actions --password-stdin >/dev/null
-          docker pull "$IMAGE" >/dev/null
           chmod +x /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh
           SITE_V2_IMAGE="$IMAGE" SITE_V2_SHA="$IMAGE_SHA" /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh --candidate
           docker logout ghcr.io >/dev/null || true

@@ -31,6 +31,10 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.doesNotMatch(workflow, /dragaocareca-deploy|DEPLOY_REPO_TOKEN/);
 
   const script = await readFile(siteReleaseScriptUrl, 'utf8');
+  assert.doesNotMatch(workflow, /docker pull \"\$IMAGE\"/, 'workflow must not pull before the VPS disk preflight');
+  assert.match(script, /preflight_disk/);
+  assert.match(script, /SITE_V2_MIN_FREE_BYTES:-2684354560/);
+  assert.match(script, /preflight_disk\s+docker pull/);
   assert.match(script, /--switch-site-guild/);
   assert.match(script, /--switch-routes/);
   assert.match(script, /smoke-unified-site\.mjs/);

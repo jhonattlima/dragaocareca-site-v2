@@ -6,6 +6,17 @@ COMPOSE=(docker compose -f "$ROOT/docker-compose.site-v2-bluegreen.yml")
 STATE="$ROOT/state/site-v2.env"
 CADDY_ROOT="${ADMIN_API_CADDY_RUNTIME_DIR:-/srv/dragaocareca/admin-api-standalone/caddy}/state"
 fail(){ echo "site-v2 release: $*" >&2; exit 1; }
+preflight_disk(){
+  local available minimum
+  minimum="${SITE_V2_MIN_FREE_BYTES:-2684354560}"
+  [[ "$minimum" =~ ^[0-9]+$ ]] || fail 'SITE_V2_MIN_FREE_BYTES must be an integer byte count'
+  available="$(df -PB1 "$ROOT" | awk 'NR == 2 { print $4 }')"
+  [[ "$available" =~ ^[0-9]+$ ]] || fail "could not determine free disk space for $ROOT"
+  if (( available < minimum )); then
+    fail "candidate pull blocked: ${available} bytes free at $ROOT; at least ${minimum} required (override SITE_V2_MIN_FREE_BYTES only after reviewing image/layer capacity)"
+  fi
+  echo "site-v2 release: disk preflight passed (${available} bytes free; ${minimum} required)"
+}
 route_slot(){
   local app="$1" target
   target="$(awk '$1 == "reverse_proxy" { print $2; exit }' "$CADDY_ROOT/$app.caddy" 2>/dev/null || true)"
@@ -30,6 +41,7 @@ case "${1:-}" in
   active="$previous_site"; [[ "$active" == blue ]] && slot=green || slot=blue
   export SITE_V2_IMAGE SITE_V2_SHA
   mkdir -p "$ROOT/state"
+  preflight_disk
   docker pull "$SITE_V2_IMAGE" >/dev/null
   "${COMPOSE[@]}" --profile "$slot" up -d --no-deps "site-v2-$slot"
   container="dragaocareca-site-v2-$slot"; wait_healthy "$container"
