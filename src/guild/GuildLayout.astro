@@ -9,6 +9,7 @@ import { roleNames, safeImage, type Profile } from '../portal/domain';
 import { privateHeaders } from '../portal/server';
 import Notifications from './Notifications.astro';
 import AppHead from './AppHead.astro';
+import { UMAMI_WEBSITE_ID } from '@compartilhado/umami';
 import GuildPlayer from './GuildPlayer.astro';
 
 // flush: the page draws its own full-bleed top (the Salão's tavern scene) instead of the usual padding.
@@ -25,6 +26,7 @@ const avatar = safeImage(profile.avatar_url);
 const name = profile.character_name || profile.display_name;
 const initial = name.trim().charAt(0).toUpperCase() || '?';
 const admin = profile.role === 'admin' && profile.status === 'active';
+const trackPage = !/^\/(?:membros\/)?admin(?:\/|$)/.test(Astro.url.pathname);
 const tabs = nav.filter(item => GUILD_TABS.includes(item.key));
 const more = nav.filter(item => !GUILD_TABS.includes(item.key));
 const inMore = section === 'admin' || more.some(item => item.key === section);
@@ -46,6 +48,7 @@ const inMore = section === 'admin' || more.some(item => item.key === section);
       }
     </script>
     <AppHead />
+    {trackPage && <script is:inline async defer src="/analytics/script.js" data-website-id={UMAMI_WEBSITE_ID} data-do-not-track="true"></script>}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;900&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Alegreya:wght@700;800&family=Great+Vibes&display=swap" />
