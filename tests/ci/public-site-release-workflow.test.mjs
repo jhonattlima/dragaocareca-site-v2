@@ -22,11 +22,11 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(workflow, /file:\s*\.\/Dockerfile/);
   assert.match(workflow, /build-args: RELEASE_SHA=\$\{\{ github\.sha \}\}/);
   assert.match(workflow, /IMAGE_NAME: \$\{\{ github\.repository_owner \}\}\/dragaocareca-site-v2/);
-  assert.match(workflow, /deploy-candidate:[\s\S]*?needs: publish/);
-  assert.match(workflow, /smoke-candidate:[\s\S]*?needs: deploy-candidate/);
-  assert.match(workflow, /promote:[\s\S]*?needs: \[smoke-candidate\]/);
+  assert.match(workflow, /deploy-candidate:[\s\S]*?needs: publish[\s\S]*?if: always\(\) && needs\.publish\.result == 'success'/);
+  assert.match(workflow, /smoke-candidate:[\s\S]*?needs: deploy-candidate[\s\S]*?if: always\(\) && needs\.deploy-candidate\.result == 'success'/);
+  assert.match(workflow, /promote:[\s\S]*?needs: \[smoke-candidate\][\s\S]*?if: always\(\) && needs\.smoke-candidate\.result == 'success'/);
   assert.match(workflow, /name: Free VPS space by retiring the old Site slot when disk is low[\s\S]*?if: success\(\)[\s\S]*?--cleanup-obsolete/);
-  assert.match(workflow, /deploy-selected-release:[\s\S]*?if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /deploy-selected-release:[\s\S]*?if: always\(\) && github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /--candidate-release/);
   assert.match(workflow, /name: Smoke test selected release candidate[\s\S]*?name: Promote selected release after smoke/);
   assert.match(workflow, /inputs\.operation/);
