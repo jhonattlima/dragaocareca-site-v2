@@ -101,16 +101,23 @@ start_candidate(){
 }
 record_promoted_release(){
   local sha="$1" image="$2" slot="$3" previous_site="$4" previous_guild="$5" promoted_at="${6:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" record="$RELEASES/$1.env" tmp existing_image existing_sha
-  mkdir -p "$RELEASES"
+  mkdir -p "$RELEASES" || { echo 'site-v2 release: could not create release history directory' >&2; return 1; }
   if [[ -e "$record" ]]; then
     existing_image="$(awk -F= '$1 == "image" { sub(/^[^=]*=/, ""); print; exit }' "$record")"
     existing_sha="$(awk -F= '$1 == "sha" { print $2; exit }' "$record")"
-    [[ "$existing_image" == "$image" && "$existing_sha" == "$sha" ]] || fail "immutable release $sha already records a different release identity"
+    [[ "$existing_image" == "$image" && "$existing_sha" == "$sha" ]] || { echo "site-v2 release: immutable release $sha already records a different release identity" >&2; return 1; }
     return 0
   fi
   tmp="$record.tmp.$$"
-  (umask 077; printf 'sha=%s\nimage=%s\nslot=%s\nprevious_site=%s\nprevious_guild=%s\npromoted_at=%s\nrecorded_at=%s\nresult=promoted\n' "$sha" "$image" "$slot" "$previous_site" "$previous_guild" "$promoted_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$tmp")
-  mv "$tmp" "$record"
+  (umask 077; printf 'sha=%s\nimage=%s\nslot=%s\nprevious_site=%s\nprevious_guild=%s\npromoted_at=%s\nrecorded_at=%s\nresult=promoted\n' "$sha" "$image" "$slot" "$previous_site" "$previous_guild" "$promoted_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$tmp") || { rm -f "$tmp"; echo 'site-v2 release: could not write release history record' >&2; return 1; }
+  mv "$tmp" "$record" || { rm -f "$tmp"; echo 'site-v2 release: could not publish release history record' >&2; return 1; }
+}
+assert_release_identity_available(){
+  local sha="$1" image="$2" record="$RELEASES/$1.env" existing_image existing_sha
+  [[ ! -e "$record" ]] && return 0
+  existing_image="$(state_value image "$record")"
+  existing_sha="$(state_value sha "$record")"
+  [[ "$existing_image" == "$image" && "$existing_sha" == "$sha" ]] || fail "immutable release $sha already records a different release identity"
 }
 state_value(){ awk -F= -v key="$1" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$2" 2>/dev/null || true; }
 valid_route_ref(){ [[ "${1:-}" =~ ^(blue|green|legacy|site-blue|site-green|unknown)$ ]]; }
@@ -177,6 +184,7 @@ case "${1:-}" in
   valid_route_ref "$previous_site" && valid_route_ref "$previous_guild" || fail 'candidate previous-route metadata is invalid'
   state_tmp="$STATE.promote.tmp"
   state_backup="$STATE.promote.previous"
+  assert_release_identity_available "$sha" "$image"
   had_previous_state=0
   if [[ -r "$STATE" ]]; then cp "$STATE" "$state_backup"; had_previous_state=1; fi
   (umask 077; printf 'slot=%s\nsha=%s\nimage=%s\nprevious_site=%s\nprevious_guild=%s\npromoted_at=%s\nresult=promoted\n' "$slot" "$sha" "$image" "$previous_site" "$previous_guild" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$state_tmp")

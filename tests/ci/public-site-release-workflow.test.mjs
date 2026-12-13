@@ -31,7 +31,7 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(workflow, /name: Smoke test selected release candidate[\s\S]*?name: Promote selected release after smoke/);
   assert.match(workflow, /inputs\.operation/);
   assert.match(workflow, /inputs\.release_sha/);
-  assert.match(workflow, /group: dragaocareca-production-route-promotion/);
+  assert.match(workflow, /group: \$\{\{ github\.event_name == 'pull_request' && format\('site-v2-pr-\{0\}', github\.event\.pull_request\.number\) \|\| 'dragaocareca-production-route-promotion' \}\}/);
   assert.match(workflow, /cancel-in-progress: false/);
   assert.match(workflow, /ops\/deploy-site-v2-bluegreen\.sh/);
   const dockerignore = await readFile(new URL('../../.dockerignore', import.meta.url), 'utf8');
@@ -55,6 +55,8 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(script, /ensure_current_release_record/);
   assert.match(script, /state\/releases/);
   assert.match(script, /record_promoted_release/);
+  assert.match(script, /assert_release_identity_available/);
+  assert.match(script, /could not publish release history record/);
   assert.match(script, /cannot identify the active immutable image/);
   assert.match(script, /promoted_at=%s\\nrecorded_at=%s\\nresult=promoted/);
   assert.match(script, /SITE_V2_OPERATION must be redeploy or rollback/);

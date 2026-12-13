@@ -57,7 +57,8 @@ on:
         type: string
 
 concurrency:
-  group: dragaocareca-production-route-promotion
+  # PR checks must not replace a queued production run in the same concurrency group.
+  group: ${{ github.event_name == 'pull_request' && format('site-v2-pr-{0}', github.event.pull_request.number) || 'dragaocareca-production-route-promotion' }}
   cancel-in-progress: false
 
 permissions: {}
