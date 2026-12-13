@@ -43,9 +43,22 @@ on:
       - 'ops/verify-production-routes.sh'
       - '.github/workflows/public-site-release.yml'
   workflow_dispatch:
+    inputs:
+      operation:
+        description: Select whether to redeploy a known release or roll back to one
+        required: true
+        type: choice
+        options:
+          - redeploy
+          - rollback
+      release_sha:
+        description: Full SHA from a successful Site CI/CD run; only promoted releases are accepted
+        required: true
+        type: string
 
 concurrency:
-  group: dragaocareca-production-route-promotion
+  # PR checks must not replace a queued production run in the same concurrency group.
+  group: ${{ github.event_name == 'pull_request' && format('site-v2-pr-{0}', github.event.pull_request.number) || 'dragaocareca-production-route-promotion' }}
   cancel-in-progress: false
 
 permissions: {}
@@ -57,6 +70,7 @@ env:
 jobs:
   validate:
     name: Validate public Site V2
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -71,10 +85,42 @@ jobs:
       - run: npm ci
       - run: npm run verify:site-release
 
+  verify-main-merge:
+    name: Verify main commit came from a merged PR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    steps:
+      - name: Require a merged PR targeting main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          pull_request_head="$(gh api -H 'Accept: application/vnd.github+json' \
+            "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_SHA}/pulls" \
+            --jq '[.[] | select(.base.ref == "main" and .merged_at != null)] | first | .head.sha // empty')"
+          if [[ ! "$pull_request_head" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "Refusing to publish ${RELEASE_SHA}: it is not associated with a merged PR targeting main." >&2
+            exit 1
+          fi
+          if ! gh api -H 'Accept: application/vnd.github+json' \
+            "repos/${GITHUB_REPOSITORY}/commits/${pull_request_head}/check-runs" \
+            --jq 'any(.check_runs[]; .name == "Validate public Site V2" and .conclusion == "success")' | grep -qx true; then
+            echo "Refusing to publish ${RELEASE_SHA}: the merged PR head has no successful 'Validate public Site V2' check." >&2
+            exit 1
+          fi
+
   publish:
     name: Publish immutable public Site image
-    needs: validate
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # The protected main branch requires the successful PR check above. On a
+    # merge push, validate is intentionally skipped so the suite is not repeated.
+    needs: [validate, verify-main-merge]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.result == 'skipped' && needs.verify-main-merge.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -146,9 +192,9 @@ jobs:
           set -Eeuo pipefail
           IMAGE="${IMAGE_REPO}@${IMAGE_DIGEST}"
           echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username github-actions --password-stdin >/dev/null
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
           chmod +x /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh
           SITE_V2_IMAGE="$IMAGE" SITE_V2_SHA="$IMAGE_SHA" /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh --candidate
-          docker logout ghcr.io >/dev/null || true
           REMOTE
           } | ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'read -r GHCR_READ_TOKEN; read -r IMAGE_SHA; read -r IMAGE_DIGEST; read -r IMAGE_REPO; export GHCR_READ_TOKEN IMAGE_SHA IMAGE_DIGEST IMAGE_REPO; bash -s'
 
@@ -203,8 +249,107 @@ jobs:
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          IMAGE_SHA: ${{ github.sha }}
         run: |
           set -Eeuo pipefail
           if [[ "$VPS_SSH_KEY" == *"BEGIN "* ]]; then printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps.key"; else printf '%s' "$VPS_SSH_KEY" | base64 --decode > "$RUNNER_TEMP/vps.key"; fi
           chmod 600 "$RUNNER_TEMP/vps.key"; install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
           ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i "$RUNNER_TEMP/vps.key" "$VPS_USER@$VPS_HOST" "SITE_V2_SHA='$IMAGE_SHA' /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh --cleanup-obsolete"
+
+  deploy-selected-release:
+    name: Redeploy or roll back to selected Site release
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Validate selection and transfer release adapter
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          SITE_V2_RELEASE_SHA: ${{ inputs.release_sha }}
+        run: |
+          set -Eeuo pipefail
+          [[ "$SITE_V2_RELEASE_SHA" =~ ^[a-f0-9]{40}$ ]] || { echo 'release_sha must be a full 40-character commit SHA' >&2; exit 64; }
+          if [[ "$VPS_SSH_KEY" == *"BEGIN "* ]]; then printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps.key"; else printf '%s' "$VPS_SSH_KEY" | base64 --decode > "$RUNNER_TEMP/vps.key"; fi
+          chmod 600 "$RUNNER_TEMP/vps.key"
+          install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
+          ssh_args=(-o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i "$RUNNER_TEMP/vps.key")
+          ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'mkdir -p /srv/dragaocareca/site-v2-runtime'
+          scp "${ssh_args[@]}" ops/deploy-site-v2-bluegreen.sh ops/docker-compose.site-v2-bluegreen.yml "$VPS_USER@$VPS_HOST:/srv/dragaocareca/site-v2-runtime/"
+      - name: Start candidate from recorded digest
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          SITE_V2_RELEASE_SHA: ${{ inputs.release_sha }}
+          SITE_V2_OPERATION: ${{ inputs.operation }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$VPS_SSH_KEY" == *"BEGIN "* ]]; then printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps.key"; else printf '%s' "$VPS_SSH_KEY" | base64 --decode > "$RUNNER_TEMP/vps.key"; fi
+          chmod 600 "$RUNNER_TEMP/vps.key"; install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
+          ssh_args=(-o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i "$RUNNER_TEMP/vps.key")
+          {
+            printf '%s\n' "$GHCR_READ_TOKEN" "$SITE_V2_RELEASE_SHA" "$SITE_V2_OPERATION"
+            cat <<'REMOTE'
+          set -Eeuo pipefail
+          read -r GHCR_READ_TOKEN; read -r SITE_V2_RELEASE_SHA; read -r SITE_V2_OPERATION
+          echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username github-actions --password-stdin >/dev/null
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          export SITE_V2_RELEASE_SHA SITE_V2_OPERATION
+          bash /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh --candidate-release
+          REMOTE
+          } | ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'bash -s'
+      - name: Smoke test selected release candidate
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$VPS_SSH_KEY" == *"BEGIN "* ]]; then printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps.key"; else printf '%s' "$VPS_SSH_KEY" | base64 --decode > "$RUNNER_TEMP/vps.key"; fi
+          chmod 600 "$RUNNER_TEMP/vps.key"; install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
+          ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i "$RUNNER_TEMP/vps.key" "$VPS_USER@$VPS_HOST" 'bash /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh --smoke'
+      - name: Promote selected release after smoke
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$VPS_SSH_KEY" == *"BEGIN "* ]]; then printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps.key"; else printf '%s' "$VPS_SSH_KEY" | base64 --decode > "$RUNNER_TEMP/vps.key"; fi
+          chmod 600 "$RUNNER_TEMP/vps.key"; install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
+          ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i "$RUNNER_TEMP/vps.key" "$VPS_USER@$VPS_HOST" 'bash /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh --promote'
+      - name: Free VPS space by retiring the old Site slot when disk is low
+        if: success()
+        continue-on-error: true
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$VPS_SSH_KEY" == *"BEGIN "* ]]; then printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$RUNNER_TEMP/vps.key"; else printf '%s' "$VPS_SSH_KEY" | base64 --decode > "$RUNNER_TEMP/vps.key"; fi
+          chmod 600 "$RUNNER_TEMP/vps.key"; install -m 600 <(printf '%s\n' "$VPS_KNOWN_HOSTS") "$RUNNER_TEMP/known_hosts"
+          ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=20 -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -i "$RUNNER_TEMP/vps.key" "$VPS_USER@$VPS_HOST" 'bash /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh --cleanup-obsolete'
+
+  reject-manual-release-off-main:
+    name: Reject manual release outside main
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: |
+          echo 'Manual Site release recovery must be dispatched from main.' >&2
+          exit 64
