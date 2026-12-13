@@ -160,6 +160,7 @@ jobs:
   deploy-candidate:
     name: Deploy public Site blue/green candidate
     needs: publish
+    if: always() && needs.publish.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
@@ -201,6 +202,7 @@ jobs:
   smoke-candidate:
     name: Smoke test public Site candidate
     needs: deploy-candidate
+    if: always() && needs.deploy-candidate.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production
@@ -222,6 +224,7 @@ jobs:
   promote:
     name: Verify and promote public Site route
     needs: [smoke-candidate]
+    if: always() && needs.smoke-candidate.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production
@@ -258,7 +261,7 @@ jobs:
 
   deploy-selected-release:
     name: Redeploy or roll back to selected Site release
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     environment: production
@@ -346,7 +349,7 @@ jobs:
 
   reject-manual-release-off-main:
     name: Reject manual release outside main
-    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
