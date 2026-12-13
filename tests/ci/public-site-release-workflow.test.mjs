@@ -16,7 +16,7 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(workflow, /validate:[\s\S]*?if: github\.event_name == 'pull_request'/);
   assert.match(workflow, /validate:[\s\S]*?run: npm run verify:site-release/);
   assert.equal([...workflow.matchAll(/run: npm run verify:site-release/g)].length, 1, 'the quality suite runs only in the PR validation job');
-  assert.match(workflow, /verify-main-merge:[\s\S]*?pull-requests: read[\s\S]*?commits\/\$\{RELEASE_SHA\}\/pulls[\s\S]*?base\.ref == "main" and \.merged_at != null/);
+  assert.match(workflow, /verify-main-merge:[\s\S]*?pull-requests: read[\s\S]*?checks: read[\s\S]*?commits\/\$\{RELEASE_SHA\}\/pulls[\s\S]*?base\.ref == "main" and \.merged_at != null[\s\S]*?commits\/\$\{pull_request_head\}\/check-runs[\s\S]*?Validate public Site V2/);
   assert.match(workflow, /publish:[\s\S]*?needs: \[validate, verify-main-merge\][\s\S]*?if: always\(\) && github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && needs\.validate\.result == 'skipped' && needs\.verify-main-merge\.result == 'success'/);
   assert.match(workflow, /workflow_dispatch:[\s\S]*?operation:[\s\S]*?type: choice[\s\S]*?release_sha:[\s\S]*?required: true/);
   assert.match(workflow, /file:\s*\.\/Dockerfile/);
@@ -52,6 +52,7 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(script, /dragaocareca-guild-v2-\$color/);
   assert.match(script, /SITE_V2_CLEANUP_BELOW_BYTES:-5368709120/);
   assert.match(script, /--candidate-release/);
+  assert.doesNotMatch(script, /source "\$record"/);
   assert.match(script, /ensure_current_release_record/);
   assert.match(script, /state\/releases/);
   assert.match(script, /record_promoted_release/);

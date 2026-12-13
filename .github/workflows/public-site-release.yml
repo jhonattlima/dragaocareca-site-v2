@@ -93,6 +93,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      checks: read
     steps:
       - name: Require a merged PR targeting main
         env:
@@ -100,10 +101,17 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
         run: |
           set -Eeuo pipefail
-          if ! gh api -H 'Accept: application/vnd.github+json' \
+          pull_request_head="$(gh api -H 'Accept: application/vnd.github+json' \
             "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_SHA}/pulls" \
-            --jq 'any(.[]; .base.ref == "main" and .merged_at != null)' | grep -qx true; then
+            --jq '[.[] | select(.base.ref == "main" and .merged_at != null)] | first | .head.sha // empty')"
+          if [[ ! "$pull_request_head" =~ ^[a-f0-9]{40}$ ]]; then
             echo "Refusing to publish ${RELEASE_SHA}: it is not associated with a merged PR targeting main." >&2
+            exit 1
+          fi
+          if ! gh api -H 'Accept: application/vnd.github+json' \
+            "repos/${GITHUB_REPOSITORY}/commits/${pull_request_head}/check-runs" \
+            --jq 'any(.check_runs[]; .name == "Validate public Site V2" and .conclusion == "success")' | grep -qx true; then
+            echo "Refusing to publish ${RELEASE_SHA}: the merged PR head has no successful 'Validate public Site V2' check." >&2
             exit 1
           fi
 

@@ -154,18 +154,17 @@ case "${1:-}" in
   valid_sha "$SITE_V2_RELEASE_SHA" || fail 'release SHA must be a full 40-character commit SHA'
   record="$RELEASES/$SITE_V2_RELEASE_SHA.env"
   [[ -r "$record" ]] || fail "release $SITE_V2_RELEASE_SHA is not in the promoted release history"
-  # Release records are created locally by this script with validated values.
-  source "$record"
-  [[ "$sha" == "$SITE_V2_RELEASE_SHA" ]] || fail 'release history SHA mismatch'
-  valid_image "$image" || fail 'recorded release has an invalid image digest'
-  target_sha="$sha"; target_image="$image"
+  target_sha="$(state_value sha "$record")"
+  target_image="$(state_value image "$record")"
+  [[ "$target_sha" == "$SITE_V2_RELEASE_SHA" ]] || fail 'release history SHA mismatch'
+  valid_image "$target_image" || fail 'recorded release has an invalid image digest'
   case "${SITE_V2_OPERATION:-redeploy}" in
     redeploy) operation=redeploy ;;
     rollback)
       operation=rollback
       [[ -r "$STATE" ]] || fail 'no currently promoted release to roll back from'
-      source "$STATE"
-      [[ "${sha:-}" != "$target_sha" ]] || fail 'selected rollback target is already the active release'
+      active_sha="$(state_value sha "$STATE")"
+      [[ "$active_sha" != "$target_sha" ]] || fail 'selected rollback target is already the active release'
       ;;
     *) fail 'SITE_V2_OPERATION must be redeploy or rollback' ;;
   esac
