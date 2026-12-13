@@ -12,22 +12,20 @@ part of this app; its Colyseus server remains a separate service. See
 
 Independent clone of `git@github.com:rodrigomolina14/site-novo-dc.git`, locally named dragaocareca-site-v2. Keep origin and history; ecosystem-specific work is on `ecosystem/preview`. Fetch/merge `origin/main` to receive contributor updates; do not reset the integration branch or rewrite upstream history.
 
-Public website: `site/` (Astro SSR, Node adapter) and `compartilhado/`. Root app is the separate migrated Guild/community application. Both are deployed independently and composed on the production origin by the edge proxy.
+Public website: `site/` (Astro SSR, Node adapter) and `compartilhado/`. Root app contains the Guild pages and shares the same Astro app, image, origin, build, and blue/green release with the public Site.
 
 ## Runtime modularization decision — 2026-12-11
 
-The Site/Guild frontend and Taverna remain in this repository temporarily, but
-they are separate deployable services. Each service must have its own image,
-Compose/runtime definition, health check, release state, rollback path and CI
-jobs. The Site V2 pipeline must not start or rebuild the Taverna service, and
-the Taverna pipeline must not start or rebuild the Site/Guild service.
+The Site/Guild Astro app and Taverna Colyseus server have separate deployment
+units. Each has its own image, runtime definition, health check, release state,
+rollback path and CI jobs. The Site V2 pipeline does not start or rebuild the
+Taverna server, and the Taverna pipeline does not start or rebuild Site/Guild.
 
-The public gateway is deliberately deferred until the remaining ecosystem apps
-are modularized. The legacy `dragaocareca-deploy` gateway currently owns ports
-80/443 and routes API, Admin, feed, Site, Guild and Taverna; replacing it before
-those services have independent runtimes would create a shared operational
-gargalo. Standalone Site V2 runtime files live under `ops/` and may be validated
-on isolated ports without changing the production gateway.
+The production gateway and route configuration are owned by the Admin API
+repository. This repository requests atomic Site/Guild route promotion through
+that API-owned interface. The old shared deployment project is retained only
+as rollback/reference material during its retirement window; it is not the
+active gateway or release owner.
 
 The admin API owns published episode visibility, IDs, media and feeds. This repository adapts the existing `/v1/public` contracts; it must not create a second feed/scheduling owner. Owner acceptance and the main-domain cutover were completed on 2026-12-01; `feed.dragaocareca.com` remains API-owned and independently routed.
 
