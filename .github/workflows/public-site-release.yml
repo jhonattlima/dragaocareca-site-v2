@@ -84,12 +84,34 @@ jobs:
       - run: npm ci
       - run: npm run verify:site-release
 
+  verify-main-merge:
+    name: Verify main commit came from a merged PR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Require a merged PR targeting main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          if ! gh api -H 'Accept: application/vnd.github+json' \
+            "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_SHA}/pulls" \
+            --jq 'any(.[]; .base.ref == "main" and .merged_at != null)' | grep -qx true; then
+            echo "Refusing to publish ${RELEASE_SHA}: it is not associated with a merged PR targeting main." >&2
+            exit 1
+          fi
+
   publish:
     name: Publish immutable public Site image
     # The protected main branch requires the successful PR check above. On a
     # merge push, validate is intentionally skipped so the suite is not repeated.
-    needs: validate
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.result == 'skipped'
+    needs: [validate, verify-main-merge]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.validate.result == 'skipped' && needs.verify-main-merge.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

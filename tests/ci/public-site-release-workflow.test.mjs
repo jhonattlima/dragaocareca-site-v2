@@ -16,7 +16,8 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(workflow, /validate:[\s\S]*?if: github\.event_name == 'pull_request'/);
   assert.match(workflow, /validate:[\s\S]*?run: npm run verify:site-release/);
   assert.equal([...workflow.matchAll(/run: npm run verify:site-release/g)].length, 1, 'the quality suite runs only in the PR validation job');
-  assert.match(workflow, /publish:[\s\S]*?needs: validate[\s\S]*?if: always\(\) && github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && needs\.validate\.result == 'skipped'/);
+  assert.match(workflow, /verify-main-merge:[\s\S]*?pull-requests: read[\s\S]*?commits\/\$\{RELEASE_SHA\}\/pulls[\s\S]*?base\.ref == "main" and \.merged_at != null/);
+  assert.match(workflow, /publish:[\s\S]*?needs: \[validate, verify-main-merge\][\s\S]*?if: always\(\) && github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && needs\.validate\.result == 'skipped' && needs\.verify-main-merge\.result == 'success'/);
   assert.match(workflow, /workflow_dispatch:[\s\S]*?operation:[\s\S]*?type: choice[\s\S]*?release_sha:[\s\S]*?required: true/);
   assert.match(workflow, /file:\s*\.\/Dockerfile/);
   assert.match(workflow, /build-args: RELEASE_SHA=\$\{\{ github\.sha \}\}/);
