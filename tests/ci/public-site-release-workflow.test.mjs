@@ -26,6 +26,10 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(workflow, /smoke-candidate:[\s\S]*?needs: deploy-candidate[\s\S]*?if: always\(\) && needs\.deploy-candidate\.result == 'success'/);
   assert.match(workflow, /promote:[\s\S]*?needs: \[smoke-candidate\][\s\S]*?if: always\(\) && needs\.smoke-candidate\.result == 'success'/);
   assert.match(workflow, /name: Free VPS space by retiring the old Site slot when disk is low[\s\S]*?if: success\(\)[\s\S]*?--cleanup-obsolete/);
+  const cleanupJob = workflow.match(/- name: Free VPS space by retiring the old Site slot when disk is low([\s\S]*?)(?=\n  deploy-selected-release:)/)?.[1] ?? '';
+  assert.match(cleanupJob, /printf '%s\\n' \"\$VPS_KNOWN_HOSTS\" > \"\$RUNNER_TEMP\/known_hosts\"/);
+  assert.match(cleanupJob, /chmod 600 \"\$RUNNER_TEMP\/known_hosts\"/);
+  assert.doesNotMatch(cleanupJob, /install -m 600 <\(/, 'cleanup must not rely on a process-substitution file for known_hosts');
   assert.match(workflow, /deploy-selected-release:[\s\S]*?if: always\(\) && github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /--candidate-release/);
   assert.match(workflow, /name: Smoke test selected release candidate[\s\S]*?name: Promote selected release after smoke/);
