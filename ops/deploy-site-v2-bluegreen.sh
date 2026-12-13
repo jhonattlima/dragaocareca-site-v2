@@ -5,7 +5,10 @@ CADDY="${ADMIN_API_CADDY_RUNTIME_DIR:-/srv/dragaocareca/admin-api-standalone/cad
 COMPOSE=(docker compose -f "$ROOT/docker-compose.site-v2-bluegreen.yml")
 STATE="$ROOT/state/site-v2.env"
 CADDY_ROOT="${ADMIN_API_CADDY_RUNTIME_DIR:-/srv/dragaocareca/admin-api-standalone/caddy}/state"
+RELEASES="$ROOT/state/releases"
 fail(){ echo "site-v2 release: $*" >&2; exit 1; }
+valid_sha(){ [[ "${1:-}" =~ ^[a-f0-9]{40}$ ]]; }
+valid_image(){ [[ "${1:-}" =~ ^ghcr\.io/[^@[:space:]]+@sha256:[a-f0-9]{64}$ ]]; }
 preflight_disk(){
   local available minimum
   minimum="${SITE_V2_MIN_FREE_BYTES:-2684354560}"
@@ -79,13 +82,14 @@ cleanup_obsolete(){
   mark_rollback_retired
   echo "site-v2 cleanup: obsolete Site/Guild runtimes retired; no bind mounts or volumes were deleted"
 }
-case "${1:-}" in
- --candidate)
-  : "${SITE_V2_IMAGE:?required}"; : "${SITE_V2_SHA:?required}"
-  [[ "$SITE_V2_IMAGE" =~ ^ghcr\.io/[^@]+@sha256:[0-9a-f]{64}$ ]] || fail 'image must be pinned by digest'
+start_candidate(){
+  local image="$1" sha="$2" operation="${3:-automatic}" previous_site previous_guild active slot container got
+  valid_sha "$sha" || fail 'release SHA must be a full 40-character commit SHA'
+  valid_image "$image" || fail 'image must be pinned by GHCR digest'
+  ensure_current_release_record
   previous_site="$(route_slot site)"; previous_guild="$(route_slot guild)"
   active="$previous_site"; [[ "$active" == blue ]] && slot=green || slot=blue
-  export SITE_V2_IMAGE SITE_V2_SHA
+  export SITE_V2_IMAGE="$image" SITE_V2_SHA="$sha"
   mkdir -p "$ROOT/state"
   preflight_disk
   docker pull "$SITE_V2_IMAGE" >/dev/null
@@ -93,7 +97,72 @@ case "${1:-}" in
   container="dragaocareca-site-v2-$slot"; wait_healthy "$container"
   got="$(docker exec "$container" node -e 'fetch("http://127.0.0.1:4321/.well-known/release.json").then(r=>r.json()).then(x=>process.stdout.write(x.sha))')"
   [[ "$got" == "$SITE_V2_SHA" ]] || fail "candidate SHA mismatch ($got)"
-  printf 'slot=%s\nsha=%s\nprevious_site=%s\nprevious_guild=%s\n' "$slot" "$SITE_V2_SHA" "$previous_site" "$previous_guild" > "$STATE.candidate"
+  printf 'slot=%s\nsha=%s\nimage=%s\noperation=%s\nprevious_site=%s\nprevious_guild=%s\n' "$slot" "$SITE_V2_SHA" "$SITE_V2_IMAGE" "$operation" "$previous_site" "$previous_guild" > "$STATE.candidate"
+}
+record_promoted_release(){
+  local sha="$1" image="$2" slot="$3" previous_site="$4" previous_guild="$5" promoted_at="${6:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}" record="$RELEASES/$1.env" tmp existing_image existing_sha
+  mkdir -p "$RELEASES"
+  if [[ -e "$record" ]]; then
+    existing_image="$(awk -F= '$1 == "image" { sub(/^[^=]*=/, ""); print; exit }' "$record")"
+    existing_sha="$(awk -F= '$1 == "sha" { print $2; exit }' "$record")"
+    [[ "$existing_image" == "$image" && "$existing_sha" == "$sha" ]] || fail "immutable release $sha already records a different release identity"
+    return 0
+  fi
+  tmp="$record.tmp.$$"
+  (umask 077; printf 'sha=%s\nimage=%s\nslot=%s\nprevious_site=%s\nprevious_guild=%s\npromoted_at=%s\nrecorded_at=%s\nresult=promoted\n' "$sha" "$image" "$slot" "$previous_site" "$previous_guild" "$promoted_at" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$tmp")
+  mv "$tmp" "$record"
+}
+state_value(){ awk -F= -v key="$1" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' "$2" 2>/dev/null || true; }
+valid_route_ref(){ [[ "${1:-}" =~ ^(blue|green|legacy|site-blue|site-green|unknown)$ ]]; }
+ensure_current_release_record(){
+  local current_sha current_slot current_image current_container previous_site previous_guild image_id
+  [[ -r "$STATE" ]] || return 0
+  current_sha="$(state_value sha "$STATE")"
+  current_slot="$(state_value slot "$STATE")"
+  valid_sha "$current_sha" || return 0
+  [[ "$current_slot" == blue || "$current_slot" == green ]] || return 0
+  [[ ! -r "$RELEASES/$current_sha.env" ]] || return 0
+  current_image="$(state_value image "$STATE")"
+  current_container="dragaocareca-site-v2-$current_slot"
+  if ! valid_image "$current_image"; then
+    current_image="$(docker inspect --format '{{.Config.Image}}' "$current_container" 2>/dev/null || true)"
+  fi
+  if ! valid_image "$current_image"; then
+    image_id="$(docker inspect --format '{{.Image}}' "$current_container" 2>/dev/null || true)"
+    current_image="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image_id" 2>/dev/null || true)"
+  fi
+  valid_image "$current_image" || fail "cannot identify the active immutable image for release $current_sha; refusing deployment without rollback metadata"
+  previous_site="$(state_value previous_site "$STATE")"; previous_guild="$(state_value previous_guild "$STATE")"
+  valid_route_ref "${previous_site:-unknown}" && valid_route_ref "${previous_guild:-unknown}" || fail 'active release has invalid previous route metadata'
+  record_promoted_release "$current_sha" "$current_image" "$current_slot" "${previous_site:-unknown}" "${previous_guild:-unknown}" unknown
+  echo "site-v2 release: preserved current release $current_sha in the immutable release history"
+}
+case "${1:-}" in
+ --candidate)
+  : "${SITE_V2_IMAGE:?required}"; : "${SITE_V2_SHA:?required}"
+  start_candidate "$SITE_V2_IMAGE" "$SITE_V2_SHA"
+  ;;
+ --candidate-release)
+  : "${SITE_V2_RELEASE_SHA:?required}"
+  valid_sha "$SITE_V2_RELEASE_SHA" || fail 'release SHA must be a full 40-character commit SHA'
+  record="$RELEASES/$SITE_V2_RELEASE_SHA.env"
+  [[ -r "$record" ]] || fail "release $SITE_V2_RELEASE_SHA is not in the promoted release history"
+  # Release records are created locally by this script with validated values.
+  source "$record"
+  [[ "$sha" == "$SITE_V2_RELEASE_SHA" ]] || fail 'release history SHA mismatch'
+  valid_image "$image" || fail 'recorded release has an invalid image digest'
+  target_sha="$sha"; target_image="$image"
+  case "${SITE_V2_OPERATION:-redeploy}" in
+    redeploy) operation=redeploy ;;
+    rollback)
+      operation=rollback
+      [[ -r "$STATE" ]] || fail 'no currently promoted release to roll back from'
+      source "$STATE"
+      [[ "${sha:-}" != "$target_sha" ]] || fail 'selected rollback target is already the active release'
+      ;;
+    *) fail 'SITE_V2_OPERATION must be redeploy or rollback' ;;
+  esac
+  start_candidate "$target_image" "$target_sha" "$operation"
   ;;
  --smoke)
   [[ -r "$STATE.candidate" ]] || fail 'no candidate state'
@@ -103,11 +172,29 @@ case "${1:-}" in
  --promote)
   [[ -r "$STATE.candidate" ]] || fail 'no candidate state'
   source "$STATE.candidate"
+  valid_sha "$sha" && valid_image "$image" || fail 'candidate release identity is invalid'
+  [[ "$slot" == blue || "$slot" == green ]] || fail 'candidate slot is invalid'
+  valid_route_ref "$previous_site" && valid_route_ref "$previous_guild" || fail 'candidate previous-route metadata is invalid'
+  state_tmp="$STATE.promote.tmp"
+  state_backup="$STATE.promote.previous"
+  had_previous_state=0
+  if [[ -r "$STATE" ]]; then cp "$STATE" "$state_backup"; had_previous_state=1; fi
+  (umask 077; printf 'slot=%s\nsha=%s\nimage=%s\nprevious_site=%s\nprevious_guild=%s\npromoted_at=%s\nresult=promoted\n' "$slot" "$sha" "$image" "$previous_site" "$previous_guild" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$state_tmp")
   "$CADDY" --switch-site-guild "$slot"
   got="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || { "$CADDY" --switch-routes "$previous_site" "$previous_guild"; fail 'public route smoke failed; previous Site and Guild routes restored'; }
   guild_got="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/guilda/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || { "$CADDY" --switch-routes "$previous_site" "$previous_guild"; fail 'Guild route smoke failed; previous Site and Guild routes restored'; }
   [[ "$got" == "$sha" && "$guild_got" == "$sha" ]] || { "$CADDY" --switch-routes "$previous_site" "$previous_guild"; fail "active routes served site=$got guild=$guild_got instead of $sha; previous routes restored"; }
-  mv "$STATE.candidate" "$STATE"
+  if ! mv "$state_tmp" "$STATE"; then
+    "$CADDY" --switch-routes "$previous_site" "$previous_guild"
+    fail 'could not persist active release state; previous routes restored'
+  fi
+  if ! record_promoted_release "$sha" "$image" "$slot" "$previous_site" "$previous_guild"; then
+    "$CADDY" --switch-routes "$previous_site" "$previous_guild"
+    if [[ "$had_previous_state" == 1 ]]; then mv "$state_backup" "$STATE"; else rm -f "$STATE"; fi
+    fail 'could not persist immutable release metadata; previous routes restored'
+  fi
+  [[ "$had_previous_state" != 1 ]] || rm -f "$state_backup"
+  rm -f "$STATE.candidate"
   ;;
  --rollback)
   [[ -r "$STATE" ]] || fail 'no promoted release state'
@@ -120,5 +207,5 @@ case "${1:-}" in
  --cleanup-obsolete)
   cleanup_obsolete
   ;;
- *) fail 'usage: --candidate|--smoke|--promote|--rollback|--cleanup-obsolete' ;;
+ *) fail 'usage: --candidate|--candidate-release|--smoke|--promote|--rollback|--cleanup-obsolete' ;;
 esac

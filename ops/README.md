@@ -2,7 +2,25 @@
 
 The blue/green Site runtime serves the public website and Guild pages from one Astro image. It does not start the Admin API, admin UI, bot or Taverna server. Episode data and media use the public Admin API endpoints.
 
-The Admin API repository owns Caddy and its production route state. The Site/Guild workflow starts the inactive app slot, validates its embedded release SHA and combined pages, then requests one atomic Caddy update for both route snippets. The legacy Guild runtime remains available for rollback until the unified app has completed its stabilization window.
+The Admin API repository owns Caddy and its production route state. The Site/Guild workflow starts the inactive app slot, validates its embedded release SHA and combined pages, then requests one atomic Caddy update for both route snippets. Site V2 PRs run `Validate public Site V2`; the protected `main` branch must require that check and block direct pushes. A merge to `main` skips the PR quality job, publishes the immutable image for the merge SHA, and runs candidate smoke before route promotion. The Docker image is still built after merge because that is the artifact deployed to production. The legacy Guild runtime remains available for rollback until the unified app has completed its stabilization window.
+
+## Manual Site/Guild recovery
+
+Use GitHub Actions → **Public Site CI/CD** → **Run workflow**, selecting the
+`main` branch. Choose `redeploy` to restore a known release or `rollback` to move
+back to an older release, then enter its full 40-character SHA. Use a SHA from a
+successful prior promotion; an unknown, unpromoted or malformed SHA is rejected.
+Manual recovery pulls the digest recorded for that release, starts the inactive
+slot, runs the same candidate smoke, and promotes both Site/Guild routes only if
+the smoke passes. It does not rebuild source or touch sibling services.
+
+The VPS release ledger is kept under
+`/srv/dragaocareca/site-v2-runtime/state/releases/<sha>.env`. On the first
+candidate start after ledger support is installed, the adapter records the
+currently active digest before starting the new candidate, so that prior active
+release remains selectable even if low-disk cleanup retires its old container.
+Future successful promotions add their immutable SHA/digest identities to this
+ledger. Release images must remain available in GHCR for redeploy to work.
 
 The multiplayer Taverna server remains a separate Colyseus service, with its own image, health check, persistent state and pipeline. The Astro app serves the Taverna pages and forwards same-origin `/taverna-ws/*` through the gateway to that server.
 

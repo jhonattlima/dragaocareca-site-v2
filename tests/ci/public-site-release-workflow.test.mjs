@@ -13,9 +13,11 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(workflow, /- 'src\/\*\*'/);
   assert.match(workflow, /- 'site\/\*\*'/);
   assert.match(workflow, /- 'public\/\*\*'/);
+  assert.match(workflow, /validate:[\s\S]*?if: github\.event_name == 'pull_request'/);
   assert.match(workflow, /validate:[\s\S]*?run: npm run verify:site-release/);
-  assert.match(workflow, /publish:[\s\S]*?needs: validate/);
-  assert.match(workflow, /if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
+  assert.equal([...workflow.matchAll(/run: npm run verify:site-release/g)].length, 1, 'the quality suite runs only in the PR validation job');
+  assert.match(workflow, /publish:[\s\S]*?needs: validate[\s\S]*?if: always\(\) && github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && needs\.validate\.result == 'skipped'/);
+  assert.match(workflow, /workflow_dispatch:[\s\S]*?operation:[\s\S]*?type: choice[\s\S]*?release_sha:[\s\S]*?required: true/);
   assert.match(workflow, /file:\s*\.\/Dockerfile/);
   assert.match(workflow, /build-args: RELEASE_SHA=\$\{\{ github\.sha \}\}/);
   assert.match(workflow, /IMAGE_NAME: \$\{\{ github\.repository_owner \}\}\/dragaocareca-site-v2/);
@@ -23,6 +25,11 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(workflow, /smoke-candidate:[\s\S]*?needs: deploy-candidate/);
   assert.match(workflow, /promote:[\s\S]*?needs: \[smoke-candidate\]/);
   assert.match(workflow, /name: Free VPS space by retiring the old Site slot when disk is low[\s\S]*?if: success\(\)[\s\S]*?--cleanup-obsolete/);
+  assert.match(workflow, /deploy-selected-release:[\s\S]*?if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /--candidate-release/);
+  assert.match(workflow, /name: Smoke test selected release candidate[\s\S]*?name: Promote selected release after smoke/);
+  assert.match(workflow, /inputs\.operation/);
+  assert.match(workflow, /inputs\.release_sha/);
   assert.match(workflow, /group: dragaocareca-production-route-promotion/);
   assert.match(workflow, /cancel-in-progress: false/);
   assert.match(workflow, /ops\/deploy-site-v2-bluegreen\.sh/);
@@ -43,6 +50,14 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(script, /route_slot site\)" == "\$slot" && "\$\(route_slot guild\)" == "\$slot/);
   assert.match(script, /dragaocareca-guild-v2-\$color/);
   assert.match(script, /SITE_V2_CLEANUP_BELOW_BYTES:-5368709120/);
+  assert.match(script, /--candidate-release/);
+  assert.match(script, /ensure_current_release_record/);
+  assert.match(script, /state\/releases/);
+  assert.match(script, /record_promoted_release/);
+  assert.match(script, /cannot identify the active immutable image/);
+  assert.match(script, /promoted_at=%s\\nrecorded_at=%s\\nresult=promoted/);
+  assert.match(script, /SITE_V2_OPERATION must be redeploy or rollback/);
+  assert.match(script, /selected rollback target is already the active release/);
   assert.doesNotMatch(script, /docker volume prune|docker rm -v/);
   assert.doesNotMatch(script, /curl[^\n]*\| node -e/);
 
