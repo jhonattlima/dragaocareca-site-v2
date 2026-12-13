@@ -62,7 +62,10 @@ cleanup_obsolete(){
   # State files are generated locally by this script; never accept operator-provided shell input.
   source "$STATE"
   [[ "${slot:-}" == blue || "${slot:-}" == green ]] || fail 'invalid active Site slot in release state'
-  [[ "$(route_slot site)" == "$slot" && "$(route_slot guild)" == "$slot" ]] || fail 'Site and Guild routes do not both target the promoted slot'
+  local site_slot guild_slot
+  site_slot="$(route_slot site)"
+  guild_slot="$(route_slot guild)"
+  [[ "$site_slot" == "$slot" && ( "$guild_slot" == "$slot" || "$guild_slot" == "site-$slot" ) ]] || fail 'Site and Guild routes do not both target the promoted slot'
   live_sha="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || fail 'public Site release identity check failed'
   guild_sha="$(curl --fail --silent --show-error --max-time 30 https://dragaocareca.com/guilda/.well-known/release.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha", ""))')" || fail 'public Guild release identity check failed'
   [[ "$live_sha" == "$sha" && "$guild_sha" == "$sha" ]] || fail 'public routes do not serve the promoted release SHA'

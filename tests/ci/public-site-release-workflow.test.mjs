@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { chmod, mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const workflowUrl = new URL('../../.github/workflows/public-site-release.yml', import.meta.url);
 const guildWorkflowUrl = new URL('../../.github/workflows/guild-release.yml', import.meta.url);
@@ -48,11 +51,11 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.match(script, /preflight_disk/);
   assert.match(script, /SITE_V2_MIN_FREE_BYTES:-2684354560/);
   assert.match(script, /preflight_disk\s+docker pull/);
+  assert.match(script, /guild_slot.*\|\| \"\$guild_slot\" == \"site-\$slot\"/);
   assert.match(script, /--switch-site-guild/);
   assert.match(script, /--switch-routes/);
   assert.match(script, /smoke-unified-site\.mjs/);
   assert.match(script, /guild_got/);
-  assert.match(script, /route_slot site\)" == "\$slot" && "\$\(route_slot guild\)" == "\$slot/);
   assert.match(script, /dragaocareca-guild-v2-\$color/);
   assert.match(script, /SITE_V2_CLEANUP_BELOW_BYTES:-5368709120/);
   assert.match(script, /--candidate-release/);
@@ -82,4 +85,50 @@ test('Guild is part of the Site release; Taverna backend remains isolated', asyn
   assert.match(taverna, /paths:[\s\S]*- 'taverna\/\*\*'/);
   assert.doesNotMatch(taverna, /- 'site\/\*\*'/);
   assert.doesNotMatch(taverna, /- 'src\/\*\*'/);
+});
+
+
+test('Site cleanup accepts unified Guild routes and still rejects divergent routes', async () => {
+  const script = await readFile(siteReleaseScriptUrl, 'utf8');
+  const temp = await mkdtemp(join(tmpdir(), 'site-v2-cleanup-test-'));
+  const runtime = join(temp, 'runtime');
+  const caddy = join(temp, 'caddy');
+  const bin = join(temp, 'bin');
+  const state = join(runtime, 'state');
+  const caddyState = join(caddy, 'state');
+  await mkdir(state, { recursive: true });
+  await mkdir(caddyState, { recursive: true });
+  await mkdir(bin, { recursive: true });
+  await writeFile(join(state, 'site-v2.env'), [
+    'slot=green',
+    'sha=16f3ba10a1d45dfebc4cdc9fd13b4b27379888b6',
+    'image=ghcr.io/example/site@sha256:' + 'a'.repeat(64),
+  ].join('\n') + '\n');
+  await writeFile(join(caddyState, 'site.caddy'), 'reverse_proxy site-v2-green:4321\n');
+  await writeFile(join(caddyState, 'guild.caddy'), 'reverse_proxy site-v2-green:4321\n');
+  await writeFile(join(bin, 'curl'), String.raw`#!/bin/sh
+printf '%s\n' '{"sha":"16f3ba10a1d45dfebc4cdc9fd13b4b27379888b6"}'
+`);
+  await writeFile(join(bin, 'df'), String.raw`#!/bin/sh
+printf '%s\n' 'Filesystem 1-blocks Used Available Capacity Mounted on' 'mock 10000000000 1000000000 9000000000 10% /mock'
+`);
+  await chmod(join(bin, 'curl'), 0o755);
+  await chmod(join(bin, 'df'), 0o755);
+  const path = `${bin}:${process.env.PATH}`;
+  const runCleanup = () => spawnSync('bash', ['-c', script, 'site-cleanup-test', '--cleanup-obsolete'], {
+    encoding: 'utf8',
+    env: { ...process.env, PATH: path, SITE_V2_RUNTIME_DIR: runtime, ADMIN_API_CADDY_RUNTIME_DIR: caddy },
+  });
+  try {
+    const unified = runCleanup();
+    assert.equal(unified.status, 0, unified.stderr);
+    assert.match(unified.stdout, /cleanup: skipped; 9000000000 bytes free/);
+
+    await writeFile(join(caddyState, 'guild.caddy'), 'reverse_proxy site-v2-blue:4321\n');
+    const divergent = runCleanup();
+    assert.notEqual(divergent.status, 0);
+    assert.match(divergent.stderr, /Site and Guild routes do not both target the promoted slot/);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
 });
