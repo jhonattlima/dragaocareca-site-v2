@@ -20,6 +20,12 @@ substitution here: the runner can fail to open that transient source before SSH
 starts, which prevents both ordinary releases and manual recovery from reaching
 the VPS.
 
+Manual recovery sends the registry token, selected release SHA and operation as
+the first three newline-delimited SSH input fields. The remote SSH command reads
+and exports those fields before starting `bash -s` for the deployment script;
+keep data parsing outside the script stream so values cannot be interpreted as
+shell commands.
+
 The VPS release ledger is kept under
 `/srv/dragaocareca/site-v2-runtime/state/releases/<sha>.env`. On the first
 candidate start after ledger support is installed, the adapter records the
