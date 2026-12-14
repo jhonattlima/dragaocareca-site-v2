@@ -314,13 +314,12 @@ jobs:
             printf '%s\n' "$GHCR_READ_TOKEN" "$SITE_V2_RELEASE_SHA" "$SITE_V2_OPERATION"
             cat <<'REMOTE'
           set -Eeuo pipefail
-          read -r GHCR_READ_TOKEN; read -r SITE_V2_RELEASE_SHA; read -r SITE_V2_OPERATION
           echo "$GHCR_READ_TOKEN" | docker login ghcr.io --username github-actions --password-stdin >/dev/null
           trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
           export SITE_V2_RELEASE_SHA SITE_V2_OPERATION
           bash /srv/dragaocareca/site-v2-runtime/deploy-site-v2-bluegreen.sh --candidate-release
           REMOTE
-          } | ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'bash -s'
+          } | ssh "${ssh_args[@]}" "$VPS_USER@$VPS_HOST" 'read -r GHCR_READ_TOKEN; read -r SITE_V2_RELEASE_SHA; read -r SITE_V2_OPERATION; export GHCR_READ_TOKEN SITE_V2_RELEASE_SHA SITE_V2_OPERATION; bash -s'
       - name: Smoke test selected release candidate
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}

@@ -35,6 +35,16 @@ test('the unified Site/Guild release validates the whole app and publishes one i
   assert.doesNotMatch(cleanupJob, /install -m 600 <\(/, 'cleanup must not rely on a process-substitution file for known_hosts');
   assert.match(workflow, /deploy-selected-release:[\s\S]*?if: always\(\) && github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /--candidate-release/);
+  const manualCandidateJob = workflow.match(/- name: Start candidate from recorded digest([\s\S]*?)(?=\n      - name: Smoke test selected release candidate)/)?.[1] ?? '';
+  assert.match(manualCandidateJob, /printf '%s\\n' "\$GHCR_READ_TOKEN" "\$SITE_V2_RELEASE_SHA" "\$SITE_V2_OPERATION"[\s\S]*?cat <<'REMOTE'[\s\S]*?docker login ghcr\.io/);
+  assert.match(manualCandidateJob, /\| ssh[\s\S]*?'read -r GHCR_READ_TOKEN; read -r SITE_V2_RELEASE_SHA; read -r SITE_V2_OPERATION; export GHCR_READ_TOKEN SITE_V2_RELEASE_SHA SITE_V2_OPERATION; bash -s'/);
+  assert.doesNotMatch(manualCandidateJob, /^\s*read -r GHCR_READ_TOKEN/m, 'the remote wrapper must consume the three data lines before bash reads the script');
+  const handoff = spawnSync('bash', ['-c', 'read -r GHCR_READ_TOKEN; read -r SITE_V2_RELEASE_SHA; read -r SITE_V2_OPERATION; export GHCR_READ_TOKEN SITE_V2_RELEASE_SHA SITE_V2_OPERATION; bash -s'], {
+    encoding: 'utf8',
+    input: `dummy-token\n${'a'.repeat(40)}\nredeploy\nprintf '%s %s\\n' "$SITE_V2_RELEASE_SHA" "$SITE_V2_OPERATION"\n`,
+  });
+  assert.equal(handoff.status, 0, handoff.stderr);
+  assert.equal(handoff.stdout, `${'a'.repeat(40)} redeploy\n`);
   assert.match(workflow, /name: Smoke test selected release candidate[\s\S]*?name: Promote selected release after smoke/);
   assert.match(workflow, /inputs\.operation/);
   assert.match(workflow, /inputs\.release_sha/);
