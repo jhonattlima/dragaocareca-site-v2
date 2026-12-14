@@ -14,6 +14,12 @@ Manual recovery pulls the digest recorded for that release, starts the inactive
 slot, runs the same candidate smoke, and promotes both Site/Guild routes only if
 the smoke passes. It does not rebuild source or touch sibling services.
 
+Every SSH job writes `VPS_KNOWN_HOSTS` directly to `$RUNNER_TEMP/known_hosts`
+and then restricts it to mode `600`. Do not use `install` with Bash process
+substitution here: the runner can fail to open that transient source before SSH
+starts, which prevents both ordinary releases and manual recovery from reaching
+the VPS.
+
 The VPS release ledger is kept under
 `/srv/dragaocareca/site-v2-runtime/state/releases/<sha>.env`. On the first
 candidate start after ledger support is installed, the adapter records the
