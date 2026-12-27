@@ -792,7 +792,9 @@ body.site.has-player { padding-bottom: 96px; }
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 16px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 16px;
   border-radius: 999px;
   border: 1px solid rgba(242, 193, 78, 0.35);
   background: rgba(18, 11, 7, 0.45);
@@ -804,6 +806,7 @@ body.site.has-player { padding-bottom: 96px; }
   transition: background 0.2s, border-color 0.2s;
 }
 .platform-row a:hover { background: rgba(242, 193, 78, 0.14); border-color: var(--gold); }
+.platform-row a:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 3px; }
 .platform-row svg { color: var(--gold); }
 
 /* ---------- Episode browser ---------- */
@@ -885,6 +888,10 @@ body.site.has-player { padding-bottom: 96px; }
 .guild-hero-copy { padding: 180px 0 120px; max-width: 600px; }
 .guild-hero h1 { margin: 0 0 20px; font: 900 clamp(40px, 6vw, 76px)/1.02 var(--display); color: #fff1d0; text-wrap: balance; }
 .guild-hero p { margin: 0 0 30px; font-size: 21px; color: #e2cfaa; text-wrap: pretty; }
+.guild-quick-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 22px; }
+.guild-quick-links a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; border: 1px solid rgba(242, 193, 78, 0.45); border-radius: 999px; color: #fff1d0; background: rgba(18, 11, 7, 0.5); font: 700 13px var(--title); text-decoration: none; }
+.guild-quick-links a:hover { background: rgba(242, 193, 78, 0.16); border-color: var(--gold); }
+.guild-quick-links a:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 3px; }
 
 .halls { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 18px; }
 .hall {
@@ -1151,6 +1158,18 @@ body.site.has-player { padding-bottom: 96px; }
 .gate-foot { margin-top: 26px; padding-top: 18px; border-top: 1px dashed rgba(125, 84, 24, 0.35); text-align: center; font-size: 15px; color: var(--ink-soft); }
 .gate-foot p { margin: 4px 0; }
 .gate-foot a { color: #7c2117; font-weight: 600; }
+
+/* Compact phones should show both available sign-in actions without hiding the page. */
+@media (max-width: 560px) and (max-height: 720px) {
+  .gate-page .gate { align-content: start; padding-top: 72px; padding-bottom: 24px; }
+  .gate-page .gate-grid { gap: 12px; }
+  .gate-page .gate-intro h1 { margin-bottom: 6px; font-size: 26px; }
+  .gate-page .gate-card { margin-top: 44px; padding-top: 56px; }
+  .gate-page .gate-crest { top: -42px; width: 88px; height: 88px; }
+  .gate-page .gate-lead { margin-bottom: 14px; font-size: 16px; }
+  .gate-page .gate-or { margin: 10px 0; }
+  .gate-page .gate-foot { margin-top: 14px; padding-top: 12px; }
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1080px) {

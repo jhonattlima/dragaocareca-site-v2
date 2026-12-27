@@ -29,6 +29,11 @@ const { guildLogin } = hostLinks(Astro);
         <p class="eyebrow">A Guilda do Dragão Careca</p>
         <h1 id="guild-title">Mais que ouvintes. Aventureiros.</h1>
         <p>A Guilda é a comunidade de quem apoia o podcast. Os membros têm um salão só deles, com ficha de personagem, medalhas pelo tempo de apoio, feitos e as notas do Filmão Careca.</p>
+        <nav class="guild-quick-links" aria-label="Ir direto para uma seção">
+          <a href="#beneficios">Benefícios</a>
+          <a href="#cargos">Cargos</a>
+          <a href="#fazer-parte">Como entrar</a>
+        </nav>
         <div class="actions">
           <a class="btn btn-gold" href="#fazer-parte">Quero fazer parte</a>
           <a class="btn btn-ghost" href={guildLogin}>Entrar</a>
@@ -37,7 +42,7 @@ const { guildLogin } = hostLinks(Astro);
     </div>
   </section>
 
-  <section class="dark band" aria-labelledby="halls-title" style="padding-top:20px">
+  <section class="dark band" id="beneficios" aria-labelledby="halls-title" style="padding-top:20px">
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow">Dentro da taverna</p>
@@ -80,7 +85,7 @@ const { guildLogin } = hostLinks(Astro);
     </div>
   </section>
 
-  <section class="dark band torn-top" aria-labelledby="ranks-title">
+  <section class="dark band torn-top" id="cargos" aria-labelledby="ranks-title">
     <div class="wrap">
       <div class="section-head">
         <p class="eyebrow">Cargos</p>
