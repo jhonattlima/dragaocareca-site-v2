@@ -22,3 +22,10 @@ Este repositório é independente e contém um único app Astro SSR que serve o 
 - Use `Feat-NN-titulo-curto` no nome da branch e repita o ID/título nos artefatos GSD, commits e título/corpo do PR.
 - Crie a branch deste repositório a partir do `main` remoto protegido e atualizado, nunca de outra feature branch ou de uma cópia local desatualizada.
 - Mantenha uma branch e um PR independentes por repositório, com destino ao default branch correspondente. Faça merge após os checks/revisões exigidos e remova a feature branch local/remota depois do merge, quando seguro.
+
+## Revisão, merge e deploy
+
+- Antes de abrir cada PR criado pelo agente, conclua os testes locais e rode em sequência o painel local de cinco revisores: Donatello (Quality), Leonardo (Segurança), Raphael (Performance), Michelangelo (Maintainability) e Splinter (Test Coverage). Se algum reprovar, corrija os bloqueadores e repita a revisão; só abra a PR quando os cinco aprovarem.
+- Com os cinco pareceres aprovados e os checks obrigatórios do GitHub verdes, o agente está autorizado a fazer o merge sem pedir uma confirmação adicional.
+- Depois do merge, mudanças de runtime ou configuração de produção devem seguir o workflow de release deste repositório. Acompanhe o deploy e valide os health checks e smoke tests. Mudanças apenas documentais não exigem deploy.
+- Se um revisor ou check obrigatório falhar, não faça merge nem deploy até corrigir e validar novamente.
