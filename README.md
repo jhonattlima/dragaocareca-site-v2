@@ -74,11 +74,16 @@ A busca reúne o catálogo local e a Steam sem chave. GameBrain, Giant Bomb, IGD
 ## Validação e build
 
 ```bash
+npm ci
+npx playwright install --with-deps --only-shell chromium
 npm run pb:install
 npm run verify:portal
+npm run verify:site-release
 ```
 
-Esse comando verifica tipos, compila o site e testa regras de apoio, permissões, autenticação Google com um provedor simulado, imagens, importação e persistência usando PocketBase e Astro reais em instâncias temporárias. Os dados de desenvolvimento não são usados pelos testes.
+Instale o Chromium headless do Playwright uma vez antes da validação. O verificador de release também cobre os layouts móveis do jogo, login, podcast e Guilda em viewports de telefone. A etapa de validação do GitHub Actions instala o mesmo navegador automaticamente. Em Linux antigo não suportado pelo navegador empacotado, defina `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` para um Chromium compatível.
+
+`verify:portal` verifica tipos, compila o site e testa regras de apoio, permissões, autenticação Google com um provedor simulado, imagens, importação e persistência usando PocketBase e Astro reais em instâncias temporárias. `verify:site-release` também roda arcade, workflow público e regressões móveis. Os dados de desenvolvimento não são usados pelos testes.
 
 ## Docker e Dokploy
 
