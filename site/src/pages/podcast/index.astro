@@ -41,6 +41,7 @@ const activeSeries = SERIES.find(series => series.slug === quadro);
       <p class="eyebrow">O podcast</p>
       <h1>Todas as aventuras da guilda</h1>
       <p>Desde 2019, toda semana, uma party de aventureiros senta à mesa para conversar sobre tudo e nada. Ouça aqui mesmo, com o player da taverna, ou no seu reino favorito.</p>
+      <p class="actions podcast-list-jump"><a class="btn btn-gold" href="#episodios"><Glyph name="search" size={18}/>Explorar episódios</a></p>
       <div class="platform-row">
         {site.platforms.filter(platform => platform.listen).map(platform => <a href={platform.url} target="_blank" rel="noopener noreferrer"><Glyph name={platform.key} size={17}/>{platform.name}</a>)}
       </div>

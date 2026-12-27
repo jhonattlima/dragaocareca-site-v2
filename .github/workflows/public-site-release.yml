@@ -83,6 +83,8 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
+      - name: Install headless Chromium for mobile layout regression tests
+        run: npx playwright install --with-deps --only-shell chromium
       - run: npm run verify:site-release
 
   verify-main-merge:
